@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from src.application.modeling.diagram_identities import alias_by_instance, drawn_relation_ends
+from src.application.modeling.diagram_identities import StatedAlias, alias_by_instance, drawn_relation_ends
 from src.application.verification.artifact_verifier_types import Issue, Severity, VerificationResult
 from src.domain.diagrams.relation_key import MalformedRelationKey, read_relation_key
 
@@ -24,7 +24,9 @@ def _pairs_drawn(body: str) -> set[frozenset[str]]:
     return pairs
 
 
-def check_edge_label_overrides(content: str, fm: dict, result: VerificationResult, loc: str) -> None:
+def check_edge_label_overrides(
+    content: str, fm: dict, result: VerificationResult, loc: str, stated_alias: StatedAlias,
+) -> None:
     """Flag every ``edge-labels`` key that is not the key of a relation this diagram draws.
 
     A label is keyed by its drawn relation — the connection, and the instances at its ends where
@@ -34,7 +36,7 @@ def check_edge_label_overrides(content: str, fm: dict, result: VerificationResul
     **A hand-written body is asked as well.** On a ``manual-layout`` diagram the body is the only
     statement of what is drawn, and its recorded connections are a claim about it that can be wrong.
     There a label must also sit on a relation whose two ends the body joins with an arrow; an end
-    whose alias the diagram's own statements cannot tell is not judged.
+    whose alias cannot be told (its record states none, *stated_alias*) is not judged.
     """
     raw = fm.get("edge-labels")
     if not isinstance(raw, dict) or not raw:
@@ -43,7 +45,7 @@ def check_edge_label_overrides(content: str, fm: dict, result: VerificationResul
         fm.get("connection-ids-used"), fm.get("diagram-entities"), fm.get("connections"), fm.get("bindings")
     )
     hand_written = fm.get("manual-layout") is True
-    aliases = alias_by_instance(fm) if hand_written else {}
+    aliases = alias_by_instance(fm, stated_alias) if hand_written else {}
     pairs = _pairs_drawn(content) if hand_written else set()
     for key in raw:
         try:

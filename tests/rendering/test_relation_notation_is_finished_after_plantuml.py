@@ -17,6 +17,7 @@ from typing import get_args
 import pytest
 
 from src.application.modeling.diagram_relation_notation import notated_relations
+from src.domain.artifact_id import stable_id
 from src.domain.diagrams.layout.drawn_notation import NotatedRelation, notation_drawn
 from src.domain.diagrams.layout.rendered_picture import RenderedPicture
 from src.domain.ontology_representation.relation_notation import (
@@ -162,12 +163,16 @@ class TestWhichDiagramsAreFinished:
             "connection-ids-used": [f"{source}---{target}@@archimate-serving"],
         }
 
-        (relation,) = notated_relations(frontmatter, catalogs.ontology, catalogs.connections.relation_notation).values()
+        stated = {stable_id(source): "APP_xVrBYD", stable_id(target): "SRV_Qr8St8"}.get
+        (relation,) = notated_relations(
+            frontmatter, catalogs.ontology, catalogs.connections.relation_notation, stated,
+        ).values()
 
         assert relation.notation == RelationNotation("solid", "none", "open-arrow")
         assert relation.ends == ("APP_xVrBYD", "SRV_Qr8St8")
         assert notated_relations(
             {**frontmatter, "diagram-type": "c4-container"}, catalogs.ontology, catalogs.connections.relation_notation,
+            stated,
         ) == {}
 
 

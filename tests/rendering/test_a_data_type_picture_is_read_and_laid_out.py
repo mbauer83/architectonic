@@ -16,6 +16,7 @@ from typing import Any
 
 import pytest
 
+from src.application.modeling.diagram_identities import aliases_stated_in
 from src.application.modeling.diagram_layout_statement import joined_to_its_picture
 from src.diagram_types.datatype._relations import drawn_shape_aliases
 from src.diagram_types.datatype.renderer import DatatypePumlRenderer
@@ -70,7 +71,7 @@ def test_the_texts_at_a_line_s_ends_are_told_from_its_label(drawn: dict[str, Any
 
 def test_the_layout_joins_every_card_by_its_record_id(drawn: dict[str, Any]) -> None:
     frontmatter = _frontmatter(drawn)
-    joined = joined_to_its_picture(frontmatter, Layout(), process_runtime_catalogs().ontology)
+    joined = joined_to_its_picture(frontmatter, Layout(), process_runtime_catalogs().ontology, aliases_stated_in())
 
     assert joined.instance_by_alias["_art"] == "art"
     assert joined.instance_by_alias["_nary"] == "nary"
@@ -79,7 +80,9 @@ def test_the_layout_joins_every_card_by_its_record_id(drawn: dict[str, Any]) -> 
 
 def _moved(drawn: dict[str, Any], record: str, x: int, y: int) -> RenderedPicture:
     layout = Layout(elements={record: Placed(x, y)})
-    joined = joined_to_its_picture(_frontmatter(drawn), layout, process_runtime_catalogs().ontology)
+    joined = joined_to_its_picture(
+        _frontmatter(drawn), layout, process_runtime_catalogs().ontology, aliases_stated_in(),
+    )
     composed = compose(drawn["svg"], joined)
     assert isinstance(composed, str), composed
     return _read(composed)
@@ -161,13 +164,14 @@ def test_the_text_at_an_end_is_set_where_its_route_puts_it(drawn: dict[str, Any]
     frontmatter = _frontmatter(drawn)
     ontology = process_runtime_catalogs().ontology
     key, (source, _target) = next(
-        (key, ends) for key, ends in joined_to_its_picture(frontmatter, Layout(), ontology).relations.items()
+        (key, ends)
+        for key, ends in joined_to_its_picture(frontmatter, Layout(), ontology, aliases_stated_in()).relations.items()
         if "_st" in ends
     )
 
     def status_text(route: Route) -> Extent:
         layout = Layout(elements={"st": Placed(900, 40)}, relations={key: route})
-        composed = compose(drawn["svg"], joined_to_its_picture(frontmatter, layout, ontology))
+        composed = compose(drawn["svg"], joined_to_its_picture(frontmatter, layout, ontology, aliases_stated_in()))
         assert isinstance(composed, str), composed
         relation = next(one for one in _read(composed).relations if "_st" in one.ends)
         text = text_extent(relation.end_words[relation.ends.index("_st")])

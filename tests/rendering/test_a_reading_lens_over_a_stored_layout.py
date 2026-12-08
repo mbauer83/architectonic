@@ -34,6 +34,7 @@ from src.infrastructure.rendering.layout.plantuml_svg_reader import (
     RenderedDrawing,
     read_rendered_drawing,
 )
+from src.infrastructure.rendering.stated_aliases import aliases_stated_at
 from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers.diagrams.router import router as diagrams_router
 from tests.support.api_app import build_api_app
@@ -132,7 +133,7 @@ def stored(tmp_path_factory: pytest.TempPathFactory) -> StoredDiagram:
         model=model,
         artifact_id=path.stem,
         layout=frontmatter["layout"],  # type: ignore[arg-type]
-        aliases=alias_by_instance(frontmatter),
+        aliases=alias_by_instance(frontmatter, aliases_stated_at(model.repo)),
     )
 
 

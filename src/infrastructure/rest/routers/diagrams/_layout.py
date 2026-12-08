@@ -38,6 +38,7 @@ from src.infrastructure.rendering.layout.diagram_geometry import (
 )
 from src.infrastructure.rendering.layout.diagram_picture import NotDrawn
 from src.infrastructure.rendering.layout.surround_placement import carried_by, occupied
+from src.infrastructure.rendering.stated_aliases import aliases_stated_at
 from src.infrastructure.rest.contracts.diagram_layout_editing import (
     DiagramLayoutGeometryResponse,
     DiagramLayoutIntentsResponse,
@@ -169,7 +170,7 @@ def preview_diagram_layout_geometry(
 
     return geometry_read(lambda: previewed_geometry(
         body, parsed.frontmatter, artifact_id=artifact_id, repo=s.get_repo(), root=root, catalogs=catalogs,
-        previous=frozenset(alias_by_instance(parsed.frontmatter)),
+        previous=frozenset(alias_by_instance(parsed.frontmatter, aliases_stated_at(root))),
         lensed=None if lens.is_empty else lensed, restyle=kind_muting(lens, root),
     ))
 

@@ -9,10 +9,11 @@ diagram" means.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from typing import Protocol
 
-from src.application.artifacts.parsing import normalize_puml_alias, standard_alias_of
+from src.application.artifacts.parsing import normalize_puml_alias
 from src.application.diagram_occurrences import occurrence_alias, occurrence_statements
 from src.application.modeling.binding_normalize import restore_diagram_shorthand
 from src.domain.artifact_id import (
@@ -25,6 +26,7 @@ from src.domain.artifact_id import (
 from src.domain.diagrams.authored_groupings import RuleKey, grouping_ids
 from src.domain.diagrams.drawn_relations import held_connection_id, relations_drawn_for
 from src.domain.diagrams.layout.layout_checks import DiagramIdentities
+from src.domain.ontology_representation.artifact_types import EntityRecord
 
 
 def _rows(value: object) -> list[Mapping[str, object]]:
@@ -35,26 +37,58 @@ def strings_of(value: object) -> list[str]:
     return [str(item) for item in value] if isinstance(value, list) else []
 
 
-def alias_by_instance(
-    frontmatter: Mapping[str, object], own_shapes: Mapping[str, str] | None = None
-) -> dict[str, str]:
-    """The alias each instance is drawn under, as far as the diagram's own statements say.
+#: The alias a model element's own record states it is drawn under — its display block's, as the record
+#: reader reads it (`EntityRecord.display_alias`) — asked by the element's stable id; empty or None where
+#: no record states one. The renderer declares an element under exactly this alias, so a table that
+#: joins a picture to its elements reads it here rather than deriving another from the id.
+StatedAlias = Callable[[str], str | None]
 
-    Resolved the way the product assigns one — from the element's id, a further occurrence numbered
-    in the order stated, a held element by the alias its row states — and never from another file,
-    so the answer cannot depend on what else a checkout happens to hold. An instance whose alias
-    cannot be told this way is absent, and a caller treats absence as not knowing. A record the diagram's
-    type draws as a shape of its own is named by *own_shapes*, the type's answer (`own_shape_aliases`).
+
+class ElementRecords(Protocol):
+    """Where a model element's record is read: any store the renderer draws from."""
+
+    def get_entity(self, artifact_id: str) -> EntityRecord | None: ...
+
+
+def aliases_stated_in(*stores: ElementRecords) -> StatedAlias:
+    """The alias each element's record states, read from the first of *stores* that holds the record."""
+
+    def stated(element: str) -> str | None:
+        return next(
+            (record.display_alias for store in stores if (record := store.get_entity(element)) is not None), None,
+        )
+
+    return stated
+
+
+def aliases_of(records: Iterable[EntityRecord], beside: StatedAlias) -> StatedAlias:
+    """The alias each of *records* states — records a picture draws that no store holds yet, such as a
+    proposed element — and, for every other element, what *beside* answers."""
+    held = {stable_id(record.artifact_id): record.display_alias for record in records}
+    return lambda element: held[key] if (key := stable_id(element)) in held else beside(element)
+
+
+def alias_by_instance(
+    frontmatter: Mapping[str, object], stated_alias: StatedAlias, own_shapes: Mapping[str, str] | None = None
+) -> dict[str, str]:
+    """The alias each instance is drawn under.
+
+    Resolved the way the renderer declares one — an element by the alias its record states
+    (*stated_alias*), a further occurrence numbered from it in the order stated, a held element by the
+    alias its row states. An instance whose alias cannot be told this way is absent, and a caller treats
+    absence as not knowing: an element no record states an alias for is not drawn either. A record the
+    diagram's type draws as a shape of its own is named by *own_shapes*, the type's answer
+    (`own_shape_aliases`).
     """
     aliases: dict[str, str] = {}
     for entity_id in strings_of(frontmatter.get("entity-ids-used")):
-        if alias := standard_alias_of(entity_id):
+        if alias := stated_alias(stable_id(entity_id)):
             aliases[stable_id(entity_id)] = normalize_puml_alias(alias)
     stated = frontmatter.get("diagram-entities")
     drawings: dict[str, int] = {}
     for occurrence_id, backing in occurrences_stated(stated, frontmatter.get("bindings")):
         drawings[backing] = drawings.get(backing, 1) + 1
-        if base := standard_alias_of(backing):
+        if base := stated_alias(backing):
             aliases[occurrence_id] = occurrence_alias(normalize_puml_alias(base), drawings[backing])
     for rows in (stated.values() if isinstance(stated, Mapping) else ()):
         for row in rows if isinstance(rows, list) else ():
@@ -65,7 +99,7 @@ def alias_by_instance(
     return aliases
 
 
-def entity_by_alias(frontmatter: Mapping[str, object]) -> dict[str, str]:
+def entity_by_alias(frontmatter: Mapping[str, object], stated_alias: StatedAlias) -> dict[str, str]:
     """The model element each alias stands for, in stable form — `alias_by_instance` read backwards.
 
     An occurrence's alias stands for the element it draws again. An instance that is no model element
@@ -74,7 +108,7 @@ def entity_by_alias(frontmatter: Mapping[str, object]) -> dict[str, str]:
     backing = dict(occurrences_stated(frontmatter.get("diagram-entities"), frontmatter.get("bindings")))
     return {
         alias: stable_id(element)
-        for instance, alias in alias_by_instance(frontmatter).items()
+        for instance, alias in alias_by_instance(frontmatter, stated_alias).items()
         if is_entity_id(element := backing.get(instance, instance))
     }
 

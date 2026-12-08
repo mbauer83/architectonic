@@ -19,6 +19,7 @@ from src.infrastructure.rendering.drawn_crash import LAYOUT_FAILURE
 from src.infrastructure.rendering.layout.first_layout import first_layout
 from src.infrastructure.rendering.layout.membership_placement import with_new_members
 from src.infrastructure.rendering.layout.plantuml_svg_reader import RenderedDrawing, read_rendered_drawing
+from src.infrastructure.rendering.stated_aliases import aliases_stated_at
 
 
 class NotDrawn(ValueError):
@@ -88,7 +89,9 @@ def first_layout_of(
     """The layout a diagram starts from when it is first arranged: PlantUML's picture, as drawn."""
     diagram_type = diagram_type_of(frontmatter)
     drawing = plantuml_drawing(puml_body, repo_root, diagram_type)
-    return first_layout(drawing.picture, joined_to_its_picture(frontmatter, Layout(), ontology))
+    return first_layout(
+        drawing.picture, joined_to_its_picture(frontmatter, Layout(), ontology, aliases_stated_at(repo_root)),
+    )
 
 
 def placed_on_its_picture(
@@ -104,4 +107,5 @@ def placed_on_its_picture(
     drawing = read_rendered_drawing(svg)
     if isinstance(drawing, NotReadable):
         raise NotDrawn(f"The diagram's picture cannot be read: {drawing.met}")
-    return source, with_new_members(drawing.picture, joined_to_its_picture(frontmatter, layout, ontology), new)
+    joined = joined_to_its_picture(frontmatter, layout, ontology, aliases_stated_at(repo_root))
+    return source, with_new_members(drawing.picture, joined, new)

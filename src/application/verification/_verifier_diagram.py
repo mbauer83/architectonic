@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
+from src.application.modeling.diagram_identities import StatedAlias, aliases_stated_in
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.application.verification._verifier_contribution_runner import run_diagram_contributions
 from src.application.verification._verifier_rules_diagram_references import check_diagram_references_scoped
@@ -202,7 +203,7 @@ def verify_diagram(
         display_alias_of=_display_alias_in(ctx.registry),
     )
     check_puml_alias_declarations(content, fm, result, loc, diagram_type_catalog=ctx.catalogs.diagram_types)
-    check_edge_label_overrides(content, fm, result, loc)
+    check_edge_label_overrides(content, fm, result, loc, _display_alias_in(ctx.registry))
     check_groupings_are_identified(fm, result, loc)
     if (stated_type := ctx.catalogs.diagram_types.find_diagram_type(stated_diagram_type(fm))) is not None:
         check_rendering_options(fm, stated_type.rendering_options, result, loc)
@@ -253,8 +254,6 @@ def verify_matrix_diagram(
     return result
 
 
-def _display_alias_in(registry: ArtifactRegistry | None) -> Callable[[str], str | None]:
+def _display_alias_in(registry: ArtifactRegistry | None) -> StatedAlias:
     """An entity's display alias as the model records it; none where there is no model to ask."""
-    if registry is None:
-        return lambda _entity_id: None
-    return lambda entity_id: (entity.display_alias if (entity := registry.get_entity(entity_id)) else None)
+    return aliases_stated_in() if registry is None else aliases_stated_in(registry)

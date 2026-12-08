@@ -14,6 +14,7 @@ from xml.etree.ElementTree import Element
 
 import pytest
 
+from src.application.modeling.diagram_identities import aliases_stated_in
 from src.diagram_types.datatype._spot_clearance import CLEARANCE, stereotypes_clear_of_spots
 from src.diagram_types.datatype.renderer import DatatypePumlRenderer
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
@@ -133,7 +134,7 @@ class TestEveryPathFinishesIt:
     def test_a_stored_data_type_diagram_is_drawn_with_its_headers_clear(self, tmp_path: Path) -> None:
         from src.infrastructure.rendering.puml_runtime import render_puml_svg  # noqa: PLC0415
 
-        finishing = finishing_of({"diagram-type": "datatype"}, process_runtime_catalogs())
+        finishing = finishing_of({"diagram-type": "datatype"}, process_runtime_catalogs(), aliases_stated_in())
         (tmp_path / "diagram-catalog" / "diagrams").mkdir(parents=True)
         svg, warnings = render_puml_svg(_body(_SHORT_PRIMITIVE), tmp_path, "datatype", finishing=finishing)
 

@@ -12,6 +12,7 @@ from typing import Any
 
 import pytest
 
+from src.application.modeling.diagram_identities import aliases_stated_in
 from src.application.modeling.diagram_layout_statement import joined_to_its_picture
 from src.diagram_types.datatype.renderer import DatatypePumlRenderer
 from src.domain.diagrams.layout.layout_block import Layout, Placed
@@ -49,7 +50,9 @@ def _read(svg: str) -> RenderedPicture:
 
 def _resized(drawn: tuple[dict[str, Any], str], placed: Placed) -> RenderedPicture:
     frontmatter, svg = drawn
-    joined = joined_to_its_picture(frontmatter, Layout(elements={"doc": placed}), process_runtime_catalogs().ontology)
+    joined = joined_to_its_picture(
+        frontmatter, Layout(elements={"doc": placed}), process_runtime_catalogs().ontology, aliases_stated_in(),
+    )
     composed = compose(svg, joined)
     assert isinstance(composed, str), composed
     return _read(composed)

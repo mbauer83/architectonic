@@ -1,8 +1,8 @@
 import re
-from collections.abc import Callable
 from pathlib import Path
 
 from src.application.artifacts.parsing import extract_declared_puml_aliases as _extract_declared_puml_aliases_shared
+from src.application.modeling.diagram_identities import StatedAlias
 from src.application.puml_alias_declarations import declares_an_icon_figure
 from src.application.verification._verifier_rules_puml_relations import (
     _normalize_puml_alias,
@@ -110,7 +110,7 @@ def check_section(
 
 
 #: An entity's display alias, read from its record; None for an id the model does not hold.
-DisplayAliasOf = Callable[[str], str | None]
+DisplayAliasOf = StatedAlias
 
 
 def check_puml_structure(

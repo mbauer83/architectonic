@@ -108,7 +108,7 @@ def test_an_occurrence_alias_stands_for_the_element_it_draws_again() -> None:
                       "correspondence_kind": "represents", "target": {"entity_id": APP}}],
     }
 
-    aliases = entity_by_alias(stated)
+    aliases = entity_by_alias(stated, {"APP@1700000001.Engine1": "APP_Engine1"}.get)
 
     assert aliases["APP_Engine1"] == "APP@1700000001.Engine1"
     assert aliases["APP_Engine1__2"] == "APP@1700000001.Engine1"

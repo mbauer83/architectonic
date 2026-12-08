@@ -26,6 +26,7 @@ from src.infrastructure.rendering.layout.carried_shapes import owners_of
 from src.infrastructure.rendering.layout.drawn_lines import drawn_lines
 from src.infrastructure.rendering.layout.plantuml_svg_reader import read_rendered_picture
 from src.infrastructure.rendering.puml_runtime import render_puml_svg
+from src.infrastructure.rendering.stated_aliases import aliases_stated_at
 
 if TYPE_CHECKING:
     from src.application.runtime_catalogs import RuntimeCatalogs
@@ -101,7 +102,8 @@ def drawn_with_layout(
     *change* of None states that the type is not laid out on the canvas. Finished as a stored picture is
     (`laid_out_rendering`): in its type's own notation, its relation notation corrected, and composed from the
     layout where there is one."""
-    finishing = finishing_of(statements, catalogs)
+    stated_alias = aliases_stated_at(repo_root)
+    finishing = finishing_of(statements, catalogs, stated_alias)
     # The picture before its layout: in the type's own notation and its relations' declared notation.
     unlaid = Finishing(notated=finishing.notated, own=finishing.own)
     if change is None:
@@ -117,7 +119,7 @@ def drawn_with_layout(
         for_a_layout=not stated.states_nothing(),
     )
     records = {alias: record for record, alias in own_shapes_of(statements, ontology).items()}
-    joined = joined_to_its_picture(statements, stated, ontology)
+    joined = joined_to_its_picture(statements, stated, ontology, stated_alias)
     if svg is None:
         return SessionPicture(svg, warnings, layout, breaches=_breaches(svg, records, laid_out=False),
                               lines=_lines(svg, joined, layout))

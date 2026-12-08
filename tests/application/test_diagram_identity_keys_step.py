@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from src.application.modeling.diagram_identities import aliases_stated_in
 from src.application.repository_upgrade.steps.diagram_identity_keys import DiagramIdentityKeysStep
 from src.application.verification._verifier_rules_edge_labels import check_edge_label_overrides
 from src.application.verification.artifact_verifier_types import VerificationResult
@@ -40,7 +41,21 @@ def _diagram(root: Path, statements: str, *, where: str = _WHERE) -> Path:
     return path
 
 
-def _upgrade(root: Path) -> list:
+def _element(root: Path, artifact_id: str, alias: str) -> None:
+    """The element's record, stating the alias the diagram's body declares it under."""
+    path = root / "model" / "application" / "application-component" / f"{artifact_id}.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        f"---\nartifact-id: {artifact_id}\nartifact-type: application-component\nname: {alias}\n"
+        "version: 0.1.0\nstatus: draft\nlast-updated: '2026-01-01'\n---\n\n<!-- §content -->\n\n"
+        f"## {alias}\n\n<!-- §display -->\n\n### archimate\n\n```yaml\nlabel: {alias}\nalias: {alias}\n```\n",
+        encoding="utf-8",
+    )
+
+
+def _upgrade(root: Path, *, aliases: tuple[str, str] = ("APP_aaaaaa", "APP_bbbbbb")) -> list:
+    for artifact_id, alias in zip((_PORTAL, _LEDGER), aliases, strict=True):
+        _element(root, artifact_id, alias)
     step = DiagramIdentityKeysStep()
     view = FilesystemRepoUpgradeView(root)
     findings = step.detect(view)
@@ -137,11 +152,22 @@ def _labels(path: Path) -> dict:
 def _still_dangling(path: Path) -> list[str]:
     result = VerificationResult(path=path, file_type="diagram")
     text = path.read_text(encoding="utf-8")
-    check_edge_label_overrides(text, parse_frontmatter(text), result, str(path))
+    check_edge_label_overrides(text, parse_frontmatter(text), result, str(path), aliases_stated_in())
     return [issue.message for issue in result.issues]
 
 
 class TestEdgeLabelKeys:
+    def test_a_pair_is_read_under_the_alias_each_record_states(self, tmp_path: Path) -> None:
+        """A body declares an element under its record's alias, which need not be the id-derived one; the pair
+        written under it is settled. Old behaviour: the step derived `APP_aaaaaa` from the id and left a pair
+        written as `Portal:APP_bbbbbb` unsettled."""
+        path = _diagram(tmp_path, f"connection-ids-used:\n- {_SERVING}\nedge-labels:\n  Portal:APP_bbbbbb: reads\n")
+
+        findings = _upgrade(tmp_path, aliases=("Portal", "APP_bbbbbb"))
+
+        assert [finding.auto_migratable for finding in findings] == [True]
+        assert _labels(path) == {_SERVING: "reads"}
+
     def test_a_pair_one_relation_fits_is_re_keyed_by_that_relation(self, tmp_path: Path) -> None:
         path = _diagram(tmp_path, f"connection-ids-used:\n- {_SERVING}\nedge-labels:\n  APP_aaaaaa:APP_bbbbbb: reads\n")
 
@@ -182,6 +208,7 @@ class TestEdgeLabelKeys:
             f"- {third}\nconnection-ids-used:\n- {_SERVING}\n- {_FLOW}\n- {to_archive}\n"
             "edge-labels:\n  APP_aaaaaa:APP_bbbbbb: which one\n  APP_bbbbbb:APP_cccccc: files\n",
         )
+        _element(tmp_path, third, "APP_cccccc")
 
         findings = _upgrade(tmp_path)
 

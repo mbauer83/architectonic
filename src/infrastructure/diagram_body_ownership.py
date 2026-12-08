@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from src.application.modeling.binding_normalize import restore_diagram_shorthand
-from src.application.modeling.diagram_identities import entity_by_alias
+from src.application.modeling.diagram_identities import aliases_stated_in, entity_by_alias
 from src.application.modeling.hand_drawn_constructs import HandDrawn, hand_drawn
 from src.application.puml_alias_declarations import alias_declared_on, label_declared_on
 from src.application.verification.drawn_relations import diagram_body_is_reconcile_owned
@@ -160,7 +160,7 @@ def _namer(body: str, frontmatter: Mapping[str, object], repo: Any) -> Callable[
         for line in body.splitlines()
         if (declaration := alias_declared_on(line)) is not None and (label := label_declared_on(line))
     }
-    elements = entity_by_alias(frontmatter)
+    elements = entity_by_alias(frontmatter, aliases_stated_in(repo))
 
     def name(alias: str) -> str:
         if label := labels.get(alias):
@@ -189,7 +189,7 @@ def named_hand_drawn(
     """*drawn* named as a reader sees the picture, with no alias and no arrow. A relation's type is the
     model's, where the diagram's connections give its two elements exactly one."""
     name = _namer(body, frontmatter, repo)
-    elements = entity_by_alias(frontmatter)
+    elements = entity_by_alias(frontmatter, aliases_stated_in(repo))
     types = _types_by_pair(frontmatter)
 
     def type_of(source: str, target: str) -> str | None:
