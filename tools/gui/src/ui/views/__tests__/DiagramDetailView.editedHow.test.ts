@@ -1,6 +1,6 @@
 /**
  * How a diagram's page offers editing: a diagram of this engagement whose type the catalogue says is arranged on
- * the canvas is edited there; the same diagram written by hand is offered *Lay out automatically…* instead, and
+ * the canvas is edited there; the same diagram written by hand is offered *Draw automatically…* instead, and
  * nothing else is — whatever its type is called.
  */
 import { describe, expect, it } from 'vitest'

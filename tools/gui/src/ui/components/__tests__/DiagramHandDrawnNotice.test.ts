@@ -40,7 +40,7 @@ describe('the notice over a picture drawn by hand', () => {
     const notice = await mounted(DRAWN)
     expect(notice.querySelector('p')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
       "This diagram's picture is drawn by hand. Arranging it is saved; adding or removing what it draws is not. "
-      + 'To change what it draws, leave editing and choose Lay out automatically…, which replaces the hand-drawn '
+      + 'To change what it draws, leave editing and choose Draw automatically…, which replaces the hand-drawn '
       + 'picture with a generated one.',
     )
   })

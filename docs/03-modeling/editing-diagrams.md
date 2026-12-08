@@ -216,10 +216,10 @@ See [Display options](diagramming.md#display-options-reading-a-diagram-your-own-
 ## A diagram with a hand-written body
 
 A `manual-layout` diagram keeps the PlantUML body its author wrote, so the canvas cannot arrange it.
-Its page offers **Lay out automatically…** instead of **Edit**. The dialog shows the hand-written
+Its page offers **Draw automatically…** instead of **Edit**. The dialog shows the hand-written
 picture beside the generated one and states that the hand-written body is replaced; the version it
 replaces stays in the diagram's history and can be restored from there. Confirm with
-**Lay out automatically**, and **Edit** is offered from then on.
+**Draw automatically**, and **Edit** is offered from then on.
 
 The dialog refuses when the diagram changed after the page read it. Reload the page and look at the
 current body before laying it out.
@@ -228,7 +228,7 @@ A diagram without `manual-layout` can still have a picture drawn by hand: boxes,
 an element or relations that its generated picture would not have. Such a diagram is edited on the
 canvas, and edit mode says *This diagram's picture is drawn by hand*. Arranging it is saved. Adding
 or removing what it draws is not, because the save would replace the hand-drawn picture with a
-generated one. Its page also offers **Lay out automatically…** for that. Under the notice,
+generated one. Its page also offers **Draw automatically…** for that. Under the notice,
 **What only the hand-drawn picture has** lists those boxes, elements and relations by name.
 
 &nbsp;

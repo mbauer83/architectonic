@@ -10,7 +10,7 @@ A body is written by hand when the diagram says so (`manual-layout`), or when it
 generated from its own stored composition does not (`hand_drawn_constructs`). The second is what a flag
 cannot answer for a diagram whose body was supplied as text and never marked. Such a replacement is refused,
 naming what would be lost, unless it states `manual_layout: false` — giving the hand-written body up, which
-is what the editor's *Lay out automatically* confirms. The diagram read answers the same question, so the
+is what the editor's *Draw automatically* confirms. The diagram read answers the same question, so the
 editor offers the canvas only where a save will keep what the diagram draws.
 
 What would be lost is named as a reader sees the picture: boxes by their labels, elements by the names they

@@ -12,7 +12,7 @@ for reading one, see [Reading a diagram](../03-modeling/diagramming.md#reading-a
 |---|---|
 | ArchiMate, in the engagement repository | edit mode on the canvas |
 | Sequence, activity or data type, in the engagement repository | edit mode on the canvas, editing the diagram's own content; see [Sequence, activity and data-type diagrams](../03-modeling/editing-diagrams.md#sequence-activity-and-data-type-diagrams) |
-| Any of these with a hand-written body (`manual-layout`) | nothing; the page offers **Lay out automatically…** first |
+| Any of these with a hand-written body (`manual-layout`) | nothing; the page offers **Draw automatically…** first |
 | A diagram in the enterprise repository, and every other diagram type | the diagram's editor page |
 
 The rest of this page describes the ArchiMate canvas. On a sequence, activity or data-type diagram
