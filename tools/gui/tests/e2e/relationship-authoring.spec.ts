@@ -18,10 +18,11 @@ test('an existing relationship opens in the integrated editor', async ({ page })
   await expect(relationship.getByLabel('Description')).toHaveValue(/\S/)
   await expect(relationship.getByRole('button', { name: 'Save relationship' })).toBeVisible()
 
-  // `serving` declares no metadata profile, and a profile-less type must render no properties
-  // section at all rather than an empty one. The composable's unit tests cover the branch where
-  // a profile exists; no connection type in this repository declares one.
-  await expect(relationship.getByText('Relationship properties', { exact: true })).toHaveCount(0)
+  // `serving` declares a metadata profile (the source evidence a relationship may state), so the
+  // form renders its properties section with the profile's fields. The branch where a type declares
+  // no profile, and renders no section at all, is held by the composable's unit tests.
+  await expect(relationship.getByText('Relationship properties', { exact: true })).toBeVisible()
+  await expect(relationship.getByText('Source Repository', { exact: true })).toBeVisible()
 })
 
 test('relationship target search offers candidates as soon as it receives focus', async ({ page }) => {
