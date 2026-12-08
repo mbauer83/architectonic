@@ -41,7 +41,7 @@ const emit = defineEmits<{
           class="diagram-scope"
           data-testid="diagram-scope-mark"
           :title="'Sound as the scope of an authored diagram of its kind. '
-             + 'Executed, it returns every element of those types: it is not an answer to a question.'"
+            + 'Executed, it returns every element of those types: it is not an answer to a question.'"
         >diagram scope</span>
         <span
           v-if="definitionNeedsInput(def)"
