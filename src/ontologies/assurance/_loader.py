@@ -8,6 +8,7 @@ from typing import Any, Literal
 from src.domain.guidance.guidance import ConceptKind, GuidanceOverlay, resolved_type_guidance
 from src.domain.modules.module_types import ConnectionTypeName, ElementClassName, EntityTypeName
 from src.domain.ontology_representation.behavioral_elements import BehavioralElementDeclaration
+from src.domain.ontology_representation.display_block import render_display_block
 from src.domain.ontology_representation.element_appearance import ElementAppearance
 from src.domain.ontology_representation.ontology_types import (
     ConnectionTypeInfo,
@@ -146,8 +147,7 @@ class _AssuranceModule:
         return self._permitted_relationships.permits(src, tgt, conn)
 
     def render_display_section(self, artifact_type: str, name: str, alias: str) -> str:
-        label = name.replace('"', "'")
-        return f"label: {label}\nalias: {alias}"
+        return render_display_block(name, alias)
 
     def extract_display_section(self, section_content: str) -> dict | None:
         import re

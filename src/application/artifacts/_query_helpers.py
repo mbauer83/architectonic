@@ -94,7 +94,11 @@ def matches_connection_sets(rec: ConnectionRecord, statuses: set[str]) -> bool:
 
 
 def matches_diagram_sets(rec: DiagramRecord, types: set[str], statuses: set[str]) -> bool:
-    return (not types or rec.artifact_type in types) and (not statuses or rec.status in statuses)
+    """A diagram's type is its `diagram_type`; `diagram`, every diagram's `artifact_type`, names them all."""
+    return (
+        (not types or rec.diagram_type in types or rec.artifact_type in types)
+        and (not statuses or rec.status in statuses)
+    )
 
 
 def matches_document_sets(rec: DocumentRecord, types: set[str], statuses: set[str]) -> bool:

@@ -24,6 +24,7 @@ from src.domain.ontology_representation.artifact_types import (
     Domain,
     EntityRecord,
 )
+from src.domain.ontology_representation.display_block import label_from_line
 from src.domain.ontology_representation.property_value import decode_lenient, get_adhoc_type
 from src.domain.ontology_representation.specialization_values import applied_specialization_slugs
 from src.domain.repository.connection_declaration import parse_connection_declarations
@@ -163,9 +164,9 @@ def derive_domain(
 
 
 #: A display block's label and alias lines. Each is a line of its own, as the writer states them
-#: (`label: <name>` then `alias: <alias>`), so each is read at the start of a line: searched for anywhere,
-#: a name saying "alias:" was read as the element's alias.
-_DISPLAY_LABEL = re.compile(r"^[ \t]*label:[ \t]*[\"']?([^\"'\n]+)[\"']?", re.MULTILINE)
+#: (`render_display_block`), so each is read at the start of a line: searched for anywhere, a name
+#: saying "alias:" was read as the element's alias. The label's value is read by `label_from_line`.
+_DISPLAY_LABEL = re.compile(r"^[ \t]*label:[ \t]*(.*)$", re.MULTILINE)
 _DISPLAY_ALIAS = re.compile(r"^[ \t]*alias:[ \t]*([A-Za-z0-9_-]+)", re.MULTILINE)
 
 
@@ -183,7 +184,7 @@ def extract_archimate_label_alias(display_blocks: Mapping[str, str]) -> tuple[st
     if not archimate_block:
         return "", ""
     label_match = _DISPLAY_LABEL.search(_unfenced(archimate_block))
-    return (label_match.group(1).strip() if label_match else ""), _alias_stated_in(archimate_block)
+    return (label_from_line(label_match.group(1)) if label_match else ""), _alias_stated_in(archimate_block)
 
 
 def stated_display_alias(display_blocks: Mapping[str, str]) -> str:

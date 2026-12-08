@@ -24,6 +24,7 @@ from src.application.modeling.enterprise_reference import (
 )
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.domain.modules.module_types import EntityTypeName
+from src.domain.ontology_representation.display_block import render_display_block
 from src.infrastructure.write.artifact_write.repository_files import remove_file, write_file
 from src.infrastructure.write.artifact_write.single_write import maintaining, published_through_a_transaction
 
@@ -98,7 +99,7 @@ def ensure_global_artifact_reference(
         properties=None,
         notes=None,
         display_section_id="archimate",
-        display_content=f"label: {global_artifact_name}\nalias: {alias}",
+        display_content=render_display_block(global_artifact_name, alias),
         extra_frontmatter={
             GLOBAL_ARTIFACT_ID: global_artifact_id,
             GLOBAL_ARTIFACT_KIND: global_artifact_type,
