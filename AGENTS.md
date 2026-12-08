@@ -206,6 +206,16 @@ renders:
     twenty of them exhausted 15 GB and stalled the machine. `npm run lint:fast` is the cached
     syntactic tier for the inner loop.
 
+For deployment changes, install the tools declared in `deploy/toolchain.env`.
+
+16. `uv run tools/deployment/generate_helm_values_schema.py --check` — the chart's generated settings schema.
+17. `bash tools/deployment/check-helm.sh` — `helm lint` and `helm template` piped to
+    `kubeconform -strict -summary` against the pinned Kubernetes version.
+18. `bash tools/deployment/smoke-kind.sh` — build the image and exercise chart installation, health and
+    persistent data in a disposable kind cluster.
+19. `bash tools/deployment/check-terraform.sh` — `terraform fmt -check`, `terraform init -backend=false`,
+    `terraform validate` and `tflint` for the worked Azure example and its modules.
+
 The browser suite is the only one that exercises the real application, so leaving it to CI means UI
 and content regressions are discovered after the fact rather than at the stage that caused them.
 Run it at the end of a stage whose risk is in the read path, and at release closure.

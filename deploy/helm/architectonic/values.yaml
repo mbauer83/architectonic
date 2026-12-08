@@ -1,0 +1,94 @@
+image:
+  repository: ghcr.io/mbauer83/architectonic
+  # Defaults to the chart's appVersion. An explicit tag supports local builds.
+  tag: ""
+  digest: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Supply your workspace declaration. Repository paths must be on /data.
+workspace: {}
+
+settings:
+  auth:
+    mode: required
+    transport: https
+    public_origin: https://arch.example.invalid
+    trusted_proxies: []
+  repo_init:
+    commit_author_name: Architecture Bot
+    commit_author_email: architecture-bot@example.invalid
+
+persistence:
+  data:
+    size: 20Gi
+    storageClass: null
+    existingClaim: ""
+  assurance:
+    separate: false
+    size: 10Gi
+    storageClass: null
+    existingClaim: ""
+
+assurance:
+  enabled: false
+
+secrets:
+  # Leave empty to use <release>-credentials.
+  existingSecret: ""
+  # Additional environment variable -> key mappings. Identity pepper and
+  # assurance master password are mounted automatically when required.
+  files: {}
+  external:
+    enabled: false
+    storeName: ""
+    storeKind: SecretStore
+    refreshInterval: 1h
+    # Kubernetes Secret key -> remote key
+    remoteKeys: {}
+
+ingress:
+  enabled: false
+  className: nginx
+  hosts: [arch.example.invalid]
+  tlsSecret: ""
+  clusterIssuer: ""
+  streamTimeout: 3600s
+
+networkPolicy:
+  enabled: true
+  controller:
+    namespace: nginx-ingress
+    podSelector:
+      matchLabels:
+        app.kubernetes.io/name: nginx-ingress
+  dns:
+    namespace: kube-system
+    podSelector:
+      matchLabels:
+        k8s-app: kube-dns
+  # Each rule uses Kubernetes NetworkPolicyEgressRule syntax. Specify the
+  # CIDRs or selectors and port(s) for each dependency you use.
+  git: []
+  identityProvider: []
+  smtp: []
+  additionalEgress: []
+
+resources:
+  requests:
+    cpu: "1"
+    memory: 3Gi
+  limits:
+    cpu: "1"
+    memory: 4Gi
+
+probes:
+  startupFailureThreshold: 120
+  startupPeriodSeconds: 10
+
+backup:
+  enabled: true
+  schedule: "0 2 * * *"
+  snapshotClass: ""
+  image: docker.io/alpine/kubectl:1.35.0
+  timeoutSeconds: 240

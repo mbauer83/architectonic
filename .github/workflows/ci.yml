@@ -12,6 +12,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  helm:
+    name: Helm · values · Kubernetes schemas · kind
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install deployment tools
+        run: |
+          bash tools/deployment/install-ci-tools.sh "$RUNNER_TEMP/deploy-bin" helm kubeconform kind kubectl
+          echo "$RUNNER_TEMP/deploy-bin" >> "$GITHUB_PATH"
+      - name: Validate Helm manifests
+        run: bash tools/deployment/check-helm.sh
+      - name: Smoke-test the chart with kind
+        run: bash tools/deployment/smoke-kind.sh
+
+  terraform:
+    name: Terraform · format · validate · lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install deployment tools
+        run: |
+          bash tools/deployment/install-ci-tools.sh "$RUNNER_TEMP/deploy-bin" terraform tflint
+          echo "$RUNNER_TEMP/deploy-bin" >> "$GITHUB_PATH"
+      - name: Validate Azure Terraform
+        run: bash tools/deployment/check-terraform.sh
+
   python:
     name: Python · lint · types · drift gates
     runs-on: ubuntu-latest
@@ -43,6 +69,9 @@ jobs:
           uv run tools/ontology/generate_types.py
           git diff --exit-code -- tools/gui/src/domain/types.generated.ts \
             || { echo "::error::types.generated.ts is stale — run 'uv run tools/ontology/generate_types.py' and commit"; exit 1; }
+
+      - name: Verify generated Helm values validation
+        run: uv run tools/deployment/generate_helm_values_schema.py --check
 
       - name: Verify generated MCP documentation is in sync with registered tools
         run: uv run tools/docs/generate_mcp_docs.py --check

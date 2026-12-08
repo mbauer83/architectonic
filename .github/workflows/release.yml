@@ -67,6 +67,8 @@ jobs:
     # nothing else: a failed or cancelled `ci` never publishes.
     if: ${{ !cancelled() && (needs.main-ci-verdict.outputs.passed == 'true' || needs.ci.result == 'success') }}
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     permissions:
       contents: write
       id-token: write
@@ -148,3 +150,64 @@ jobs:
             --notes-file "changelog-assets/${version}-detail.md" \
             "release/architectonic-gui-${version}.tar.gz" \
             release/SHA256SUMS
+
+  publish-deployment:
+    name: Publish the signed image and Helm chart
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    env:
+      VERSION: ${{ needs.publish.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Determine registry coordinates
+        id: registry
+        run: |
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+          echo "charts=oci://ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/charts" >> "$GITHUB_OUTPUT"
+
+      - name: Install Helm
+        run: |
+          bash tools/deployment/install-ci-tools.sh "$RUNNER_TEMP/deploy-bin" helm
+          echo "$RUNNER_TEMP/deploy-bin" >> "$GITHUB_PATH"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Build and push the image by digest with its SBOM
+        id: image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          outputs: type=image,name=${{ steps.registry.outputs.image }},push-by-digest=true,name-canonical=true,push=true
+          sbom: true
+          provenance: mode=max
+
+      - uses: sigstore/cosign-installer@v4.1.0
+
+      - name: Sign the digest and tag the signed image
+        env:
+          IMAGE: ${{ steps.registry.outputs.image }}
+          DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          cosign sign --yes "$IMAGE@$DIGEST"
+          docker buildx imagetools create --tag "$IMAGE:$VERSION" "$IMAGE@$DIGEST"
+
+      - name: Publish the versioned OCI chart
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHART_REGISTRY: ${{ steps.registry.outputs.charts }}
+        run: |
+          helm package deploy/helm/architectonic --destination "$RUNNER_TEMP"
+          printf '%s' "$GH_TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          helm push "$RUNNER_TEMP/architectonic-$VERSION.tgz" "$CHART_REGISTRY"
