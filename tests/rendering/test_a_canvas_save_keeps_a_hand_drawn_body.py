@@ -26,12 +26,12 @@ from src.infrastructure.mcp.artifact_mcp.layout_tools import artifact_replace_di
 from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers.diagrams.router import router as diagrams_router
 from tests.support.api_app import build_api_app
+from tests.support.hand_drawn_scenes import TEAM_BOX, drawn_by_hand
 from tests.support.rendered_pictures import RenderedModel, plantuml_available
 from tests.support.rest_state import reset_state_for_test
 
 pytestmark = pytest.mark.skipif(not plantuml_available(), reason="plantuml.jar not found")
 
-TEAM_BOX = 'rectangle "Team / Project A" <<BusinessGrouping>> {'
 #: A PlantUML alias as the renderer spells one, a further drawing's or a first: what a reader is never shown.
 RAW_ALIAS = re.compile(r"[A-Z]{2,4}_\w+__\d|\b[A-Z]{2,4}_[A-Za-z0-9_-]{6,}\b")
 
@@ -50,17 +50,6 @@ def client(model: RenderedModel) -> Iterator[TestClient]:
             yield served
     finally:
         reset_state_for_test()
-
-
-def _hand_drawn(model: RenderedModel) -> Path:
-    """The generated scene with a team box drawn round the customer by hand, as D02 draws its teams."""
-    path = Path(model.scenes["top-to-bottom"].path)
-    customer = model.alias("customer")
-    lines = path.read_text(encoding="utf-8").splitlines()
-    at = next(index for index, line in enumerate(lines) if line.rstrip().endswith(f"as {customer}"))
-    lines[at:at + 1] = [TEAM_BOX, lines[at], "}"]
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return path
 
 
 def _new_element(model: RenderedModel) -> str:
@@ -88,7 +77,7 @@ def test_the_read_says_the_body_is_written_by_hand(model: RenderedModel, client:
     generated = client.get(f"/api/diagrams/{Path(model.scenes['groupings'].path).stem}").json()
     assert "written_by_hand" not in generated
 
-    detail = client.get(f"/api/diagrams/{_hand_drawn(model).stem}").json()
+    detail = client.get(f"/api/diagrams/{drawn_by_hand(model).stem}").json()
 
     assert "Team / Project A" in detail["written_by_hand"]
     assert detail["hand_drawn"]["boxes"] == ["Team / Project A"]
@@ -96,7 +85,7 @@ def test_the_read_says_the_body_is_written_by_hand(model: RenderedModel, client:
 
 
 def test_a_rest_canvas_save_is_refused_and_the_body_kept(model: RenderedModel, client: TestClient) -> None:
-    path = _hand_drawn(model)
+    path = drawn_by_hand(model)
     before = path.read_bytes()
     added = _new_element(model)
     detail = client.get(f"/api/diagrams/{path.stem}").json()
@@ -113,7 +102,7 @@ def test_a_rest_canvas_save_is_refused_and_the_body_kept(model: RenderedModel, c
 
 
 def test_an_mcp_canvas_save_is_refused_and_the_body_kept(model: RenderedModel) -> None:
-    path = _hand_drawn(model)
+    path = drawn_by_hand(model)
     before = path.read_bytes()
     added = _new_element(model)
     fm = parse_frontmatter(before.decode("utf-8"))
@@ -130,7 +119,7 @@ def test_an_mcp_canvas_save_is_refused_and_the_body_kept(model: RenderedModel) -
 
 
 def test_giving_the_body_up_writes_the_generated_one(model: RenderedModel, client: TestClient) -> None:
-    path = _hand_drawn(model)
+    path = drawn_by_hand(model)
     added = _new_element(model)
     detail = client.get(f"/api/diagrams/{path.stem}").json()
 
@@ -143,7 +132,7 @@ def test_giving_the_body_up_writes_the_generated_one(model: RenderedModel, clien
 
 
 def test_arranging_alone_keeps_the_hand_drawn_body(model: RenderedModel, client: TestClient) -> None:
-    path = _hand_drawn(model)
+    path = drawn_by_hand(model)
     geometry = client.get(f"/api/diagrams/{path.stem}/layout/geometry").json()
     element = geometry["elements"][0]
     extent = element["extent"]
@@ -154,3 +143,4 @@ def test_arranging_alone_keeps_the_hand_drawn_body(model: RenderedModel, client:
 
     assert moved.status_code == 200, moved.text
     assert TEAM_BOX in path.read_text(encoding="utf-8")
+

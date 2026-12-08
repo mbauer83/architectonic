@@ -32,6 +32,7 @@ from src.application.puml_alias_declarations import alias_declared_on, label_dec
 from src.application.verification.drawn_relations import diagram_body_is_reconcile_owned
 from src.domain.artifact_id import MalformedArtifactIdError, parse_connection_id
 from src.domain.diagrams.diagram_type_field import diagram_type_of
+from src.domain.diagrams.rendering_options import stated_options
 from src.domain.modules.catalogs import DiagramTypeCatalog
 from src.domain.repository.frontmatter import body_after_frontmatter, parse_frontmatter
 from src.infrastructure.diagram_composition import CompositionRefused, DiagramComposition, render_composition
@@ -99,14 +100,24 @@ class HandWrittenBody:
         }
 
 
+def kept_by_hand(artifact_id: str, why: HandWrittenBody, *, regenerated_by: str, instead: str) -> str:
+    """Why a write *regenerated_by* would regenerate is refused, the same words for every such write: what
+    the hand-drawn picture has, what to do *instead*, and how to give the picture up."""
+    return (
+        f"Diagram '{artifact_id}' has a picture drawn by hand: {why.reason()}. {regenerated_by} would replace "
+        f"that picture with a generated one. {instead}, or state manual_layout: false to give the hand-drawn "
+        "picture up."
+    )
+
+
 class BodyWrittenByHand(CompositionRefused):
     """A replacement that would discard a picture drawn by hand, without saying to give it up."""
 
     def __init__(self, artifact_id: str, why: HandWrittenBody) -> None:
         super().__init__(
-            f"Diagram '{artifact_id}' has a picture drawn by hand: {why.reason()}. Saving this replacement "
-            "would replace that picture with a generated one. Edit the PlantUML body instead, or state "
-            "manual_layout: false to give the hand-drawn picture up.",
+            kept_by_hand(
+                artifact_id, why, regenerated_by="Saving this replacement", instead="Edit the PlantUML body instead",
+            ),
             field="manual_layout",
         )
 
@@ -128,7 +139,8 @@ def stated_diagram_entities(frontmatter: Mapping[str, object]) -> dict[str, Any]
 
 
 def stored_composition(frontmatter: Mapping[str, object]) -> DiagramComposition:
-    """The composition a stored diagram states: what a replacement changing nothing would send."""
+    """The composition a stored diagram states: what a replacement changing nothing would send, drawn with the
+    rendering options the diagram states, as every body generated for it is."""
     groupings = frontmatter.get("authored-groupings")
     return DiagramComposition(
         diagram_type=diagram_type_of(frontmatter), name=str(frontmatter.get("name", "")),
@@ -137,6 +149,7 @@ def stored_composition(frontmatter: Mapping[str, object]) -> DiagramComposition:
         diagram_entities=stated_diagram_entities(frontmatter),
         authored_groupings=[dict(one) for one in groupings if isinstance(one, dict)] if isinstance(groupings, list)
         else None,
+        rendering_options=stated_options(frontmatter) or None,
     )
 
 
