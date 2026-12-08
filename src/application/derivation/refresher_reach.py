@@ -15,8 +15,9 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from src.application.derivation.refresh import DerivationDiff, connection_ids_of_path
+from src.application.derivation.refresh import DerivationDiff
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
+from src.domain.relationships.path_key import connections_named
 
 
 class FindsModelElements(Protocol):
@@ -44,7 +45,7 @@ def answered_to(diff: DerivationDiff, *, whole: FindsModelElements, seen: FindsM
     entities = (*diff.new_entity_ids, *diff.gone_entity_ids)
     connections = (
         *diff.new_connection_ids, *diff.gone_connection_ids,
-        *(one for path in paths for one in connection_ids_of_path(path)),
+        *(one for path in paths for one in connections_named(path)),
     )
     hidden = any(whole.get_entity(one) is not None and seen.get_entity(one) is None for one in entities) or any(
         whole.get_connection(one) is not None and seen.get_connection(one) is None for one in connections

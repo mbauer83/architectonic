@@ -12,7 +12,9 @@ and both of its reads narrow:
   as what it draws is.
 
 Before, the refresh answered every refresher the ids of what they could not read, and a diagram whose
-derivation named an entity it did not draw was read with that id in it.
+derivation named an entity it did not draw was read with that id in it. [B199] A derivation also records
+witness paths by their keys (`domain.relationships.path_key`), and a diagram whose derivation recorded a path
+through a hidden relation was still read, its key naming the relation.
 """
 
 from __future__ import annotations
@@ -73,6 +75,15 @@ def served(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
         root, make=mcp.artifact_create_diagram, diagram_type="archimate-application", name="Recording view",
         entity_ids=[app], view_derivations=[_derivation({"excluded_entity_ids": [secret]})],
     )
+    relation = mcp.artifact_add_connection(
+        source_entity=app, connection_type="archimate-association", target_entity=secret, dry_run=False,
+        repo_root=str(root),
+    )
+    assert relation["wrote"], relation
+    pathing = _created(
+        root, make=mcp.artifact_create_diagram, diagram_type="archimate-application", name="Pathing view",
+        entity_ids=[app], view_derivations=[_derivation({"excluded_paths": [f"{relation['artifact_id']}@fwd"]})],
+    )
     _serve(root)
     whole = ArtifactRepository(shared_artifact_index(root), scope=UNRESTRICTED)
     accounts = out_of_the_way_of_the_limits(serving_accounts(
@@ -86,6 +97,7 @@ def served(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
     )
     return {
         "accounts": accounts, "root": root, "secret": secret, "reaching": reaching, "recording": recording,
+        "pathing": pathing, "relation": relation["artifact_id"],
         "wendy": principal_of_token(accounts.identity, minted.text, source=None, now=NOW),
     }
 
@@ -101,6 +113,14 @@ def _refresh(diagram: str) -> dict[str, Any]:
 def _told(said: str, served: dict[str, Any]) -> list[str]:
     secret = served["secret"]
     return [word for word in (_SECRET, secret, secret.split(".")[1]) if word in said]
+
+
+def _signed_in(served: dict[str, Any]) -> Any:
+    accounts = served["accounts"]
+    _serve(served["root"])
+    browser = accounts.client()
+    assert accounts.log_in(browser, "wendy").status_code == 200
+    return browser
 
 
 def test_a_refresh_by_a_reader_of_everything_reaches_the_requirement(served: dict[str, Any]) -> None:
@@ -135,3 +155,16 @@ def test_a_diagram_whose_derivation_records_what_its_reader_cannot_see_is_not_re
     assert served["reaching"] in listed, "a diagram that records nothing hidden is read"
     whole = ArtifactRepository(shared_artifact_index(root), scope=UNRESTRICTED)
     assert whole.get_diagram(served["recording"]) is not None, "the system reads it"
+
+
+def test_a_diagram_whose_derivation_records_a_path_through_what_its_reader_cannot_see_is_not_read(
+    served: dict[str, Any],
+) -> None:
+    browser = _signed_in(served)
+
+    read = browser.get(f"/api/diagrams/{served['pathing']}")
+    listed = browser.get("/api/diagrams", params={"limit": 200}).text
+
+    assert read.status_code == 404, read.text
+    assert served["pathing"] not in listed and served["relation"] not in read.text + listed
+

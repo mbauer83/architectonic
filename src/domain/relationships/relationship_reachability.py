@@ -12,6 +12,7 @@ from src.domain.modules.module_catalog import ModuleCatalog
 from src.domain.modules.module_types import ConnectionTypeName, EntityTypeName
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.domain.ontology_representation.ontology_types import ConnectionTypeInfo, EntityTypeInfo
+from src.domain.relationships.path_key import PathStep, path_key
 from src.domain.relationships.relationship_derivation import DerivedStep, OrientedRelation, compose
 from src.domain.relationships.relationship_derivation_rules import CompositionRule
 from src.domain.relationships.relationship_path_reconstruction import (
@@ -356,4 +357,4 @@ def _is_better(candidate: DerivedRelationship, existing: DerivedRelationship) ->
 
 
 def _path_key(path: tuple[tuple[str, Literal["fwd", "rev"]], ...]) -> str:
-    return "|".join(f"{connection_id}@{orientation}" for connection_id, orientation in path)
+    return path_key(tuple(PathStep(connection_id, orientation) for connection_id, orientation in path))

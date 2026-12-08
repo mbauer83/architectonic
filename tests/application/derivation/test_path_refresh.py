@@ -10,7 +10,6 @@ from pathlib import Path
 from src.application.derivation.refresh import (
     SelectionDelta,
     _is_path_well_formed,
-    _parse_path_key,
     apply_selection_delta,
     compute_derivation_diff,
 )
@@ -33,15 +32,6 @@ def _path_catalog(derive_fn) -> DerivationStrategyCatalog:
 # ---------------------------------------------------------------------------
 # Path key helpers
 # ---------------------------------------------------------------------------
-
-
-def test_parse_path_key_basic() -> None:
-    steps = _parse_path_key("A---B@@serving@fwd|B---C@@flow@rev")
-    assert steps == [("A---B@@serving", False), ("B---C@@flow", True)]
-
-
-def test_parse_path_key_single() -> None:
-    assert _parse_path_key("X---Y@@t@fwd") == [("X---Y@@t", False)]
 
 
 def test_is_path_well_formed_all_present() -> None:

@@ -12,6 +12,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Mapping
 
+from src.domain.relationships.path_key import connections_named
+
 VALID_REPO_SCOPES: frozenset[str] = frozenset({"enterprise", "engagement", "both"})
 
 
@@ -245,7 +247,8 @@ def view_derivations_to_raw(vds: list[ViewDerivation]) -> list[dict[str, object]
 
 
 def selected_ids(frontmatter: Mapping[str, object]) -> frozenset[str]:
-    """Every entity and connection a diagram's ``view_derivations`` select or set aside, by id as stored.
+    """Every entity and connection a diagram's ``view_derivations`` select or set aside, by id as stored —
+    a witness path's connections among them, read from its key (`path_key.connections_named`).
 
     What a derivation selects is what the diagram records of the model as much as what it draws: whoever
     reads the diagram reads these ids. An entry whose selection is not a mapping selects nothing; one that is
@@ -257,9 +260,13 @@ def selected_ids(frontmatter: Mapping[str, object]) -> frozenset[str]:
         _parse_selection(entry["selection"])
         for entry in entries if isinstance(entry, dict) and isinstance(entry.get("selection"), dict)
     ]
+    paths = (
+        key for selection in selections
+        for key in (*selection.included_paths, *selection.excluded_paths, *selection.path_provenance)
+    )
     return frozenset(
         one for selection in selections for one in (
             *selection.included_entity_ids, *selection.excluded_entity_ids,
             *selection.included_connection_ids, *selection.excluded_connection_ids,
         )
-    )
+    ) | frozenset(connection for key in paths for connection in connections_named(key))

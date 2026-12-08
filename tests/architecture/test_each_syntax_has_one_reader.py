@@ -173,6 +173,10 @@ _CHECKSUM_DIGEST = re.compile(r"\[0-9a-f(A-F)?\]\{64\}")
 #: unowned syntax it is.
 _TABLE_PIPE = re.compile(r"\A(?:\^|\\A)?(?:\\s\*|\s*)\\?\|")
 
+#: A path key step's orientation as a literal spells it: `@fwd`, `@rev`, or the bare word a reader compares
+#: a cut step's tail with.
+_PATH_KEY_ORIENTATION = re.compile(r"@(?:fwd|rev)|\A(?:fwd|rev)\Z")
+
 #: The prefix of a provisional reference. A literal carrying it, handed to a locating call, is
 #: deciding where an alias begins. JSON Schema's bare `"$ref"` key has no colon and is not this.
 _PROVISIONAL_REFERENCE = re.compile(r"\$ref:")
@@ -350,14 +354,11 @@ SYNTAX_READERS: tuple[SyntaxReader, ...] = (
         ),
         literal_probe=_TABLE_PIPE,
         #: **Shrink-only, and none of these reads a table.** Each splits a *joined key* on the pipe
-        #: that joins it, and each key has more than one reader of its own and no row here: the
-        #: derivation path key (`id@fwd|id@rev`), whose two readings disagree on a step without an
-        #: orientation, and the index roots key, split at six sites. They stand here because the
-        #: probe cannot tell their glyph from a table's, and they leave when each key has an owner
-        #: that names its separator — which is its own change, with its own round trip.
+        #: that joins it: the index roots key, split at six sites, which has more than one reader of
+        #: its own and no row here. It stands here because the probe cannot tell its glyph from a
+        #: table's, and leaves when the key has an owner that names its separator — as the derivation
+        #: path key did (`domain.relationships.path_key`, its own row below).
         exempt=frozenset({
-            Path("src/domain/relationships/relationship_path_reconstruction.py"),
-            Path("src/application/derivation/refresh.py"),
             Path("src/infrastructure/mcp/artifact_mcp/context.py"),
             Path("src/infrastructure/mcp/artifact_mcp/_diagram_binding_modes.py"),
         }),
@@ -935,13 +936,28 @@ SYNTAX_READERS: tuple[SyntaxReader, ...] = (
         ),
         literal_probe=_LINE_RANGE_MARKER,
     ),
+    SyntaxReader(
+        syntax="a derivation path key — `id1@fwd|id2@rev`, a witness path's connections and their orientation",
+        owners=(Path("src/domain/relationships/path_key.py"),),
+        instead=(
+            "`src.domain.relationships.path_key`: `path_key` to write one, `read_path_key` for its steps "
+            "(None where a step lacks its orientation), `connections_named` for every connection it names"
+        ),
+        incident=(
+            "two readings disagreed about a step without an orientation — the refresh took it for a forward "
+            "step, the reconstruction for a broken path — and three writers spelled the key; and a diagram's "
+            "derivation recording a path through a hidden relation was served to a reader who could not see "
+            "the relation, because the scoped store had no reader of the key to count its connections through"
+        ),
+        literal_probe=_PATH_KEY_ORIENTATION,
+    ),
 )
 
 #: What each row's exemptions cost today. A ratchet in the spirit of the project's other shrink-only
 #: registers: the number may fall and may never rise, so a twelfth reader cannot arrive quietly by
 #: being added to a list.
 _EXEMPTION_BUDGET: dict[str, int] = {
-    "a markdown table — where one is, its rows, and the cells of a row": 4,
+    "a markdown table — where one is, its rows, and the cells of a row": 2,
     "what a document's prose refers to — a markdown link and the file it addresses": 1,
     "what it means for a PUML line to declare an alias": 1,
     "the arrow form of a connection — a `###` section, or a standalone reference": 3,

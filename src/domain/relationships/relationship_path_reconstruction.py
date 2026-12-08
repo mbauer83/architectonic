@@ -10,6 +10,7 @@ from src.domain.modules.module_catalog import ModuleCatalog
 from src.domain.modules.module_types import ConnectionTypeName, EntityTypeName
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.domain.ontology_representation.ontology_types import ConnectionTypeInfo, EntityTypeInfo
+from src.domain.relationships.path_key import read_path_key
 from src.domain.relationships.relationship_derivation import DerivedStep, OrientedRelation, compose
 
 
@@ -152,12 +153,7 @@ def _derived_relation(step: DerivedStep) -> OrientedRelation:
 
 
 def _parse_path_key(path_key: str) -> tuple[tuple[str, Literal["forward", "reverse"]], ...] | None:
-    if not path_key:
+    steps = read_path_key(path_key)
+    if steps is None:
         return None
-    steps: list[tuple[str, Literal["forward", "reverse"]]] = []
-    for item in path_key.split("|"):
-        connection_id, separator, marker = item.rpartition("@")
-        if not connection_id or separator != "@" or marker not in {"fwd", "rev"}:
-            return None
-        steps.append((connection_id, "forward" if marker == "fwd" else "reverse"))
-    return tuple(steps)
+    return tuple((step.connection_id, "reverse" if step.reversed else "forward") for step in steps)
