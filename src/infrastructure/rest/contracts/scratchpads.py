@@ -16,7 +16,7 @@ from typing import Literal
 from pydantic import Field
 
 from src.domain.scratchpad import Destination
-from src.infrastructure.rest.contracts.paging import PageEnvelopeNullsOmitted
+from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.wire_nulls import NullsOmitted
 
 
@@ -153,8 +153,8 @@ class ScratchpadSummaryWire(NullsOmitted):
     note_count: int = Field(alias="note-count")
 
 
-class ScratchpadListResponse(PageEnvelopeNullsOmitted):
-    """One page of the scratchpads, by artifact id. `next_cursor` is absent on the last page."""
+class ScratchpadListResponse(PageEnvelope):
+    """One page of the scratchpads, by artifact id."""
 
     items: list[ScratchpadSummaryWire]
 

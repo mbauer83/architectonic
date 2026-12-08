@@ -242,7 +242,7 @@ class TestOverHttp:
             body = client.get("/api/entities", params=params).json()
             assert all("path" not in row for row in body["items"])
             seen.extend(row["artifact_id"] for row in body["items"])
-            if body.get("next_cursor") is None:  # absent on the last page of a null-omitting read
+            if body["next_cursor"] is None:
                 break
             params = {**params, "cursor": body["next_cursor"]}
 

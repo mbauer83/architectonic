@@ -301,13 +301,13 @@ export const makeHttpModelRepository = (): ModelRepository => ({
   getDiagramEntities: (diagramId: string) =>
     fetchEveryPage(
       `/diagrams/${encodeIdentitySegment(diagramId)}/entities`, {},
-      Schema.Struct({ items: Schema.Array(DiagramContextEntitySchema), next_cursor: Schema.optional(Schema.String) }),
+      Schema.Struct({ items: Schema.Array(DiagramContextEntitySchema), next_cursor: Schema.NullOr(Schema.String) }),
     ).pipe(Effect.map((r) => r.items as import('../../domain').DiagramContextEntity[])),
 
   getDiagramConnections: (diagramId: string) =>
     fetchEveryPage(
       `/diagrams/${encodeIdentitySegment(diagramId)}/connections`, {},
-      Schema.Struct({ items: Schema.Array(DiagramConnectionSchema), next_cursor: Schema.optional(Schema.String) }),
+      Schema.Struct({ items: Schema.Array(DiagramConnectionSchema), next_cursor: Schema.NullOr(Schema.String) }),
     ).pipe(Effect.map((r) => r.items as import('../../domain').DiagramConnection[])),
 
   getEntityDisplayItem: (artifactId: string) =>

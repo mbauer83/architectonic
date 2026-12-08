@@ -35,7 +35,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, SerializationInfo, SerializerFunctionWrapHandler, model_serializer
 
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
@@ -47,9 +47,14 @@ if TYPE_CHECKING:
 #: — a consumer that saw it would have to know what it meant, and no consumer should need to.
 WIRE_NULLS_KEYWORD = "x-arch-wire-nulls"
 
-#: The only value the keyword takes. Present means "unset optionals are absent"; absent means the
-#: permissive default, "an optional may arrive as null".
+#: Present means "unset optionals are absent"; absent means the permissive default, "an optional
+#: may arrive as null".
 NULLS_OMITTED = "omitted"
+
+#: The opposite claim, made by :class:`NullsStated`: "an unset optional arrives as null, on every
+#: route". The document already says that by default; the keyword lets the fitness functions tell a
+#: DTO that holds its nulls itself from one that merely has not declared a policy.
+NULLS_STATED = "stated"
 
 
 def mark_nulls_omitted(schema: dict[str, Any]) -> None:
@@ -77,10 +82,53 @@ class NullsOmitted(Closed):
     model_config = ConfigDict(json_schema_extra=mark_nulls_omitted)
 
 
+def mark_nulls_stated(schema: dict[str, Any]) -> None:
+    """Stamp the :class:`NullsStated` claim onto a schema; consumed before the document is read."""
+    schema[WIRE_NULLS_KEYWORD] = NULLS_STATED
+
+
+class NullsStated(Closed):
+    """A closed response DTO whose unset optionals reach the wire as ``null`` on every route —
+    including one declaring ``response_model_exclude_none``.
+
+    That flag is all-or-nothing over the object it serialises, so it cannot keep one null and drop
+    the rest. A DTO whose contract is "this key is always present, null when there is nothing"
+    therefore states its nulls itself: it serialises under whatever policy the route set, and puts
+    back every declared field the policy dropped for being null. The DTOs nested in it keep the
+    route's policy, which is the point — the page envelope states its ``next_cursor`` while the rows
+    it carries omit theirs.
+    """
+
+    model_config = ConfigDict(json_schema_extra=mark_nulls_stated)
+
+    # No return annotation, deliberately: pydantic publishes an annotated wrap serializer's return
+    # type as the model's serialisation schema, so `-> dict[str, Any]` would replace this DTO's
+    # documented shape with "an object".
+    @model_serializer(mode="wrap")
+    def _state_nulls(self, handler: SerializerFunctionWrapHandler, info: SerializationInfo):
+        stated: dict[str, Any] = handler(self)
+        nulls = (
+            _wire_key(name, field.serialization_alias or field.alias, info.by_alias)
+            for name, field in type(self).model_fields.items()
+            if getattr(self, name) is None
+        )
+        return stated | {key: None for key in nulls if key not in stated} if info.exclude_none else stated
+
+
+def _wire_key(name: str, alias: str | None, by_alias: bool | None) -> str:
+    return alias if by_alias and alias else name
+
+
 def omits_nulls(model: type[BaseModel]) -> bool:
     """Whether ``model`` claims its unset optionals are absent from the wire."""
     extra = model.model_config.get("json_schema_extra")
     return extra is mark_nulls_omitted
+
+
+def states_nulls(model: type[BaseModel]) -> bool:
+    """Whether ``model`` claims its unset optionals arrive as null whatever the route's policy."""
+    extra = model.model_config.get("json_schema_extra")
+    return extra is mark_nulls_stated
 
 
 def _without_null_arm(property_schema: dict[str, Any]) -> dict[str, Any]:

@@ -24,7 +24,7 @@ from pydantic import BaseModel
 from starlette.responses import Response
 
 from src.infrastructure.backend.arch_backend_app import _build_app
-from src.infrastructure.rest.contracts.wire_nulls import WIRE_NULLS_KEYWORD, omits_nulls
+from src.infrastructure.rest.contracts.wire_nulls import WIRE_NULLS_KEYWORD, omits_nulls, states_nulls
 from tests.support.route_introspection import api_routes
 
 
@@ -126,12 +126,41 @@ def test_a_dto_served_only_by_null_omitting_routes_declares_it(routes: list[APIR
     unmarked = sorted(
         _label(model)
         for model, policies in _serialisation_policies(routes).items()
-        if policies == {True} and not omits_nulls(model)
+        if policies == {True} and not omits_nulls(model) and not states_nulls(model)
     )
     assert unmarked == [], (
         "every route serving these omits nulls, so they must derive from NullsOmitted for the "
         f"document to say so: {unmarked}"
     )
+
+
+def test_a_dto_stating_its_nulls_keeps_them_under_a_null_omitting_route(routes: list[APIRoute]) -> None:
+    """The opposite claim, held the same way: a ``NullsStated`` DTO served by a route that omits
+    nulls still sends every unset optional as ``null``. The page envelope is the case that earned it —
+    its contract says ``next_cursor`` is present on every page, and four null-omitting reads sent
+    none on their last."""
+    stated = {
+        model for model, policies in _serialisation_policies(routes).items()
+        if states_nulls(model) and True in policies
+    }
+    assert stated, "no NullsStated DTO is served by a null-omitting route — this test would assert nothing"
+    dropped = {
+        f"{_label(model)}.{name}"
+        for model in stated
+        for name in _nullable_fields(model)
+        if name not in _unset(model).model_dump(mode="json", exclude_none=True)
+    }
+    assert dropped == set(), f"dropped under exclude_none despite stating their nulls: {sorted(dropped)}"
+
+
+def _nullable_fields(model: type[BaseModel]) -> list[str]:
+    return [name for name, field in model.model_fields.items() if type(None) in typing.get_args(field.annotation)]
+
+
+def _unset(model: type[BaseModel]) -> BaseModel:
+    """An instance with every field null: under ``exclude_none`` nothing of it survives but what the
+    DTO states itself."""
+    return model.model_construct(**dict.fromkeys(model.model_fields))
 
 
 def test_no_marked_dto_is_also_a_request_body(routes: list[APIRoute]) -> None:

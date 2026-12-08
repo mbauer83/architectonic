@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi import FastAPI, Request
+from starlette.testclient import TestClient
 
 from src.application.artifacts.query import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
@@ -17,6 +18,7 @@ from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state as gui_state
 from src.infrastructure.rest.routers.documents import read_document
 from src.infrastructure.rest.routers.entities.listing import build_entity_list_rows
+from tests.support.api_app import build_api_app
 
 
 def _write(path: Path, content: str) -> None:
@@ -132,6 +134,36 @@ diagram-entities:
 title My Process
 @enduml
 """
+
+
+@pytest.mark.parametrize("path", [
+    "/api/entities",
+    "/api/diagrams/{diagram_id}/entities",
+    "/api/diagrams/{diagram_id}/connections",
+    "/api/scratchpads",
+])
+def test_last_page_states_its_cursor_on_the_wire(engagement_root: Path, path: str) -> None:
+    from src.infrastructure.rest.routers import scratchpads
+    from src.infrastructure.rest.routers.diagrams.router import router as diagrams
+    from src.infrastructure.rest.routers.entities.router import router as entities
+
+    entity_id = "REQ@1000000000.EngAAA.eng-req"
+    diagram_id = "ACT@1234567890.aBcDeF.my-process"
+    _write(engagement_root / "model" / "motivation" / "requirement" / f"{entity_id}.md",
+           _entity_md(entity_id, "Engagement Req"))
+    _write(engagement_root / "diagram-catalog" / "diagrams" / f"{diagram_id}.md",
+           _activity_diagram_md(diagram_id))
+    repo = ArtifactRepository(shared_artifact_index([engagement_root]), scope=UNRESTRICTED)
+    gui_state.init_state(repo, engagement_root, None)
+    app = build_api_app(entities, diagrams, scratchpads.router)
+    response = TestClient(app).get(path.format(diagram_id=diagram_id))
+
+    assert response.status_code == 200, response.text
+    page = response.json()
+    assert page["next_cursor"] is None
+    if path == "/api/entities":
+        assert page["items"]
+        assert all("host_diagram_id" not in row for row in page["items"])
 
 
 def test_entity_catalog_excludes_diagram_owned_entities(

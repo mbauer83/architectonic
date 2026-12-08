@@ -10885,7 +10885,7 @@ export interface components {
             /** Items */
             items: components["schemas"]["DiagramContextConnection"][];
             /** Next Cursor */
-            next_cursor?: string;
+            next_cursor: string | null;
             /** Total */
             total: number;
         };
@@ -11197,7 +11197,7 @@ export interface components {
             /** Items */
             items: components["schemas"]["DiagramContextEntity"][];
             /** Next Cursor */
-            next_cursor?: string;
+            next_cursor: string | null;
             /** Total */
             total: number;
         };
@@ -13657,7 +13657,7 @@ export interface components {
             /** Items */
             items: components["schemas"]["EntitySummary"][];
             /** Next Cursor */
-            next_cursor?: string;
+            next_cursor: string | null;
             /** Total */
             total: number;
         };
@@ -19004,13 +19004,13 @@ export interface components {
         };
         /**
          * ScratchpadListResponse
-         * @description One page of the scratchpads, by artifact id. `next_cursor` is absent on the last page.
+         * @description One page of the scratchpads, by artifact id.
          */
         ScratchpadListResponse: {
             /** Items */
             items: components["schemas"]["ScratchpadSummaryWire"][];
             /** Next Cursor */
-            next_cursor?: string;
+            next_cursor: string | null;
             /** Total */
             total: number;
         };
