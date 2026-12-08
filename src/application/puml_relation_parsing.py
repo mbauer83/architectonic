@@ -72,6 +72,16 @@ def _is_layout_only(arrow: str) -> bool:
     return "[hidden]" in arrow
 
 
+def visible_arrow_ends(body: str) -> set[tuple[str, str]]:
+    """Alias pairs joined by an explicit, visible arrow, regardless of its label."""
+    return {
+        (match["src"], match["tgt"])
+        for reader in (_BARE_ARROW_RE, _REL_LINE_RE)
+        for match in reader.finditer(body)
+        if not _is_layout_only(match["arrow"])
+    }
+
+
 def without_layout_links(body: str) -> str:
     """Drop only hidden positioning arrows, preserving visible declarations and their labels."""
     def keep(line: str) -> bool:

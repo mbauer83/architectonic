@@ -134,6 +134,9 @@ _ALIAS_DECLARATION = re.compile(r"\\bas\\s|\bas\\s\+|\bas\s\+")
 #: one. A second implementation cannot avoid spelling it.
 _ARROW_DIRECTION = re.compile(r"up\|down\|left\|right")
 
+#: The glyph class used to recognise the arrow between two aliases.
+_RELATION_ARROW = re.compile(r"\[-\.\*\|o<>\]")
+
 #: A markdown inline link. The bracket-then-paren shape is what every reading of one spells, and
 #: nothing else in these formats does: a literal carrying `](` is reading a link.
 _MARKDOWN_LINK = re.compile(r"\]\\?\(")
@@ -570,6 +573,21 @@ SYNTAX_READERS: tuple[SyntaxReader, ...] = (
         reserved_names=frozenset({"normalize_puml_alias"}),
         reserved_module="src.application.artifacts.parsing",
         call_probe=_normalizes_puml_alias,
+    ),
+    SyntaxReader(
+        syntax="the arrow joining two aliases in a PUML body",
+        owners=(Path("src/application/puml_relation_parsing.py"),),
+        instead="`src.application.puml_relation_parsing.visible_arrow_ends`",
+        incident=(
+            "the edge-label verifier treated the word [hidden] in an ordinary label as if it were "
+            "a layout style, so it rejected an override on a visible arrow"
+        ),
+        literal_probe=_RELATION_ARROW,
+        exempt=frozenset({
+            # These existing readers also recover positions and drawing details.
+            Path("src/application/modeling/artifact_write_layout.py"),
+            Path("src/infrastructure/picture_reading/picture_context.py"),
+        }),
     ),
     SyntaxReader(
         syntax="where a direction or line style goes inside a PUML arrow token",
@@ -1014,6 +1032,7 @@ _EXEMPTION_BUDGET: dict[str, int] = {
     "a markdown table — where one is, its rows, and the cells of a row": 2,
     "what a document's prose refers to — a markdown link and the file it addresses": 1,
     "what it means for a PUML line to declare an alias": 1,
+    "the arrow joining two aliases in a PUML body": 2,
     "the arrow form of a connection — a `###` section, or a standalone reference": 3,
     "which spelling of an artifact id is its identity — the short form, or the id with its slug": 2,
     "a purpose line — the `stakeholders` and `concerns` lists, each entry prose or `{ref: <id>}`": 1,

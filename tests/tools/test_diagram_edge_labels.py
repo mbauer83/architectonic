@@ -21,6 +21,7 @@ import pytest
 
 from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.modeling.diagram_file_format import format_diagram_puml
+from src.application.puml_arrow_tokens import insert_arrow_direction, insert_arrow_line_style
 from src.application.verification._verifier_rules_edge_labels import check_edge_label_overrides
 from src.application.verification.artifact_verifier_types import Severity, VerificationResult
 from src.diagram_types.c4.renderer import C4PumlRenderer
@@ -294,6 +295,14 @@ def test_on_a_generated_body_the_recorded_connections_are_what_is_asked() -> Non
     fm = {"connection-ids-used": [_A_SERVES_B], "edge-labels": {_A_SERVES_B: "reads"}}
 
     assert not _edge_label_issues(fm, "@startuml\n@enduml\n")
+
+
+def test_an_arrow_style_and_its_label_are_read_separately() -> None:
+    fm = {**_HAND, "connection-ids-used": [_A_SERVES_B], "edge-labels": {_A_SERVES_B: "reads"}}
+    arrow = insert_arrow_direction(insert_arrow_line_style("-->", "#blue"), "down")
+    body = f"@startuml\nAPP_aaaaaa {arrow} APP_bbbbbb : Literal: [hidden]\n@enduml\n"
+
+    assert not _edge_label_issues(fm, body)
 
 
 def test_verifier_flags_dangling_edge_label() -> None:
