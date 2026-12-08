@@ -33,6 +33,8 @@ def register_query_search_tools(mcp: MCPServer) -> None:
             "null, is passed back as cursor for the next page of the same ranking, and total counts the "
             "hits ranked so far. A field every hit on the page shares is stated once in every_row. "
             "\n\nFilters: limit, domain, artifact_type, include_record_types, prefer_record_type, strict_record_type. "
+            "artifact_type narrows entities by their type and documents by theirs (adr, standard, …), "
+            "as the listing does; a candidate architecture has no type, so naming one leaves candidates out. "
             "Candidate architectures are searched by default where the caller may list them. "
             "Use include_record_types=['candidate-architectures'] to search their names, descriptions and rationale. "
             "Scratchpads and their notes are both searched by default. A pad is where thinking "

@@ -126,8 +126,9 @@ def semantic_candidates(
     costs the candidates below it one rank, where the old bounded supplement had to refill because
     an ineligible leading candidate would otherwise have consumed its entire budget of one.
 
-    Entities are the only kind this policy judges. A document or a diagram carries no type or domain
-    to exclude, so what governs those is the caller's `kinds`.
+    Entities are the only kind this policy judges. A document's type is judged where its record is
+    resolved (`_search._resolve_record`), by the predicate the listing reads; a diagram carries no
+    type or domain to exclude here, so what governs it is the caller's `kinds`.
     """
     if semantic is None or not isinstance(semantic, SemanticSearchProvider):
         return {}

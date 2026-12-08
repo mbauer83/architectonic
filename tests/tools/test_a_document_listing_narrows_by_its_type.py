@@ -3,7 +3,7 @@
 `artifact_query_list_artifacts(artifact_type="standard", include_record_types=["documents"])` listed every
 document, decisions included, because the index's listing narrowed entities and diagrams by type and
 documents by status only. The REST document listing narrowed by type all along, so the two surfaces
-answered one question differently. Both now read one predicate.
+answered one question differently. Both now read one predicate, and keyword search reads it too.
 """
 
 from __future__ import annotations
@@ -40,7 +40,8 @@ def repo_root(tmp_path: Path) -> Path:
     ):
         written = mcp.artifact_create_document(
             doc_type=doc_type, title=title, status="accepted", dry_run=False, repo_root=str(root),
-            extra_frontmatter={"applies_to": ["code"]} if doc_type == "standard" else None, body=body,
+            extra_frontmatter={"applies_to": ["code"]} if doc_type == "standard" else None,
+            body=body.replace("\n\n", "\n\nAsterimeter. ", 1),
         )
         assert written["wrote"], written
     return root
@@ -86,3 +87,30 @@ def test_without_a_type_every_document_is_listed(repo_root: Path) -> None:
 def test_a_type_of_another_kind_lists_no_document(repo_root: Path) -> None:
     """As an entity type narrows diagrams to none, it narrows documents to none: one meaning per filter."""
     assert _through_mcp(repo_root, artifact_type="requirement", include_record_types=["documents"]) == set()
+
+
+@pytest.mark.parametrize(("artifact_type", "found"), [
+    ("standard", {"Coding Guidelines"}),
+    ("adr", {"Retry With Backoff"}),
+    ("requirement", set()),
+])
+@pytest.mark.parametrize("surface", ["REST", "MCP"])
+def test_a_type_narrows_the_documents_keyword_search_finds(
+    repo_root: Path, surface: str, artifact_type: str, found: set[str],
+) -> None:
+    """Search reads the listing's predicate: a document's type narrows it, a type of another kind leaves none."""
+    from starlette.testclient import TestClient
+
+    from src.infrastructure.rest.routers.connections.router import router
+
+    filters = {"artifact_type": artifact_type, "include_record_types": ["documents"]}
+    if surface == "REST":
+        repo = ArtifactRepository(shared_artifact_index([repo_root]), scope=UNRESTRICTED)
+        gui_state.init_state(repo, repo_root, None)
+        response = TestClient(build_api_app(router)).get("/api/search", params={"q": "Asterimeter", **filters})
+        assert response.status_code == 200, response.text
+        answer = response.json()
+    else:
+        tool = mcp.mcp_read._tool_manager._tools["artifact_query_search_artifacts"]  # noqa: SLF001 - registration
+        answer = tool.fn(query="Asterimeter", repo_root=str(repo_root), repo_scope="engagement", **filters)
+    assert {row["name"] for row in answer["items"]} == found

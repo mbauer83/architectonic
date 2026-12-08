@@ -39369,7 +39369,7 @@ export interface operations {
     entities_search_artifacts: {
         parameters: {
             query: {
-                /** @description Match entities with these types. */
+                /** @description Match entities and documents with these types (a document's type is its doc_type). A candidate architecture has no type, so naming one leaves candidates out. */
                 artifact_type?: string[] | null;
                 /** @description The `next_cursor` of the previous page; omitted for the first. */
                 cursor?: string | null;
