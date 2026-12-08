@@ -13,6 +13,7 @@ import pytest
 
 from src.application.modeling.review_read import ReviewRead
 from src.application.modeling.review_units import ChangeKey
+from src.infrastructure.enterprise_review import reviews
 from src.infrastructure.enterprise_review.reviews import read_review, read_reviews
 from tests.support.git_workflow_fixtures import ENT_ENTITY_ID, valid_entity_md
 from tests.support.review_branch_fixtures import (
@@ -196,3 +197,27 @@ def test_an_added_artifact_is_shown_by_the_fields_it_fills(remote: tuple[Path, P
 
     assert shown["name"] == "Added Alpha"
     assert all(after not in (None, "") for after in shown.values()), shown
+
+
+def test_a_review_is_read_again_only_when_something_it_reads_moved(remote: tuple[Path, Path], monkeypatch) -> None:
+    """The list, the page and the header's count ask for the same read; three indexes are opened for it once,
+    and again when `main`, the branch or the decisions moved."""
+    proposer, reviewer = remote
+    push_review_branch(proposer, dict([entity_file(ADDED_A, "Added Alpha")]))
+    first = _read(reviewer)
+    opened: list[str] = []
+    sides = reviews.review_sides
+
+    def counted(root: Path, branch, upstream: str):
+        opened.append(upstream)
+        return sides(root, branch, upstream)
+
+    monkeypatch.setattr(reviews, "review_sides", counted)
+
+    assert _read(reviewer) is first and opened == []
+
+    commit_on_main(reviewer, dict([entity_file(ADDED_B, "Main Gained Beta")]))
+    moved = _read(reviewer)
+
+    assert len(opened) == 1 and moved.main != first.main
+    assert [unit.standing for unit in moved.units] == ["open"]

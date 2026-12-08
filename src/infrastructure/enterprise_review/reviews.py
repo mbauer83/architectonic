@@ -10,6 +10,7 @@ id for as long as its decisions are kept: from the records, which name each chan
 
 from __future__ import annotations
 
+from functools import lru_cache
 from pathlib import Path
 
 from src.application.modeling.review_read import ReviewOrigin, ReviewRead, decided_units
@@ -77,12 +78,23 @@ def _read(enterprise_root: Path, branch: ReviewBranch, decisions: tuple[Decision
     if upstream is None:
         return None
     review_id = review_id_of(branch.name)
-    own = tuple(record for record in decisions if record.review_id == review_id)
+    return _read_at(enterprise_root, branch, upstream, tuple(r for r in decisions if r.review_id == review_id))
+
+
+@lru_cache(maxsize=64)
+def _read_at(
+    enterprise_root: Path, branch: ReviewBranch, upstream: str, own: tuple[DecisionRecord, ...],
+) -> ReviewRead:
+    """The review of `branch` against `upstream`, with its own decisions.
+
+    Remembered, because everything it reads is named by its arguments — the branch's tip, the commit `main` is
+    at, the decisions — and reading three sides of a branch opens three indexes. The list of reviews, a
+    review's page and the count in the header ask for the same read again and again while nothing moves."""
     with review_sides(enterprise_root, branch, upstream) as sides:
         units = review_units(enterprise_root, branch, sides, verdicts_of(own))
         base = sides.base_commit
     return ReviewRead(
-        review_id=review_id, branch=branch.name, tip=branch.tip, main=upstream, base=base,
+        review_id=review_id_of(branch.name), branch=branch.name, tip=branch.tip, main=upstream, base=base,
         origin=_origin(enterprise_root, base, branch.tip), units=units, decisions=own,
     )
 
