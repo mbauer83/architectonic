@@ -78,7 +78,7 @@ def register_analysis_write_tools(server: MCPServer) -> None:
             analysis_id=analysis_id, name=name, status=status, tlp=tlp,
             architecture_anchor_id=architecture_anchor_id,
         ))
-        return _analysis_result(result, ctx)
+        return _analysis_result(result, ctx, named_by={"analysis_id": analysis_id})
 
     @server.tool(
         name="assurance_delete_analysis",
@@ -97,7 +97,7 @@ def register_analysis_write_tools(server: MCPServer) -> None:
         result = run_write(lambda: analysis_uc.delete_analysis(
             ctx.store, ctx.archive, analysis_id=analysis_id,
         ))
-        return _analysis_result(result, ctx)
+        return _analysis_result(result, ctx, named_by={"analysis_id": analysis_id})
 
     @server.tool(
         name="assurance_promotion_preflight",

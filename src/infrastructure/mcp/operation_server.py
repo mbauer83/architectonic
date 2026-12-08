@@ -38,9 +38,8 @@ from src.application.access.clearance import AssuranceReach
 from src.application.addressed_engagement import addressing
 from src.application.artifacts.visibility import (
     VisibilityScope,
-    reader_scope,
+    bound_scopes,
     reading_with,
-    writer_scope,
     writing_with,
 )
 from src.application.assurance.reader_reach import bound_reach, reaching_with
@@ -75,7 +74,8 @@ def _served_by(ctx: ServerRequestContext[Any, Any]) -> tuple[Principal, _DecideF
         local, principal = single_user_access(), acting_principal()
         reach = bound_reach()
         reaching = (lambda: reach) if reach is not None else (lambda: local.assurance_reach_of(principal))
-        return principal, local.decide, local.would_permit, (reader_scope, writer_scope, reaching)
+        reads, writes = bound_scopes()
+        return principal, local.decide, local.would_permit, (reads, writes, reaching)
     principal = request.scope.get("state", {}).get(PRINCIPAL_KEY)
     if principal is None:
         raise MCPError(ACCESS_REFUSED, "This connection carries no credential.", {"code": "unauthenticated"})

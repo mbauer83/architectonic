@@ -76,7 +76,9 @@ def register_baseline_write_tools(server: MCPServer) -> None:
             ref_type=ref_type,
             elements=shared_artifact_lookup(),
         ))
-        return _envelope(result, ctx)
+        return _envelope(
+            result, ctx, named_by={"assurance_node_id": assurance_node_id, "arch_artifact_id": arch_artifact_id},
+        )
 
     @server.tool(
         name="assurance_remove_arch_ref",
@@ -100,7 +102,9 @@ def register_baseline_write_tools(server: MCPServer) -> None:
             arch_artifact_id=arch_artifact_id,
             ref_type=ref_type,
         ))
-        return _envelope(result, ctx)
+        return _envelope(
+            result, ctx, named_by={"assurance_node_id": assurance_node_id, "arch_artifact_id": arch_artifact_id},
+        )
 
     @server.tool(
         name="assurance_retarget_arch_refs",
@@ -127,7 +131,9 @@ def register_baseline_write_tools(server: MCPServer) -> None:
             dry_run=dry_run,
             elements=shared_artifact_lookup(),
         ))
-        return _envelope(result, ctx)
+        return _envelope(result, ctx, named_by={
+            "from_arch_artifact_id": from_arch_artifact_id, "to_arch_artifact_id": to_arch_artifact_id,
+        })
 
     @server.tool(
         name="assurance_model_this",
@@ -161,7 +167,7 @@ def register_baseline_write_tools(server: MCPServer) -> None:
             arch_creator=None,
         ))
         if isinstance(result, model_bind.BindNotFound):
-            return ctx.not_found_response(result.assurance_node_id)
+            return _refusals.not_found(result.assurance_node_id, path="assurance_node_id")
         if isinstance(result, model_bind.BindLocked):
             return ctx.locked_response()
         if isinstance(result, model_bind.BindInvalid):

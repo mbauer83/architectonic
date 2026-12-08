@@ -27,6 +27,7 @@ from src.application.response_shaping import project_page, records_page
 from src.domain.identity.principal import LOCAL_USER
 from src.domain.paging import MAX_LIMIT, PageRequest
 from src.infrastructure.assurance.architecture_basis import current_architecture_basis
+from src.infrastructure.mcp.assurance_mcp import _refusals
 from src.infrastructure.mcp.assurance_mcp.completeness_tools import register_completeness_tools
 from src.infrastructure.mcp.assurance_mcp.context import (
     ANALYSIS_SCOPE_HINT,
@@ -241,7 +242,7 @@ def register_read_tools(server: MCPServer) -> None:
             outcome = policy.apply_analysis(ctx.store.get_analysis(analysis_id))
             if isinstance(outcome, Visible):
                 return {"analysis": outcome.value}
-            return ctx.not_found_response(analysis_id)
+            return _refusals.not_found(analysis_id, path="analysis_id")
         exposed = list_visible_analyses(
             ctx.store, policy, AnalysisFilter(method=method, status=status, unassigned=unassigned),
         )

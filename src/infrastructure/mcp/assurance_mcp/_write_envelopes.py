@@ -15,6 +15,8 @@ next missing case a type error instead of a crash in front of a caller.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 from src.application.assurance import analysis as analysis_uc
 from src.application.assurance import mutations as mutations
 from src.infrastructure.mcp.assurance_mcp import _refusals
@@ -40,17 +42,32 @@ def _ok(result: mutations.MutationOk) -> dict[str, object]:
     return out
 
 
-def _envelope(result: AssuranceMutationResult, ctx: AssuranceContext) -> dict[str, object]:
+def _named(missing: str, named_by: Mapping[str, object] | None, default: str) -> str:
+    """The argument the caller named the missing thing in: the one holding its id, or the tool's first.
+
+    A refusal's `path` is what a caller corrects. Every tool used to answer `node_id` — `edge_id` on
+    a missing edge, `source_id` on a missing end, `assurance_node_id` on a missing reference holder —
+    and `analysis_id` for a missing group: a path to an argument the tool does not take.
+    """
+    if not named_by:
+        return default
+    return next((argument for argument, value in named_by.items() if value == missing), next(iter(named_by)))
+
+
+def _envelope(
+    result: AssuranceMutationResult, ctx: AssuranceContext, *, named_by: Mapping[str, object] | None = None,
+) -> dict[str, object]:
     """Translate any mutation outcome into the MCP response envelope.
 
     One translator rather than a chain per tool: a new outcome then reaches every tool at
     once, instead of falling through to the success branch in whichever tool was missed.
+    *named_by* is the tool's identifying arguments, so a refusal names the one that was wrong.
     """
     match result:
         case mutations.MutationLocked():
             return ctx.locked_response()
         case mutations.MutationNotFound():
-            return ctx.not_found_response(result.artifact_id)
+            return _refusals.not_found(result.artifact_id, path=_named(result.artifact_id, named_by, "node_id"))
         case mutations.MutationLegacyInvalid():
             return _refusals.legacy_invalid(result.node_id, result.permitted_operation)
         case mutations.MutationRejected():
@@ -69,12 +86,14 @@ def _envelope(result: AssuranceMutationResult, ctx: AssuranceContext) -> dict[st
             return _ok(result)
 
 
-def _analysis_result(result: AnalysisResult, ctx: AssuranceContext) -> dict[str, object]:
+def _analysis_result(
+    result: AnalysisResult, ctx: AssuranceContext, *, named_by: Mapping[str, object] | None = None,
+) -> dict[str, object]:
     match result:
         case analysis_uc.AnalysisLocked():
             return ctx.locked_response()
         case analysis_uc.AnalysisNotFound():
-            return _refusals.not_found(result.analysis_id, path="analysis_id")
+            return _refusals.not_found(result.analysis_id, path=_named(result.analysis_id, named_by, "analysis_id"))
         case analysis_uc.AnalysisLegacyInvalid():
             return _refusals.legacy_invalid(result.node_id, result.permitted_operation)
         case analysis_uc.AnalysisInvalid():

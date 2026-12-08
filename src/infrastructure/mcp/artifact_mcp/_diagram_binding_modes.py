@@ -240,6 +240,40 @@ def _propose_bindings(
 # ---------------------------------------------------------------------------
 
 
+def _recorded_without_the_detached(
+    fm: dict[str, object], before: list[dict[str, object]], after: list[dict[str, object]], verifier: object,
+) -> list[str] | None:
+    """`entity-ids-used` without the entity the detached binding recorded, where nothing else binds it.
+
+    Only for a type whose body is rendered from its elements: there the edit redraws the body from the
+    remaining bindings and adds back every entity it still draws, so what is taken out here is exactly
+    what no longer appears. A binding recorded its target when it was made; detached, the target stayed
+    recorded on a diagram that no longer drew it, no sync took it out (a re-render respells the lists,
+    it does not shrink them), and the entity could not be deleted because the diagram still named it.
+    Elsewhere the body is the author's and decides, so the list is left as stored (None).
+    """
+    from src.domain.artifact_id import stable_id  # noqa: PLC0415
+    from src.infrastructure.write.artifact_write.diagram_references import (  # noqa: PLC0415
+        diagram_entities_are_authoritative,
+    )
+
+    if not diagram_entities_are_authoritative(verifier, stated_diagram_type(fm)):
+        return None
+
+    def targets(bindings: list[dict[str, object]]) -> set[str]:
+        return {
+            stable_id(str(target["entity_id"]))
+            for binding in bindings
+            if isinstance(target := binding.get("target"), dict) and target.get("entity_id")
+        }
+
+    unbound = targets(before) - targets(after)
+    recorded = fm.get("entity-ids-used")
+    if not unbound or not isinstance(recorded, list):
+        return None
+    return [str(item) for item in recorded if stable_id(str(item)) not in unbound]
+
+
 def _detach_binding(
     artifact_id: str,
     binding_id: str | None,
@@ -274,6 +308,7 @@ def _detach_binding(
         artifact_id=artifact_id,
         bindings=remaining,
         replace_bindings=True,
+        entity_ids_used=_recorded_without_the_detached(fm, raw_bindings, remaining, verifier),
         dry_run=dry_run,
     )
     if result.wrote and not dry_run:

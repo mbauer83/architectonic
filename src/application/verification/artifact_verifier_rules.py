@@ -14,8 +14,10 @@ from src.application.verification.artifact_verifier_types import (
     Severity,
     VerificationResult,
 )
+from src.application.verification.drawn_relations import body_declares_elements
 from src.domain.diagrams.diagram_type_field import DIAGRAM_TYPE_KEY, stated_diagram_type
 from src.domain.markdown_table import tables_in
+from src.domain.modules.catalogs import DiagramTypeCatalog
 from src.domain.repository.repo_layout import ARTIFACT_SOURCE_SUFFIXES, MODEL
 
 
@@ -106,7 +108,9 @@ def check_section(
     result.issues.append(Issue(severity, code, msg, loc))
 
 
-def check_puml_structure(content: str, fm: dict, result: VerificationResult, loc: str) -> None:
+def check_puml_structure(
+    content: str, fm: dict, result: VerificationResult, loc: str, *, diagram_type_catalog: DiagramTypeCatalog,
+) -> None:
     if "@startuml" not in content:
         result.issues.append(Issue(Severity.ERROR, "E304", "@startuml marker is missing", loc))
     if "@enduml" not in content:
@@ -146,7 +150,12 @@ def check_puml_structure(content: str, fm: dict, result: VerificationResult, loc
                 )
             )
 
-    _check_entity_aliases_declared(content, fm, result, loc)
+    # Only where the body declares the elements: a lifeline, a classifier or an action is named by its
+    # diagram-local id, so a bound entity's alias was never going to be there. Checked everywhere, every
+    # sequence lifeline bound to an entity written with a display alias — any made by the current write
+    # path — was refused (E309) for an alias no sequence body declares.
+    if body_declares_elements(fm, diagram_type_catalog):
+        _check_entity_aliases_declared(content, fm, result, loc)
 
 
 def _check_entity_aliases_declared(content: str, fm: dict, result: VerificationResult, loc: str) -> None:

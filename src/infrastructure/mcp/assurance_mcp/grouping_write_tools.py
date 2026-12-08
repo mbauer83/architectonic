@@ -65,7 +65,7 @@ def register_grouping_write_tools(server: MCPServer) -> None:
         result = run_write(lambda: grouping_uc.delete_group(
             ctx.store, ctx.archive, group_id=group_id,
         ))
-        return _analysis_result(result, ctx)
+        return _analysis_result(result, ctx, named_by={"group_id": group_id})
 
     @server.tool(
         name="assurance_file_analysis",
@@ -88,7 +88,7 @@ def register_grouping_write_tools(server: MCPServer) -> None:
         result = run_write(lambda: grouping_uc.file_analysis(
             ctx.store, ctx.archive, analysis_id=analysis_id, group_id=group_id,
         ))
-        return _analysis_result(result, ctx)
+        return _analysis_result(result, ctx, named_by={"analysis_id": analysis_id, "group_id": group_id})
 
     @server.tool(
         name="assurance_add_analysis_member",
@@ -106,7 +106,7 @@ def register_grouping_write_tools(server: MCPServer) -> None:
         result = run_write(lambda: grouping_uc.add_participant(
             ctx.store, ctx.archive, analysis_id=analysis_id, node_id=node_id,
         ))
-        return _analysis_result(result, ctx)
+        return _analysis_result(result, ctx, named_by={"analysis_id": analysis_id, "node_id": node_id})
 
     @server.tool(
         name="assurance_remove_analysis_member",
@@ -122,4 +122,4 @@ def register_grouping_write_tools(server: MCPServer) -> None:
         result = run_write(lambda: grouping_uc.remove_participant(
             ctx.store, ctx.archive, analysis_id=analysis_id, node_id=node_id,
         ))
-        return _analysis_result(result, ctx)
+        return _analysis_result(result, ctx, named_by={"analysis_id": analysis_id, "node_id": node_id})
