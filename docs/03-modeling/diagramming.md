@@ -642,6 +642,9 @@ box. Turning the option back to `automatic` replaces the diagram's own boxes of 
 boxes you drew yourself stay. `artifact_edit_diagram` answers `boxes_written_down` and `boxes_replaced`, and a
 dry run answers them without writing.
 
+A box the diagram states that holds nothing is kept, though nothing is drawn for it; verification names it
+(`W388`).
+
 ### Labelling one relation on one diagram
 
 `edge_labels` on `artifact_edit_diagram` overrides the label of a relation on that diagram only. Each

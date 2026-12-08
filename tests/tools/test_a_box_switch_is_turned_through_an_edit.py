@@ -6,6 +6,7 @@ down; re-checking gives them back and answers what it replaced. A dry run answer
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 
 import pytest
@@ -91,6 +92,25 @@ def test_an_edit_that_turns_no_switch_answers_no_boxes(diagram: tuple[Path, str,
     assert answer["boxes_written_down"] == [] and answer["boxes_replaced"] == []
 
 
+def test_an_own_box_whose_layer_left_is_kept_and_named_by_the_verifier(
+    diagram: tuple[Path, str, Path],
+) -> None:
+    """B200 4.6: the own box is kept and reported (W388) — deleting the last own box is the author's. It is not
+    drawn: a grouping nothing settles in has drawn no box since 0.12.0, and released pictures keep that."""
+    repo, artifact_id, path = diagram
+    assert _edit(repo, artifact_id, rendering_options={"layer_boxes": "own"}, dry_run=False)["wrote"]
+    stored = parse_frontmatter(path.read_text(encoding="utf-8"))
+    application_only = [one for one in stored["entity-ids-used"] if one.startswith("APP@")]
+
+    assert _edit(repo, artifact_id, entity_ids=application_only, dry_run=False)["wrote"]
+
+    text = path.read_text(encoding="utf-8")
+    assert [entry["label"] for entry in parse_frontmatter(text)["authored-groupings"]] == ["Business", "Application"]
+    verified = asyncio.run(mcp.artifact_verify(path=str(path), repo_root=str(repo), repo_scope="engagement"))
+    (issue,) = [issue for issue in verified["issues"] if issue["code"] == "W388"]
+    assert "“Business”" in issue["message"] and "Application" not in issue["message"]
+
+
 def test_the_rest_preview_answers_what_the_mcp_edit_writes(diagram: tuple[Path, str, Path]) -> None:
     """Parity: the form's preview over REST writes the same boxes down that the MCP edit does, without writing."""
     from fastapi.testclient import TestClient  # noqa: PLC0415
@@ -126,3 +146,4 @@ def test_the_rest_preview_answers_what_the_mcp_edit_writes(diagram: tuple[Path, 
     assert [entry["rule"] for entry in previewed["authored_groupings"]] == [
         entry["rule"] for entry in parse_frontmatter(path.read_text(encoding="utf-8"))["authored-groupings"]
     ]
+

@@ -81,7 +81,7 @@ def check_groupings_are_identified(fm: Mapping[str, object], result: Verificatio
     )
 
 
-def _traits(
+def drawing_traits(
     fm: Mapping[str, object], registry: ArtifactRegistry, domain_of_type: Callable[[str], str]
 ) -> DrawingTraits[str]:
     """Domain and type of each instance: an occurrence has its backing entity's."""
@@ -157,7 +157,7 @@ def check_layout(
         )
         return
 
-    traits = _traits(fm, registry, domain_of_type)
+    traits = drawing_traits(fm, registry, domain_of_type)
     entity_ids = _strings(fm.get("entity-ids-used"))
     instances = drawn_instances(entity_ids, fm.get("diagram-entities"), fm.get("bindings"))
 

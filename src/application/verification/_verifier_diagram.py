@@ -24,6 +24,7 @@ from src.application.verification._verifier_rules_edge_labels import check_edge_
 from src.application.verification._verifier_rules_generated_header import check_generated_header
 from src.application.verification._verifier_rules_icons import check_icon_assignments
 from src.application.verification._verifier_rules_layout import check_groupings_are_identified, check_layout
+from src.application.verification._verifier_rules_own_boxes import check_boxes_hold_something
 from src.application.verification._verifier_rules_puml_completeness import check_puml_relation_rules
 from src.application.verification._verifier_rules_puml_declarations import check_puml_alias_declarations
 from src.application.verification._verifier_rules_purpose_lines import check_purpose_lines
@@ -115,6 +116,7 @@ def _check_layout(
         computed=computed_box_kinds(module.rendering_options, stated_options(fm)) if module is not None
         else frozenset(),
     )
+    check_boxes_hold_something(fm, registry, result, loc, domain_of_type=domain_of_type)
 
 
 def _no_registry_issue(loc: str) -> Issue:
