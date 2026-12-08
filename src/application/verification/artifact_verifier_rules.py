@@ -1,10 +1,10 @@
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 from src.application.artifacts.parsing import extract_declared_puml_aliases as _extract_declared_puml_aliases_shared
 from src.application.puml_alias_declarations import declares_an_icon_figure
 from src.application.verification._verifier_rules_puml_relations import (
-    _extract_entity_display_alias,
     _normalize_puml_alias,
 )
 from src.application.verification.artifact_verifier_types import (
@@ -14,11 +14,12 @@ from src.application.verification.artifact_verifier_types import (
     Severity,
     VerificationResult,
 )
-from src.application.verification.drawn_relations import body_declares_elements
+from src.domain.artifact_id import stable_id
+from src.domain.diagrams.bindings import Binding, parse_binding
 from src.domain.diagrams.diagram_type_field import DIAGRAM_TYPE_KEY, stated_diagram_type
 from src.domain.markdown_table import tables_in
 from src.domain.modules.catalogs import DiagramTypeCatalog
-from src.domain.repository.repo_layout import ARTIFACT_SOURCE_SUFFIXES, MODEL
+from src.domain.repository.repo_layout import ARTIFACT_SOURCE_SUFFIXES
 
 
 def check_required_fields(fm: dict, required: frozenset[str], result: VerificationResult, loc: str) -> None:
@@ -108,8 +109,13 @@ def check_section(
     result.issues.append(Issue(severity, code, msg, loc))
 
 
+#: An entity's display alias, read from its record; None for an id the model does not hold.
+DisplayAliasOf = Callable[[str], str | None]
+
+
 def check_puml_structure(
     content: str, fm: dict, result: VerificationResult, loc: str, *, diagram_type_catalog: DiagramTypeCatalog,
+    display_alias_of: DisplayAliasOf,
 ) -> None:
     if "@startuml" not in content:
         result.issues.append(Issue(Severity.ERROR, "E304", "@startuml marker is missing", loc))
@@ -150,42 +156,59 @@ def check_puml_structure(
                 )
             )
 
-    # Only where the body declares the elements: a lifeline, a classifier or an action is named by its
-    # diagram-local id, so a bound entity's alias was never going to be there. Checked everywhere, every
-    # sequence lifeline bound to an entity written with a display alias — any made by the current write
-    # path — was refused (E309) for an alias no sequence body declares.
-    if body_declares_elements(fm, diagram_type_catalog):
-        _check_entity_aliases_declared(content, fm, result, loc)
+    # A body draws an entity by declaring its alias, or by a part a binding ties to it: a lifeline, a
+    # classifier or an action is named by its diagram-local id, so a bound entity's alias is never there.
+    # Asked only of declaring bodies, every type rendered from its own records went unchecked, C4
+    # included, whose body declares each model element under its display alias.
+    _check_entity_aliases_declared(content, fm, result, loc, display_alias_of)
 
 
-def _check_entity_aliases_declared(content: str, fm: dict, result: VerificationResult, loc: str) -> None:
+def _check_entity_aliases_declared(
+    content: str, fm: dict, result: VerificationResult, loc: str, display_alias_of: DisplayAliasOf,
+) -> None:
+    """E309: `entity-ids-used` names an entity whose alias the body does not declare — a recorded id the
+    picture does not draw.
+
+    The alias is the entity's record's. This used to find the entity's file under the diagram's path two
+    levels up, which is the repository only for a diagram stored directly in the catalogue: for one in a
+    group's folder it looked in the catalogue, found nothing, and reported nothing, so a projected diagram
+    recording two dozen entities it did not draw verified clean.
+    """
     entity_ids = fm.get("entity-ids-used")
     if not isinstance(entity_ids, list):
         return
 
     declared_aliases = _extract_declared_puml_aliases(content)
+    bound = _bound_entities(fm)
     for eid in entity_ids:
         eid_str = str(eid)
-        matches = list((result.path.parents[2] / MODEL).rglob(f"{eid_str}.md"))
-        if matches:
-            try:
-                entity_text = matches[0].read_text(encoding="utf-8")
-            except OSError:
-                entity_text = None
-            if entity_text is not None:
-                alias = _extract_entity_display_alias(entity_text)
-                if alias and _normalize_puml_alias(alias) not in declared_aliases:
-                    result.issues.append(
-                        Issue(
-                            Severity.ERROR,
-                            "E309",
-                            (
-                                f"entity-ids-used references '{eid_str}' with display alias '{alias}', "
-                                "but that alias is not declared in the PUML body"
-                            ),
-                            loc,
-                        )
-                    )
+        alias = display_alias_of(eid_str)
+        if stable_id(eid_str) in bound:
+            continue
+        if alias and _normalize_puml_alias(alias) not in declared_aliases:
+            result.issues.append(Issue(
+                Severity.ERROR, "E309",
+                f"entity-ids-used references '{eid_str}' with display alias '{alias}', "
+                "but that alias is not declared in the PUML body",
+                loc,
+            ))
+
+
+def _bound_entities(fm: dict) -> frozenset[str]:
+    """The entities a binding of the diagram ties one of its parts to: drawn by that part."""
+    raw = fm.get("bindings")
+    bindings = [_binding_or_none(item) for item in raw] if isinstance(raw, list) else []
+    return frozenset(stable_id(b.target.entity_id) for b in bindings if b is not None and b.target.entity_id)
+
+
+def _binding_or_none(raw: object) -> Binding | None:
+    """A binding as the model reads it, or None for one the binding rules report as malformed."""
+    if not isinstance(raw, dict):
+        return None
+    try:
+        return parse_binding(raw)
+    except ValueError:
+        return None
 
 
 def _extract_declared_puml_aliases(content: str) -> set[str]:
