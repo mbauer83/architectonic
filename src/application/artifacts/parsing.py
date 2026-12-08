@@ -24,7 +24,7 @@ from src.domain.ontology_representation.artifact_types import (
     Domain,
     EntityRecord,
 )
-from src.domain.ontology_representation.display_block import label_from_line
+from src.domain.ontology_representation.display_block import DisplayBlock, read_display_block
 from src.domain.ontology_representation.property_value import decode_lenient, get_adhoc_type
 from src.domain.ontology_representation.specialization_values import applied_specialization_slugs
 from src.domain.repository.connection_declaration import parse_connection_declarations
@@ -163,28 +163,14 @@ def derive_domain(
         return "unknown", ""
 
 
-#: A display block's label and alias lines. Each is a line of its own, as the writer states them
-#: (`render_display_block`), so each is read at the start of a line: searched for anywhere, a name
-#: saying "alias:" was read as the element's alias. The label's value is read by `label_from_line`.
-_DISPLAY_LABEL = re.compile(r"^[ \t]*label:[ \t]*(.*)$", re.MULTILINE)
-_DISPLAY_ALIAS = re.compile(r"^[ \t]*alias:[ \t]*([A-Za-z0-9_-]+)", re.MULTILINE)
-
-
-def _unfenced(block: str) -> str:
-    return re.sub(r"```\w*[ \t]*", "", block)
-
-
 def _alias_stated_in(block: str) -> str:
-    found = _DISPLAY_ALIAS.search(_unfenced(block))
-    return normalize_puml_alias(found.group(1)) if found else ""
+    display = read_display_block(block)
+    return normalize_puml_alias(display.alias) if isinstance(display, DisplayBlock) else ""
 
 
 def extract_archimate_label_alias(display_blocks: Mapping[str, str]) -> tuple[str, str]:
-    archimate_block = display_blocks.get("archimate", "")
-    if not archimate_block:
-        return "", ""
-    label_match = _DISPLAY_LABEL.search(_unfenced(archimate_block))
-    return (label_from_line(label_match.group(1)) if label_match else ""), _alias_stated_in(archimate_block)
+    display = read_display_block(display_blocks.get("archimate", ""))
+    return (display.label, normalize_puml_alias(display.alias)) if isinstance(display, DisplayBlock) else ("", "")
 
 
 def stated_display_alias(display_blocks: Mapping[str, str]) -> str:

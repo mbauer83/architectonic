@@ -1,4 +1,4 @@
-"""Shared display-block parsing and ArchiMate include expansion helpers.
+"""ArchiMate include expansion helpers.
 
 The generated ArchiMate includes are one declaration with two storage forms. A body may keep the
 ``!include ../_archimate-stereotypes.puml`` marker and have it expanded at render time, or it may
@@ -19,10 +19,9 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Literal, Mapping
+from typing import Literal, Mapping
 
 from src.config.repo_paths import DIAGRAM_CATALOG
-from src.domain.yaml_documents import parse_yaml
 
 #: How a stereotype *styling* declaration begins: it names a stereotype without drawing anything with
 #: it. One spelling, because both questions asked of this syntax are asked here and a second spelling
@@ -53,17 +52,6 @@ _BORDER = re.compile(r"BorderColor\s+(#[0-9a-fA-F]{6})")
 _DASHED = re.compile(r"BorderStyle\s+dashed")
 _ROUNDED = re.compile(r"RoundCorner\s+\d+")
 _DIAGONAL = re.compile(r"DiagonalCorner\s+\d+")
-
-
-def parse_archimate_display_block(raw: str) -> dict[str, Any]:
-
-    text = re.sub(r"^```(?:yaml)?\n", "", raw.strip(), count=1)
-    text = re.sub(r"\n```$", "", text, count=1)
-    try:
-        loaded: Any = parse_yaml(text) or {}
-    except Exception:  # noqa: BLE001
-        return {}
-    return loaded if isinstance(loaded, dict) else {}
 
 
 #: How an element carrying a stereotype is drawn: the corner shape says what *kind* of thing it is.

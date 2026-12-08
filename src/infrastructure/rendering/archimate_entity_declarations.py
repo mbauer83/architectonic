@@ -12,10 +12,10 @@ if TYPE_CHECKING:
     from src.infrastructure.rendering.archimate_instance_icons import DrawnIcon
 from src.domain.modules.module_types import EntityTypeName
 from src.domain.ontology_representation.artifact_types import EntityRecord
+from src.domain.ontology_representation.display_block import DisplayBlock, read_display_block
 from src.domain.ontology_representation.ontology_types import EntityTypeInfo
 from src.domain.ontology_representation.specializations import SpecializationCatalog, SpecializationInfo
 from src.domain.viewpoints.viewpoint_condition_evaluation import read_attribute_value
-from src.infrastructure.rendering._archimate_includes import parse_archimate_display_block
 from src.infrastructure.rendering._diagram_text import pluralize_label
 from src.infrastructure.rendering.archimate_relation_rendering import format_specializations_guillemet
 from src.infrastructure.rendering.generic_puml_layout import ordered_type_groups
@@ -195,12 +195,12 @@ def entity_label_and_stereotype(
     its name. The model is not consulted about it and is not changed by it.
     """
     section_id = display_section_id(entity, registry)
-    raw_block = entity.display_blocks.get(section_id, "")
-    archimate_block = parse_archimate_display_block(raw_block)
     if instance_label and instance_label.strip():
         label = quoted_label_text(instance_label)
     else:
-        label = str(archimate_block.get("label") or entity.display_label or entity.name).replace('"', "'")
+        display = read_display_block(entity.display_blocks.get(section_id, ""))
+        stated_label = display.label if isinstance(display, DisplayBlock) else ""
+        label = (stated_label or entity.display_label or entity.name).replace('"', "'")
     info = registry.find_entity_type(EntityTypeName(entity.artifact_type))
     stereotype = stereotype_key(info.artifact_type) if isinstance(info, EntityTypeInfo) else None
     # All applied specializations show in the label (§15.2 comma-separated list); the PRIMARY

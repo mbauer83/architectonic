@@ -328,14 +328,6 @@ def test_render_display_section_escapes_double_quotes() -> None:
     assert '"' not in rendered.split("label:")[1].split("\n")[0]
 
 
-def test_extract_display_section_round_trip() -> None:
-    rendered = module.render_display_section("part-usage", "Wheel", "WH1")
-    parsed = module.extract_display_section(rendered)
-    assert isinstance(parsed, dict)
-    assert parsed.get("label") == "Wheel"
-    assert parsed.get("alias") == "WH1"
-
-
 def test_sprite_for_returns_none() -> None:
     assert module.sprite_for("part-usage") is None
 

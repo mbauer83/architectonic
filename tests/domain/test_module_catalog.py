@@ -90,9 +90,6 @@ class _StubOntology:
     def render_display_section(self, artifact_type: str, name: str, alias: str) -> str:
         return ""
 
-    def extract_display_section(self, section_content: str) -> dict | None:
-        return None
-
     def sprite_for(self, artifact_type: str) -> str | None:
         return None
 

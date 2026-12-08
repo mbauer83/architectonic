@@ -1,14 +1,12 @@
-"""Whatever an element is called, its display block's label reads back as that name in every reader.
+"""Whatever an element is called, its display block's label reads back as that name.
 
-The ontologies wrote `label: <name>` bare, so a name holding `: ` made the block invalid YAML and every
-YAML reading of it (`extract_display_section`, the renderer's block reader) lost the label; one holding
-an apostrophe was cut short at it by the record's line reader. The pair is held here over the names a
-line can hold, not over the names the writer happens to be given today.
+The ontologies used to write `label: <name>` bare, so `: ` could make the block invalid YAML. These
+tests cover the names a line can hold, the stored fence, and bare labels from before quoting.
 """
 
 from __future__ import annotations
 
-from typing import Any
+from pathlib import Path
 
 import pytest
 from hypothesis import example, given, settings
@@ -16,9 +14,15 @@ from hypothesis import strategies as st
 
 from src.application.artifacts.parsing import extract_archimate_label_alias, extract_display_blocks
 from src.application.modeling.artifact_write_formatting import format_entity_markdown
-from src.domain.ontology_representation.display_block import relabelled_display_block
+from src.domain.ontology_representation.display_block import (
+    DisplayBlock,
+    UnreadableDisplayBlock,
+    read_display_block,
+    relabelled_display_block,
+    render_display_block,
+)
 from src.domain.ontology_representation.ontology_protocol import OntologyModule
-from src.infrastructure.rendering._archimate_includes import parse_archimate_display_block
+from src.infrastructure.write.artifact_write.parse_existing import parse_entity_file
 from src.ontologies.archimate_4 import module as archimate
 from src.ontologies.assurance import module as assurance
 from src.ontologies.sysml_v2_min import module as sysml
@@ -66,36 +70,25 @@ def _stored_block(module: OntologyModule, name: str) -> str:
     return extract_display_blocks(content)[module.display_section_id]
 
 
-def _labels_read(module_name: str, block: str) -> dict[str, Any]:
-    module = MODULES[module_name]
-    parsed = module.extract_display_section(block) or {}
-    labels: dict[str, Any] = {"extract_display_section": parsed.get("label")}
+def _assert_display_reads_back(module_name: str, block: str, name: str) -> None:
+    label = _expected(name)
+    assert read_display_block(block) == DisplayBlock(label, ALIAS)
     if module_name == "archimate":
-        labels["record"] = extract_archimate_label_alias({"archimate": block})
-        labels["renderer"] = parse_archimate_display_block(block).get("label")
-    return labels
-
-
-def _assert_every_reader_reads(module_name: str, block: str, name: str) -> None:
-    labels = _labels_read(module_name, block)
-    expected: dict[str, Any] = {reader: _expected(name) for reader in labels}
-    if "record" in labels:
-        expected["record"] = (_expected(name), ALIAS)
-    assert labels == expected
+        assert extract_archimate_label_alias({"archimate": block}) == (label, ALIAS)
 
 
 @pytest.mark.parametrize("module_name", MODULES)
 @pytest.mark.parametrize("name", KNOWN)
-def test_a_named_element_reads_back_by_every_reader(module_name: str, name: str) -> None:
-    _assert_every_reader_reads(module_name, _stored_block(MODULES[module_name], name), name)
+def test_a_named_element_reads_back(module_name: str, name: str) -> None:
+    _assert_display_reads_back(module_name, _stored_block(MODULES[module_name], name), name)
 
 
 @pytest.mark.parametrize("module_name", MODULES)
 @settings(max_examples=200, deadline=None)
 @given(name=NAMES)
 @example(name=": ")
-def test_any_single_line_name_reads_back_by_every_reader(module_name: str, name: str) -> None:
-    _assert_every_reader_reads(module_name, _stored_block(MODULES[module_name], name), name)
+def test_any_stored_single_line_name_reads_back(module_name: str, name: str) -> None:
+    _assert_display_reads_back(module_name, _stored_block(MODULES[module_name], name), name)
 
 
 @settings(max_examples=200, deadline=None)
@@ -103,11 +96,45 @@ def test_any_single_line_name_reads_back_by_every_reader(module_name: str, name:
 def test_a_renamed_element_reads_back_under_its_new_name(name: str) -> None:
     block = relabelled_display_block(_stored_block(archimate, "Before"), name)
 
-    _assert_every_reader_reads("archimate", block, name)
+    _assert_display_reads_back("archimate", block, name)
 
 
-@pytest.mark.parametrize("name", KNOWN[:4])
+@settings(max_examples=200, deadline=None)
+@given(name=NAMES)
+@example(name='  Owner\'s "draft": #1  ')
+@example(name="2026-02-31")
+def test_the_written_body_reads_back(name: str) -> None:
+    alias = "APP-123"
+    body = render_display_block(name, alias)
+
+    assert read_display_block(body) == DisplayBlock(_expected(name), alias)
+
+
+@pytest.mark.parametrize("name", [*KNOWN[:4], "Ingest # 2", "# 1 priority", "true", "[draft] plan"])
 def test_a_bare_label_written_before_quoting_reads_as_written(name: str) -> None:
-    label, alias = extract_archimate_label_alias({"archimate": f"```yaml\nlabel: {name}\nalias: {ALIAS}\n```"})
+    block = f"```yaml\nlabel: {name}\nalias: {ALIAS}\n```"
 
-    assert (label, alias) == (name, ALIAS)
+    _assert_display_reads_back("archimate", block, name)
+
+
+@pytest.mark.parametrize(
+    "raw",
+    ["label: Test\nalias: [", "[Test, Alias]", "```yaml\nlabel: Test", "label: Test\ncustom-field: 2026-02-31"],
+)
+def test_an_unreadable_display_block_gives_a_reason(raw: str) -> None:
+    result = read_display_block(raw)
+
+    assert isinstance(result, UnreadableDisplayBlock)
+    assert result.reason
+
+
+@pytest.mark.parametrize("language", ["yaml", "yml", ""])
+def test_an_edit_carries_the_stored_display_body_forward(tmp_path: Path, language: str) -> None:
+    body = "label: Policy: Defaults\nalias: POL_123\ncustom-field: keep this # annotation"
+    path = tmp_path / "entity.md"
+    path.write_text(f"<!-- §display -->\n\n### archimate\n\n```{language}\n{body}\n```\n", encoding="utf-8")
+
+    parsed = parse_entity_file(path)
+
+    assert parsed.display_section_id == "archimate"
+    assert parsed.display_content == body

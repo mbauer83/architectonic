@@ -3,10 +3,8 @@ from collections.abc import Callable
 from pathlib import Path
 
 from src.application.artifacts.parsing import extract_declared_puml_aliases as _extract_declared_puml_aliases_shared
+from src.application.artifacts.parsing import normalize_puml_alias
 from src.application.puml_alias_declarations import declares_an_icon_figure
-from src.application.verification._verifier_rules_puml_relations import (
-    _normalize_puml_alias,
-)
 from src.application.verification.artifact_verifier_types import (
     DIAGRAM_ARTIFACT_TYPES,
     ENTITY_ID_RE,
@@ -185,7 +183,7 @@ def _check_entity_aliases_declared(
         alias = display_alias_of(eid_str)
         if stable_id(eid_str) in bound:
             continue
-        if alias and _normalize_puml_alias(alias) not in declared_aliases:
+        if alias and normalize_puml_alias(alias) not in declared_aliases:
             result.issues.append(Issue(
                 Severity.ERROR, "E309",
                 f"entity-ids-used references '{eid_str}' with display alias '{alias}', "

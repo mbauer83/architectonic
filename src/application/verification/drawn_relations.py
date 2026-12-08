@@ -16,8 +16,9 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
+from src.application.artifacts.parsing import normalize_puml_alias
 from src.application.puml_relation_parsing import DeclaredRelation, declared_relations
-from src.application.verification._verifier_rules_puml_relations import _build_alias_lookup, _normalize_puml_alias
+from src.application.verification._verifier_rules_puml_relations import _build_alias_lookup
 from src.application.verification.artifact_verifier_registry import ArtifactRegistry
 from src.domain.artifact_id import stable_conn_id, stable_id
 from src.domain.diagrams.diagram_type_field import diagram_type_of
@@ -89,7 +90,7 @@ def alias_resolver(
 ) -> Callable[[str], str | None]:
     """The element an alias of this body stands for: as the body, the frontmatter or the registry declares it."""
     lookup = _build_alias_lookup(content, dict(fm), registry, stereotype_map)
-    return lambda alias: lookup.get(alias) or lookup.get(_normalize_puml_alias(alias))
+    return lambda alias: lookup.get(alias) or lookup.get(normalize_puml_alias(alias))
 
 
 def connections_between(registry: ArtifactRegistry, src_id: str, tgt_id: str) -> list:

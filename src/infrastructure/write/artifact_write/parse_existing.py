@@ -4,10 +4,11 @@ Extracts structured components from entity .md files so that edit operations
 can merge partial updates and re-format via the canonical formatter.
 """
 
-import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from src.application.artifacts.parsing import extract_display_blocks
+from src.domain.ontology_representation.display_block import fenced_display_body
 from src.domain.ontology_representation.specialization_values import applied_specialization_slugs
 from src.domain.repository.connection_declaration import ConnectionDeclaration, parse_connection_declarations
 from src.domain.repository.frontmatter import Frontmatter, parse_frontmatter, read_frontmatter
@@ -65,12 +66,11 @@ def parse_entity_file(path: Path) -> ParsedEntity:
 
     # Extract sections by markers
     content_section = _extract_between(text, "<!-- §content -->", "<!-- §display -->")
-    display_section = _extract_after(text, "<!-- §display -->")
 
     summary = _extract_summary(content_section, frontmatter.get("name", ""))
     properties = read_properties(content_section) or {}
     notes = _extract_notes(content_section)
-    display_section_id, display_content = _extract_display_block(display_section)
+    display_section_id, block = next(iter(extract_display_blocks(text).items()), ("archimate", ""))
 
     return ParsedEntity(
         frontmatter=frontmatter,
@@ -78,7 +78,7 @@ def parse_entity_file(path: Path) -> ParsedEntity:
         properties=properties,
         notes=notes,
         display_section_id=display_section_id,
-        display_content=display_content,
+        display_content=fenced_display_body(block) or "",
         raw_text=text,
     )
 
@@ -205,22 +205,6 @@ def _extract_notes(content_section: str) -> str | None:
 
     text = "\n".join(notes_lines).strip()
     return text if text else None
-
-
-def _extract_display_block(display_section: str) -> tuple[str, str]:
-    """Extract section_id and raw YAML content from the §display block.
-
-    Parses the ``### section_id`` header then the fenced YAML block beneath it.
-    Returns ``("archimate", "")`` when no recognisable structure is found so that
-    callers always receive a usable pair.
-    """
-    section_id = "archimate"
-    h3 = re.search(r"^###\s+(\S+)", display_section, re.MULTILINE)
-    if h3:
-        section_id = h3.group(1)
-    m = re.search(r"```ya?ml\n(.*?)```", display_section, re.DOTALL)
-    content = m.group(1).strip() if m else ""
-    return section_id, content
 
 
 def _declaration_to_dict(decl: ConnectionDeclaration) -> dict[str, object]:
