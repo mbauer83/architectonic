@@ -21,15 +21,12 @@ from src.domain.identity.grant_scope import DEPLOYMENT_SCOPE
 from src.domain.identity.token_scope import TokenScope
 from src.infrastructure.mcp import mcp_artifact_server as mcp
 from src.infrastructure.rest.routers import state
-from tests.infrastructure.enterprise_review.test_an_open_review_shows_each_change_before_and_after import (
-    _reviewer_clone,
-)
-from tests.infrastructure.write.test_submitting_a_change_puts_it_in_front_of_a_reviewer import (
-    _record_a_change,
-    _submit,
-    workspace,  # noqa: F401 — the fixture, by name
-)
 from tests.support.access_fixtures import ENGAGEMENT, ServedAccounts, out_of_the_way_of_the_limits, serving_accounts
+from tests.support.change_submission_fixtures import (
+    record_a_change,
+    reviewer_clone,
+    submit,
+)
 from tests.support.git_workflow_fixtures import ENT_ENTITY_ID
 from tests.support.identity_fixtures import NOW, account
 from tests.support.tool_calls import called_as
@@ -38,10 +35,10 @@ _WORDING = "Wording the engagement proposes"
 
 
 @pytest.fixture
-def reviewing(workspace, tmp_path: Path) -> dict[str, Any]:  # noqa: F811
-    engagement, enterprise, repo = workspace
-    _submit(engagement, enterprise, repo, _record_a_change(engagement, repo, _WORDING))
-    reviewer = _reviewer_clone(enterprise, tmp_path)
+def reviewing(submission_workspace, tmp_path: Path) -> dict[str, Any]:
+    engagement, enterprise, repo = submission_workspace
+    submit(engagement, enterprise, repo, record_a_change(engagement, repo, _WORDING))
+    reviewer = reviewer_clone(enterprise, tmp_path)
     served = out_of_the_way_of_the_limits(serving_accounts(tmp_path / "accounts"))
     maintainer = account(served.identity, "mia", role=None)
     assign_role(served.identity, Grant("account", maintainer.id, ENTERPRISE_MAINTAINER, DEPLOYMENT_SCOPE),

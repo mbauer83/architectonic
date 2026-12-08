@@ -16,88 +16,34 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
-from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.modeling.proposal_standing import pending_proposals
 from src.application.modeling.proposed_change import PROPOSED_CHANGE_TYPE
 from src.application.modeling.submission_set import UnsubmittableSet
-from src.application.verification.artifact_verifier_registry import ArtifactRegistry
 from src.domain.submission_phase import CompletedSubmission, PushedSubmission
-from src.infrastructure.app_bootstrap import process_runtime_catalogs
-from src.infrastructure.artifact_index import combined_artifact_index
 from src.infrastructure.git import enterprise_sync_state
 from src.infrastructure.git.enterprise_branch_lifecycle import ensure_working_branch
-from src.infrastructure.verification.verifier_factory import build_artifact_verifier
 from src.infrastructure.write.artifact_write.change_rebase_op import RebaseUnavailable
 from src.infrastructure.write.artifact_write.change_submission import (
     SubmissionUnavailable,
     complete_submission,
     submit_changes,
 )
-from src.infrastructure.write.artifact_write.entity_edit import edit_entity
 from src.infrastructure.write.artifact_write.integration_cleanup import close_integrated_changes
 from src.infrastructure.write.artifact_write.proposal_lifecycle import (
     DiscardRefused,
     discard_change,
     mark_proposal_state,
 )
-from tests.support.git_workflow_fixtures import (
-    ENT_ENTITY_ID,
-    build_workflow_pair,
-    git,
-    valid_entity_md,
+from tests.support.change_submission_fixtures import (
+    OTHER_ID,
+    deps,
+    record_a_change,
+    submit,
 )
+from tests.support.git_workflow_fixtures import ENT_ENTITY_ID, git, valid_entity_md
 
-#: A second promoted artifact, so a submission can carry a set rather than one change.
-OTHER_ID = "REQ@1000000605.WfTwo.a-second-enterprise-requirement"
 #: Something promoted onto the working branch that is not a change and has its own review.
 PROMOTED_ID = "REQ@1000000604.Prom.newly-promoted"
-
-
-@pytest.fixture()
-def workspace(tmp_path: Path):  # noqa: ANN201
-    """An engagement holding one recorded change against a promoted enterprise requirement."""
-    engagement, enterprise = build_workflow_pair(tmp_path)
-    (enterprise / "model" / "motivation" / "requirement" / f"{OTHER_ID}.md").write_text(
-        valid_entity_md(OTHER_ID, "A Second Enterprise Requirement"), encoding="utf-8"
-    )
-    git(enterprise, "add", "model")
-    git(enterprise, "commit", "-m", "a second promoted artifact")
-    git(enterprise, "push", "origin", "main")
-    index = combined_artifact_index(engagement, enterprise)
-    index.refresh()
-    repo = ArtifactRepository(index, scope=UNRESTRICTED)
-    try:
-        yield engagement, enterprise, repo
-    finally:
-        index.close()
-
-
-def _deps(repo: ArtifactRepository):  # noqa: ANN202
-    registry = ArtifactRegistry(repo._store)  # noqa: SLF001 — the write path is handed one
-    return registry, build_artifact_verifier(registry, catalogs=process_runtime_catalogs())
-
-
-def _record_a_change(
-    engagement: Path, repo: ArtifactRepository, summary: str, *, target: str = ENT_ENTITY_ID
-) -> str:
-    """Edit the promoted artifact the way an author does, which records a change."""
-    registry, verifier = _deps(repo)
-    result = edit_entity(
-        repo_root=engagement, registry=registry, verifier=verifier,
-        clear_repo_caches=lambda _p: repo.refresh(), artifact_id=target, repo=repo,
-        dry_run=False, summary=summary,
-    )
-    repo.refresh()
-    assert result.artifact_id is not None
-    return result.artifact_id
-
-
-def _submit(engagement: Path, enterprise: Path, repo: ArtifactRepository, *ids: str):  # noqa: ANN202
-    registry, verifier = _deps(repo)
-    return submit_changes(
-        ids, repo=repo, enterprise_root=enterprise, registry=registry, verifier=verifier,
-        clear_repo_caches=lambda _p: repo.refresh(),
-    )
 
 
 def _state_of(repo: ArtifactRepository, change_id: str) -> str:
@@ -108,66 +54,66 @@ def _state_of(repo: ArtifactRepository, change_id: str) -> str:
 
 
 class TestTheOrdinarySubmission:
-    def test_the_enterprise_artifact_carries_the_change_afterwards(self, workspace) -> None:
+    def test_the_enterprise_artifact_carries_the_change_afterwards(self, submission_workspace) -> None:
         """The replay is the write call. Until this happens, nothing upstream has the edit at all."""
-        engagement, enterprise, repo = workspace
-        change_id = _record_a_change(engagement, repo, "Wording the engagement proposes")
+        engagement, enterprise, repo = submission_workspace
+        change_id = record_a_change(engagement, repo, "Wording the engagement proposes")
 
-        _submit(engagement, enterprise, repo, change_id)
+        submit(engagement, enterprise, repo, change_id)
 
         promoted = (enterprise / "model" / "motivation" / "requirement" / f"{ENT_ENTITY_ID}.md")
         assert "Wording the engagement proposes" in promoted.read_text(encoding="utf-8")
 
-    def test_the_branch_reaches_the_remote(self, workspace) -> None:
-        engagement, enterprise, repo = workspace
-        change_id = _record_a_change(engagement, repo, "Wording the engagement proposes")
+    def test_the_branch_reaches_the_remote(self, submission_workspace) -> None:
+        engagement, enterprise, repo = submission_workspace
+        change_id = record_a_change(engagement, repo, "Wording the engagement proposes")
 
-        report = _submit(engagement, enterprise, repo, change_id)
+        report = submit(engagement, enterprise, repo, change_id)
 
         assert report.pushed_now
         assert report.branch in git(enterprise, "ls-remote", "--heads", "origin")
 
-    def test_the_change_is_marked_submitted(self, workspace) -> None:
+    def test_the_change_is_marked_submitted(self, submission_workspace) -> None:
         """Not before: the marking is what tells the author someone can see it, and the remote is
         what decides whether anyone can."""
-        engagement, enterprise, repo = workspace
-        change_id = _record_a_change(engagement, repo, "Wording the engagement proposes")
+        engagement, enterprise, repo = submission_workspace
+        change_id = record_a_change(engagement, repo, "Wording the engagement proposes")
         assert _state_of(repo, change_id) == "draft"
 
-        _submit(engagement, enterprise, repo, change_id)
+        submit(engagement, enterprise, repo, change_id)
 
         assert _state_of(repo, change_id) == "submitted"
 
-    def test_a_just_submitted_change_does_not_read_as_stale(self, workspace) -> None:
+    def test_a_just_submitted_change_does_not_read_as_stale(self, submission_workspace) -> None:
         """The replay moves the enterprise artifact — by this change's own hand. Reading that as
         staleness would send an author to rebase the thing they have just submitted, and would churn
         a review branch per submission."""
         from src.application.modeling.change_overview import recorded_changes  # noqa: PLC0415
 
-        engagement, enterprise, repo = workspace
-        change_id = _record_a_change(engagement, repo, "Wording the engagement proposes")
+        engagement, enterprise, repo = submission_workspace
+        change_id = record_a_change(engagement, repo, "Wording the engagement proposes")
 
-        _submit(engagement, enterprise, repo, change_id)
+        submit(engagement, enterprise, repo, change_id)
         repo.refresh()
 
         (row,) = [c for c in recorded_changes(repo) if c.change_id == change_id]
         assert row.condition == "current"
 
-    def test_the_branch_stops_accumulating(self, workspace) -> None:
+    def test_the_branch_stops_accumulating(self, submission_workspace) -> None:
         """The regional invariant: no change reads `submitted` while its branch is `accumulating`."""
-        engagement, enterprise, repo = workspace
-        change_id = _record_a_change(engagement, repo, "Wording the engagement proposes")
+        engagement, enterprise, repo = submission_workspace
+        change_id = record_a_change(engagement, repo, "Wording the engagement proposes")
 
-        _submit(engagement, enterprise, repo, change_id)
+        submit(engagement, enterprise, repo, change_id)
 
         assert enterprise_sync_state.load(enterprise).status == "pending"
 
 
 class TestWhenItMustNotHappen:
-    def test_a_deployment_with_no_enterprise_repository_is_told_why(self, workspace) -> None:
-        engagement, _enterprise, repo = workspace
-        change_id = _record_a_change(engagement, repo, "Wording the engagement proposes")
-        registry, verifier = _deps(repo)
+    def test_a_deployment_with_no_enterprise_repository_is_told_why(self, submission_workspace) -> None:
+        engagement, _enterprise, repo = submission_workspace
+        change_id = record_a_change(engagement, repo, "Wording the engagement proposes")
+        registry, verifier = deps(repo)
 
         with pytest.raises(SubmissionUnavailable, match="no enterprise repository"):
             submit_changes(
@@ -175,40 +121,40 @@ class TestWhenItMustNotHappen:
                 verifier=verifier, clear_repo_caches=lambda _p: None,
             )
 
-    def test_unsaved_enterprise_work_is_not_swept_into_the_submission(self, workspace) -> None:
+    def test_unsaved_enterprise_work_is_not_swept_into_the_submission(self, submission_workspace) -> None:
         """The commit stages the whole tree, so an unsaved admin edit would be published as though
         the engagement had proposed it."""
-        engagement, enterprise, repo = workspace
-        change_id = _record_a_change(engagement, repo, "Wording the engagement proposes")
+        engagement, enterprise, repo = submission_workspace
+        change_id = record_a_change(engagement, repo, "Wording the engagement proposes")
         (enterprise / "docs").mkdir(exist_ok=True)
         (enterprise / "docs" / "unsaved.md").write_text("someone's work in progress\n", encoding="utf-8")
 
         with pytest.raises(SubmissionUnavailable, match="unsaved changes"):
-            _submit(engagement, enterprise, repo, change_id)
+            submit(engagement, enterprise, repo, change_id)
 
         assert _state_of(repo, change_id) == "draft"
 
-    def test_a_change_upstream_already_carries_is_refused(self, workspace) -> None:
+    def test_a_change_upstream_already_carries_is_refused(self, submission_workspace) -> None:
         """There is nothing to put in front of a reviewer, and replaying it is not harmless: the
         write path stamps `last-updated`, so it would publish a commit that moves a timestamp and
         nothing else. Decided by content before the replay, not inferred from the diff after it —
         and against upstream, because this checkout carries our own unpublished work."""
-        engagement, enterprise, repo = workspace
-        change_id = _record_a_change(engagement, repo, "Wording the engagement proposes")
+        engagement, enterprise, repo = submission_workspace
+        change_id = record_a_change(engagement, repo, "Wording the engagement proposes")
         _upstream_already_says(enterprise, "Wording the engagement proposes")
         repo.refresh()
 
         with pytest.raises(SubmissionUnavailable, match="Upstream already says"):
-            _submit(engagement, enterprise, repo, change_id)
+            submit(engagement, enterprise, repo, change_id)
 
         assert _state_of(repo, change_id) == "draft"
 
-    def test_nothing_is_marked_when_the_set_is_refused(self, workspace) -> None:
-        engagement, enterprise, repo = workspace
-        change_id = _record_a_change(engagement, repo, "Wording the engagement proposes")
+    def test_nothing_is_marked_when_the_set_is_refused(self, submission_workspace) -> None:
+        engagement, enterprise, repo = submission_workspace
+        change_id = record_a_change(engagement, repo, "Wording the engagement proposes")
 
         with pytest.raises(UnsubmittableSet):
-            _submit(engagement, enterprise, repo, change_id, "PCH@9.zzzzzzz.gone")
+            submit(engagement, enterprise, repo, change_id, "PCH@9.zzzzzzz.gone")
 
         assert _state_of(repo, change_id) == "draft"
         assert not pending_proposals(
@@ -224,18 +170,18 @@ class TestASubmissionLeftUnmarked:
     stops a branch a reviewer can already see carrying changes this repository still calls drafts.
     """
 
-    def test_an_ordinary_submission_leaves_nothing_to_reconcile(self, workspace) -> None:
-        engagement, enterprise, repo = workspace
-        change_id = _record_a_change(engagement, repo, "Wording the engagement proposes")
+    def test_an_ordinary_submission_leaves_nothing_to_reconcile(self, submission_workspace) -> None:
+        engagement, enterprise, repo = submission_workspace
+        change_id = record_a_change(engagement, repo, "Wording the engagement proposes")
 
-        _submit(engagement, enterprise, repo, change_id)
+        submit(engagement, enterprise, repo, change_id)
 
         assert isinstance(enterprise_sync_state.load(enterprise).submission, CompletedSubmission)
 
-    def test_a_pushed_submission_is_finished(self, workspace) -> None:
-        engagement, enterprise, repo = workspace
-        change_id = _record_a_change(engagement, repo, "Wording the engagement proposes")
-        _submit(engagement, enterprise, repo, change_id)
+    def test_a_pushed_submission_is_finished(self, submission_workspace) -> None:
+        engagement, enterprise, repo = submission_workspace
+        change_id = record_a_change(engagement, repo, "Wording the engagement proposes")
+        submit(engagement, enterprise, repo, change_id)
         _rewind_to_pushed(enterprise, repo, change_id)
         assert _state_of(repo, change_id) == "draft"
 
@@ -245,9 +191,9 @@ class TestASubmissionLeftUnmarked:
         assert _state_of(repo, change_id) == "submitted"
         assert isinstance(enterprise_sync_state.load(enterprise).submission, CompletedSubmission)
 
-    def test_a_start_with_no_submission_in_flight_does_nothing(self, workspace) -> None:
+    def test_a_start_with_no_submission_in_flight_does_nothing(self, submission_workspace) -> None:
         """The ordinary case at startup, and it must not be an error or a warning."""
-        _engagement, enterprise, repo = workspace
+        _engagement, enterprise, repo = submission_workspace
 
         assert complete_submission(repo=repo, enterprise_root=enterprise) == ()
 
@@ -276,10 +222,10 @@ class TestRebasingASetAlreadyUnderReview:
     So the replacement is opened, replayed onto, published, and only then is the old one retired.
     """
 
-    def test_it_publishes_a_replacement_and_retires_the_reviewed_branch(self, workspace) -> None:
-        engagement, enterprise, repo = workspace
-        change_id = _record_a_change(engagement, repo, "Wording the engagement proposes")
-        first = _submit(engagement, enterprise, repo, change_id)
+    def test_it_publishes_a_replacement_and_retires_the_reviewed_branch(self, submission_workspace) -> None:
+        engagement, enterprise, repo = submission_workspace
+        change_id = record_a_change(engagement, repo, "Wording the engagement proposes")
+        first = submit(engagement, enterprise, repo, change_id)
         _main_moves_while_the_change_waits(enterprise)
 
         report = _rebase(repo, enterprise, change_id)
@@ -291,15 +237,15 @@ class TestRebasingASetAlreadyUnderReview:
         assert replacement in heads
         assert first.branch not in heads, "the branch it replaced is retired once the successor is up"
 
-    def test_the_replacement_carries_the_change_on_top_of_what_moved(self, workspace) -> None:
+    def test_the_replacement_carries_the_change_on_top_of_what_moved(self, submission_workspace) -> None:
         """Read off the replacement branch itself, which is the only thing a reviewer sees.
 
         Both halves matter: the branch must carry the change, or it is a review of nothing, and it
         must carry what moved underneath, or it is the old branch under a new name.
         """
-        engagement, enterprise, repo = workspace
-        change_id = _record_a_change(engagement, repo, "Wording the engagement proposes")
-        _submit(engagement, enterprise, repo, change_id)
+        engagement, enterprise, repo = submission_workspace
+        change_id = record_a_change(engagement, repo, "Wording the engagement proposes")
+        submit(engagement, enterprise, repo, change_id)
         _main_moves_while_the_change_waits(enterprise)
 
         report = _rebase(repo, enterprise, change_id)
@@ -312,13 +258,13 @@ class TestRebasingASetAlreadyUnderReview:
         assert "Wording the engagement proposes" in published, "the change is on it"
         assert "status: active" in published, "and so is what moved underneath it"
 
-    def test_the_branch_never_rests_in_accumulating(self, workspace) -> None:
+    def test_the_branch_never_rests_in_accumulating(self, submission_workspace) -> None:
         """The regional invariant: a change reading `submitted` on an `accumulating` branch is the
         state in which nothing local can say whether a reviewer is looking at this work or at the
         version it replaced."""
-        engagement, enterprise, repo = workspace
-        change_id = _record_a_change(engagement, repo, "Wording the engagement proposes")
-        _submit(engagement, enterprise, repo, change_id)
+        engagement, enterprise, repo = submission_workspace
+        change_id = record_a_change(engagement, repo, "Wording the engagement proposes")
+        submit(engagement, enterprise, repo, change_id)
         _main_moves_while_the_change_waits(enterprise)
 
         report = _rebase(repo, enterprise, change_id)
@@ -330,11 +276,11 @@ class TestRebasingASetAlreadyUnderReview:
         assert state.superseded_branch is None, "nothing is left waiting to be retired"
         assert _state_of(repo, change_id) == "submitted", "a rebase does not move the lifecycle"
 
-    def test_a_draft_rebase_publishes_nothing(self, workspace) -> None:
+    def test_a_draft_rebase_publishes_nothing(self, submission_workspace) -> None:
         """There is no branch under review to protect, and opening one would publish work its author
         never submitted."""
-        engagement, enterprise, repo = workspace
-        change_id = _record_a_change(engagement, repo, "Wording the engagement proposes")
+        engagement, enterprise, repo = submission_workspace
+        change_id = record_a_change(engagement, repo, "Wording the engagement proposes")
         _main_moves_while_the_change_waits(enterprise)
 
         report = _rebase(repo, enterprise, change_id)
@@ -394,7 +340,7 @@ def _rebase(repo: ArtifactRepository, enterprise: Path, change_id: str):  # noqa
         for p in group
         if p.proposal_id == change_id
     )
-    registry, verifier = _deps(repo)
+    registry, verifier = deps(repo)
     return rebase_changes(
         (proposal,), enterprise_root=enterprise, repo=repo, registry=registry,
         verifier=verifier, clear_repo_caches=lambda _p: repo.refresh(),
@@ -411,10 +357,10 @@ class TestTheSweepAfterASubmission:
     this" means "somebody took it up".
     """
 
-    def test_a_submitted_change_is_not_closed_by_its_own_replay(self, workspace) -> None:
-        engagement, enterprise, repo = workspace
-        change_id = _record_a_change(engagement, repo, "Wording the engagement proposes")
-        report = _submit(engagement, enterprise, repo, change_id)
+    def test_a_submitted_change_is_not_closed_by_its_own_replay(self, submission_workspace) -> None:
+        engagement, enterprise, repo = submission_workspace
+        change_id = record_a_change(engagement, repo, "Wording the engagement proposes")
+        report = submit(engagement, enterprise, repo, change_id)
         repo.refresh()  # exactly what startup does before sweeping
 
         swept = close_integrated_changes(repo)
@@ -423,11 +369,11 @@ class TestTheSweepAfterASubmission:
         assert _state_of(repo, change_id) == "submitted"
         assert report.branch in _remote_heads(enterprise), "the reviewer's branch is still there"
 
-    def test_it_closes_the_change_once_upstream_carries_it(self, workspace) -> None:
+    def test_it_closes_the_change_once_upstream_carries_it(self, submission_workspace) -> None:
         """The sweep still does its job — this is the event it exists for."""
-        engagement, enterprise, repo = workspace
-        change_id = _record_a_change(engagement, repo, "Wording the engagement proposes")
-        report = _submit(engagement, enterprise, repo, change_id)
+        engagement, enterprise, repo = submission_workspace
+        change_id = record_a_change(engagement, repo, "Wording the engagement proposes")
+        report = submit(engagement, enterprise, repo, change_id)
         _a_reviewer_merges(enterprise, report.branch)
         repo.refresh()
 
@@ -436,12 +382,12 @@ class TestTheSweepAfterASubmission:
         assert len(swept.closed) == 1
         assert _state_of(repo, change_id) == "integrated"
 
-    def test_nothing_is_closed_when_upstream_cannot_be_read(self, workspace) -> None:
+    def test_nothing_is_closed_when_upstream_cannot_be_read(self, submission_workspace) -> None:
         """Not knowing is not evidence. Absence of a readable upstream is equally consistent with a
         fetch that never ran and a branch somebody deleted, and each wants a different answer."""
-        engagement, enterprise, repo = workspace
-        change_id = _record_a_change(engagement, repo, "Wording the engagement proposes")
-        _submit(engagement, enterprise, repo, change_id)
+        engagement, enterprise, repo = submission_workspace
+        change_id = record_a_change(engagement, repo, "Wording the engagement proposes")
+        submit(engagement, enterprise, repo, change_id)
         git(enterprise, "update-ref", "-d", "refs/remotes/origin/main")
         repo.refresh()
 
@@ -450,12 +396,12 @@ class TestTheSweepAfterASubmission:
         assert swept.closed == ()
         assert _state_of(repo, change_id) == "submitted"
 
-    def test_the_branch_survives_while_it_carries_work_upstream_lacks(self, workspace) -> None:
+    def test_the_branch_survives_while_it_carries_work_upstream_lacks(self, submission_workspace) -> None:
         """Retiring is deleting a branch from a shared remote. "No change is still pending" is not
         "the branch is finished" — the same branch carries promotions, which are not changes."""
-        engagement, enterprise, repo = workspace
-        change_id = _record_a_change(engagement, repo, "Wording the engagement proposes")
-        report = _submit(engagement, enterprise, repo, change_id)
+        engagement, enterprise, repo = submission_workspace
+        change_id = record_a_change(engagement, repo, "Wording the engagement proposes")
+        report = submit(engagement, enterprise, repo, change_id)
         _a_reviewer_merges(enterprise, report.branch)
         _more_work_lands_on_the_branch(enterprise)
         repo.refresh()
@@ -495,22 +441,22 @@ class TestASubmissionInterruptedBeforeItPushed:
     it looked exactly like a change the artifact already carried, and the advice was to discard it.
     """
 
-    def test_the_retry_publishes_the_commit_the_first_attempt_left(self, workspace, monkeypatch) -> None:  # noqa: ANN001
+    def test_the_retry_publishes_the_commit_the_first_attempt_left(self, submission_workspace, monkeypatch) -> None:  # noqa: ANN001
         from src.infrastructure.write.artifact_write import change_submission
 
-        engagement, enterprise, repo = workspace
-        change_id = _record_a_change(engagement, repo, "Wording the engagement proposes")
+        engagement, enterprise, repo = submission_workspace
+        change_id = record_a_change(engagement, repo, "Wording the engagement proposes")
 
         def _died(*_args, **_kwargs):  # noqa: ANN002, ANN003, ANN202
             raise RuntimeError("the process died between the commit and the push")
 
         monkeypatch.setattr(change_submission, "publish_submission", _died)
         with pytest.raises(RuntimeError, match="died between"):
-            _submit(engagement, enterprise, repo, change_id)
+            submit(engagement, enterprise, repo, change_id)
         monkeypatch.undo()
         assert _state_of(repo, change_id) == "draft", "nothing was marked"
 
-        report = _submit(engagement, enterprise, repo, change_id)
+        report = submit(engagement, enterprise, repo, change_id)
 
         assert _state_of(repo, change_id) == "submitted"
         assert report.branch in _remote_heads(enterprise)
@@ -524,10 +470,10 @@ class TestAChangeWhoseBranchWentAway:
     and leaving it `submitted` against a branch that no longer exists is a state nothing can act on.
     """
 
-    def test_it_returns_to_draft_when_no_branch_is_published(self, workspace) -> None:
-        engagement, enterprise, repo = workspace
-        change_id = _record_a_change(engagement, repo, "Wording the engagement proposes")
-        report = _submit(engagement, enterprise, repo, change_id)
+    def test_it_returns_to_draft_when_no_branch_is_published(self, submission_workspace) -> None:
+        engagement, enterprise, repo = submission_workspace
+        change_id = record_a_change(engagement, repo, "Wording the engagement proposes")
+        report = submit(engagement, enterprise, repo, change_id)
         _the_branch_goes_away_unmerged(enterprise, report.branch)
         repo.refresh()
 
@@ -536,11 +482,11 @@ class TestAChangeWhoseBranchWentAway:
         assert swept.returned_to_draft == (change_id,)
         assert _state_of(repo, change_id) == "draft", "the author can revise it or send it again"
 
-    def test_it_stays_submitted_while_its_branch_is_published(self, workspace) -> None:
+    def test_it_stays_submitted_while_its_branch_is_published(self, submission_workspace) -> None:
         """The ordinary case, and the one this must not touch: under review is not stranded."""
-        engagement, enterprise, repo = workspace
-        change_id = _record_a_change(engagement, repo, "Wording the engagement proposes")
-        _submit(engagement, enterprise, repo, change_id)
+        engagement, enterprise, repo = submission_workspace
+        change_id = record_a_change(engagement, repo, "Wording the engagement proposes")
+        submit(engagement, enterprise, repo, change_id)
         repo.refresh()
 
         swept = close_integrated_changes(repo)
@@ -567,12 +513,12 @@ class TestRebasingABranchThatCarriesMore:
     branch, absent from upstream, absent from the replacement, and the old branch retired.
     """
 
-    def test_a_promotion_sharing_the_branch_refuses_the_rebase(self, workspace) -> None:
-        engagement, enterprise, repo = workspace
-        change_id = _record_a_change(engagement, repo, "Wording the engagement proposes")
+    def test_a_promotion_sharing_the_branch_refuses_the_rebase(self, submission_workspace) -> None:
+        engagement, enterprise, repo = submission_workspace
+        change_id = record_a_change(engagement, repo, "Wording the engagement proposes")
         ensure_working_branch(enterprise)
         _a_promotion_lands_on_the_branch(enterprise)
-        report = _submit(engagement, enterprise, repo, change_id)
+        report = submit(engagement, enterprise, repo, change_id)
         _main_moves_while_the_change_waits(enterprise)
 
         with pytest.raises(RebaseUnavailable, match="do not account for"):
@@ -581,13 +527,13 @@ class TestRebasingABranchThatCarriesMore:
         assert report.branch in _remote_heads(enterprise), "and the branch it would have deleted stands"
         assert "newly-promoted" in git(enterprise, "ls-tree", "-r", "--name-only", report.branch)
 
-    def test_the_whole_submitted_set_is_replayed_not_the_one_asked_about(self, workspace) -> None:
+    def test_the_whole_submitted_set_is_replayed_not_the_one_asked_about(self, submission_workspace) -> None:
         """Replaying a subset onto a fresh branch would drop the rest of the set from the very
         branch that exists to carry it."""
-        engagement, enterprise, repo = workspace
-        first = _record_a_change(engagement, repo, "Wording the engagement proposes")
-        second = _record_a_change(engagement, repo, "A second artifact's wording", target=OTHER_ID)
-        _submit(engagement, enterprise, repo, first, second)
+        engagement, enterprise, repo = submission_workspace
+        first = record_a_change(engagement, repo, "Wording the engagement proposes")
+        second = record_a_change(engagement, repo, "A second artifact's wording", target=OTHER_ID)
+        submit(engagement, enterprise, repo, first, second)
         _main_moves_while_the_change_waits(enterprise)
 
         report = _rebase(repo, enterprise, first)
@@ -609,10 +555,10 @@ class TestTakingBackASubmittedChange:
     set does not account for, which refuses the rebase outright.
     """
 
-    def test_it_is_refused_while_its_branch_is_published(self, workspace) -> None:
-        engagement, enterprise, repo = workspace
-        change_id = _record_a_change(engagement, repo, "Wording the engagement proposes")
-        _submit(engagement, enterprise, repo, change_id)
+    def test_it_is_refused_while_its_branch_is_published(self, submission_workspace) -> None:
+        engagement, enterprise, repo = submission_workspace
+        change_id = record_a_change(engagement, repo, "Wording the engagement proposes")
+        submit(engagement, enterprise, repo, change_id)
         repo.refresh()
 
         with pytest.raises(DiscardRefused, match="published for review"):
@@ -620,12 +566,12 @@ class TestTakingBackASubmittedChange:
 
         assert _state_of(repo, change_id) == "submitted"
 
-    def test_withdrawing_the_submission_makes_it_ordinary_again(self, workspace) -> None:
+    def test_withdrawing_the_submission_makes_it_ordinary_again(self, submission_workspace) -> None:
         """The remedy composes out of what already exists: the branch goes, the change returns to
         draft, and taking it back is a local act again."""
-        engagement, enterprise, repo = workspace
-        change_id = _record_a_change(engagement, repo, "Wording the engagement proposes")
-        report = _submit(engagement, enterprise, repo, change_id)
+        engagement, enterprise, repo = submission_workspace
+        change_id = record_a_change(engagement, repo, "Wording the engagement proposes")
+        report = submit(engagement, enterprise, repo, change_id)
         _the_branch_goes_away_unmerged(enterprise, report.branch)
         repo.refresh()
         close_integrated_changes(repo)
@@ -635,7 +581,7 @@ class TestTakingBackASubmittedChange:
         assert discarded
         assert _state_of(repo, change_id) == "abandoned"
 
-    def test_withdrawing_settles_its_changes_at_once(self, workspace) -> None:
+    def test_withdrawing_settles_its_changes_at_once(self, submission_workspace) -> None:
         """Not at the next backend start. Between the two, the page would tell an author their work
         was in front of somebody when the branch it was on had just been deleted."""
         from src.infrastructure.git.enterprise_branch_lifecycle import abandon_enterprise_branch
@@ -643,9 +589,9 @@ class TestTakingBackASubmittedChange:
             settle_after_a_withdrawal,
         )
 
-        engagement, enterprise, repo = workspace
-        change_id = _record_a_change(engagement, repo, "Wording the engagement proposes")
-        _submit(engagement, enterprise, repo, change_id)
+        engagement, enterprise, repo = submission_workspace
+        change_id = record_a_change(engagement, repo, "Wording the engagement proposes")
+        submit(engagement, enterprise, repo, change_id)
         abandon_enterprise_branch(enterprise)
         repo.refresh()
 
@@ -661,9 +607,9 @@ class TestTakingBackASubmittedChange:
 
         settle_after_a_withdrawal(None)
 
-    def test_a_draft_is_taken_back_without_ceremony(self, workspace) -> None:
-        engagement, enterprise, repo = workspace
-        change_id = _record_a_change(engagement, repo, "Wording the engagement proposes")
+    def test_a_draft_is_taken_back_without_ceremony(self, submission_workspace) -> None:
+        engagement, enterprise, repo = submission_workspace
+        change_id = record_a_change(engagement, repo, "Wording the engagement proposes")
 
         _path, discarded = discard_change(repo, artifact_id=change_id, enterprise_root=enterprise)
 
