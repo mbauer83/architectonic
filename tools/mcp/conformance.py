@@ -125,6 +125,10 @@ READ_CALLS: tuple[ToolCall, ...] = (
     ToolCall("scratchpad_read", lambda s: {"artifact_id": s.scratchpad_id}, ("scratchpad_id",)),
     ToolCall("candidate_list"),
     ToolCall("analysis_perspectives"),
+    ToolCall("artifact_query_caller_access"),
+    ToolCall("artifact_query_sync_status"),
+    ToolCall("artifact_help"),
+    ToolCall("artifact_authoring_guidance"),
     # ── assurance read ────────────────────────────────────────────────────────
     ToolCall("assurance_store_status"),
     ToolCall("assurance_stats"),
