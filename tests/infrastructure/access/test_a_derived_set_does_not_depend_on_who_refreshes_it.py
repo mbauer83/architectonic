@@ -98,7 +98,8 @@ def served(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
         now=NOW,
     )
     return {
-        "accounts": accounts, "root": root, "secret": secret, "reaching": reaching, "recording": recording,
+        "accounts": accounts, "root": root, "app": app, "secret": secret, "reaching": reaching,
+        "recording": recording,
         "pathing": pathing, "relation": relation["artifact_id"],
         "wendy": principal_of_token(accounts.identity, minted.text, source=None, now=NOW),
     }
@@ -198,3 +199,35 @@ def test_a_diff_applied_by_hand_naming_what_its_writer_cannot_see_is_refused_as_
         served["reaching"],
     )
     assert stored is not None and served["secret"] not in json.dumps(stored.extra, default=str)
+
+
+def _written_whole(served: dict[str, Any], named: str) -> str:
+    _serve(served["root"])
+    return called_as(served["accounts"], served["wendy"], mcp.mcp_write, "artifact_edit_diagram", {
+        "artifact_id": served["reaching"], "view_derivations": [_derivation({"excluded_entity_ids": [named]})],
+        "dry_run": False,
+    }, served["root"])
+
+
+def _created_with(served: dict[str, Any], named: str) -> str:
+    _serve(served["root"])
+    return called_as(served["accounts"], served["wendy"], mcp.mcp_write, "artifact_create_diagram", {
+        "diagram_type": "archimate-application", "name": "Naming view", "entity_ids": [served["app"]],
+        "view_derivations": [_derivation({"excluded_entity_ids": [named]})], "dry_run": False,
+    }, served["root"])
+
+
+@pytest.mark.parametrize("written", [_written_whole, _created_with], ids=["edited-whole", "created"])
+def test_a_whole_derivation_naming_what_its_writer_cannot_see_is_refused_as_one_naming_nothing_stored(
+    served: dict[str, Any], written: Any,
+) -> None:
+    """[B203] A whole `view_derivations` value is held to what its writer reads, as a diff applied by hand is."""
+    naming_the_hidden = written(served, served["secret"])
+    naming_nothing = written(served, _ABSENT)
+
+    assert json.loads(naming_the_hidden)["isError"] is True, naming_the_hidden
+    assert naming_the_hidden.replace(served["secret"], "<named>") == naming_nothing.replace(_ABSENT, "<named>")
+    whole = ArtifactRepository(shared_artifact_index(served["root"]), scope=UNRESTRICTED)
+    assert served["secret"] not in json.dumps([one.extra for one in whole.list_diagrams()], default=str).replace(
+        json.dumps(whole.get_diagram(served["recording"]).extra, default=str), "",  # type: ignore[union-attr]
+    )

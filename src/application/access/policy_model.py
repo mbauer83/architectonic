@@ -4,6 +4,7 @@ Policies are written against these names, the schema is generated from them, and
 grid cell is expressed in them. The hierarchy is
 
     Deployment ⊇ Repository ⊇ Space ⊇ Collection        Deployment ⊇ AssuranceStore ⊇ Analysis
+                                                        Deployment ⊇ EnterpriseReview
     Space (the deployment's) ⊇ Space (its part of one repository)
                  Repository ⊇ Configuration
                  Repository ⊇ AttributeProfile
@@ -30,6 +31,7 @@ from src.domain.operation_resource import (
     AssuranceStoreItem,
     ConfigurationResource,
     Deployment,
+    EnterpriseReview,
     RepositoryResource,
     ResourceReference,
 )
@@ -47,12 +49,16 @@ CONFIGURATION: Final = "Configuration"
 ATTRIBUTE_PROFILE: Final = "AttributeProfile"
 ASSURANCE_STORE: Final = "AssuranceStore"
 ANALYSIS: Final = "Analysis"
+#: What engagements propose to the enterprise repository, as one resource: who reviews it is a role given
+#: on the deployment, and no ordinary role reaches it.
+ENTERPRISE_REVIEW: Final = "EnterpriseReview"
 ARTIFACT_KIND: Final = "ArtifactKind"
 ACTION: Final = "Action"
 
 #: The one deployment, the one assurance store, the enterprise repository, and the system administrators' group.
 THE_DEPLOYMENT: Final = "deployment"
 THE_STORE: Final = "store"
+THE_REVIEW: Final = "review"
 ENTERPRISE: Final = "enterprise"
 SYSTEM_ADMINISTRATORS: Final = "system-administrators"
 
@@ -160,6 +166,9 @@ def resource_entities(reference: ResourceReference, engagement: str | None) -> R
             return assurance_store(_level(tlp))
         case AssuranceStoreItem():
             return assurance_store(LEAST_SENSITIVE)
+        case EnterpriseReview():
+            of = uid(ENTERPRISE_REVIEW, THE_REVIEW)
+            return ResourceEntities(of, (entity(of, deployment["uid"]), deployment))
 
 
 def _level(tlp: str | None) -> str:

@@ -32,6 +32,12 @@ class Readable:
     #: Types of the kind withheld here although the rest of it is admitted: an entity of one of them is
     #: not admitted. Where a row's type is not known it is not admitted either, while any is withheld.
     types_withheld: frozenset[str] = frozenset()
+    #: Groups of the kind withheld here although `groups` admits them: what a space whose own cell is decided
+    #: otherwise holds of a tier read whole. Its content is admitted, where it is, by that space's own entry.
+    groups_withheld: frozenset[str] = frozenset()
+
+    def admits_group(self, group: str) -> bool:
+        return (self.groups is None or group in self.groups) and group not in self.groups_withheld
 
     def admits_type(self, artifact_type: str | None) -> bool:
         if not self.types_withheld:
@@ -59,8 +65,7 @@ class VisibilityScope:
         if self.readable is None:
             return True
         return any(
-            entry.tier == tier and entry.kind == kind
-            and (entry.groups is None or group in entry.groups) and entry.admits_type(artifact_type)
+            entry.tier == tier and entry.kind == kind and entry.admits_group(group) and entry.admits_type(artifact_type)
             for entry in self.readable
         )
 

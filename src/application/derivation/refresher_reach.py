@@ -13,11 +13,13 @@ through the diagram, which a reader who cannot see all it records does not see (
 
 from __future__ import annotations
 
+from collections.abc import Collection, Iterable
 from typing import Protocol
 
 from src.application.derivation.refresh import DerivationDiff, SelectionDelta
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.domain.relationships.path_key import connections_named
+from src.domain.viewpoints.view_derivations import selected_ids
 
 
 class FindsModelElements(Protocol):
@@ -73,4 +75,21 @@ def refuse_what_the_writer_does_not_read(delta: SelectionDelta, *, seen: FindsMo
         raise NamesNothingTheWriterReads(
             f"The diff adds {', '.join(unread)}, which is not in the model as you may read it. Apply the diff a "
             "refresh answered (mode refresh-derivation), trimmed if you wish."
+        )
+
+
+def refuse_a_derivation_naming_what_the_writer_does_not_read(
+    view_derivations: Iterable[object] | None, *, seen: FindsModelElements, already: Collection[str] = (),
+) -> None:
+    """Refused where a whole `view_derivations` value, written by hand, selects or sets aside an entity or
+    connection — a witness path's among them — that *seen*, the writer's reading, does not find, unless the
+    diagram *already* recorded it: an id it holds stays writable after its element is gone. Hidden and not
+    stored are refused in the same words, as a diff applied by hand is (`refuse_what_the_writer_does_not_read`).
+    """
+    named = selected_ids({"view_derivations": list(view_derivations or ())}) - frozenset(already)
+    unread = sorted(one for one in named if seen.get_entity(one) is None and seen.get_connection(one) is None)
+    if unread:
+        raise NamesNothingTheWriterReads(
+            f"The derivation names {', '.join(unread)}, which is not in the model as you may read it. Select "
+            "what a refresh answers (mode refresh-derivation)."
         )

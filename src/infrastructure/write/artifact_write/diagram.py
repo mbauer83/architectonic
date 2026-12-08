@@ -2,6 +2,7 @@ import re
 from collections.abc import Callable
 from pathlib import Path
 
+from src.application.derivation.refresher_reach import refuse_a_derivation_naming_what_the_writer_does_not_read
 from src.application.derivation.stored_parameters import derivations_as_stored
 from src.application.modeling.artifact_write import (
     DiagramConnectionInferenceMode,
@@ -18,7 +19,7 @@ from src.domain.diagrams.rendering_options import options_as_stored
 from src.domain.purpose_lines import PurposeLines
 from src.domain.repository.groups import UNCATEGORIZED
 from src.infrastructure.write.artifact_write.repository_files import remove_file, write_file
-from src.infrastructure.write.artifact_write.single_write import published_through_a_transaction
+from src.infrastructure.write.artifact_write.single_write import as_the_writer_reads, published_through_a_transaction
 
 from ._artifact_deduplication import extract_friendly_slug, repository_apart_from_this_write, validate_diagram_unique
 from ._diagram_layout_write import identified_groupings, layout_for_write
@@ -93,6 +94,8 @@ def create_diagram(
 
     stored_derivations = derivations_as_stored(view_derivations, verifier.runtime_catalogs.derivation)
     view_derivations = stored_derivations.derivations
+    if (seen := as_the_writer_reads(verifier.registry)) is not None:
+        refuse_a_derivation_naming_what_the_writer_does_not_read(view_derivations, seen=seen)
     warnings: list[str] = list(stored_derivations.warnings)
     last = last_updated or modification_stamp()
     purpose_lines = PurposeLines().restated(stakeholders=stakeholders, concerns=concerns)
