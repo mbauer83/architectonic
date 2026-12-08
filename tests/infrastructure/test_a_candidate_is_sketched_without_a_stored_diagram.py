@@ -154,3 +154,29 @@ def test_a_stored_diagram_that_cannot_be_read_is_refused_with_why(client: TestCl
 
     assert context.status_code == 404, context.text
     assert "cannot be read" in context.json()["detail"]["message"]
+
+
+def test_a_candidate_read_on_a_diagram_drawn_by_hand_draws_what_it_proposes_over_it(client: TestClient) -> None:
+    """Regression: a candidate read on a stored diagram was composed through the diagram's own preview, which
+    stands for a save and refuses a diagram drawn by hand; the read then showed nothing the candidate creates.
+    The candidate's picture, read on that diagram, draws it: a candidate is recorded, never saved into it."""
+    root = client.root  # type: ignore[attr-defined]
+    ref = _candidate(client)
+    before = _files(root)
+    proposed = "APP@1795000000.aBcDeFg.ledger"
+    session = {
+        "diagram_type": "archimate-layered", "name": "Naive", "entity_ids": [_SERVICE], "connection_ids": [],
+        "proposed_elements": [{"artifact_id": proposed, "name": "Ledger"}],
+    }
+
+    refused = client.post(f"/api/diagrams/{_DIAGRAM}/layout/geometry/preview", json=session)
+    context = client.get(f"/api/candidates/{ref}/picture/context", params={"diagram": _DIAGRAM})
+    drawn = client.post(f"/api/candidates/{ref}/picture/preview", params={"diagram": _DIAGRAM}, json=session)
+    unknown = client.post(f"/api/candidates/{ref}/picture/preview", params={"diagram": "ARC@1.nope.x"}, json=session)
+
+    assert refused.status_code == 400, refused.text
+    assert context.status_code == 200 and context.json()["diagram"]["artifact_id"] == _DIAGRAM, context.text
+    assert drawn.status_code == 200, drawn.text
+    assert stable_id(proposed) in {stable_id(element.get("key") or "") for element in drawn.json()["elements"]}
+    assert unknown.status_code == 404, unknown.text
+    assert _files(root) == before

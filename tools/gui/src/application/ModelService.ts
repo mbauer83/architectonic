@@ -202,8 +202,10 @@ export const makeModelService = (repo: ModelRepository) =>
     moveCandidateIntoBaseline: (id: string, dryRun: boolean) => repo.moveCandidateIntoBaseline(id, dryRun),
     withdrawCandidateTargetState: (id: string, dryRun: boolean) => repo.withdrawCandidateTargetState(id, dryRun),
     startAnalysis: (...args: Parameters<ModelRepository['startAnalysis']>) => repo.startAnalysis(...args),
-    readCandidatePictureContext: (id: string) => repo.readCandidatePictureContext(id),
-    readCandidatePicture: (id: string) => repo.readCandidatePicture(id),
+    readCandidatePictureContext: (...args: Parameters<ModelRepository['readCandidatePictureContext']>) =>
+      repo.readCandidatePictureContext(...args),
+    readCandidatePicture: (...args: Parameters<ModelRepository['readCandidatePicture']>) =>
+      repo.readCandidatePicture(...args),
     previewCandidatePicture: (...args: Parameters<ModelRepository['previewCandidatePicture']>) =>
       repo.previewCandidatePicture(...args),
     drawCandidatePictureShapes: (...args: Parameters<ModelRepository['drawCandidatePictureShapes']>) =>

@@ -137,7 +137,7 @@ class CandidateService:
         body.setdefault("state", "draft")
         body.setdefault("changes", set_to_mapping(ChangeSet((), self.index.read_model_version().etag)))
         if diagram := body.get("diagram"):
-            drawing = self._hosting(str(diagram))
+            drawing = self.hosting(str(diagram))
             body["diagram"] = drawing.artifact_id
             if "scope" not in body:
                 # A diagram may draw one entity more than once; the scope is the entities, each once.
@@ -244,7 +244,7 @@ class CandidateService:
     def edit(self, ref: str, based_on: str, patch: Mapping[str, Any]) -> dict[str, Any]:
         """*patch* over *ref*'s header, written over *based_on*; a diagram it names must host candidates."""
         if diagram := patch.get("diagram"):
-            self._hosting(str(diagram))
+            self.hosting(str(diagram))
         stored = self.store.require(ref)
         seen = within_reach(stored, self.reach).candidate
         changes = set_from_mapping(patch["changes"]).operations if patch.get("changes") else ()
@@ -296,14 +296,14 @@ class CandidateService:
         """*ref* against *base*, with the drawing it is read on: *diagram*, else what its stack is drawn on."""
         candidate = self.store.require(ref)
         if diagram:
-            self._hosting(diagram)
+            self.hosting(diagram)
         result = comparison(candidate, self.store, self.registry, base=base, naive=naive)
         stack = stack_of(candidate, self.store.find)
         drawing = self.drawing(diagram or drawn_on(stack), [ref for layer in stack for ref in layer.scope],
                                candidate.name, ontology)
         return result | ({"drawing": drawing} if drawing else {})
 
-    def _hosting(self, diagram: str) -> DiagramRecord:
+    def hosting(self, diagram: str) -> DiagramRecord:
         """The stored diagram *diagram* names, refused where none is stored or its type hosts no candidate."""
         drawing = self.model.get_diagram(diagram)
         if drawing is None:

@@ -132,32 +132,31 @@ describe('useComposedDrawing', () => {
     }])
   })
 
-  it('composes a candidate drawn on a stored diagram over that diagram, reading its context once', async () => {
+  it('composes a candidate read on a stored diagram through its own picture read on that diagram', async () => {
+    // Regression: it previewed through the stored diagram's own preview, which stands for a save into the
+    // diagram and refuses one drawn by hand — so a read on such a diagram drew nothing the candidate creates.
     const DIAGRAM = 'ADG@1795700000.Stored1.index-store'
-    const contexts: string[] = []
-    const previews: string[] = []
+    const contexts: (string | undefined)[] = []
+    const previews: (string | undefined)[] = []
     const svc = {
-      ...fakeServer().svc,
-      getDiagramContext: (id: string) => {
-        contexts.push(id)
-        return Effect.succeed({ ...START, diagram: { ...START.diagram, artifact_id: DIAGRAM } })
+      getDiagramContext: () => Effect.die('a candidate is not read through the diagram it is drawn on'),
+      previewLayoutGeometry: () => Effect.die('a candidate is never previewed as a save into a diagram'),
+      readCandidatePictureContext: (id: string, on?: string) => {
+        contexts.push(on)
+        return Effect.succeed({ ...START, diagram: { ...START.diagram, artifact_id: on ?? id } })
       },
-      previewLayoutGeometry: (id: string) => {
-        previews.push(id)
+      previewCandidatePicture: (_id: string, _composition: unknown, on?: string) => {
+        previews.push(on)
         return Effect.succeed(picture(element('S', STORE), element('C', CACHE)))
       },
-      readCandidatePictureContext: () => Effect.die('a candidate drawn on a stored diagram reads that diagram'),
-      previewCandidatePicture: () => Effect.die('a candidate drawn on a stored diagram previews into that diagram'),
     } as unknown as ComposedDrawingAccess
     const stored = { ...GENERATED, artifact_id: DIAGRAM }
     const read = shallowRef(comparison(stored))
     const { drawing } = useComposedDrawing(svc, () => read.value)
     await settled()
-    read.value = comparison(stored)
-    await settled()
 
     expect(contexts).toEqual([DIAGRAM])
-    expect(previews).toEqual([DIAGRAM, DIAGRAM])
+    expect(previews).toEqual([DIAGRAM])
     expect(drawing.value?.elements.map((one) => one.key)).toEqual([STORE, CACHE])
   })
 

@@ -41,15 +41,19 @@ export const diagramPicture = (
   savesInto: diagramId,
 })
 
-/** The picture the candidate *candidateId* is sketched on, with the candidate as its subject. */
+/**
+ * The picture the candidate *candidateId* is sketched on, with the candidate as its subject; read *on* a stored
+ * diagram other than the one it is drawn on where that names one. Never saved into either.
+ */
 export const candidatePicture = (
   svc: Pick<ModelService,
     'readCandidatePictureContext' | 'readCandidatePicture' | 'previewCandidatePicture' | 'drawCandidatePictureShapes'>,
   candidateId: () => string,
+  on: () => string | undefined = () => undefined,
 ): PictureSource => ({
-  context: () => svc.readCandidatePictureContext(candidateId()),
-  read: () => svc.readCandidatePicture(candidateId()),
-  preview: (composition) => svc.previewCandidatePicture(candidateId(), composition),
+  context: () => svc.readCandidatePictureContext(candidateId(), on()),
+  read: () => svc.readCandidatePicture(candidateId(), on()),
+  preview: (composition) => svc.previewCandidatePicture(candidateId(), composition, on()),
   reshape: (shapes) => svc.drawCandidatePictureShapes(candidateId(), shapes),
 })
 

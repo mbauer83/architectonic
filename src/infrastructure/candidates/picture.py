@@ -55,14 +55,18 @@ class PictureStart:
         return self.diagram.artifact_id if self.diagram else ""
 
 
-def start_of(service: CandidateService, ref: str) -> PictureStart:
-    """Where *ref*'s picture starts, refused (404) where its stack names a diagram that is not stored."""
+def start_of(service: CandidateService, ref: str, on: str | None = None) -> PictureStart:
+    """Where *ref*'s picture starts, refused (404) where its stack names a diagram that is not stored.
+
+    *on* names a stored diagram to read the candidate on instead of the one its stack is drawn on, as a
+    comparison may be read (`CandidateService.compare`); refused as the comparison refuses it.
+    """
     candidate = service.store.require(ref)
     stack = stack_of(candidate, service.store.find)
     scope = tuple(dict.fromkeys(entity for layer in stack for entity in layer.scope))
     repo = service.model
-    named = drawn_on(stack)
-    diagram = repo.get_diagram(named) if named else None
+    named = on or drawn_on(stack)
+    diagram = service.hosting(on) if on else repo.get_diagram(named) if named else None
     if named and diagram is None:
         raise NotStored(f"{candidate.id} is drawn on {named}, which is not stored.")
     generated = (
