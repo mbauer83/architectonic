@@ -14,6 +14,7 @@ from src.application.modeling.diagram_identities import StatedAlias
 from src.application.repository_upgrade.ports import RepoUpgradeView
 from src.application.repository_upgrade.steps._frontmatter_scan import list_frontmatter_candidate_files
 from src.domain.artifact_id import is_entity_id, stable_id
+from src.domain.repository.artifact_location import artifact_kind, artifact_kind_at, source_globs
 from src.domain.repository.frontmatter import opens_with_frontmatter
 
 
@@ -51,9 +52,10 @@ def aliases_stated_in_view(view: RepoUpgradeView) -> StatedAlias:
 
     @cache
     def stated() -> dict[str, str]:
+        locations = {location for glob in source_globs(artifact_kind("entity")) for location in view.list_files(glob)}
         records = (
             parse_entity(view.root / location, view.root, domain_names=frozenset())
-            for location in view.list_files("**/*.md") if not location.endswith(".outgoing.md")
+            for location in sorted(locations) if artifact_kind_at(location) == "entity"
         )
         return {
             stable_id(record.artifact_id): record.display_alias
