@@ -174,8 +174,10 @@ class TestEdgeListEnrichment:
         assert [page.json()["items"][0]["edge_id"] for page in (first, second)] == sorted(edges.values())
 
     def test_collection_get_no_longer_filters_by_among(self, seeded) -> None:  # type: ignore[no-untyped-def]
+        """`among` moved to the POST read; the GET refuses it as an undeclared key rather than
+        answering an unfiltered page a caller would take for a filtered one."""
         store, ids, _edges = seeded
         client = _client(store, "TLP:RED")
         answer = client.get("/api/assurance/edges", params={"among": ids["hazard"]})
-        assert answer.status_code == 200
-        assert answer.json()["total"] == 2
+        assert answer.status_code == 422
+        assert "among" in answer.text
