@@ -55,7 +55,8 @@ const drawing = computed(() => plan.value.order.flatMap((id) => (drawnElsewhere.
   .map((diagram) => ({
     key: `${id}:${diagram.artifact_id}`, text: several.value ? `${nameOf(id)}: ${diagram.name}` : diagram.name,
   }))))
-const subject = computed(() => (several.value ? `these ${props.elements.length} elements` : nameOf(props.elements[0]?.id ?? '')))
+const subject = computed(() =>
+  (several.value ? `these ${props.elements.length} elements` : nameOf(props.elements[0]?.id ?? '')))
 const sentence = (one: ConnectionRecord) =>
   `${one.source_name} ${connectionTypeLabel(one.conn_type)} ${one.target_name}`
 </script>

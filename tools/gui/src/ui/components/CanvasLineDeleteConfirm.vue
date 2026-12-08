@@ -102,6 +102,6 @@ const ready = computed(() => preview.data.value !== null && refusal.value === nu
 </template>
 
 <style scoped>
-/* Opened from the line's menu, whose surface fits a menu: held to the width a confirmation has (`canvas-pop--dialog`). */
+/* Opened from the line's menu, whose surface fits a menu: held to a confirmation's width (`canvas-pop--dialog`). */
 .line-delete { width: 480px; max-width: 100%; }
 </style>
