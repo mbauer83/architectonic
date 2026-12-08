@@ -319,8 +319,8 @@ const overlayHost = useOverlayHost()
         />
         <CanvasDeleteConfirm
           v-else-if="mode === 'delete' && selected"
-          :name="selected.name"
-          :entity-id="selected.id"
+          :elements="[{ id: selected.id, name: selected.name }]"
+          :diagram-id="context.diagram.artifact_id"
           :words="words"
           @confirm="apply({ op: 'model.element.delete', artifact_id: selected.id })"
           @remove="onElement('remove')"
