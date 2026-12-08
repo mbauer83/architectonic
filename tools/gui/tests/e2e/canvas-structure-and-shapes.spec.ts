@@ -10,8 +10,11 @@
  * Nothing here saves: every session is left with nothing written.
  */
 import { expect, test, type Page } from '@playwright/test'
+import { writeToBroadcast } from './fixtures/sequenceWriteToBroadcast'
+import { ownedDiagram } from './ownedDiagram'
 
-const sequence = 'SEQ@1781338373.XPtsGv.from-a-write-to-a-consistent-broadcast-state'
+// A copy the spec owns, so enriching the self-model's diagram cannot move what the tests click.
+const owned = ownedDiagram(writeToBroadcast)
 const archimate = 'ARC@1783185029.4Ayzz3.one-enterprise-repository-many-engagements'
 
 const forgetPanel = async (page: Page) => {
@@ -20,7 +23,7 @@ const forgetPanel = async (page: Page) => {
 
 test('a sequence diagram opens in edit mode with a menu of what its declaration admits on the paper', async ({ page }) => {
   await forgetPanel(page)
-  await page.goto(`/diagrams/${encodeURIComponent(sequence)}`)
+  await page.goto(`/diagrams/${encodeURIComponent(owned.id())}`)
   await page.getByTestId('diagram-edit').click()
   const editor = page.getByTestId('structure-canvas-editor')
   await expect(editor).toHaveAttribute('data-ready', 'true', { timeout: 30_000 })
@@ -42,7 +45,7 @@ test('a sequence diagram opens in edit mode with a menu of what its declaration 
 
 test('the Shapes panel is hidden until asked for, and Shift+P shows and hides it', async ({ page }) => {
   await forgetPanel(page)
-  await page.goto(`/diagrams/${encodeURIComponent(sequence)}`)
+  await page.goto(`/diagrams/${encodeURIComponent(owned.id())}`)
   await page.getByTestId('diagram-edit').click()
   await expect(page.getByTestId('structure-canvas-editor')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 })
   await expect(page.getByTestId('shapes-panel')).toHaveCount(0)
