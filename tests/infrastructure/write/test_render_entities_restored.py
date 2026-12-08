@@ -10,13 +10,13 @@ selection may hold several derivations, may hold none, and may be overridden by 
 
 from __future__ import annotations
 
+from src.application.modeling.diagram_render_input import render_entities_restored
 from src.domain.diagrams.bindings import (
     EXCLUDED_IDS_KEY,
     INCLUDED_IDS_KEY,
     SCOPE_KEY,
     parse_bindings,
 )
-from src.infrastructure.write.artifact_write.diagram_render_input import render_entities_restored
 
 _SCOPE_BINDING = [
     {

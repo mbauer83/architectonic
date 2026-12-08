@@ -20,11 +20,13 @@ from typing import Any
 
 import pytest
 
+from src.domain.diagrams.structure.commands import CreatePart, RemovePart
 from src.domain.diagrams.structure.content import DiagramContent, Link, diagram_content
-from src.domain.diagrams.structure.declaration import StructureDeclaration
+from src.domain.diagrams.structure.declaration import Free, StructureDeclaration
 from src.domain.diagrams.structure.evaluation import introduced_refusals
 from src.domain.diagrams.structure.facets import Acyclic, ExclusiveTarget, KindCompatibility, PermittedEnd
 from src.domain.diagrams.structure.offers import Disabled, palette_offer
+from src.domain.diagrams.structure.part_commands import StructureRefusal, apply_command
 from src.infrastructure.app_bootstrap import build_module_registry
 from src.infrastructure.rest.contracts.diagram_structure import structure_payload
 
@@ -81,6 +83,7 @@ _SCENES: dict[str, list[dict[str, Any]]] = {
 #: before the step is taken.
 _CONNECT_FACETS = (PermittedEnd, KindCompatibility, Acyclic, ExclusiveTarget)
 _CONNECT_RULES = frozenset({"permitted-end", "kind-compatibility", "acyclic", "exclusive-target"})
+_PROJECTED = frozenset({"c4-system-context", "c4-container", "c4-component", "c4-deployment", "c4-system-landscape"})
 
 
 def _structure(diagram_type: str) -> StructureDeclaration:
@@ -154,4 +157,18 @@ def test_no_arranged_type_goes_unasked() -> None:
         if module.structure.arrangement is not None
     }
 
-    assert arranged == set(_SCENES)
+    assert arranged == set(_SCENES) | _PROJECTED
+
+
+@pytest.mark.parametrize("diagram_type", sorted(_PROJECTED))
+def test_projected_content_is_arranged_freely_and_refuses_part_commands(diagram_type: str) -> None:
+    module = build_module_registry(complete_vocabulary=True).find_diagram_type(diagram_type)
+    assert module is not None and module.arranges_on_canvas
+    assert isinstance(module.structure.arrangement, Free)
+    assert not module.edits_content_on_canvas
+    kind = sorted(module.structure.kinds)[0]
+    content = diagram_content({kind: [{"id": "existing"}]}, [])
+    for command in (CreatePart("new", kind), RemovePart("existing")):
+        result = apply_command(content, module.structure, command)
+        assert isinstance(result, StructureRefusal)
+        assert "projection determines" in result.reason

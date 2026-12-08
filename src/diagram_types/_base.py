@@ -185,7 +185,7 @@ class DiagramTypeBase:
         """Yes where the type declares how its content is arranged: its own content is then edited on its page by
         part commands, which the declaration governs — and, where it is also arranged on the canvas, laid out there
         in the same session."""
-        return self.structure.arrangement is not None
+        return self.structure.arrangement is not None and not self.structure.content_is_projected
 
     @property
     def finishes_relation_notation(self) -> bool:

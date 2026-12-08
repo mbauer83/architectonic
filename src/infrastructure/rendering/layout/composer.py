@@ -29,9 +29,18 @@ from src.domain.diagrams.layout.rendered_picture import NotReadable
 from src.infrastructure.rendering.layout._svg_drawing import SVG_NAMESPACE, Unreadable
 from src.infrastructure.rendering.layout.arrangement import Arrangement, arrange, label_extent
 from src.infrastructure.rendering.layout.card_drawing import cards_kept_whole
-from src.infrastructure.rendering.layout.plantuml_svg_reader import RenderedDrawing, read_rendered_drawing
+from src.infrastructure.rendering.layout.plantuml_svg_reader import (
+    RenderedDrawing,
+    read_rendered_drawing,
+    relation_text_for,
+)
 from src.infrastructure.rendering.layout.relation_drawing import drawn_relation
-from src.infrastructure.rendering.layout.shape_drawing import fitted_box, placed_shape, resized_element
+from src.infrastructure.rendering.layout.shape_drawing import (
+    fitted_box,
+    placed_shape,
+    resized_element,
+    resized_projected,
+)
 from src.infrastructure.rendering.layout.surround_placement import carried_by, occupied
 from src.infrastructure.rendering.layout.svg_markup import Motion, drawn_extent, fitted, moved, written_svg
 from src.infrastructure.rendering.layout.svg_path_data import written_number
@@ -75,12 +84,14 @@ def _diagram_extent_now(drawing: RenderedDrawing, arrangement: Arrangement) -> E
     return occupied(shapes, (relation.course for relation in arrangement.relations), labels) or drawing.picture.canvas
 
 
-def _shape(drawing: RenderedDrawing, arrangement: Arrangement, alias: str) -> Element:
+def _shape(drawing: RenderedDrawing, arrangement: Arrangement, alias: str, diagram: LaidOutDiagram) -> Element:
     group, picture = drawing.shapes[alias], drawing.picture
     if alias in picture.boxes:
         return fitted_box(group, picture.boxes[alias].extent, arrangement.boxes[alias])
     drawn, to = picture.elements[alias].extent, arrangement.elements[alias]
-    return resized_element(group, drawn, to) if alias in arrangement.resized else placed_shape(group, drawn, to)
+    if alias not in arrangement.resized:
+        return placed_shape(group, drawn, to)
+    return resized_projected(group, drawn, to) if diagram.projected else resized_element(group, drawn, to)
 
 
 def _sized(root: Element, canvas: Extent) -> Element:
@@ -135,7 +146,7 @@ def _composed(drawing: RenderedDrawing, diagram: LaidOutDiagram) -> Element:
     root.append(layer)
     layer.extend(fitted(part, picture.canvas, canvas) for part in drawing.backdrop)
     layer.extend(chrome)
-    layer.extend(_shape(drawing, arrangement, alias) for alias in arrangement.paint_order)
+    layer.extend(_shape(drawing, arrangement, alias, diagram) for alias in arrangement.paint_order)
     for markup, drawn, arranged in zip(drawing.relations, picture.relations, arrangement.relations, strict=True):
         ends = (picture.extent_of(drawn.ends[0]), picture.extent_of(drawn.ends[1]))
         if ends[0] is None or ends[1] is None:
@@ -146,7 +157,7 @@ def _composed(drawing: RenderedDrawing, diagram: LaidOutDiagram) -> Element:
 
 def compose(plantuml_svg: str, diagram: LaidOutDiagram) -> str | NotComposed:
     """The picture in *plantuml_svg* drawn again from *diagram*'s layout, or `NotComposed` saying why not."""
-    drawing = read_rendered_drawing(plantuml_svg)
+    drawing = read_rendered_drawing(plantuml_svg, relation_text=relation_text_for(diagram))
     if isinstance(drawing, NotReadable):
         return NotComposed(drawing.met)
     try:

@@ -14,8 +14,31 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Protocol, runtime_checkable
 
 from src.domain.diagrams.layout.layout_block import Layout
+
+
+@dataclass(frozen=True)
+class ProjectionDrawingInput:
+    """The diagram's entity and connection records in the form its renderer takes."""
+
+    entities: dict[str, object]
+    connections: list[dict[str, object]]
+
+
+@dataclass(frozen=True)
+class ProjectedGeometry:
+    """The aliases assigned by a projection and the endpoints its connections actually draw."""
+
+    alias_by_instance: Mapping[str, str] = field(default_factory=dict)
+    relations: Mapping[str, tuple[str, str]] = field(default_factory=dict)
+
+
+@runtime_checkable
+class ProjectsGeometry(Protocol):
+    def projected_geometry(self, drawing: ProjectionDrawingInput, repo_root: Path) -> ProjectedGeometry: ...
 
 
 @dataclass(frozen=True)
@@ -56,6 +79,8 @@ class LaidOutDiagram:
     #: Whether the diagram's boxes for a domain and for a type are computed, and so addressed by rule.
     #: False once the diagram states a ruled grouping: every box it draws is then one it states.
     boxes_are_computed: bool = True
+    #: The picture takes its membership and relation notation from a projection.
+    projected: bool = False
 
     def every_grouping(self) -> Iterator[StatedGrouping]:
         for grouping in self.groupings:

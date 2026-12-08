@@ -22,7 +22,7 @@ from src.application.modeling.diagram_layout_statement import (
 )
 from src.domain.diagrams.authored_groupings import GroupingRule
 from src.domain.diagrams.diagram_type_field import diagram_type_of
-from src.domain.diagrams.layout.arrange_intents import ArrangeIntent, arranges, read_intents
+from src.domain.diagrams.layout.arrange_intents import ArrangeIntent, arranges
 from src.domain.diagrams.layout.geometry import Extent, Point
 from src.domain.diagrams.layout.laid_out_diagram import LaidOutDiagram
 from src.domain.diagrams.layout.layout_block import LAYOUT_KEY, Layout, layout_as_written, read_layout
@@ -44,7 +44,11 @@ from src.infrastructure.rendering.layout.composer import diagram_extent_drawn
 from src.infrastructure.rendering.layout.diagram_picture import NotDrawn, measure_composition, plantuml_svg
 from src.infrastructure.rendering.layout.drawing_wire import node_of, relation_drawing
 from src.infrastructure.rendering.layout.membership_placement import with_new_members
-from src.infrastructure.rendering.layout.plantuml_svg_reader import RenderedDrawing, read_rendered_drawing
+from src.infrastructure.rendering.layout.plantuml_svg_reader import (
+    RenderedDrawing,
+    read_rendered_drawing,
+    relation_text_for,
+)
 from src.infrastructure.rendering.layout.relation_identities import DrawnAs, relation_keys_by_index
 from src.infrastructure.rendering.layout.shape_drawing import least_width
 from src.infrastructure.rendering.layout.svg_markup import drawn_extent
@@ -166,14 +170,15 @@ def geometry_of(drawing: RenderedDrawing, diagram: LaidOutDiagram) -> Wire:
 def diagram_geometry(
     plantuml_svg: str, frontmatter: Mapping[str, object], ontology: DeclaresElementKinds,
     *, arrangement: dict[str, Any] | None = None, previous: frozenset[str] = frozenset(),
+    repo_root: Path | None = None,
 ) -> Wire | NotReadable:
     """The canvas's geometry of the diagram *frontmatter* states, from PlantUML's own picture of it."""
-    drawing = read_rendered_drawing(plantuml_svg)
-    if isinstance(drawing, NotReadable):
-        return drawing
     try:
         layout = read_layout(arrangement) if arrangement else Layout()
-        diagram = joined_to_its_picture(frontmatter, layout, ontology)
+        diagram = joined_to_its_picture(frontmatter, layout, ontology, repo_root=repo_root)
+        drawing = read_rendered_drawing(plantuml_svg, relation_text=relation_text_for(diagram))
+        if isinstance(drawing, NotReadable):
+            return drawing
         result = geometry_of(drawing, diagram)
         if arrangement:
             new = frozenset(diagram.instance_by_alias.values()) - previous
@@ -210,7 +215,7 @@ def geometry_response(
         )
     except NotDrawn as refusal:
         raise ValueError(str(refusal)) from refusal
-    geometry = diagram_geometry(svg, frontmatter, ontology, arrangement=arrangement, previous=previous)
+    geometry = diagram_geometry(svg, frontmatter, ontology, arrangement=arrangement, previous=previous, repo_root=root)
     if isinstance(geometry, NotReadable):
         raise ValueError(f"This diagram's picture cannot be arranged: {geometry.met}")
     stored = frontmatter.get(LAYOUT_KEY)
@@ -245,13 +250,9 @@ def drawn_extents(geometry: Mapping[str, object]) -> dict[str, Extent]:
     return found
 
 
-def read_and_measured(
-    raw: object, parsed: ParsedDiagram, artifact_id: str, root: Path, ontology: DeclaresElementKinds,
-) -> tuple[tuple[ArrangeIntent, ...], dict[str, Extent]]:
-    """The intents *raw* states, and each element's extent as drawn now, for the sizes a layout entry omits.
-
-    Refuses malformed intents before anything is drawn, and draws nothing for intents that state no geometry.
-    """
-    intents = read_intents(raw)
-    drawn = drawn_extents(stored_geometry(parsed, artifact_id, root, ontology)) if arranges(intents) else {}
-    return intents, drawn
+def measure_intents(
+    intents: Sequence[ArrangeIntent], parsed: ParsedDiagram, artifact_id: str, root: Path,
+    ontology: DeclaresElementKinds,
+) -> dict[str, Extent]:
+    """Measure sizes the layout omits, drawing nothing for intents that state no geometry."""
+    return drawn_extents(stored_geometry(parsed, artifact_id, root, ontology)) if arranges(intents) else {}

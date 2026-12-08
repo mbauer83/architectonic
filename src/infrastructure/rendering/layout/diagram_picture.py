@@ -18,7 +18,12 @@ from src.domain.diagrams.layout.rendered_picture import NotReadable
 from src.infrastructure.rendering.drawn_crash import LAYOUT_FAILURE
 from src.infrastructure.rendering.layout.first_layout import first_layout
 from src.infrastructure.rendering.layout.membership_placement import with_new_members
-from src.infrastructure.rendering.layout.plantuml_svg_reader import RenderedDrawing, read_rendered_drawing
+from src.infrastructure.rendering.layout.plantuml_svg_reader import (
+    RelationText,
+    RenderedDrawing,
+    read_rendered_drawing,
+    relation_text_for,
+)
 
 
 class NotDrawn(ValueError):
@@ -73,10 +78,14 @@ def measure_composition(
     return body, plantuml_svg(body, repo_root, diagram_type, restyle_prepared, for_a_layout=True)
 
 
-def plantuml_drawing(puml_body: str, repo_root: Path, diagram_type: str) -> RenderedDrawing:
+def plantuml_drawing(
+    puml_body: str, repo_root: Path, diagram_type: str, *, relation_text: RelationText = RelationText.LABEL_AND_ENDS,
+) -> RenderedDrawing:
     """PlantUML's picture of *puml_body*, read to be taken over by a layout, so drawn for one
     (`render_puml_bytes`). Raises `NotDrawn` where it is not drawn or not readable."""
-    drawing = read_rendered_drawing(plantuml_svg(puml_body, repo_root, diagram_type, for_a_layout=True))
+    drawing = read_rendered_drawing(
+        plantuml_svg(puml_body, repo_root, diagram_type, for_a_layout=True), relation_text=relation_text,
+    )
     if isinstance(drawing, NotReadable):
         raise NotDrawn(f"The diagram's picture cannot be read: {drawing.met}")
     return drawing
@@ -87,8 +96,9 @@ def first_layout_of(
 ) -> Layout:
     """The layout a diagram starts from when it is first arranged: PlantUML's picture, as drawn."""
     diagram_type = diagram_type_of(frontmatter)
-    drawing = plantuml_drawing(puml_body, repo_root, diagram_type)
-    return first_layout(drawing.picture, joined_to_its_picture(frontmatter, Layout(), ontology))
+    diagram = joined_to_its_picture(frontmatter, Layout(), ontology, repo_root=repo_root)
+    drawing = plantuml_drawing(puml_body, repo_root, diagram_type, relation_text=relation_text_for(diagram))
+    return first_layout(drawing.picture, diagram)
 
 
 def placed_on_its_picture(
@@ -101,7 +111,8 @@ def placed_on_its_picture(
     Answers the source as drawn too, which is the one to store: drawing may have relaxed its ranking.
     """
     source, svg = measure_composition(source, repo_root, diagram_type_of(frontmatter))
-    drawing = read_rendered_drawing(svg)
+    diagram = joined_to_its_picture(frontmatter, layout, ontology, repo_root=repo_root)
+    drawing = read_rendered_drawing(svg, relation_text=relation_text_for(diagram))
     if isinstance(drawing, NotReadable):
         raise NotDrawn(f"The diagram's picture cannot be read: {drawing.met}")
-    return source, with_new_members(drawing.picture, joined_to_its_picture(frontmatter, layout, ontology), new)
+    return source, with_new_members(drawing.picture, diagram, new)

@@ -23,7 +23,7 @@ from src.domain.diagrams.structure.facets import (
 
 @dataclass(frozen=True)
 class Free:
-    """Positions are free and kept in the layout block (ArchiMate, data-type)."""
+    """Positions are free and kept in the layout block."""
 
 
 @dataclass(frozen=True)
@@ -91,6 +91,8 @@ class StructureDeclaration:
     #: to be foreign rather than unruled.
     connection_types: frozenset[str] = frozenset()
     kinds: frozenset[str] = frozenset()
+    #: The projection determines the elements, connections and boundaries on the canvas.
+    content_is_projected: bool = False
 
     @classmethod
     def empty(cls) -> StructureDeclaration:

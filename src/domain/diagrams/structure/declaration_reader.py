@@ -11,7 +11,7 @@ Called by the ontology loader, which owns the file. Two kinds of key are read he
   `occurrence_order`, `paired_markers`, `on_delete` on an entity type; `on_target_delete`,
   `acyclic`, `kind_compatibility`, `end_multiplicity`, `value_form` on a connection type; and a
   top-level `structure:` block for what belongs to no one kind — `arrangement`, `entry`,
-  `module_rules`, `undrawn`.
+  `module_rules`, `undrawn`, and `content` where a projection decides canvas membership.
 
 A type states its structure by having a `structure:` block. Without one it declares none, and none
 is enforced: a type opts in whole, not one key at a time.
@@ -174,6 +174,7 @@ def structure_declaration_from_config(
         on_delete=node_deletions(entity_types),
         connection_types=connections,
         kinds=kinds,
+        content_is_projected=structure.get("content") == "projected",
     )
 
 

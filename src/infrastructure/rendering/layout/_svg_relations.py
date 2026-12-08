@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from enum import StrEnum
 from xml.etree.ElementTree import Element  # the type only; input is parsed by defusedxml
 
 from src.domain.diagrams.layout.geometry import Extent, Point
@@ -28,6 +29,13 @@ from src.infrastructure.rendering.layout._svg_drawing import (
     stroke_dashes,
     tag_of,
 )
+
+
+class RelationText(StrEnum):
+    """Whether loose link text can belong to a relation's ends."""
+
+    LABEL_AND_ENDS = "label-and-ends"
+    LABEL_ONLY = "label-only"
 
 
 @dataclass(frozen=True)
@@ -222,6 +230,7 @@ def read_relation(
     *,
     alias_by_group_id: Mapping[str, str],
     extent_by_alias: Mapping[str, Extent],
+    relation_text: RelationText,
 ) -> tuple[DrawnRelation, RelationMarkup]:
     """The relation drawn in *group*, and the markup that draws it. Raises `Unreadable`.
 
@@ -254,7 +263,7 @@ def read_relation(
     label: list[Element] = []
     at_ends: tuple[list[Element], list[Element]] = ([], [])
     for block in _blocks(drawing.texts):
-        end = _end_of_block(block, course, middle)
+        end = _end_of_block(block, course, middle) if relation_text is RelationText.LABEL_AND_ENDS else None
         (label if end is None else at_ends[end]).extend(block)
 
     drawn = DrawnRelation(

@@ -27,9 +27,10 @@ def _written(diagram: LaidOutDiagram, scene: RoutingScene) -> Layout:
     """*scene*'s elements as a takeover writes them — those holding their parts, drawn as boxes, too — each
     at its corner, in whole pixels, by the identity the diagram uses; no grouping box and no size."""
     instance_of = diagram.instance_by_alias
+    shapes = scene.elements if diagram.projected else {**scene.elements, **scene.boxes}
     return Layout(elements={
         instance_of[alias]: Placed(round(extent.left), round(extent.top))
-        for alias, extent in {**scene.elements, **scene.boxes}.items() if alias in instance_of
+        for alias, extent in shapes.items() if alias in instance_of
     })
 
 

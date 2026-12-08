@@ -13,7 +13,8 @@ available. So is a layout that states nothing.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from pathlib import Path
 from typing import Protocol
 
 from src.application.modeling.diagram_identities import (
@@ -25,11 +26,19 @@ from src.application.modeling.diagram_identities import (
     relations_drawn_between,
     strings_of,
 )
+from src.application.modeling.diagram_render_input import render_entities_restored
 from src.domain.artifact_id import MalformedArtifactIdError, canonical_entity_key, parse_entity_id
 from src.domain.diagrams.authored_groupings import GROUPING_ID_KEY, check_groupings, states_a_ruled_grouping
+from src.domain.diagrams.bindings import parse_bindings
 from src.domain.diagrams.diagram_type_field import diagram_type_of
 from src.domain.diagrams.grouping_membership import DrawingTraits, PlacedGrouping, place_in_groupings
-from src.domain.diagrams.layout.laid_out_diagram import DrawnKind, LaidOutDiagram, StatedGrouping
+from src.domain.diagrams.layout.laid_out_diagram import (
+    DrawnKind,
+    LaidOutDiagram,
+    ProjectedGeometry,
+    ProjectionDrawingInput,
+    StatedGrouping,
+)
 from src.domain.diagrams.layout.layout_block import LAYOUT_KEY, Layout, MalformedLayout, read_layout
 from src.domain.ontology_representation.ontology_types import EntityTypeInfo
 
@@ -43,6 +52,32 @@ class DeclaresElementKinds(Protocol):
     def all_entity_types(self) -> Mapping[str, EntityTypeInfo]: ...
 
     def own_shape_aliases(self, diagram_type: str, diagram_entities: object) -> Mapping[str, str]: ...
+
+    def projected_geometry(
+        self, diagram_type: str, drawing: Callable[[], ProjectionDrawingInput], repo_root: Path,
+    ) -> ProjectedGeometry | None: ...
+
+
+def _projection_input(frontmatter: Mapping[str, object]) -> ProjectionDrawingInput:
+    rows = frontmatter.get("diagram-entities")
+    bindings = frontmatter.get("bindings")
+    derivations = frontmatter.get("view_derivations")
+    connections = frontmatter.get("connections")
+    return ProjectionDrawingInput(
+        entities=render_entities_restored(
+            dict(rows) if isinstance(rows, Mapping) else {},
+            parse_bindings(bindings if isinstance(bindings, list) else None),
+            [row for row in derivations if isinstance(row, dict)] if isinstance(derivations, list) else None,
+        ),
+        connections=[row for row in connections if isinstance(row, dict)] if isinstance(connections, list) else [],
+    )
+
+
+def projected_geometry_of(
+    frontmatter: Mapping[str, object], ontology: DeclaresElementKinds, repo_root: Path,
+) -> ProjectedGeometry | None:
+    """The identities a projection draws, where the type supplies them."""
+    return ontology.projected_geometry(diagram_type_of(frontmatter), lambda: _projection_input(frontmatter), repo_root)
 
 
 def own_shapes_of(frontmatter: Mapping[str, object], ontology: DeclaresElementKinds) -> Mapping[str, str]:
@@ -122,14 +157,16 @@ def relations_stated(frontmatter: Mapping[str, object]) -> dict[str, StatedRelat
     )
 
 
-def laid_out_diagram(frontmatter: Mapping[str, object], ontology: DeclaresElementKinds) -> LaidOutDiagram | None:
+def laid_out_diagram(
+    frontmatter: Mapping[str, object], ontology: DeclaresElementKinds, *, repo_root: Path | None = None,
+) -> LaidOutDiagram | None:
     """*frontmatter*'s layout with its joins to a picture made, or None where the diagram is drawn without one."""
     layout = stated_layout(frontmatter)
-    return None if layout is None else joined_to_its_picture(frontmatter, layout, ontology)
+    return None if layout is None else joined_to_its_picture(frontmatter, layout, ontology, repo_root=repo_root)
 
 
 def joined_to_its_picture(
-    frontmatter: Mapping[str, object], layout: Layout, ontology: DeclaresElementKinds
+    frontmatter: Mapping[str, object], layout: Layout, ontology: DeclaresElementKinds, *, repo_root: Path | None = None,
 ) -> LaidOutDiagram:
     """*layout* over the diagram *frontmatter* states, with the joins to a picture of it made.
 
@@ -137,11 +174,29 @@ def joined_to_its_picture(
     a layout that is not (or not yet) the stored one — the stored one goes through `laid_out_diagram`.
     """
     aliases = alias_by_instance(frontmatter, own_shapes_of(frontmatter, ontology))
+    projection = (
+        projected_geometry_of(frontmatter, ontology, repo_root)
+        if repo_root is not None else None
+    )
+    relations = relations_stated(frontmatter)
+    if projection is not None:
+        instances = drawn_instances(
+            strings_of(frontmatter.get("entity-ids-used")), frontmatter.get("diagram-entities"),
+            frontmatter.get("bindings"),
+        )
+        aliases.update((key, alias) for key, alias in projection.alias_by_instance.items() if key in instances)
+        return LaidOutDiagram(
+            layout=layout,
+            instance_by_alias={alias: instance for instance, alias in aliases.items()},
+            relations={key: ends for key, ends in projection.relations.items() if key in relations},
+            boxes_are_computed=False,
+            projected=True,
+        )
     kinds = _kinds(frontmatter, aliases, ontology)
     return LaidOutDiagram(
         layout=layout,
         instance_by_alias={alias: instance for instance, alias in aliases.items()},
-        relations=relations_drawn_between(relations_stated(frontmatter), aliases),
+        relations=relations_drawn_between(relations, aliases),
         groupings=_groupings(frontmatter, aliases, kinds),
         kinds=kinds,
         boxes_are_computed=not states_a_ruled_grouping(frontmatter.get("authored-groupings")),

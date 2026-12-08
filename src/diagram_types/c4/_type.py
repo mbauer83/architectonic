@@ -17,6 +17,7 @@ if TYPE_CHECKING:
 import src.diagram_types.c4._manifest  # noqa: F401
 from src.diagram_types._base import DiagramTypeBase
 from src.diagram_types._ontology_loader import load_diagram_ontology
+from src.diagram_types.c4._layout_geometry import geometry_of_projection
 from src.diagram_types.c4._rendering_options import c4_rendering_options
 from src.diagram_types.c4.renderer import C4_LEGEND, C4PumlRenderer
 from src.domain.concept_scope import ConceptScope
@@ -30,8 +31,10 @@ from src.domain.diagrams.diagram_entities_schema import derive_diagram_entities_
 from src.domain.diagrams.diagram_ontology_loader import DiagramOntology
 from src.domain.diagrams.diagram_ontology_merge import merge_ontology_into_diagram_only_types
 from src.domain.diagrams.diagram_type_config import puml_notes_from_config
+from src.domain.diagrams.layout.laid_out_diagram import ProjectedGeometry, ProjectionDrawingInput
 from src.domain.diagrams.legend import NO_LEGEND, DiagramLegend, DrawnDiagram
 from src.domain.diagrams.rendering_options import RenderingOption
+from src.domain.diagrams.structure.declaration import Free, StructureDeclaration
 from src.domain.modules.bridges import BridgeDeclaration
 from src.domain.modules.module_types import ConnectionTypeName, DiagramTypeName, EntityTypeName, FreeOntology
 from src.domain.ontology_representation.ontology_protocol import (
@@ -83,7 +86,8 @@ class _C4DiagramType(DiagramTypeBase):
             self._config,
             default_label=str(config.get("ui", {}).get("label") or self._name).replace("-", " ").title(),
         )
-        self._renderer = C4PumlRenderer(self._config, person_archimate_types=_person_archimate_types(ontology))
+        self._person_types = _person_archimate_types(ontology)
+        self._renderer = C4PumlRenderer(self._config, person_archimate_types=self._person_types)
 
     @property
     def element_classes(self) -> dict[str, ElementClassInfo]:
@@ -116,6 +120,17 @@ class _C4DiagramType(DiagramTypeBase):
     @property
     def own_permitted_relationships(self) -> PermittedRelationshipSet:
         return self._ontology.permitted_relationships
+
+    @property
+    def arranges_on_canvas(self) -> bool:
+        return isinstance(self.structure.arrangement, Free)
+
+    @property
+    def structure(self) -> StructureDeclaration:
+        return self._ontology.structure
+
+    def projected_geometry(self, drawing: ProjectionDrawingInput, repo_root: Path) -> ProjectedGeometry:
+        return geometry_of_projection(self._config, str(self._name), drawing, repo_root, self._person_types)
 
     @property
     def bridges(self) -> tuple[BridgeDeclaration, ...]:
@@ -276,7 +291,7 @@ class _C4DiagramType(DiagramTypeBase):
             diagram_type, scope_ids, query,
             internal_c4_type=internal_c4_type,
             scope_entity_type=scope_entity_type,
-            person_archimate_types=self._renderer._person_archimate_types,
+            person_archimate_types=self._person_types,
         )
         derivation = ViewDerivation(
             id="__preview__",
@@ -294,7 +309,7 @@ class _C4DiagramType(DiagramTypeBase):
                 "diagram_type": diagram_type,
                 "internal_c4_type": internal_c4_type,
                 "scope_entity_type": scope_entity_type,
-                "person_archimate_types": sorted(self._renderer._person_archimate_types),
+                "person_archimate_types": sorted(self._person_types),
             },
             selection=_selection_from_entities(diagram_entities),
         )

@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 
 from src.application.modeling.binding_normalize import normalize_bindings, strip_diagram_shorthand
+from src.application.modeling.diagram_render_input import render_entities_restored
 from src.domain.diagrams.bindings import SCOPE_IDS_KEY, SCOPE_KEY, SCOPE_KEYS
-from src.infrastructure.write.artifact_write.diagram_render_input import render_entities_restored
 
 
 class TestNormalizeBindings:

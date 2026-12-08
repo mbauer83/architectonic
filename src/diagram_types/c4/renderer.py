@@ -13,7 +13,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from src.diagram_types.c4._c4_types import _ResolvedState
 from src.diagram_types.c4._projection_vocabulary import GROUP_TYPE, NODE_TYPE
 from src.diagram_types.c4._rendering_options import (
     DIRECTION,
@@ -154,7 +153,7 @@ class C4PumlRenderer:
             "",
         ]
 
-        icons = element_icons(diagram_entities, [_drawn(i) for i in _every_item(state)], icon_source)
+        icons = element_icons(diagram_entities, [_drawn(i) for i in state.every_item()], icon_source)
         drawing = _Drawing(
             chosen[NODE_DESCRIPTIONS] == "shown",
             {alias: icon.sprite(C4_ICON_BOX) for alias, icon in icons.by_alias.items()},
@@ -176,7 +175,7 @@ class C4PumlRenderer:
         # a `-[hidden]-` edge across a cluster wall is its own crash, shape-dependent and separate
         # from this one.
         top_level_chains: list[str] = []
-        if state.scope_render_mode == "deployment":
+        if not state.draws_scope:
             # The system in scope is the title, not a box: what the reader is being shown is where
             # its containers run, so each hosting node is the boundary and the containers sit in it.
             for host in state.internal_items:
@@ -387,18 +386,6 @@ def _render_item_body(item: _ResolvedItem, *, show_descriptions: bool = False) -
 
 def _escape_puml(value: str) -> str:
     return value.replace("\\", "\\\\").replace('"', "'")
-
-
-def _every_item(state: _ResolvedState) -> list[_ResolvedItem]:
-    """Every item a render may draw, nested ones included, each once."""
-    seen: dict[str, _ResolvedItem] = {}
-    pending = [*state.scope_items, *state.internal_items, *state.outside_items]
-    while pending:
-        item = pending.pop()
-        if item.alias not in seen:
-            seen[item.alias] = item
-            pending.extend(item.children)
-    return list(seen.values())
 
 
 def _drawn(item: _ResolvedItem) -> DrawnElement:

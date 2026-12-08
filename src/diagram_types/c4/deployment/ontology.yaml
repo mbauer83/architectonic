@@ -142,3 +142,7 @@ allowed_bindings:
       correspondence_kinds: [abstracts, represents, traces-to]
       default_correspondence_kind: abstracts
       target_forms: [connection-id, connection-ids]
+
+structure:
+  arrangement: {kind: free}
+  content: projected

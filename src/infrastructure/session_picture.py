@@ -24,7 +24,7 @@ from src.infrastructure.diagram_layout_reconciliation import LayoutChange, recon
 from src.infrastructure.rendering.laid_out_rendering import Finishing, finished_picture, finishing_of
 from src.infrastructure.rendering.layout.carried_shapes import owners_of
 from src.infrastructure.rendering.layout.drawn_lines import drawn_lines
-from src.infrastructure.rendering.layout.plantuml_svg_reader import read_rendered_picture
+from src.infrastructure.rendering.layout.plantuml_svg_reader import read_rendered_picture, relation_text_for
 from src.infrastructure.rendering.puml_runtime import render_puml_svg
 
 if TYPE_CHECKING:
@@ -85,7 +85,7 @@ class SessionPicture:
 
 
 def _lines(svg: str | None, diagram: LaidOutDiagram, layout: Mapping[str, object]) -> list[dict[str, object]]:
-    picture = read_rendered_picture(svg) if svg is not None else None
+    picture = read_rendered_picture(svg, relation_text=relation_text_for(diagram)) if svg is not None else None
     if not isinstance(picture, RenderedPicture):
         return []
     stated = layout.get("relations")
@@ -101,7 +101,7 @@ def drawn_with_layout(
     *change* of None states that the type is not laid out on the canvas. Finished as a stored picture is
     (`laid_out_rendering`): in its type's own notation, its relation notation corrected, and composed from the
     layout where there is one."""
-    finishing = finishing_of(statements, catalogs)
+    finishing = finishing_of(statements, catalogs, repo_root=repo_root)
     # The picture before its layout: in the type's own notation and its relations' declared notation.
     unlaid = Finishing(notated=finishing.notated, own=finishing.own)
     if change is None:
@@ -117,7 +117,7 @@ def drawn_with_layout(
         for_a_layout=not stated.states_nothing(),
     )
     records = {alias: record for record, alias in own_shapes_of(statements, ontology).items()}
-    joined = joined_to_its_picture(statements, stated, ontology)
+    joined = joined_to_its_picture(statements, stated, ontology, repo_root=repo_root)
     if svg is None:
         return SessionPicture(svg, warnings, layout, breaches=_breaches(svg, records, laid_out=False),
                               lines=_lines(svg, joined, layout))
@@ -128,7 +128,7 @@ def drawn_with_layout(
                               lines=_lines(corrected, joined, layout))
     # Corrected first and composed second, as `finished_picture` does it, so that a warning here is the layout's.
     composed, why = finished_picture(corrected, Finishing(laid_out=joined))
-    drawn = read_rendered_picture(corrected)
+    drawn = read_rendered_picture(corrected, relation_text=relation_text_for(joined))
     return SessionPicture(composed, [*warnings, *uncorrected, *why], layout, laid_out=not why, breaches=_breaches(
         composed, records, laid_out=not why, drawn=drawn if isinstance(drawn, RenderedPicture) else None),
         lines=_lines(composed, joined, layout))
