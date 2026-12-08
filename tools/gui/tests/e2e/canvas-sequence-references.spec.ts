@@ -19,8 +19,11 @@
  * deletes what it added and saves again before it ends.
  */
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { writeToBroadcast } from './fixtures/sequenceWriteToBroadcast'
+import { ownedDiagram } from './ownedDiagram'
 
-const sequence = 'SEQ@1781338373.XPtsGv.from-a-write-to-a-consistent-broadcast-state'
+// A copy the spec owns, so enriching the self-model's diagram cannot move what the tests click.
+const owned = ownedDiagram(writeToBroadcast)
 const other = { artifact_id: 'SEQ@1781338374.Stage0.stage-and-commit-a-change', name: 'Stage and Commit a Change' }
 
 const openEditor = async (page: Page): Promise<Locator> => {
@@ -31,7 +34,7 @@ const openEditor = async (page: Page): Promise<Locator> => {
     await route.fulfill({ response, json: { ...json, total: json.total + 1,
       items: [...json.items, { ...like, ...other, path: `${String(like['path'] ?? '')}-other` }] } })
   })
-  await page.goto(`/diagrams/${encodeURIComponent(sequence)}`)
+  await page.goto(`/diagrams/${encodeURIComponent(owned.id())}`)
   await expect(page.locator('.svg-wrap svg')).toBeVisible({ timeout: 30_000 })
   await page.getByTestId('diagram-edit').click()
   const editor = page.getByTestId('structure-canvas-editor')
@@ -126,7 +129,7 @@ test('in view mode a reference’s name is a link; Back restores the selection a
   const [opened] = await Promise.all([context.waitForEvent('page'), link.click({ modifiers: ['ControlOrMeta'] })])
   await expect(opened).toHaveURL(showing(other.artifact_id))
   await opened.close()
-  await expect(page).toHaveURL(showing(sequence))
+  await expect(page).toHaveURL(showing(owned.id()))
 
   await link.click()
   await expect(page).toHaveURL(showing(other.artifact_id))
@@ -162,7 +165,7 @@ const addNewReference = async (page: Page, editor: Locator, name: string) => {
   await expect(editor.locator('svg')).toContainText(name)
 }
 const storedReferences = async (page: Page): Promise<readonly Record<string, unknown>[]> => {
-  const stored = await (await page.request.get(`/api/diagrams/${encodeURIComponent(sequence)}`)).json() as {
+  const stored = await (await page.request.get(`/api/diagrams/${encodeURIComponent(owned.id())}`)).json() as {
     diagram_entities?: { interaction_use?: Record<string, unknown>[] } }
   return stored.diagram_entities?.interaction_use ?? []
 }
@@ -174,7 +177,7 @@ test('a reference to a new sequence diagram creates it at Save and opens it (SQ-
   await editor.getByRole('button', { name: 'Save', exact: true }).click()
 
   await page.waitForURL((url) => decodeURIComponent(url.pathname).startsWith('/diagrams/')
-    && !showing(sequence)(url), { timeout: 30_000 })
+    && !showing(owned.id())(url), { timeout: 30_000 })
   const created = decodeURIComponent(new URL(page.url()).pathname).replace('/diagrams/', '')
   await expect(page.locator('h1, h2').filter({ hasText: name }).first()).toBeVisible({ timeout: 30_000 })
   await expect(page.locator('.svg-wrap svg')).toBeVisible({ timeout: 30_000 })
@@ -183,7 +186,7 @@ test('a reference to a new sequence diagram creates it at Save and opens it (SQ-
 
   // Leave the repository as it was: the reference goes, and so does the new diagram.
   await page.goBack()
-  await expect(page).toHaveURL(showing(sequence))
+  await expect(page).toHaveURL(showing(owned.id()))
   await page.getByTestId('diagram-edit').click()
   const again = page.getByTestId('structure-canvas-editor')
   await expect(again).toHaveAttribute('data-ready', 'true', { timeout: 30_000 })
@@ -204,7 +207,7 @@ test('where the new diagram cannot be created, Save is refused whole and nothing
   await editor.getByRole('button', { name: 'Save', exact: true }).click()
 
   await expect(editor.getByRole('alert')).toContainText(`Nothing was saved: the new diagram “${name}” could not be created`)
-  await expect(page).toHaveURL(showing(sequence))
+  await expect(page).toHaveURL(showing(owned.id()))
   await expect(page.getByTestId('structure-changes')).toHaveText('1 change')
   await page.screenshot({ path: 'test-results/canvas-sequence-reference-new-refused.png' })
   expect((await storedReferences(page)).map((one) => one['label'])).not.toContain(name)

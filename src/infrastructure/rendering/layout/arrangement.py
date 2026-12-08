@@ -21,7 +21,7 @@ picture's own terms — aliases, extents, courses — so it can be checked witho
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 
 from src.domain.diagrams.layout.geometry import Extent, Point
@@ -29,12 +29,13 @@ from src.domain.diagrams.layout.laid_out_diagram import LaidOutDiagram
 from src.domain.diagrams.layout.layout_block import Layout, Placed, Route
 from src.domain.diagrams.layout.layout_checks import placed_extent
 from src.domain.diagrams.layout.orthogonal import course_of
-from src.domain.diagrams.layout.rendered_picture import DrawnBox, MeasuredWord, RenderedPicture, extent_across
+from src.domain.diagrams.layout.rendered_picture import MeasuredWord, RenderedPicture
 from src.domain.diagrams.layout.route_quality import square_course
 from src.domain.diagrams.layout.routing.kept import ShownLine, attached, kept_lines
 from src.domain.diagrams.layout.routing.router import route_all
 from src.domain.diagrams.layout.routing.scene import Connector, RoutingScene
 from src.domain.diagrams.layout.text_clearance import padded, text_extent, title_band
+from src.infrastructure.rendering.layout.box_fitting import fitted_boxes
 from src.infrastructure.rendering.layout.box_identities import box_keys_by_alias
 from src.infrastructure.rendering.layout.carried_shapes import carried_along
 from src.infrastructure.rendering.layout.label_placement import label_box, placed_label
@@ -42,14 +43,6 @@ from src.infrastructure.rendering.layout.relation_identities import relation_key
 
 #: How far a size may differ from the one the renderer drew and still be the same size.
 _SAME_SIZE = 0.5
-
-#: The least room kept either side of a box's title.
-_TITLE_MARGIN = 8.0
-
-#: The most room beside a box's title that is kept as the title's own: enough for the glyph an element holding
-#: its parts draws before its name. Room beyond it was left for what the box held, not for the title.
-_TITLE_ROOM = 24.0
-
 
 @dataclass(frozen=True)
 class ArrangedRelation:
@@ -85,13 +78,6 @@ def label_extent(words: Sequence[MeasuredWord]) -> Extent | None:
     return text_extent(words)
 
 
-def _union(extents: Sequence[Extent]) -> Extent:
-    return Extent(
-        min(extent.left for extent in extents), min(extent.top for extent in extents),
-        max(extent.right for extent in extents), max(extent.bottom for extent in extents),
-    )
-
-
 def _stated_reach(stated: Placed | None) -> Extent | None:
     """What a box's statement reaches: its corner, and its far corner where it is sized."""
     if stated is None:
@@ -99,68 +85,9 @@ def _stated_reach(stated: Placed | None) -> Extent | None:
     return placed_extent(stated) or Extent(stated.x, stated.y, stated.x, stated.y)
 
 
-def _wide_enough_for_its_title(needed: Extent, box: DrawnBox) -> Extent:
-    """*needed* widened about its middle until the box's title fits with the margin PlantUML gave it.
-
-    That margin is the room beside the title, up to `_TITLE_ROOM`: a box whose title set its width keeps it
-    as drawn, while a box drawn wide for what it held, with a short title centred over it
-    (`shape_drawing.fitted_box`), narrows to what it holds now.
-    """
-    across = extent_across(box.words)
-    if across is None:
-        return needed
-    title, drawn = across[1] - across[0], box.extent
-    beside = min(across[0] - drawn.left, drawn.right - across[1], _TITLE_ROOM)
-    least = title + 2 * max(_TITLE_MARGIN, beside)
-    if needed.width >= least:
-        return needed
-    grow = (least - needed.width) / 2
-    return Extent(needed.left - grow, needed.top, needed.right + grow, needed.bottom)
-
-
 def _states_no_course(route: Route) -> bool:
     """Whether *route* leaves its line wholly to the picture: no port and no bend stated."""
     return route.source is None and route.target is None and not route.via
-
-
-def fitted_boxes(
-    picture: RenderedPicture, elements: Mapping[str, Extent], stated: Callable[[str], Extent | None],
-) -> dict[str, Extent]:
-    """Every box of *picture* where it is drawn now: the box rule, which the canvas keeps too.
-
-    A box is what its contents need — the elements where *elements* has them now, the boxes inside it
-    fitted the same way — with the padding the renderer gave it, never narrower than its title, and
-    grown to take in what *stated* reaches for it; never narrowed. `tests/fixtures/layout_geometry/
-    boxes.json` holds the canvas's `fittedBoxes` to the same answers.
-    """
-    children: dict[str | None, list[str]] = defaultdict(list)
-    for shape in (*picture.boxes.values(), *picture.elements.values()):
-        children[shape.inside].append(shape.alias)
-    boxes: dict[str, Extent] = {}
-
-    def now(alias: str) -> Extent:
-        return elements[alias] if alias in elements else fit(alias)
-
-    def fit(alias: str) -> Extent:
-        if alias in boxes:
-            return boxes[alias]
-        box, inside = picture.boxes[alias], children.get(alias, [])
-        drawn = needed = box.extent
-        if inside:
-            before = _union([extent for child in inside if (extent := picture.extent_of(child)) is not None])
-            after = _union([now(child) for child in inside])
-            needed = Extent(
-                after.left - (before.left - drawn.left), after.top - (before.top - drawn.top),
-                after.right + (drawn.right - before.right), after.bottom + (drawn.bottom - before.bottom),
-            )
-        needed = _wide_enough_for_its_title(needed, box)
-        reach = stated(alias)
-        boxes[alias] = needed if reach is None else _union([needed, reach])
-        return boxes[alias]
-
-    for alias in picture.boxes:
-        fit(alias)
-    return boxes
 
 
 @dataclass(frozen=True)

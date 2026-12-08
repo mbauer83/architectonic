@@ -29,6 +29,7 @@ from src.domain.assurance.assurance_analysis import (
     ANALYSIS_STATUSES,
     analysis_field_value,
 )
+from src.domain.assurance.classification import TLP_CLEAR
 
 if TYPE_CHECKING:
     from src.application.assurance.ports import AssuranceArchive, ConfidentialAssuranceStore
@@ -98,7 +99,7 @@ def create_analysis(
     name: str,
     method: str,
     architecture_anchor_id: str = "",
-    tlp: str = "TLP:WHITE",
+    tlp: str = TLP_CLEAR,
     status: str = "draft",
 ) -> AnalysisResult:
     if not store.is_unlocked():

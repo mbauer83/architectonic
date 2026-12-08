@@ -10,13 +10,16 @@
  * Nothing here saves.
  */
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { writeToBroadcast } from './fixtures/sequenceWriteToBroadcast'
+import { ownedDiagram } from './ownedDiagram'
 
-const sequence = 'SEQ@1781338373.XPtsGv.from-a-write-to-a-consistent-broadcast-state'
+// A copy the spec owns, so enriching the self-model's diagram cannot move what the tests click.
+const owned = ownedDiagram(writeToBroadcast)
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
 const openEditor = async (page: Page): Promise<Locator> => {
-  await page.goto(`/diagrams/${encodeURIComponent(sequence)}`)
+  await page.goto(`/diagrams/${encodeURIComponent(owned.id())}`)
   await expect(page.locator('.svg-wrap svg')).toBeVisible({ timeout: 30_000 })
   await page.getByTestId('diagram-edit').click()
   const editor = page.getByTestId('structure-canvas-editor')

@@ -34,6 +34,7 @@ from src.application.assurance.provenance_assignment import (
     assign_provenance,
 )
 from src.application.runtime_catalogs import RuntimeCatalogs
+from src.domain.assurance.classification import TLP_CLEAR
 from src.infrastructure.assurance.edge_legality import legal_connection_types
 from src.infrastructure.assurance.write_serialization import run_write
 from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context
@@ -199,7 +200,7 @@ class CreateNodeBody(BaseModel):
     node_type: str
     name: str
     status: str = "draft"
-    tlp: str = "TLP:WHITE"
+    tlp: str = TLP_CLEAR
     concern_class: str | None = None
     disposition: str | None = None
     uca_type: str | None = None

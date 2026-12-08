@@ -15,6 +15,7 @@ from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
 from src.application.assurance import mutations as mutations
 from src.application.assurance.exposure import Visible, exposure_policy_of
+from src.domain.assurance.classification import TLP_CLEAR
 from src.infrastructure.assurance.edge_legality import legal_connection_types
 from src.infrastructure.assurance.write_serialization import run_write
 from src.infrastructure.mcp.assurance_mcp import _refusals
@@ -48,7 +49,7 @@ def register_node_write_tools(server: MCPServer) -> None:
         node_type: str,
         name: str,
         status: str = "draft",
-        tlp: str = "TLP:WHITE",
+        tlp: str = TLP_CLEAR,
         concern_class: str | None = None,
         disposition: str | None = None,
         uca_type: str | None = None,

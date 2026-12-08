@@ -27,7 +27,7 @@ _ADDRESS = "/admin/api/access/assurance-transport"
 
 
 class AssuranceTransportChange(Stated):
-    #: The most sensitive level the store serves over plain HTTP, one of TLP:WHITE, TLP:GREEN, TLP:AMBER and
+    #: The most sensitive level the store serves over plain HTTP, one of TLP:CLEAR, TLP:GREEN, TLP:AMBER and
     #: TLP:RED; null: the default, TLP:GREEN.
     level: str | None = Field(strict=True)
 

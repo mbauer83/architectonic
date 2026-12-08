@@ -13,7 +13,7 @@ from collections.abc import Mapping
 
 from src.domain.diagrams.layout.geometry import Extent, Point
 from src.domain.diagrams.layout.rendered_picture import DrawnBox, DrawnElement, MeasuredWord, RenderedPicture
-from src.infrastructure.rendering.layout.arrangement import fitted_boxes
+from src.infrastructure.rendering.layout.box_fitting import fitted_boxes
 
 _CANVAS = Extent(0, 0, 800, 600)
 #: A grouping G holding A and B, drawn with 10 of padding and a title across its middle.

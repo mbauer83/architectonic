@@ -25,6 +25,7 @@ from src.application.verification.cast_complete import run_cast_complete
 from src.application.verification.completeness_page import completeness_page
 from src.application.verification.grc_complete import run_grc_complete
 from src.application.verification.stpa_complete import run_stpa_complete
+from src.domain.assurance.classification import TLP_CLEAR
 from src.infrastructure.assurance.write_serialization import run_write
 from src.infrastructure.rest.contracts.assurance_analyses import (
     AssuranceAnalysisDetailResponse,
@@ -61,7 +62,7 @@ class CreateAnalysisBody(BaseModel):
     name: str
     method: str
     architecture_anchor_id: str = ""
-    tlp: str = "TLP:WHITE"
+    tlp: str = TLP_CLEAR
     status: str = "draft"
 
 

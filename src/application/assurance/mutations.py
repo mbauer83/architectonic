@@ -18,6 +18,7 @@ from src.application.assurance.legacy_invalid import (
     refuse_if_legacy_invalid,
 )
 from src.domain.assurance.assurance_node_types import CREATABLE_NODE_TYPES
+from src.domain.assurance.classification import TLP_CLEAR
 from src.domain.assurance.constraint_dispositions import DispositionRejection, accept_written_value
 
 if TYPE_CHECKING:
@@ -182,7 +183,7 @@ def create_node(
     node_type: str,
     name: str,
     status: str = "draft",
-    tlp: str = "TLP:WHITE",
+    tlp: str = TLP_CLEAR,
     concern_class: str | None = None,
     disposition: str | None = None,
     uca_type: str | None = None,

@@ -99,10 +99,13 @@ def drawn_with_layout(
 ) -> SessionPicture:
     """The picture of the diagram *statements* describe, generated as *source*, after the layout *change*; a
     *change* of None states that the type is not laid out on the canvas. Finished as a stored picture is
-    (`laid_out_rendering`): its relation notation corrected, and composed from the layout where there is one."""
-    notated = finishing_of(statements, catalogs).notated
+    (`laid_out_rendering`): in its type's own notation, its relation notation corrected, and composed from the
+    layout where there is one."""
+    finishing = finishing_of(statements, catalogs)
+    # The picture before its layout: in the type's own notation and its relations' declared notation.
+    unlaid = Finishing(notated=finishing.notated, own=finishing.own)
     if change is None:
-        svg, warnings = render_puml_svg(source, repo_root, diagram_type, finishing=Finishing(notated=notated))
+        svg, warnings = render_puml_svg(source, repo_root, diagram_type, finishing=unlaid)
         return SessionPicture(svg, warnings, None)
     ontology = catalogs.ontology
     source, layout = reconciled_source_and_layout(
@@ -118,7 +121,7 @@ def drawn_with_layout(
     if svg is None:
         return SessionPicture(svg, warnings, layout, breaches=_breaches(svg, records, laid_out=False),
                               lines=_lines(svg, joined, layout))
-    corrected, uncorrected = finished_picture(svg, Finishing(notated=notated))
+    corrected, uncorrected = finished_picture(svg, unlaid)
     if stated.states_nothing():
         return SessionPicture(corrected, [*warnings, *uncorrected], layout,
                               breaches=_breaches(corrected, records, laid_out=False),

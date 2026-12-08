@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
+from src.domain.assurance.classification import TLP_CLEAR
 from src.infrastructure.assurance.write_serialization import run_write
 from src.infrastructure.mcp.assurance_mcp._write_envelopes import _analysis_result
 from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context
@@ -36,7 +37,7 @@ def register_analysis_write_tools(server: MCPServer) -> None:
         name: str,
         method: str,
         architecture_anchor_id: str = "",
-        tlp: str = "TLP:WHITE",
+        tlp: str = TLP_CLEAR,
         status: str = "draft",
     ) -> dict[str, object]:
         from src.application.assurance import analysis as analysis_uc  # noqa: PLC0415
