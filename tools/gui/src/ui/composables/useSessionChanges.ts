@@ -38,6 +38,10 @@ export interface SessionReads {
   readonly members?: MembersOf
   /** The boxes the diagram states, which a session's boxes are counted against. */
   readonly stated?: () => readonly AuthoredGrouping[]
+  /** The rows the box switches the session turned add, and the box rows they speak for (`boxSwitches`). */
+  readonly switched?: (now: ArrangementState) => {
+    readonly rows: readonly PendingChange[]; readonly spokenFor: ReadonlySet<string>
+  }
 }
 
 export function useSessionChanges(
@@ -58,7 +62,9 @@ export function useSessionChanges(
   /** What *now* holds that the diagram did not: elements, boxes and model changes. */
   const contentOf = (now: ArrangementState): readonly PendingChange[] => {
     const geometry = session.geometry.value
-    const boxes = now.groupings ? boxChanges(reads.stated?.() ?? [], now.groupings, saved.value?.picture) : []
+    const switched = reads.switched?.(now) ?? { rows: [], spokenFor: new Set<string>() }
+    const boxes = [...switched.rows, ...(now.groupings ? boxChanges(reads.stated?.() ?? [], now.groupings,
+      saved.value?.picture) : []).filter((row) => !switched.spokenFor.has(row.key))]
     return geometry ? [...contentChanges(now, new Set(saved.value?.picture?.elements.map((e) => e.alias)), {
       alias: nameOf, instance: (key) => nameOf(aliasOf(key)),
       box: (grouping) => geometry.boxes.find((one) => one.key === grouping)?.label ?? grouping,

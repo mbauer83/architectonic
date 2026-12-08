@@ -13,16 +13,13 @@ import { useEditingPreferences } from '../composables/useEditingPreferences'
 import { usePulse } from '../composables/usePulse'
 import DiagramChangeList from './DiagramChangeList.vue'
 import EditBarQuestion from './EditBarQuestion.vue'
-import { useCanvasBoxes } from '../composables/useCanvasBoxes'
-import { useCommandPermission } from '../composables/usePermissions'
-import { DIAGRAM_OPERATIONS } from '../../domain/canvasCommands'
+import DiagramAutomaticGroup from './DiagramAutomaticGroup.vue'
 import { redoTitle, undoTitle } from '../../domain/layout/sessionSteps'
 
 const props = defineProps<{ edit: DiagramEditMode }>()
 
 const session = computed(() => props.edit.session)
 const editing = computed(() => props.edit.editing)
-const byHand = computed(() => session.value.state.value?.byHand ?? false)
 const changes = computed(() => editing.value.changes.value)
 const saving = computed(() => editing.value.saving.value)
 const leaving = computed(() => props.edit.leaving.value)
@@ -30,10 +27,6 @@ const discarding = computed(() => props.edit.discarding.value)
 const error = computed(() => editing.value.error.value)
 /** The save was refused because the diagram changed since it was read: offer to read it again. */
 const stale = computed(() => editing.value.stale.value)
-const boxes = useCanvasBoxes(props.edit.editing)
-const permit = useCommandPermission(DIAGRAM_OPERATIONS)
-const toAutomatic = computed(() => permit.value('bar.return-to-automatic'))
-const toAutomaticBoxes = computed(() => permit.value('bar.automatic-boxes'))
 /** The layout's rule breaches as the canvas marks them, read only while they are asked for. */
 const breaches = computed(() => (props.edit.checking.value ? distinctBreaches(session.value.breaches.value) : []))
 const checkTitle = computed(() => {
@@ -78,8 +71,7 @@ const toTheModel = computed(() => changes.value.filter((change) => change.model)
 /** Undo's and Redo's tooltips name the step each would take (sketch 01·6). */
 const undoTitleNow = computed(() => undoTitle(editing.value.undoStep.value))
 const redoTitleNow = computed(() => redoTitle(editing.value.redoStep.value))
-/** The chip pulses when the picture changes hands; the count when a change joins it. */
-const chip = usePulse(() => byHand.value)
+/** The count pulses when a change joins it. */
 const count = usePulse(
   () => [changes.value.length, toTheModel.value] as const,
   ([all, model], [allWas, modelWas]) => all > allWas || model > modelWas,
@@ -91,24 +83,7 @@ const count = usePulse(
     class="edit-bar"
     data-testid="diagram-edit-bar"
   >
-    <span
-      class="state-chip"
-      :class="{ hand: byHand, pulse: chip.pulsing.value }"
-      data-testid="layout-state"
-      @animationend="chip.settle()"
-    >
-      <template v-if="byHand">
-        Arranged by hand ·
-        <button
-          type="button"
-          data-testid="return-to-automatic"
-          :disabled="!toAutomatic.allowed"
-          :title="toAutomatic.allowed ? undefined : toAutomatic.reason"
-          @click="editing.returnToAutomatic()"
-        >Return to automatic</button>
-      </template>
-      <template v-else>Automatic layout</template>
-    </span>
+    <DiagramAutomaticGroup :edit="edit" />
     <span class="vr" />
     <button
       type="button"
@@ -129,22 +104,6 @@ const count = usePulse(
       @click="session.redo()"
     >
       Redo
-    </button>
-    <!-- Offered whenever the boxes differ from the automatic ones — moved, sized, renamed, created or
-         deleted (D9, A-02.39): this gives them back. -->
-    <button
-      v-if="boxes.differs.value"
-      type="button"
-      class="btn btn-plain btn-sm"
-      :title="toAutomaticBoxes.allowed
-        ? 'Put the boxes back as they are drawn automatically: layer and type boxes computed again, '
-          + 'boxes moved or sized put back where they were'
-        : toAutomaticBoxes.reason"
-      :disabled="!toAutomaticBoxes.allowed"
-      data-testid="return-to-automatic-boxes"
-      @click="boxes.automatic()"
-    >
-      Return to automatic boxes
     </button>
     <!-- Check layout (owner): as quiet as its neighbours, off until asked for; on, a count beside it and
          each breach named in its tooltip and on hover over its mark. -->

@@ -30,7 +30,7 @@ const byHand = async (page: Page, canvas: Locator) => {
   await canvas.locator('g.lab-element .lab-grip').first().click()
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('ArrowUp')
-  await expect(page.getByText('Arranged by hand', { exact: false }).first()).toBeVisible()
+  await expect(page.getByTestId('automatic-arrange')).not.toBeChecked()
   await page.keyboard.press('Escape')
 }
 

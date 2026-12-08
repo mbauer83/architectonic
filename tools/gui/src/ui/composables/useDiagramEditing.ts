@@ -9,7 +9,7 @@
  * Taking a picture over writes it down as a first layout is: PlantUML's arrangement as drawn, its lines
  * kept, the same rule the server's first layout applies.
  */
-import { ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { Effect } from 'effect'
 import type { ModelService } from '../../application/ModelService'
 import type { PictureContext } from '../../domain'
@@ -21,6 +21,8 @@ import { linesRoutedAgain } from '../../domain/layout/canvasRouting'
 import type { Point } from '../../domain/layout/geometry'
 import { occurrenceItems } from '../../domain/diagramOccurrences'
 import type { PendingChange } from '../../domain/layout/sessionChanges'
+import { rowsSpokenFor, switchChanges } from '../../domain/layout/boxSwitches'
+import { useDiagramRenderingOptions } from './useDiagramRenderingOptions'
 import { addOccurrenceFor } from '../lib/diagramOccurrences'
 import { referenceOf, useSessionChanges } from './useSessionChanges'
 import type { DrawnMembership } from '../../domain/layout/diagramMembership'
@@ -110,8 +112,17 @@ export function useDiagramEditing(
     const context = options.context?.()
     return context ? canvasMembers(context, state, picture) : []
   }
+  /** The box switches the diagram's type declares, and the values the diagram stores (B200). */
+  const declared = useDiagramRenderingOptions(svc, computed(() => savedMembers.value?.diagram_type))
+  const switches = computed(() => declared.offered.value.filter((option) => option.switch))
+  const storedOptions = (): Readonly<Record<string, string>> => savedMembers.value?.rendering_options ?? {}
+  const statedGroupings = (): readonly AuthoredGrouping[] => savedMembers.value?.authored_groupings ?? []
   const { changes, undoStep, redoStep, nameOf } = useSessionChanges(session, saved, {
-    members, stated: () => savedMembers.value?.authored_groupings ?? [],
+    members, stated: statedGroupings,
+    switched: (now) => ({
+      rows: switchChanges(switches.value, storedOptions(), now.options, now.groupings ?? statedGroupings()),
+      spokenFor: rowsSpokenFor(switches.value, storedOptions(), now.options, statedGroupings()),
+    }),
   })
 
   const wanted = (): ArrangedLayout | null => {
@@ -342,8 +353,12 @@ export function useDiagramEditing(
     relationAt, removeLine, deleteRelation,
     /** The diagram the session edits, as its context was read; null before it is. */
     diagramId: (): string | null => options.context?.()?.diagram.artifact_id ?? null,
+    /** The type of the diagram the session edits; empty before it is read. */
+    diagramType: (): string => savedMembers.value?.diagram_type ?? '',
+    /** The box switches the type declares, and the values the diagram stores (B200). */
+    switches, storedOptions,
     /** The boxes the diagram states, as last read or saved. */
-    statedGroupings: (): readonly AuthoredGrouping[] => savedMembers.value?.authored_groupings ?? [],
+    statedGroupings,
     /** What the session's arranging is counted against (`referenceOf`); null before a picture is read. */
     reference: (): Arrangement | null =>
       (saved.value && session.state.value ? referenceOf(saved.value, session.state.value) : null),

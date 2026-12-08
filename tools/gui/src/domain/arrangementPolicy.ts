@@ -3,7 +3,7 @@
  * means for the canvas core — which names no type and asks this instead.
  *
  * - `free`: positions are free and kept in the layout block (ArchiMate, data-type). Shapes move; the layout
- *   controls (*Automatic layout* / *Arranged by hand*, *Check layout*, *Return to automatic boxes*) are shown.
+ *   controls (the *Automatic* group, *Check layout*) are shown.
  * - `ordinal`: positions are array indices along declared axes (sequence). Nothing moves freely.
  * - `banded-flow`: bands side by side, content placed by the flow (activity). Nothing moves freely.
  *
