@@ -18,6 +18,7 @@ from fastapi.testclient import TestClient
 
 from src.application.artifacts.repository import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
+from src.domain.artifact_id import stable_id
 from src.domain.repository.frontmatter import parse_frontmatter
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.diagram_composition import DiagramReplacement
@@ -26,12 +27,12 @@ from src.infrastructure.mcp.artifact_mcp.layout_tools import artifact_replace_di
 from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers.diagrams.router import router as diagrams_router
 from tests.support.api_app import build_api_app
+from tests.support.hand_drawn_scenes import TEAM_BOX, drawn_by_hand
 from tests.support.rendered_pictures import RenderedModel, plantuml_available
 from tests.support.rest_state import reset_state_for_test
 
 pytestmark = pytest.mark.skipif(not plantuml_available(), reason="plantuml.jar not found")
 
-TEAM_BOX = 'rectangle "Team / Project A" <<BusinessGrouping>> {'
 #: A PlantUML alias as the renderer spells one, a further drawing's or a first: what a reader is never shown.
 RAW_ALIAS = re.compile(r"[A-Z]{2,4}_\w+__\d|\b[A-Z]{2,4}_[A-Za-z0-9_-]{6,}\b")
 
@@ -50,17 +51,6 @@ def client(model: RenderedModel) -> Iterator[TestClient]:
             yield served
     finally:
         reset_state_for_test()
-
-
-def _hand_drawn(model: RenderedModel) -> Path:
-    """The generated scene with a team box drawn round the customer by hand, as D02 draws its teams."""
-    path = Path(model.scenes["top-to-bottom"].path)
-    customer = model.alias("customer")
-    lines = path.read_text(encoding="utf-8").splitlines()
-    at = next(index for index, line in enumerate(lines) if line.rstrip().endswith(f"as {customer}"))
-    lines[at:at + 1] = [TEAM_BOX, lines[at], "}"]
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return path
 
 
 def _new_element(model: RenderedModel) -> str:
@@ -88,7 +78,7 @@ def test_the_read_says_the_body_is_written_by_hand(model: RenderedModel, client:
     generated = client.get(f"/api/diagrams/{Path(model.scenes['groupings'].path).stem}").json()
     assert "written_by_hand" not in generated
 
-    detail = client.get(f"/api/diagrams/{_hand_drawn(model).stem}").json()
+    detail = client.get(f"/api/diagrams/{drawn_by_hand(model).stem}").json()
 
     assert "Team / Project A" in detail["written_by_hand"]
     assert detail["hand_drawn"]["boxes"] == ["Team / Project A"]
@@ -96,7 +86,7 @@ def test_the_read_says_the_body_is_written_by_hand(model: RenderedModel, client:
 
 
 def test_a_rest_canvas_save_is_refused_and_the_body_kept(model: RenderedModel, client: TestClient) -> None:
-    path = _hand_drawn(model)
+    path = drawn_by_hand(model)
     before = path.read_bytes()
     added = _new_element(model)
     detail = client.get(f"/api/diagrams/{path.stem}").json()
@@ -113,7 +103,7 @@ def test_a_rest_canvas_save_is_refused_and_the_body_kept(model: RenderedModel, c
 
 
 def test_an_mcp_canvas_save_is_refused_and_the_body_kept(model: RenderedModel) -> None:
-    path = _hand_drawn(model)
+    path = drawn_by_hand(model)
     before = path.read_bytes()
     added = _new_element(model)
     fm = parse_frontmatter(before.decode("utf-8"))
@@ -130,7 +120,7 @@ def test_an_mcp_canvas_save_is_refused_and_the_body_kept(model: RenderedModel) -
 
 
 def test_giving_the_body_up_writes_the_generated_one(model: RenderedModel, client: TestClient) -> None:
-    path = _hand_drawn(model)
+    path = drawn_by_hand(model)
     added = _new_element(model)
     detail = client.get(f"/api/diagrams/{path.stem}").json()
 
@@ -143,7 +133,7 @@ def test_giving_the_body_up_writes_the_generated_one(model: RenderedModel, clien
 
 
 def test_arranging_alone_keeps_the_hand_drawn_body(model: RenderedModel, client: TestClient) -> None:
-    path = _hand_drawn(model)
+    path = drawn_by_hand(model)
     geometry = client.get(f"/api/diagrams/{path.stem}/layout/geometry").json()
     element = geometry["elements"][0]
     extent = element["extent"]
@@ -154,3 +144,35 @@ def test_arranging_alone_keeps_the_hand_drawn_body(model: RenderedModel, client:
 
     assert moved.status_code == 200, moved.text
     assert TEAM_BOX in path.read_text(encoding="utf-8")
+
+
+def test_the_canvas_preview_of_an_addition_is_refused_as_its_save_is(model: RenderedModel, client: TestClient) -> None:
+    """The canvas previews an addition before it saves one. Composed over a hand-drawn body, the preview drew a
+    generated picture with automatic boxes and without the hand's, and the save that followed was refused: the
+    preview promised a write the product does not make. It is now refused with the save's own answer."""
+    path = drawn_by_hand(model)
+    added = _new_element(model)
+    detail = client.get(f"/api/diagrams/{path.stem}").json()
+    addition = _with_one_more(detail, added)
+    addition.pop("dry_run")
+
+    previewed = client.post(f"/api/diagrams/{path.stem}/layout/geometry/preview", json=addition)
+    saved = client.put(f"/api/diagrams/{path.stem}", json=_with_one_more(detail, added))
+
+    assert saved.status_code == 400, saved.text
+    assert previewed.status_code == saved.status_code, previewed.text
+    answered = {key: value for key, value in previewed.json()["detail"].items() if key != "request_id"}
+    assert answered == {key: value for key, value in saved.json()["detail"].items() if key != "request_id"}
+    assert "Team / Project A" in previewed.json()["detail"]["message"]
+
+
+def test_the_canvas_preview_of_a_generated_body_is_still_drawn(model: RenderedModel, client: TestClient) -> None:
+    path = Path(model.scenes["groupings"].path)
+    added = _new_element(model)
+    addition = _with_one_more(client.get(f"/api/diagrams/{path.stem}").json(), added)
+    addition.pop("dry_run")
+
+    previewed = client.post(f"/api/diagrams/{path.stem}/layout/geometry/preview", json=addition)
+
+    assert previewed.status_code == 200, previewed.text
+    assert any(one.get("key") == stable_id(added) for one in previewed.json()["elements"])

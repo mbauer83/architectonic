@@ -3704,7 +3704,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Draw an unsaved diagram composition with layout keys */
+        /**
+         * Draw an unsaved diagram composition with layout keys
+         * @description The session's composition drawn over the stored diagram, for the canvas to show before it saves.
+         *
+         *     A preview stands for the save that follows, so it asks the save's question first: a diagram whose body is
+         *     drawn by hand is not drawn as a generated picture its save would refuse to write, but refused as that save
+         *     is (`refuse_a_hand_written_body`), with the same answer.
+         */
         post: operations["diagrams_preview_diagram_layout_geometry"];
         delete?: never;
         options?: never;

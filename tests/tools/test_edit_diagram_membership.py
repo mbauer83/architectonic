@@ -18,8 +18,13 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
+from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.modeling.artifact_write import generate_diagram_id
+from src.infrastructure import diagram_body_ownership
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
+from src.infrastructure.artifact_index import shared_artifact_index
+from src.infrastructure.diagram_body_ownership import HandWrittenBody
 from src.infrastructure.mcp import mcp_artifact_server as mcp
 from src.infrastructure.write.artifact_write.diagram_membership import membership_refusal
 from src.infrastructure.write.artifact_write.parse_existing import ParsedDiagram, parse_diagram_file
@@ -380,8 +385,17 @@ class TestWhichDiagramsOwnTheirMembershipElsewhere:
     #: Who owns a diagram's membership is the diagram type's answer, so the rule needs the catalog.
     _VERIFIER = SimpleNamespace(runtime_catalogs=process_runtime_catalogs())
 
-    def _refusal(self, frontmatter: dict) -> str | None:
-        return membership_refusal(self._parsed(frontmatter), self._VERIFIER)  # type: ignore[arg-type]
+    @pytest.fixture(autouse=True)
+    def _store(self, repo: Path) -> None:
+        """An empty repository: a body generated from no members, to compare a stored body with."""
+        self.repo = repo
+        self.store = ArtifactRepository(shared_artifact_index([repo]), scope=UNRESTRICTED)
+
+    def _refusal(self, frontmatter: dict, **stated: bool | None) -> str | None:
+        return membership_refusal(
+            self._parsed(frontmatter), self._VERIFIER,  # type: ignore[arg-type]
+            store=self.store, repo_root=self.repo, **stated,
+        )
 
     def test_a_generated_archimate_view_is_allowed(self) -> None:
         assert self._refusal({"diagram-type": "archimate-motivation", "entity-ids-used": []}) is None
@@ -421,3 +435,24 @@ class TestWhichDiagramsOwnTheirMembershipElsewhere:
 
         assert refusal is not None
         assert "puml" in refusal
+
+    def test_the_body_is_asked_the_replacements_question(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """One ownership question for every regenerating write: the edit delegates to `written_by_hand`, the
+        function the replacement guard asks, and words its refusal as the replacement does."""
+        asked: list[str] = []
+
+        def by_hand(frontmatter: dict, body: str, **_: object) -> HandWrittenBody:
+            asked.append(body)
+            return HandWrittenBody(boxes=("Kept By Hand",))
+
+        monkeypatch.setattr(diagram_body_ownership, "written_by_hand", by_hand)
+        frontmatter = {"diagram-type": "archimate-motivation", "artifact-id": "ARC@1.aa.view"}
+
+        refusal = self._refusal(frontmatter)
+
+        assert asked == [""]
+        assert refusal is not None
+        assert refusal.startswith("Diagram 'ARC@1.aa.view' has a picture drawn by hand: ")
+        assert '"Kept By Hand"' in refusal and "manual_layout: false" in refusal
+        assert self._refusal(frontmatter, manual_layout=False) is None, "giving the body up is not asked"
+        assert asked == [""]
