@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import re
 import subprocess
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -29,8 +30,10 @@ from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.identity.roles import assign_role
 from src.domain.identity.grant_scope import GrantScope
 from src.infrastructure.artifact_index import shared_artifact_index
+from src.infrastructure.picture_reading.portable_file import ReaderBundle
 from src.infrastructure.rest.route_policy import ROUTE_POLICY, STREAM
 from src.infrastructure.rest.routers import state
+from src.infrastructure.rest.routers.diagrams import _portable
 from tests.support.access_fixtures import ENGAGEMENT, ServedAccounts, out_of_the_way_of_the_limits, serving_accounts
 from tests.support.identity_fixtures import NOW, account
 from tests.support.scoped_corpus import (
@@ -61,6 +64,18 @@ _ASKED_WITH = (
     SHUT_A, SHUT_VIEW, SHUT_DOC, SHUT_PAD, CROSSING, CROSSING_VIEW, OPEN_A, OPEN_B, OPEN_VIEW, OPEN_DOC, INSIDE,
 )
 _READS = [row for row in ROUTE_POLICY if row.method == "GET" and row.response_kind != STREAM]
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _a_built_reader() -> Iterator[None]:
+    """The portable export answers with a file only where the GUI is built; the walk reads that file.
+
+    Without a reader the export refuses with a 503 before it draws anything, so the walk would see neither
+    a leak nor its absence in the one read whose answer leaves the product.
+    """
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(_portable, "reader_bundle", lambda: ReaderBundle(script="/* reader */", style="/* style */"))
+        yield
 
 
 @pytest.fixture(scope="module")
