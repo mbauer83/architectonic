@@ -14,6 +14,7 @@ from src.domain.operation_resource import (
     AssuranceStoreItem,
     ConfigurationResource,
     Deployment,
+    EnterpriseReview,
     RepositoryResource,
 )
 from src.infrastructure.backend.arch_backend_app import _build_app
@@ -68,9 +69,10 @@ def test_published_operations_have_exactly_one_used_row_and_resolve_identity() -
             if "analysis_id" not in row.identity_parameters:
                 arguments.pop("analysis_id", None)
             resource = operation.resolve(arguments)
-            assert isinstance(
-                resource, (Deployment, RepositoryResource, ConfigurationResource, AssuranceResource, AssuranceStoreItem)
-            ), operation
+            assert isinstance(resource, (
+                Deployment, RepositoryResource, ConfigurationResource, AssuranceResource, AssuranceStoreItem,
+                EnterpriseReview,
+            )), operation
             rest_resources[operation.operation_id] = resource
     assert rest_resources.keys() == BY_OPERATION.keys()
 
@@ -228,6 +230,7 @@ artifact_query_document_tables documents_list_document_tables
 artifact_edit_document_table documents_update_document_table
 artifact_delete_document documents_delete_document
 artifact_list_changes changes_list_changes
+artifact_list_reviews changes_list_reviews
 artifact_discard_change changes_discard_change
 artifact_rebase_change changes_rebase_change
 artifact_submit_changes changes_submit_changes

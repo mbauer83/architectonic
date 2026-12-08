@@ -26,6 +26,10 @@ from src.infrastructure.git.git_repository_state import (
 
 logger = logging.getLogger(__name__)
 
+#: What every working branch's name begins with: the branches a review of the enterprise repository reads.
+WORKING_BRANCH_PREFIX = "arch/work-"
+
+
 def ensure_working_branch(enterprise_root: Path) -> str:
     """Ensure the enterprise checkout is on a working branch, creating one if SYNCED.
 
@@ -88,12 +92,12 @@ def _new_working_branch_name(enterprise_root: Path) -> str:
     what makes the remaining case safe rather than silent.
     """
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-    candidate = f"arch/work-{stamp}"
+    candidate = f"{WORKING_BRANCH_PREFIX}{stamp}"
     suffix = 2
     while local_ref_exists(enterprise_root, candidate) or remote_tracking_ref_exists(
         enterprise_root, candidate
     ):
-        candidate = f"arch/work-{stamp}-{suffix}"
+        candidate = f"{WORKING_BRANCH_PREFIX}{stamp}-{suffix}"
         suffix += 1
     return candidate
 

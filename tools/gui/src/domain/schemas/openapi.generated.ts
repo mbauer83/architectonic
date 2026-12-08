@@ -4698,6 +4698,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the open reviews of the enterprise repository
+         * @description One page of the open review branches, as last fetched, each with what it changes against upstream.
+         */
+        get: operations["changes_list_reviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/scratchpads": {
         parameters: {
             query?: never;
@@ -16939,6 +16959,30 @@ export interface components {
             /** Target Type */
             target_type: string;
         };
+        /**
+         * OpenReviewListResponse
+         * @description One page of the open reviews, by branch.
+         */
+        OpenReviewListResponse: {
+            /** Items */
+            items: components["schemas"]["OpenReviewSummary"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+        };
+        /**
+         * OpenReviewSummary
+         * @description One open review branch on the enterprise remote, as last fetched, and what it changes.
+         */
+        OpenReviewSummary: {
+            /** Branch */
+            branch: string;
+            /** Changes */
+            changes: components["schemas"]["ReviewedChangeSummary"][];
+            /** Tip */
+            tip: string;
+        };
         /** OperationStanding */
         OperationStanding: {
             /** @description For an edit whose place the model was read at, what it holds there: what applying it replaces. Present and null where the model holds nothing there; absent where the place was not read. */
@@ -18752,6 +18796,40 @@ export interface components {
              * @description Element keys; omitted, the whole layout returns to PlantUML's.
              */
             keys?: string[] | null;
+        };
+        /**
+         * ReviewedChangeSummary
+         * @description One artifact a review branch adds, changes or removes, by its name.
+         */
+        ReviewedChangeSummary: {
+            /** Artifact Id */
+            artifact_id: string;
+            /** Fields */
+            fields: components["schemas"]["ReviewedField"][];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "entity" | "document" | "diagram";
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "added" | "changed" | "removed";
+        };
+        /**
+         * ReviewedField
+         * @description One field a review branch changes. Both sides null where the value has no single line to show.
+         */
+        ReviewedField: {
+            /** After */
+            after: string | null;
+            /** Before */
+            before: string | null;
+            /** Field */
+            field: string;
         };
         /** RolePageResponse */
         RolePageResponse: {
@@ -38723,6 +38801,78 @@ export interface operations {
             /** @description Request validation failed */
             422: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    changes_list_reviews: {
+        parameters: {
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenReviewListResponse"];
+                };
+            };
+            /** @description Artifact not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment holds no authority over the enterprise repository */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `rate_limited`: where accounts are served, the caller — or, before sign-in, its client address or every address together — is over a limit of the `limits:` settings for this operation; `Retry-After` and the details say when to ask again */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before asking again */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {

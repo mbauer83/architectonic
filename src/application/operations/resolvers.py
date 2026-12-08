@@ -9,6 +9,7 @@ from src.domain.operation_resource import (
     AssuranceStoreItem,
     ConfigurationResource,
     Deployment,
+    EnterpriseReview,
     RepositoryResource,
     RepositoryScope,
     ResourceReference,
@@ -85,6 +86,10 @@ def configuration(family: str, *keys: str) -> Resolver:
 
 def deployment(args: Arguments) -> Deployment:
     return Deployment()
+
+
+def enterprise_review(args: Arguments) -> EnterpriseReview:
+    return EnterpriseReview()
 
 
 def store(args: Arguments) -> AssuranceResource:

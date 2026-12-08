@@ -37,6 +37,7 @@ from src.infrastructure.rest.route_policy._diagrams import (
     DIAGRAM_TYPE_ROWS,
     MATRIX_ROWS,
 )
+from src.infrastructure.rest.route_policy._enterprise_reviews import REVIEW_ROWS
 from src.infrastructure.rest.route_policy._entities import (
     CONNECTION_ROWS,
     ENTITY_ROWS,
@@ -80,6 +81,7 @@ ROUTE_POLICY: tuple[RouteRow, ...] = (
     *ICON_ROWS,
     *DOCUMENT_ROWS,
     *CHANGE_ROWS,
+    *REVIEW_ROWS,
     *GROUP_ROWS,
     *VIEWPOINT_ROWS,
     *SYNC_ROWS,

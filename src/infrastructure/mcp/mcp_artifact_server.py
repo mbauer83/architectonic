@@ -26,8 +26,10 @@ from src.infrastructure.mcp.artifact_mcp.candidate_tools import (
 from src.infrastructure.mcp.artifact_mcp.change_tools import (  # noqa: F401
     artifact_discard_change,
     artifact_list_changes,
+    artifact_list_reviews,
     register_change_read_tools,
     register_change_write_tools,
+    register_review_read_tools,
 )
 from src.infrastructure.mcp.artifact_mcp.delete_tools import (  # noqa: F401
     artifact_delete_diagram,
@@ -96,6 +98,7 @@ register_sync_status_tools(mcp_read)
 register_verify_tools(mcp_read)
 register_scratchpad_read_tools(mcp_read)
 register_change_read_tools(mcp_read)
+register_review_read_tools(mcp_read)
 register_candidate_read_tools(mcp_read)
 register_layout_read_tools(mcp_read)
 register_guidance(mcp_read)
