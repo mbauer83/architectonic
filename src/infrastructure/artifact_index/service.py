@@ -343,7 +343,7 @@ class ArtifactIndex(_ReverseReferenceQueries, _ScratchpadNoteQueries, _IconQueri
                 out.extend(
                     summary_from_connection(r)
                     for r in self._mem.connections.values()
-                    if matches_connection_sets(r, statuses)
+                    if matches_connection_sets(r, types, statuses)
                 )
             if include_diagrams:
                 out.extend(

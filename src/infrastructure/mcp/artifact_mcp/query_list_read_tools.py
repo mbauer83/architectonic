@@ -84,9 +84,9 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
         description=(
             "List artifacts (metadata-only) with AND-semantics filters, one page at a time, by "
             "artifact_id unless sort names a field. include_record_types defaults to ['entities']. "
-            "artifact_type narrows every kind listed: an entity's type, a diagram's diagram type "
-            "(c4-container, …; 'diagram' names every diagram), a document's type (adr, standard, …); "
-            "a kind holding none of the named types lists nothing. "
+            "artifact_type filters each listed kind by its type, including a connection's conn_type. "
+            "Use a diagram type (c4-container, …; 'diagram' matches every diagram) or a document type "
+            "(adr, standard, …) to filter those kinds. "
             "sort: name, type, status, record_type or last_updated; order: asc or desc. "
             "updated_since: only what was written at or after that moment (UTC), YYYY-MM-DD or "
             "YYYY-MM-DDTHH:MM:SSZ — 'what changed since'; an artifact with no write stamp is left out. "

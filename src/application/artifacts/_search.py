@@ -6,7 +6,11 @@ from typing import cast
 
 from src.application._search_eligibility import EntityEligibility, semantic_candidates
 from src.application.artifacts._fusion import fuse
-from src.application.artifacts._query_helpers import matches_diagram_sets, matches_document_sets
+from src.application.artifacts._query_helpers import (
+    matches_connection_sets,
+    matches_diagram_sets,
+    matches_document_sets,
+)
 from src.application.artifacts._ranking import rank_hits
 from src.application.artifacts.scoring import (
     score_candidate_architecture,
@@ -145,9 +149,8 @@ def search(
     explicit entity-type request fully consumed by the exclusion set yields zero
     entity hits.
     ``entity_types`` narrows every kind that has a type by the predicate the artifact listing reads
-    for it: an entity by its type, a diagram by its (`matches_diagram_sets`), a document by its
-    `doc_type` (`matches_document_sets`). A kind with no type (`UNTYPED_SEARCHABLE_KINDS`) has
-    nothing to match, so a type filter leaves none of it in.
+    for it: an entity by its type, a connection by its `conn_type`, a diagram by its `diagram_type`,
+    and a document by its `doc_type`. A type filter excludes kinds with no type.
     """
     kinds = (included_kinds if included_kinds is not None else ALL_SEARCHABLE_KINDS) & ALL_SEARCHABLE_KINDS
     types = set(entity_types or ())
@@ -193,7 +196,7 @@ def search(
                     continue
             case "connection":
                 artifact = store.get_connection(artifact_id)
-                if artifact is None:
+                if artifact is None or not matches_connection_sets(artifact, types, set()):
                     continue
             case "document":
                 artifact = store.get_document(artifact_id)
@@ -228,7 +231,7 @@ def search(
             case "entities":
                 scored = _search_entities(store, query_lc, tokens, eligibility)
             case "connections":
-                scored = _search_connections(store, query_lc, tokens)
+                scored = _search_connections(store, query_lc, tokens, types)
             case "diagrams":
                 scored = _search_diagrams(store, query_lc, tokens, types)
             case "documents":
@@ -298,11 +301,13 @@ def _search_entities(
     return hits
 
 
-def _search_connections(store: ReadableArtifactStore, query_lc: str, tokens: list[str]) -> list[SearchHit]:
+def _search_connections(
+    store: ReadableArtifactStore, query_lc: str, tokens: list[str], types: set[str],
+) -> list[SearchHit]:
     return [
         SearchHit(score=s, record_type="connection", record=r)
         for r in store.list_connections()
-        if (s := score_connection(r, query_lc, tokens)) > 0
+        if matches_connection_sets(r, types, set()) and (s := score_connection(r, query_lc, tokens)) > 0
     ]
 
 

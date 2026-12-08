@@ -3069,7 +3069,7 @@ export interface paths {
         };
         /**
          * List connections (AND-filtered)
-         * @description One page of the connections touching `entity_id`, by artifact id.
+         * @description One page of the connections touching `entity_id`, by artifact id. `conn_type` filters by connection type.
          */
         get: operations["connections_list_connections"];
         put?: never;
@@ -39709,7 +39709,7 @@ export interface operations {
     entities_search_artifacts: {
         parameters: {
             query: {
-                /** @description Match entities, diagrams and documents with these types (a diagram's type is its diagram_type, and 'diagram' names every diagram; a document's type is its doc_type), as the artifact listing does. Scratchpads, their notes and candidate architectures have no type, so naming one leaves them out. */
+                /** @description Match entities, connections, diagrams and documents with these types, as the artifact listing does. A connection's type is its conn_type. A diagram's type is its diagram_type, and 'diagram' names every diagram. A document's type is its doc_type. Scratchpads, their notes and candidate architectures have no type, so naming one leaves them out. */
                 artifact_type?: string[] | null;
                 /** @description The `next_cursor` of the previous page; omitted for the first. */
                 cursor?: string | null;
