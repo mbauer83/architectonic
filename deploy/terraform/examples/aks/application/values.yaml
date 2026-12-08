@@ -1,0 +1,27 @@
+workspace:
+  engagement:
+    git:
+      url: https://git.example.org/architecture/engagement.git
+      branch: main
+      path: /data/engagement
+
+secrets:
+  files:
+    ARCH_GIT_HTTPS_TOKEN_FILE: git-token
+
+networkPolicy:
+  git:
+    - to:
+        - ipBlock:
+            cidr: 192.0.2.20/32
+      ports:
+        - protocol: TCP
+          port: 443
+  identityProvider:
+    # Replace with the approved Entra egress ranges or your platform's egress gateway.
+    - to:
+        - ipBlock:
+            cidr: 198.51.100.0/24
+      ports:
+        - protocol: TCP
+          port: 443
