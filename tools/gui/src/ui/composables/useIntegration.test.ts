@@ -15,7 +15,7 @@ const conflict = {
 const answer = (conflicts: number, integration?: string): CandidateIntegration => ({
   candidates: ['A', 'B'], dry_run: integration === undefined, operations: 2,
   conflicts: Array.from({ length: conflicts }, () => conflict),
-  ...(integration ? { integration: { record: { id: integration }, version: 'v1' } } : {}),
+  ...(integration ? { integration: { record: { id: integration }, version: 'v1', outside_reach: 0 } } : {}),
 })
 const take = (party: string): Resolution => ({ kind: 'same-key', subject: 'name of SRV@1.svc', action: 'take', party })
 

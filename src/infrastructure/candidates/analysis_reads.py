@@ -18,8 +18,9 @@ from src.infrastructure.candidates.service import CandidateService
 
 
 def analysis_tables(service: CandidateService, ref: str) -> tuple[str, str, DocumentTables]:
-    """The analysis document's id, its naive candidate's id and its typed tables; not found for any other document."""
-    doc = service.index.get_document(ref)
+    """The analysis document's id, its naive candidate's id and its typed tables; not found for any other document,
+    and for one its reader may not read (`service.model` is the model as they read it)."""
+    doc = service.model.get_document(ref)
     if doc is None or doc.doc_type != STRESS_ANALYSIS:
         raise NotStored(f"No stress analysis {ref} is stored.")
     naive = str(doc.extra.get(NAIVE_CANDIDATE) or "")

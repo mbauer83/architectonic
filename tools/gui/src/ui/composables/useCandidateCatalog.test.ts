@@ -5,13 +5,13 @@ import type { CandidateAccess } from './useCandidates'
 import { useCandidateCatalog } from './useCandidateCatalog'
 
 const candidate = (id: string, parent: string | null = null, scope: readonly string[] = []): CandidateSummary =>
-  ({ id, name: `${id} name`, description: '', state: 'draft', parent, scope, diagram: null, operations: 0 })
+  ({ id, name: `${id} name`, description: '', state: 'draft', parent, scope, diagram: null, operations: 0, outside_reach: 0 })
 
 const fakeAccess = (store: CandidateSummary[], reads: string[] = []): CandidateAccess => ({
   listCandidates: () => Effect.succeed([...store]),
   createCandidate: () => {
     store.push(candidate('empty'))
-    return Effect.succeed({ record: { id: 'empty' }, version: 'v1' })
+    return Effect.succeed({ record: { id: 'empty' }, version: 'v1', outside_reach: 0 })
   },
   readCandidate: (id) => {
     reads.push(id)

@@ -14,7 +14,7 @@ const fakeAccess = (refuseMove = false, held: string | null = null) => {
   const calls: string[] = []
   let recorded: TargetStateIds | null = null
   const access: CandidateTargetStateAccess = {
-    readCandidate: (id) => Effect.succeed({ record: { id, ...(recorded ? { 'target-state': recorded } : {}) }, version: 'v' }),
+    readCandidate: (id) => Effect.succeed({ record: { id, ...(recorded ? { 'target-state': recorded } : {}) }, version: 'v', outside_reach: 0 }),
     applyCandidateAsTargetState: (id, dryRun) => {
       calls.push(`${dryRun ? 'preview' : 'write'} apply ${id}`)
       if (!dryRun) recorded = IDS
@@ -59,14 +59,14 @@ describe('useCandidateTargetState', () => {
 
   it('does not know where the target state stands until the read answers, nor where it fails', async () => {
     const { access } = fakeAccess()
-    let answer: (read: { record: Record<string, unknown>; version: string }) => void = () => {}
-    const pending = new Promise<{ record: Record<string, unknown>; version: string }>((resolve) => { answer = resolve })
+    let answer: (read: { record: Record<string, unknown>; version: string; outside_reach: number }) => void = () => {}
+    const pending = new Promise<{ record: Record<string, unknown>; version: string; outside_reach: number }>((resolve) => { answer = resolve })
     const target = useCandidateTargetState({ ...access, readCandidate: () => Effect.promise(() => pending) })
     expect([target.standing.value, target.known.value]).toEqual(['unread', false])
 
     const loading = target.load('CAND-1')
     expect(target.known.value).toBe(false)
-    answer({ record: { id: 'CAND-1', 'target-state': IDS }, version: 'v' })
+    answer({ record: { id: 'CAND-1', 'target-state': IDS }, version: 'v', outside_reach: 0 })
     await loading
     expect([target.known.value, target.ids.value]).toEqual([true, IDS])
 

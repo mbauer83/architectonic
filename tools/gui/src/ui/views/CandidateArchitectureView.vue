@@ -15,6 +15,7 @@ import { useRoute, useRouter } from 'vue-router'
 import type { DiagramSummary } from '../../domain'
 import { stableEntityId } from '../../domain/artifactId'
 import type { Marks } from '../../domain/candidates/elementMarks'
+import { outsideReachNote } from '../../domain/candidates/outsideReach'
 import { diffMarks, framedMarks } from '../../domain/candidates/elementMarks'
 import { modelServiceKey, toastKey } from '../keys'
 import { candidateCompareRoute, candidateDetailRoute, candidateListRoute } from '../router/artifactRoutes'
@@ -153,6 +154,8 @@ onMounted(async () => {
         ← Candidate architectures
       </RouterLink>
       <h1>{{ summary?.name ?? candidateId }}</h1>
+      <span v-if="summary?.outside_reach" class="outside-reach" data-testid="outside-reach">
+        {{ outsideReachNote(summary.outside_reach) }}</span>
       <div class="hdr-acts">
         <StackCandidate
           v-if="summary"
