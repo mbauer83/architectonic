@@ -15557,7 +15557,7 @@ export interface components {
              * Record Type
              * @enum {string}
              */
-            record_type: "entity" | "connection" | "diagram" | "document" | "scratchpad" | "scratchpad-note";
+            record_type: "entity" | "connection" | "diagram" | "document" | "scratchpad" | "scratchpad-note" | "candidate-architecture";
             /** Score */
             score: number;
             /** Scratchpad Id */
@@ -39375,12 +39375,12 @@ export interface operations {
                 cursor?: string | null;
                 /** @description Match entities in these domains, case-insensitively. */
                 domain?: string[] | null;
-                /** @description Kinds to search. With no selection, search every kind except connections. */
-                include_record_types?: ("entities" | "connections" | "diagrams" | "documents" | "scratchpads" | "scratchpad-notes")[] | null;
+                /** @description Kinds to search, including candidate architectures. The default excludes connections. */
+                include_record_types?: ("entities" | "connections" | "diagrams" | "documents" | "scratchpads" | "scratchpad-notes" | "candidate-architectures")[] | null;
                 /** @description Items per page; default 10, at most 200 (a larger number is clamped). */
                 limit?: number;
                 /** @description Record type to prefer in ranking. */
-                prefer_record_type?: ("entity" | "connection" | "diagram" | "document" | "scratchpad" | "scratchpad-note") | null;
+                prefer_record_type?: ("entity" | "connection" | "diagram" | "document" | "scratchpad" | "scratchpad-note" | "candidate-architecture") | null;
                 q: string;
                 /** @description Restrict results to the preferred type. */
                 strict_record_type?: boolean;

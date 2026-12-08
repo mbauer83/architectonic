@@ -22,6 +22,7 @@ from src.application.response_shaping import page_body
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.paging import page_in_order
 from src.domain.search_records import RecordType, SearchableKind
+from src.infrastructure.candidates.search import candidate_search_records
 from src.infrastructure.rendering.diagram_selection import connections_among
 from src.infrastructure.rest.contracts.authoring_catalogs import (
     ClassificationLevelsResponse,
@@ -103,7 +104,7 @@ def register_connection_read_routes(router: APIRouter) -> None:
         )] = None,
         artifact_type: Annotated[list[str] | None, Query(description="Match entities with these types.")] = None,
         include_record_types: Annotated[list[SearchableKind] | None, Query(
-            description="Kinds to search. With no selection, search every kind except connections.",
+            description="Kinds to search, including candidate architectures. The default excludes connections.",
         )] = None,
         prefer_record_type: Annotated[RecordType | None, Query(description="Record type to prefer in ranking.")] = None,
         strict_record_type: Annotated[bool, Query(description="Restrict results to the preferred type.")] = False,
@@ -114,6 +115,7 @@ def register_connection_read_routes(router: APIRouter) -> None:
             s.get_repo(), q, page=page, domain=domain, artifact_type=artifact_type,
             include_record_types=include_record_types, prefer_record_type=prefer_record_type,
             strict_record_type=strict_record_type,
+            candidate_source=lambda: candidate_search_records(s.maybe_engagement_root()),
             visible_diagram_entity_types=visible_diagram_entity_types(catalogs),
             order_hits=prioritize_global_hits,
         )

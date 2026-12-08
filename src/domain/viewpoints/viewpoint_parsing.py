@@ -171,6 +171,8 @@ def _scope_from_mapping(raw: object) -> ConceptScope:
 
 
 def viewpoint_definition_from_mapping(raw: Mapping[str, Any]) -> ViewpointDefinition:
+    if "slug" not in raw:
+        raise ValueError("A viewpoint definition requires 'slug'.")
     slug = str(raw["slug"])
     label = f"viewpoint '{slug}'"
     _check_keys(raw, _DEFINITION_KEYS, label=label)

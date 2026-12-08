@@ -25,7 +25,7 @@ generically, and it is what lets the search use case's tier predicate name no ki
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import IntEnum
 from types import MappingProxyType
@@ -38,10 +38,10 @@ from typing import Literal, NamedTuple, Protocol, TypeAlias, runtime_checkable
 # on `SearchHit` below and in the REST contract — four copies of one vocabulary, which is how a fifth
 # kind becomes a hunt rather than an edit.
 RecordType: TypeAlias = Literal[
-    "entity", "connection", "diagram", "document", "scratchpad", "scratchpad-note"
+    "entity", "connection", "diagram", "document", "scratchpad", "scratchpad-note", "candidate-architecture"
 ]
 SearchableKind: TypeAlias = Literal[
-    "entities", "connections", "diagrams", "documents", "scratchpads", "scratchpad-notes"
+    "entities", "connections", "diagrams", "documents", "scratchpads", "scratchpad-notes", "candidate-architectures"
 ]
 
 #: Kind → the record type its hits carry. The plural is what a caller asks for; the singular is what
@@ -54,6 +54,7 @@ KIND_TO_RECORD_TYPE: Mapping[str, str] = MappingProxyType(
         "connections": "connection",
         "diagrams": "diagram",
         "documents": "document",
+        "candidate-architectures": "candidate-architecture",
         "scratchpads": "scratchpad",
         "scratchpad-notes": "scratchpad-note",
     }
@@ -62,6 +63,23 @@ RECORD_TYPE_TO_KIND: Mapping[str, str] = MappingProxyType(
     {record_type: kind for kind, record_type in KIND_TO_RECORD_TYPE.items()}
 )
 ALL_SEARCHABLE_KINDS: frozenset[str] = frozenset(KIND_TO_RECORD_TYPE)
+INDEXED_SEARCHABLE_KINDS: frozenset[str] = ALL_SEARCHABLE_KINDS - {"candidate-architectures"}
+
+
+@dataclass(frozen=True, slots=True)
+class CandidateArchitectureSearchRecord:
+    """The candidate's searchable prose and the identity and state needed to open it."""
+
+    artifact_id: str
+    name: str
+    description: str
+    rationale: str
+    status: str
+    last_updated: None = None
+
+
+CandidateSearchSource: TypeAlias = Callable[[], Sequence[CandidateArchitectureSearchRecord]]
+
 
 #: Kinds that must never outrank the others on similarity alone, **in the order they are drawn**.
 #:

@@ -290,6 +290,7 @@ from src.domain.search_records import KIND_TO_RECORD_TYPE as KIND_TO_RECORD_TYPE
 from src.domain.search_records import RECORD_TYPE_TO_KIND as RECORD_TYPE_TO_KIND  # noqa: E402
 from src.domain.search_records import SUBORDINATE_RECORD_ORDER as SUBORDINATE_RECORD_ORDER  # noqa: E402
 from src.domain.search_records import SUBORDINATE_RECORD_TYPES as SUBORDINATE_RECORD_TYPES  # noqa: E402
+from src.domain.search_records import CandidateArchitectureSearchRecord  # noqa: E402
 from src.domain.search_records import RecordType as RecordType  # noqa: E402
 from src.domain.search_records import SearchableKind as SearchableKind  # noqa: E402
 from src.domain.search_records import SemanticSearchProvider as SemanticSearchProvider  # noqa: E402
@@ -302,6 +303,7 @@ class SearchHit:
     record_type: RecordType
     record: (
         EntityRecord | ConnectionRecord | DiagramRecord | DocumentRecord | ScratchpadRecord | ScratchpadNoteRecord
+        | CandidateArchitectureSearchRecord
     )
 
     def __str__(self) -> str:

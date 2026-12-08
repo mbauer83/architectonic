@@ -386,6 +386,22 @@ def test_every_tool_not_called_is_still_registered() -> None:
     assert set(NOT_CALLED) - set(REGISTERED) == set()
 
 
+@pytest.mark.parametrize(("tool", "arguments", "expected"), [
+    ("artifact_create_diagram", {"diagram_type": "not-a-diagram-type", "name": "Probe"}, "diagram_type"),
+    ("artifact_viewpoint", {"action": "create", "definition": {}}, "slug"),
+])
+def test_an_invalid_catalogue_argument_is_refused(
+    served: Served, tool: str, arguments: dict[str, object], expected: str,
+) -> None:
+    if tool == "artifact_create_diagram":
+        arguments = {**arguments, "entity_ids": [_most_connected(served).artifact_id]}
+    answer = _call(tool, **arguments)
+    assert "error" in answer, answer
+    message, path = _refusal_text(answer)
+    assert path == expected or re.search(rf"\b{expected}\b", message), answer
+    assert not message.startswith("Error executing tool"), answer
+
+
 # ── 3. An edit that omits an argument leaves that part as stored ─────────────────────────────────────
 
 _EDIT = re.compile(r"_(edit|update)(_|$)")

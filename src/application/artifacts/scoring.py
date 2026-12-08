@@ -9,6 +9,7 @@ from src.domain.ontology_representation.artifact_types import (
     ScratchpadNoteRecord,
     ScratchpadRecord,
 )
+from src.domain.search_records import CandidateArchitectureSearchRecord
 from src.domain.search_terms import expand_tokens
 
 
@@ -86,6 +87,17 @@ def score_document(rec: DocumentRecord, query_lc: str, tokens: list[str]) -> flo
     score += token_match_score(" ".join(rec.keywords), query_lc, expanded, 1.5)
     score += content_score(rec.searchable_text, expanded, 1.0)
     return score
+
+
+def score_candidate_architecture(
+    rec: CandidateArchitectureSearchRecord, query_lc: str, tokens: list[str],
+) -> float:
+    expanded = expand_tokens(tokens)
+    return (
+        token_match_score(rec.name, query_lc, expanded, 4.0)
+        + content_score(rec.description, expanded, 1.0)
+        + content_score(rec.rationale, expanded, 1.0)
+    )
 
 
 def score_scratchpad_note(rec: ScratchpadNoteRecord, query_lc: str, tokens: list[str]) -> float:

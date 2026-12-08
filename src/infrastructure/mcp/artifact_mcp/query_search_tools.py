@@ -11,7 +11,8 @@ from src.domain.ontology_representation.artifact_types import (
     ScratchpadRecord,
 )
 from src.domain.paging import MAX_LIMIT, PageRequest
-from src.domain.search_records import RecordType, SearchableKind
+from src.domain.search_records import CandidateArchitectureSearchRecord, RecordType, SearchableKind
+from src.infrastructure.candidates.search import candidate_search_records
 from src.infrastructure.mcp.artifact_mcp.context import RepoScope, repo_cached, resolve_repo_roots, roots_key
 from src.infrastructure.mcp.artifact_mcp.record_projection import project_artifact_record
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
@@ -25,12 +26,15 @@ def register_query_search_tools(mcp: MCPServer) -> None:
         name="artifact_query_search_artifacts",
         title="Artifact Query: Search Artifacts",
         description=(
-            "Search artifacts by text query. Keyword-scored: semantic search is not available in this build. "
+            "Search artifacts and candidate architectures by text query. "
+            "Keyword-scored: semantic search is not available in this build. "
             "Returns one page of ranked hits (score + summary record), best first: "
             f"limit per answer (default {SEARCH_PAGE_SIZE}, at most {MAX_LIMIT}); next_cursor, when not "
             "null, is passed back as cursor for the next page of the same ranking, and total counts the "
             "hits ranked so far. A field every hit on the page shares is stated once in every_row. "
             "\n\nFilters: limit, domain, artifact_type, include_record_types, prefer_record_type, strict_record_type. "
+            "Candidate architectures are searched by default where the caller may list them. "
+            "Use include_record_types=['candidate-architectures'] to search their names, descriptions and rationale. "
             "Scratchpads and their notes are both searched by default. A pad is where thinking "
             "happened and a note is one thought, so they answer different questions: a pad's own "
             "name and description are matched, never its notes' text, and a note's own title and "
@@ -77,6 +81,7 @@ def register_query_search_tools(mcp: MCPServer) -> None:
             include_record_types=include_record_types,
             prefer_record_type=prefer_record_type,
             strict_record_type=strict_record_type,
+            candidate_source=lambda: candidate_search_records(roots[0] if repo_scope != "enterprise" else None),
         )
 
         hits: list[dict[str, object]] = []
@@ -92,7 +97,9 @@ def register_query_search_tools(mcp: MCPServer) -> None:
                 # how `is_global` came to be emitted by one hit serialiser and omitted by two.
                 BASELINE_STANDING: standing_of(standing_subject(h.record)).to_mapping(),
             }
-            if isinstance(h.record, ScratchpadRecord):
+            if isinstance(h.record, CandidateArchitectureSearchRecord):
+                record.update(name=h.record.name, description=h.record.description, status=h.record.status)
+            elif isinstance(h.record, ScratchpadRecord):
                 # A pad is addressable and readable on its own, so the answer is the address plus
                 # what a caller needs to decide whether to open it.
                 record.update({

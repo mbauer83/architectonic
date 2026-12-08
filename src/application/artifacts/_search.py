@@ -8,6 +8,7 @@ from src.application._search_eligibility import EntityEligibility, semantic_cand
 from src.application.artifacts._fusion import fuse
 from src.application.artifacts._ranking import rank_hits
 from src.application.artifacts.scoring import (
+    score_candidate_architecture,
     score_connection,
     score_diagram,
     score_document,
@@ -29,8 +30,10 @@ from src.domain.ontology_representation.artifact_types import (
 )
 from src.domain.search_records import (
     ALL_SEARCHABLE_KINDS,
+    INDEXED_SEARCHABLE_KINDS,
     KIND_TO_RECORD_TYPE,
     RECORD_TYPE_TO_KIND,
+    CandidateSearchSource,
     RecordType,
     SearchableKind,
     SearchCandidate,
@@ -66,6 +69,7 @@ def search_artifacts(
     include_documents: bool = True,
     include_scratchpads: bool = True,
     include_scratchpad_notes: bool = True,
+    candidate_source: CandidateSearchSource | None = None,
     prefer_record_type: RecordType | None = None,
     strict_record_type: bool = False,
     excluded_entity_types: frozenset[str] = frozenset(),
@@ -89,6 +93,8 @@ def search_artifacts(
         kinds.add("scratchpads")
     if include_scratchpad_notes:
         kinds.add("scratchpad-notes")
+    if candidate_source is not None:
+        kinds.add("candidate-architectures")
     # strict_record_type: restrict search to just the preferred kind.
     if strict_record_type and prefer_record_type is not None:
         kind = RECORD_TYPE_TO_KIND.get(prefer_record_type)
@@ -105,6 +111,7 @@ def search_artifacts(
         domains=domains,
         entity_types=entity_types,
         included_kinds=frozenset(kinds),
+        candidate_source=candidate_source,
         prefer_kind=prefer_kind,
         excluded_entity_types=excluded_entity_types,
         visible_diagram_entity_types=visible_diagram_entity_types,
@@ -120,13 +127,14 @@ def search(
     entity_types: list[str] | None = None,
     domains: list[str] | None = None,
     included_kinds: frozenset[str] | None = None,
+    candidate_source: CandidateSearchSource | None = None,
     prefer_kind: str | None = None,
     excluded_entity_types: frozenset[str] = frozenset(),
     visible_diagram_entity_types: frozenset[str] | None = None,
 ) -> SearchResult:
     """Search across requested kinds with per-kind FTS + scored supplement.
 
-    ``included_kinds`` selects which record kinds participate (default: all four).
+    ``included_kinds`` selects which record kinds participate.
     Per-kind FTS limits prevent a dominant kind from starving minority kinds in
     the ranked results. For any included kind that returns zero FTS hits, the
     full scored path supplements.
@@ -146,13 +154,14 @@ def search(
 
     # Per-kind FTS: each kind gets its own slot budget to prevent starvation.
     per_kind_limit = max(limit * 2, 10)
+    indexed_kinds = kinds & INDEXED_SEARCHABLE_KINDS
     fts_hits = store.search_fts(
         query,
         limit=per_kind_limit,
-        kinds=frozenset(kinds),
+        kinds=indexed_kinds,
         excluded_entity_types=excluded_entity_types,
         visible_diagram_entity_types=visible_diagram_entity_types,
-    )
+    ) if indexed_kinds else []
 
     seen: set[tuple[str, str]] = set()
     hits: list[SearchHit] = []
@@ -219,6 +228,12 @@ def search(
                 scored = _search_scratchpads(store, query_lc, tokens)
             case "scratchpad-notes":
                 scored = _search_scratchpad_notes(store, query_lc, tokens)
+            case "candidate-architectures" if candidate_source is not None and tokens:
+                scored = [
+                    SearchHit(score=score, record_type="candidate-architecture", record=record)
+                    for record in candidate_source()
+                    if (score := score_candidate_architecture(record, query_lc, tokens)) > 0
+                ]
             case _:
                 scored = []
         for h in scored:
