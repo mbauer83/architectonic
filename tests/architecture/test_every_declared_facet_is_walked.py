@@ -16,13 +16,14 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
+from functools import cache
 from itertools import count
 from pathlib import Path
 
 import pytest
 
 from src.domain.diagrams.structure.commands import ConnectParts, CreatePart, CreateSubpart, EndLink, PartCommand
-from src.domain.diagrams.structure.content import DiagramContent, diagram_content
+from src.domain.diagrams.structure.content import DiagramContent, Link, Node, diagram_content
 from src.domain.diagrams.structure.declaration import StructureDeclaration
 from src.domain.diagrams.structure.evaluation import findings
 from src.domain.diagrams.structure.facets import (
@@ -106,7 +107,11 @@ class _Builder:
 def _drawn(module: DiagramTypeModule) -> StructureDeclaration:
     """The declaration as it will read once every held-back construct is drawn: a rule on a construct
     the renderer cannot draw yet still has to hold, and is walked as if it could be stored."""
-    return replace(module.structure, facets=tuple(f for f in module.structure.facets if not isinstance(f, Undrawn)))
+    # This walk isolates the content facets. Projected types' command boundary is walked separately.
+    return replace(
+        module.structure, facets=tuple(f for f in module.structure.facets if not isinstance(f, Undrawn)),
+        content_is_projected=False,
+    )
 
 
 def _builder(module: DiagramTypeModule) -> _Builder:
@@ -179,8 +184,16 @@ def _far_kind(module: DiagramTypeModule, facet: EndBound) -> str:
 
 
 def _walk_permitted_end(module: DiagramTypeModule, facet: PermittedEnd) -> None:
-    builder = _builder(module)
+    source_kind, target_kind = min(facet.pairs)
+    permitted = DiagramContent(
+        nodes=(Node("source", source_kind, {}), Node("target", target_kind, {})),
+        links=(Link("allowed", facet.connection, "source", "target"),),
+    )
+    assert all(finding.rule != "permitted-end" for finding in findings(permitted, _drawn(module)))
     outside = sorted({(s, t) for s in module.structure.kinds for t in module.structure.kinds} - facet.pairs)
+    if not outside:
+        return  # This facet permits all pairs of declared kinds.
+    builder = _builder(module)
     source, target = builder.node(outside[0][0]), builder.node(outside[0][1])
     _refused_with(module, builder, ConnectParts("x", facet.connection, source, target),
                   STRUCTURE_CODES["permitted-end"].refusal)
@@ -383,9 +396,18 @@ _STRUCTURE_KEYS_ON_CONNECTIONS = ("acyclic", "kind_compatibility", "exclusive_ta
                                   "value_form")
 
 
+@cache
+def _ontology_paths_by_name() -> dict[str, Path]:
+    paths: dict[str, Path] = {}
+    for ontology in _DIAGRAM_TYPES.rglob("ontology.yaml"):
+        config = parse_yaml(ontology.with_name("config.yaml").read_text(encoding="utf-8"))
+        paths[str(config["name"])] = ontology
+    return paths
+
+
 @pytest.mark.parametrize("module", _structured_modules(), ids=lambda module: str(module.name))
 def test_every_structure_key_a_type_spells_yields_a_facet(module: DiagramTypeModule) -> None:
-    raw = parse_yaml((_DIAGRAM_TYPES / str(module.name) / "ontology.yaml").read_text(encoding="utf-8"))
+    raw = parse_yaml(_ontology_paths_by_name()[str(module.name)].read_text(encoding="utf-8"))
     stated = {
         (key, name)
         for name, entity in (raw.get("entity_types") or {}).items()

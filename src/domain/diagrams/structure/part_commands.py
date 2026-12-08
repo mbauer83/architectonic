@@ -65,6 +65,13 @@ def apply_command(
     command: PartCommand,
     module_checks: Mapping[str, ModuleRuleCheck] | None = None,
 ) -> CommandOutcome:
+    if declaration.content_is_projected:
+        return StructureRefusal(
+            STRUCTURE_CODES["parts"].refusal,
+            "The projection determines which parts and connections are drawn. Change the diagram's source "
+            "to change its content.",
+            (),
+        )
     changed = _change(content, declaration, command)
     match changed:
         case StructureRefusal():

@@ -18,12 +18,13 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from src.application.modeling.diagram_layout_statement import DeclaresElementKinds
+from src.application.modeling.diagram_layout_statement import DeclaresElementKinds, projected_geometry_of
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.domain.diagrams.diagram_type_field import diagram_type_of
+from src.domain.diagrams.layout.laid_out_diagram import ProjectedGeometry
 from src.domain.diagrams.layout.layout_block import LAYOUT_KEY, Layout, layout_as_written, read_layout
 from src.domain.diagrams.layout.layout_checks import DiagramIdentities, pruned_to
-from src.domain.diagrams.layout.layout_patch import patched, read_layout_patch
+from src.domain.diagrams.layout.layout_patch import LayoutPatch, patched, read_layout_patch
 from src.infrastructure.rendering.layout.diagram_picture import first_layout_of
 from src.infrastructure.write.artifact_write.named_diagram import diagram_a_write_names
 
@@ -139,10 +140,28 @@ def patch_diagram_layout(
     Raises ValueError for a refused patch.
     """
     parsed = stored_diagram(repo_root, verifier, artifact_id)
+    change = read_layout_patch(patch)
+    projection = projected_geometry_of(parsed.frontmatter, ontology, repo_root)
+    if projection is not None:
+        _refuse_undrawn_entries(change, projection)
     stored, base = arranged_by(parsed, repo_root, ontology)
-    block = layout_as_written(patched(base, read_layout_patch(patch), stored=stored))
+    block = layout_as_written(patched(base, change, stored=stored))
     write = edit_diagram(
         assert_write_root=assert_write_root, repo_root=repo_root, verifier=verifier,
         clear_repo_caches=clear_repo_caches, artifact_id=artifact_id, layout=block, dry_run=dry_run,
     )
     return LayoutPatchResult(write=write, layout=block, patch=patch)
+
+
+def _refuse_undrawn_entries(patch: LayoutPatch, projection: ProjectedGeometry) -> None:
+    """Only entries that set geometry must name projected content. A reset can remove stale geometry."""
+    allowed = {
+        "elements": frozenset(projection.alias_by_instance), "boxes": frozenset(),
+        "relations": frozenset(projection.relations), "z": frozenset(projection.alias_by_instance),
+    }
+    unknown = [
+        f"{section} {key}" for section, entries in patch.sections.items() for key, entry in entries.items()
+        if entry.value is not None and key not in allowed[section]
+    ]
+    if unknown:
+        raise ValueError(f"The layout names content outside the projected diagram: {', '.join(unknown)}.")
