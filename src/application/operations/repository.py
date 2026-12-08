@@ -118,6 +118,11 @@ OPERATIONS = (
     Operation(
         "diagrams_download_diagram_source", "read", r.repository("diagram", "artifact_id", tier="both"), cost="heavy",
     ),
+    # Recorded: a portable file leaves every control, so who made each one is kept by name.
+    Operation(
+        "diagrams_export_portable_diagram", "read", r.repository("diagram", "artifact_id", tier="both"),
+        cost="heavy", recorded=True,
+    ),
     Operation(
         "viewpoints_read_diagram_attribute_panel",
         "read",

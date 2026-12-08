@@ -231,6 +231,18 @@ this repository.
 artifact ids (and every connection between two entities in that scope). Every unmapped or
 out-of-scope item on either side is reported by kind and reason — never silently dropped.
 
+### Portable diagram files
+
+`arch-exchange portable-diagram` writes a diagram's
+[portable file](../03-modeling/diagramming.md#exporting-a-diagram-as-a-portable-file): one HTML file
+holding the picture and a reader that works without a backend. It asks the backend serving the
+engagement, as you, so the export is decided by your access and recorded as one made in the GUI is. A
+refusal is printed as the server gave it, and nothing is written.
+
+```sh
+uv run arch-exchange portable-diagram <diagram-id> --out view.html
+```
+
 &nbsp;
 
 ## Guidance import

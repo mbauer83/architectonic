@@ -21,6 +21,7 @@ import type { ExplorationLayoutOverride } from '../views/GraphExploreView.helper
 import type { LayoutMode } from '../composables/useForceGraph'
 import type { SpacingPreset } from '../composables/graphSpacingPresets'
 import DownloadMenu from './DownloadMenu.vue'
+import { PICTURE_FORMATS } from '../lib/downloadFormats'
 import FullscreenDock from './FullscreenDock.vue'
 import GraphFilterPanel from './GraphFilterPanel.vue'
 import GraphLayoutToolbar from './GraphLayoutToolbar.vue'
@@ -105,7 +106,10 @@ const open = ref(false)
         />
         <!-- The same affordance a diagram offers, answered differently: there is no
              persisted artifact here, so the bytes are the current view serialised. -->
-        <DownloadMenu @select="$emit('snapshot', $event)" />
+        <DownloadMenu
+          :formats="PICTURE_FORMATS"
+          @select="$emit('snapshot', $event)"
+        />
         <GraphLayoutToolbar
           v-bind="layout"
           @switch-layout="$emit('switch-layout', $event)"

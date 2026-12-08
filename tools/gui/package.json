@@ -19,7 +19,7 @@
     "contracts:generate": "node scripts/contracts.mjs generate",
     "contracts:check": "node scripts/contracts.mjs check && vitest run --typecheck --dir src/domain/schemas",
     "prebuild": "npm run generate-types",
-    "build": "npm run typecheck && vite build",
+    "build": "npm run typecheck && vite build && vite build -c vite.reader.config.ts",
     "preview": "vite preview",
     "test": "vitest run",
     "conformance": "vitest run --config vitest.conformance.config.ts",

@@ -18,13 +18,14 @@ request is not asking for.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse, Response
 
 from src.application.repository_confinement import is_within
 from src.application.runtime_catalogs import RuntimeCatalogs
+from src.application.viewpoints.diagram_reading_lens import ReadingLens
 from src.config.repo_paths import DIAGRAM_CATALOG, DIAGRAMS, RENDERED
 from src.domain.ontology_representation.artifact_types import DiagramRecord
 from src.infrastructure.picture_reading.lensed_reading import kind_muting, reading_body
@@ -46,6 +47,9 @@ from src.infrastructure.rest.routers.viewpoints._freshness import (
     fresh_viewpoints_runtime_catalogs_dependency,
 )
 
+if TYPE_CHECKING:
+    from src.application.assurance.exposure import AssuranceExposurePolicy
+
 router = APIRouter()
 
 
@@ -58,8 +62,6 @@ def _refuse_unless_cleared(diagram_path: Path, diagram_type: str | None) -> None
     unclassified one ranks as TLP:RED. Asking only whether the store was unlocked showed every reader of
     the repository what the store withholds from them (SC15).
     """
-    from src.application.assurance.exposure import exposure_policy_of  # noqa: PLC0415
-    from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context  # noqa: PLC0415
     from src.infrastructure.write.artifact_write.diagram_confidentiality import is_confidential_diagram_source
     from src.infrastructure.write.artifact_write.parse_existing import parse_diagram_file
 
@@ -69,14 +71,22 @@ def _refuse_unless_cleared(diagram_path: Path, diagram_type: str | None) -> None
     tlp = stated if isinstance(stated, str) else None
     if not is_confidential_diagram_source(diagram_type, tlp):
         return
-    try:
-        policy = exposure_policy_of(get_assurance_context())
-    except Exception:  # noqa: BLE001 — a store that cannot be reached is a store that is not unlocked
-        policy = None
+    policy = reader_exposure_policy()
     if policy is None or policy.check_locked():
         raise HTTPException(403, "Confidential assurance diagram: unlock the assurance store to view")
     if not policy.admits(tlp):
         raise HTTPException(403, "Confidential assurance diagram: your clearance does not reach its classification")
+
+
+def reader_exposure_policy() -> AssuranceExposurePolicy | None:
+    """The requesting reader's exposure policy over the assurance store; None where the store cannot be reached."""
+    from src.application.assurance.exposure import exposure_policy_of  # noqa: PLC0415
+    from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context  # noqa: PLC0415
+
+    try:
+        return exposure_policy_of(get_assurance_context())
+    except Exception:  # noqa: BLE001 — a store that cannot be reached is a store that is not unlocked
+        return None
 
 
 def _refuse_a_matrix(d: DiagramRecord | None) -> None:
@@ -131,10 +141,16 @@ def get_diagram_svg(
     element_kind_colouring: ElementKindColouringParameter = "keep",
     catalogs: RuntimeCatalogs = Depends(fresh_viewpoints_runtime_catalogs_dependency),
 ) -> Response:
-    id = artifact_id
     lens = lens_from_query(
         colour_by, printed, ramp, key, legend, gradient, element_kind_colouring
     )
+    return Response(content=diagram_svg(artifact_id, lens, catalogs), media_type="image/svg+xml")
+
+
+def diagram_svg(id: str, lens: ReadingLens, catalogs: RuntimeCatalogs) -> bytes:  # noqa: A002
+    """The picture of stored diagram *id* as a reader sees it through *lens*: the image on disk for an empty
+    lens where there is one, else drawn now. Refused as the SVG read refuses: a matrix, a missing diagram, a
+    confidential one the reader is not cleared for."""
     repo_root = s.maybe_engagement_root()
     if repo_root is None:
         raise HTTPException(500, "Repository not initialized")
@@ -155,7 +171,7 @@ def get_diagram_svg(
     if diag_rec and lens.is_empty:
         svg_path = rendered_image(diag_rec, ".svg")
         if svg_path is not None:
-            return Response(content=svg_path.read_bytes(), media_type="image/svg+xml")
+            return svg_path.read_bytes()
     from src.infrastructure.rendering.diagram_builder import render_puml_svg  # noqa: PLC0415
     from src.infrastructure.rendering.laid_out_rendering import stored_finishing  # noqa: PLC0415
 
@@ -173,7 +189,7 @@ def get_diagram_svg(
     )
     if svg is None:
         raise HTTPException(500, f"SVG render failed: {'; '.join(warnings)}")
-    return Response(content=svg, media_type="image/svg+xml")
+    return svg.encode("utf-8")
 
 
 @router.get("/api/diagrams/{artifact_id}/download", tags=[TAG_DIAGRAMS],

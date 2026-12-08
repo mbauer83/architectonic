@@ -34,6 +34,10 @@ class Operation:
     #: Open to a session whose account still has a password somebody else chose. Such a session replaces
     #: the password or logs out; everything else waits until it has.
     before_password_change: bool = False
+    #: Kept in the decision log by name whenever it is allowed, as a write is, though it only reads: what it
+    #: answers leaves every control the product has (a portable file), so who made each one must be on record.
+    #: Allowed reads are otherwise counted, not listed.
+    recorded: bool = False
 
     def __post_init__(self) -> None:
         if not callable(self.resolve):

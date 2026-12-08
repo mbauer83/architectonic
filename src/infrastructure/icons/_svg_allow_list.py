@@ -13,6 +13,8 @@ Filters are left out entirely. `feImage` fetches, and the rest carry little a 64
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
+from dataclasses import dataclass
 
 SVG_NAMESPACE = "http://www.w3.org/2000/svg"
 XLINK_NAMESPACE = "http://www.w3.org/1999/xlink"
@@ -65,3 +67,33 @@ def is_fragment_reference(value: str) -> bool:
 
 #: The embedded rasters an `<image>` may keep; the codec re-encodes each before it is kept.
 EMBEDDABLE_RASTER_SUBTYPES = frozenset({"png", "jpeg"})
+
+
+@dataclass(frozen=True, slots=True)
+class SvgAllowList:
+    """What one kind of SVG may keep once rebuilt: a policy the sanitiser is handed, not one it knows.
+
+    The icon upload is the first caller and its list is the default. A caller with another kind of picture —
+    a diagram leaving the product in a portable file — names its own list beside its own vocabulary, and the
+    construction that applies it stays one.
+    """
+
+    elements: frozenset[str]
+    #: Elements whose content is dropped silently: they describe, they do not draw.
+    descriptive: frozenset[str]
+    attributes: frozenset[str]
+    css_properties: frozenset[str]
+    #: Bounds the work the rebuilt document is handed downstream.
+    max_elements: int
+    #: Whether an `<a>` may keep this `href`; an `<a>` is kept only where `elements` names it.
+    link_kept: Callable[[str], bool] = lambda _href: False
+
+
+#: A logo is tens to a few thousand elements.
+ICON_ALLOW_LIST = SvgAllowList(
+    elements=KEPT_ELEMENTS,
+    descriptive=DESCRIPTIVE_ELEMENTS,
+    attributes=KEPT_ATTRIBUTES,
+    css_properties=KEPT_CSS_PROPERTIES,
+    max_elements=20_000,
+)

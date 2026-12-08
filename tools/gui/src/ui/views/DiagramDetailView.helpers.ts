@@ -1,6 +1,6 @@
 import { Option, Schema } from 'effect'
 import { C4NavigationSchema } from '../../domain/schemas/diagrams'
-import type { C4Navigation, DiagramConnection, DiagramContextEntity } from '../../domain'
+import type { C4Navigation } from '../../domain'
 
 /** A diagram kind's own region of a read: whatever `read_diagram_extras` or
  * `build_context_extras` returned, which this package cannot know the shape of. A consumer that
@@ -21,31 +21,6 @@ export const c4NavigationOf = (extras: TypeExtras): C4Navigation | null =>
     ? null
     : Option.getOrNull(Schema.decodeUnknownOption(C4NavigationSchema)(extras.c4_navigation))
 
-/**
- * Build alias→artifactId map for SVG interactivity.
- *
- * Stores the raw alias, a PlantUML-safe variant (non-alphanumeric chars → '_'), and that
- * variant with a leading '_'. The leading-'_' form mirrors the class-diagram renderer's
- * `_safe_alias` ('_' + sanitised id), which guarantees a PlantUML-valid alias; without it,
- * class-diagram SVG nodes (whose `data-qualified-name` carries the '_'-prefixed alias)
- * would never resolve and so would not be selectable.
- */
-export function buildAliasToId(entities: ReadonlyArray<DiagramContextEntity>): Map<string, string> {
-  const map = new Map<string, string>()
-  for (const e of entities) {
-    if (!e.display_alias) continue
-    const safe = e.display_alias.replace(/[^a-zA-Z0-9_]/g, '_')
-    for (const alias of [e.display_alias, safe, `_${safe}`]) {
-      // First non-fragment id wins: prefer a canonical workspace id (CLF@…) over a
-      // diagram-scoped '#fragment' id so the click target resolves to a loadable entity.
-      const existing = map.get(alias)
-      if (existing === undefined || (existing.includes('#') && !e.artifact_id.includes('#'))) {
-        map.set(alias, e.artifact_id)
-      }
-    }
-  }
-  return map
-}
 
 /** True when the entity lives inside a diagram (no standalone file). */
 export function isDiagramOnly(entity: { host_diagram_id?: string | null }): boolean {
@@ -86,54 +61,6 @@ export function buildDrilldownByEntityId(
   return map
 }
 
-export type ConnectionAliasMap = {
-  queue: Map<string, DiagramConnection[]>
-  fallback: Map<string, DiagramConnection>
-}
-
-/**
- * Build bidirectional alias-keyed lookup structures for SVG edge interactivity.
- *
- * `queue` holds ordered lists of connections per forward/reverse key so that
- * parallel edges between the same pair of nodes are each matched at most once.
- * `fallback` holds the first connection seen per key for unordered lookups.
- */
-export function buildConnectionAliasMap(
-  connections: ReadonlyArray<DiagramConnection>,
-): ConnectionAliasMap {
-  const queue = new Map<string, DiagramConnection[]>()
-  const fallback = new Map<string, DiagramConnection>()
-  for (const conn of connections) {
-    if (!conn.source_alias || !conn.target_alias) continue
-    const fwd = `${conn.source_alias}:${conn.target_alias}`
-    const rev = `${conn.target_alias}:${conn.source_alias}`
-    const q = queue.get(fwd) ?? []
-    q.push(conn)
-    queue.set(fwd, q)
-    fallback.set(fwd, conn)
-    if (!fallback.has(rev)) fallback.set(rev, conn)
-  }
-  return { queue, fallback }
-}
-
-/**
- * Resolve which DiagramConnection corresponds to an SVG edge between aliases a1 and a2.
- * Consumes from the queue first (for parallel edges), then falls back to the first seen.
- */
-export function resolveConnection(
-  a1: string,
-  a2: string,
-  { queue, fallback }: ConnectionAliasMap,
-): DiagramConnection | undefined {
-  const fwd = `${a1}:${a2}`
-  const rev = `${a2}:${a1}`
-  return (
-    queue.get(fwd)?.shift()
-    ?? queue.get(rev)?.shift()
-    ?? fallback.get(fwd)
-    ?? fallback.get(rev)
-  )
-}
 
 /** Whether a load is arriving at a *different* diagram, and must therefore discard what is on screen.
  *

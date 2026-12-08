@@ -11,7 +11,7 @@
  */
 import { describe, it, expect } from 'vitest'
 import { ref } from 'vue'
-import { buildConnectionAliasMap, resolveConnection, buildAliasToId } from '../DiagramDetailView.helpers'
+import { buildConnectionAliasMap, resolveConnection, buildAliasToId } from '../../lib/diagramAliases'
 import type { DiagramConnection, DiagramContextEntity } from '../../../domain'
 
 // ── helpers ──────────────────────────────────────────────────────────────────

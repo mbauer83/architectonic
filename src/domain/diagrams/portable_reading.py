@@ -1,0 +1,113 @@
+"""What a portable diagram file holds beside its picture, and which diagrams may become one.
+
+A portable file is one diagram leaving the product as a single HTML file that reads without a backend: the
+picture, and the reader that walks what a selection reaches along the relations the picture draws. Once
+written it leaves every control the product has, so what goes into it is decided here, in one place each:
+
+* **Which diagrams.** An explicit allow-list of architecture diagram types. It is named rather than derived
+  from a type's `module_class`, because that defaults to "architecture" and the confidentiality test beside it
+  answers "not assurance" when the module registry cannot be built: both fail open, and a file cannot be
+  recalled. A type the list does not name is refused, whatever the registry says about it.
+* **Which attributes.** The element's stored attributes, through `exported_attributes`. Derived security
+  attributes exist only while a viewpoint is evaluated and are never stored, so they never reach it; when
+  redacted attribute profiles exist, that function is where they apply.
+* **Which relations.** Only those the picture draws. The live reader also lists what the model relates and
+  the diagram leaves out, and what it derives; both need the model, and the file says it has neither.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+
+#: The diagram types a portable file may be made of: ArchiMate views and C4 views, which draw model elements
+#: and relations and carry nothing in their `diagram-entities` but what they draw. Assurance types, GSN (which
+#: may be classified), matrices (no drawing) and the types whose `diagram-entities` hold more than the picture
+#: draws are not here.
+PORTABLE_DIAGRAM_TYPES: frozenset[str] = frozenset({
+    "archimate-motivation",
+    "archimate-strategy",
+    "archimate-business",
+    "archimate-application",
+    "archimate-technology",
+    "archimate-implementation",
+    "archimate-layered",
+    "c4-system-landscape",
+    "c4-system-context",
+    "c4-container",
+    "c4-component",
+    "c4-deployment",
+})
+
+#: What the file tells its reader about reach, wherever the reach is shown.
+DRAWN_RELATIONS_ONLY = (
+    "Reach follows only the relations this diagram draws. The model may hold relations the diagram leaves "
+    "out, and relationships derived through other elements; this file has neither."
+)
+
+
+def is_portable(diagram_type: str | None) -> bool:
+    """Whether a diagram of *diagram_type* may leave as a portable file."""
+    return diagram_type in PORTABLE_DIAGRAM_TYPES
+
+
+def exported_attributes(stored: Mapping[str, object]) -> dict[str, str]:
+    """The attributes of an element that a portable file carries, each as the text it is shown as.
+
+    The one place deciding what of an element's attributes leaves. Today that is every stored attribute
+    with a value; a redacted attribute profile, once there is one, is applied here.
+    """
+    return {name: _shown(value) for name, value in stored.items() if value is not None and value != ""}
+
+
+def _shown(value: object) -> str:
+    match value:
+        case bool():
+            return "yes" if value else "no"
+        case list() | tuple():
+            return ", ".join(_shown(item) for item in value)
+        case _:
+            return str(value)
+
+
+@dataclass(frozen=True, slots=True)
+class PortableElement:
+    """A drawn element, as the file's reader names it and as the picture's mapping finds it."""
+
+    artifact_id: str
+    name: str
+    artifact_type: str
+    summary: str
+    attributes: Mapping[str, str]
+    #: How the picture names the element, which the reader's mapping matches.
+    display_alias: str
+
+
+@dataclass(frozen=True, slots=True)
+class PortableRelation:
+    """A drawn relation, as the reach walks it and as the picture's mapping finds it."""
+
+    artifact_id: str
+    source: str
+    target: str
+    conn_type: str
+    directed: bool
+    source_alias: str
+    target_alias: str
+
+
+@dataclass(frozen=True, slots=True)
+class PortableReading:
+    """Everything a portable file holds beside its picture."""
+
+    diagram_id: str
+    diagram_name: str
+    diagram_type: str
+    #: The classification the diagram states, shown as its handling marking; None where it states none.
+    classification: str | None
+    #: When the file was made, UTC ISO-8601.
+    exported_at: str
+    elements: tuple[PortableElement, ...]
+    relations: tuple[PortableRelation, ...]
+    #: The diagram's own statement of what it draws, as the picture's mapping reads it.
+    diagram_entities: Mapping[str, object]

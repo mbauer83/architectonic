@@ -49,3 +49,11 @@ def sentinel_of(line: str) -> str | None:
     ends = [where for where in (rest.find(" "), rest.find("]")) if where >= 0]
     target = rest[:min(ends)] if ends else rest
     return target.replace("%5D", "]") or None
+
+
+def sentinel_target(href: str) -> str | None:
+    """What a rendered anchor's ``href`` names, or None where it is not a sentinel — the drawn form of the link,
+    ``arch://id``, as PlantUML writes it onto ``<a>``."""
+    if not href.startswith(_SCHEME):
+        return None
+    return href[len(_SCHEME):].replace("%5D", "]") or None

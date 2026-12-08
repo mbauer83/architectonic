@@ -26,26 +26,21 @@ from defusedxml.common import DefusedXmlException
 
 from src.domain.embedded_image import embedded_image
 from src.infrastructure.icons._svg_allow_list import (
-    DESCRIPTIVE_ELEMENTS,
     EMBEDDABLE_RASTER_SUBTYPES,
-    KEPT_ATTRIBUTES,
-    KEPT_CSS_PROPERTIES,
-    KEPT_ELEMENTS,
+    ICON_ALLOW_LIST,
     SVG_NAMESPACE,
     XLINK_NAMESPACE,
+    SvgAllowList,
     is_fragment_reference,
     value_points_only_inside,
 )
 from src.infrastructure.icons._svg_class_styles import class_declarations
 from src.infrastructure.icons._svg_extent import UnreadableExtentError, aspect_ratio
 
-#: Bounds the work the rasteriser is handed. A logo is tens to a few thousand elements.
-MAX_ELEMENTS = 20_000
-
 #: Decodes an embedded raster and returns it re-encoded as PNG, or None when it does not decode.
 RasterReencoder = Callable[[bytes], bytes | None]
 
-_TEXT_BEARING = frozenset({"text", "tspan"})
+_TEXT_BEARING = frozenset({"text", "tspan", "title"})
 
 
 class SvgRefusedError(ValueError):
@@ -61,8 +56,11 @@ class SanitisedSvg:
     aspect_ratio: float
 
 
-def sanitise_svg(source: bytes, reencode_raster: RasterReencoder) -> SanitisedSvg:
-    root = _parse(source)
+def sanitise_svg(
+    source: bytes, reencode_raster: RasterReencoder, allowed: SvgAllowList = ICON_ALLOW_LIST,
+) -> SanitisedSvg:
+    """*source* rebuilt from what *allowed* keeps; the icon upload's list unless another is named."""
+    root = _parse(source, allowed.max_elements)
     if _local_name(root.tag) != "svg" or _namespace(root.tag) not in ("", SVG_NAMESPACE):
         raise SvgRefusedError("the document's root element is not <svg>")
     try:
@@ -70,7 +68,7 @@ def sanitise_svg(source: bytes, reencode_raster: RasterReencoder) -> SanitisedSv
     except UnreadableExtentError as exc:
         raise SvgRefusedError(str(exc)) from exc
     stylesheets = (el.text or "" for el in root.iter() if _local_name(el.tag) == "style")
-    builder = _Builder(reencode_raster, class_declarations(stylesheets))
+    builder = _Builder(reencode_raster, class_declarations(stylesheets), allowed)
     rebuilt = builder.element(root)
     if rebuilt is None:  # the root itself is always kept; this is unreachable for a valid root
         raise SvgRefusedError("the document has no drawable root")
@@ -78,31 +76,34 @@ def sanitise_svg(source: bytes, reencode_raster: RasterReencoder) -> SanitisedSv
     return SanitisedSvg(ET.tostring(rebuilt, encoding="unicode"), tuple(builder.removed), ratio)
 
 
-def _parse(source: bytes) -> ET.Element:
+def _parse(source: bytes, max_elements: int) -> ET.Element:
     try:
         root = SafeET.fromstring(source, forbid_dtd=True)
     except DefusedXmlException as exc:
         raise SvgRefusedError(f"the SVG declares a DTD or an entity, which is refused ({type(exc).__name__})") from exc
     except ET.ParseError as exc:
         raise SvgRefusedError(f"the SVG is not well-formed XML: {exc}") from exc
-    if sum(1 for _ in root.iter()) > MAX_ELEMENTS:
-        raise SvgRefusedError(f"the SVG has more than {MAX_ELEMENTS} elements")
+    if sum(1 for _ in root.iter()) > max_elements:
+        raise SvgRefusedError(f"the SVG has more than {max_elements} elements")
     return root
 
 
 class _Builder:
-    def __init__(self, reencode_raster: RasterReencoder, class_styles: Mapping[str, str]) -> None:
+    def __init__(
+        self, reencode_raster: RasterReencoder, class_styles: Mapping[str, str], allowed: SvgAllowList,
+    ) -> None:
         self._reencode = reencode_raster
         self._class_styles = class_styles
+        self._allowed = allowed
         self.removed: list[str] = []
 
     def element(self, source: ET.Element) -> ET.Element | None:
         name = _local_name(source.tag)
         if _namespace(source.tag) not in ("", SVG_NAMESPACE):
             return self._omitted(f"<{name}> from another XML namespace removed")
-        if name in DESCRIPTIVE_ELEMENTS or name == "style":
+        if name in self._allowed.descriptive or name == "style":
             return None  # a stylesheet's class rules are inlined onto the elements that use them
-        if name not in KEPT_ELEMENTS:
+        if name not in self._allowed.elements:
             return self._omitted(f"<{name}> removed")
         built = ET.Element(name, self._attributes(name, source))
         if name == "image" and "href" not in built.attrib:
@@ -131,7 +132,7 @@ class _Builder:
                 self._reference(element, value, kept)
             elif name.lower().startswith("on"):
                 self._drop(f"event attribute '{name}' removed")
-            elif namespace or name not in KEPT_ATTRIBUTES:
+            elif namespace or name not in self._allowed.attributes:
                 continue  # editor bookkeeping (inkscape:, sodipodi:) and unknown presentation: silent
             elif name == "style":
                 self._style(value, kept)
@@ -144,6 +145,8 @@ class _Builder:
     def _reference(self, element: str, value: str, kept: dict[str, str]) -> None:
         if element == "use" and is_fragment_reference(value):
             kept["href"] = value.strip()
+        elif element == "a" and self._allowed.link_kept(value):
+            kept["href"] = value
         elif element == "image" and (png := self._embedded_png(value)) is not None:
             kept["href"] = f"data:image/png;base64,{base64.b64encode(png).decode('ascii')}"
         else:
@@ -164,7 +167,7 @@ class _Builder:
         allowed = [
             f"{prop.strip()}:{val.strip()}"
             for prop, _, val in declarations
-            if prop.strip() in KEPT_CSS_PROPERTIES and value_points_only_inside(val)
+            if prop.strip() in self._allowed.css_properties and value_points_only_inside(val)
         ]
         if len(allowed) < len(declarations):
             self._drop("style declarations outside the allowed presentation properties removed")

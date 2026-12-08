@@ -9,10 +9,12 @@ import { modelServiceKey } from '../keys'
 import { LIST_TIERS } from '../lib/tierUrlState'
 import { useDiagramsListState } from '../composables/useDiagramsListState'
 import DiagramDownloadMenu from '../components/DiagramDownloadMenu.vue'
+import { useDiagramTypeCapabilities } from '../composables/useDiagramTypeCapabilities'
 import GroupSelector from '../components/GroupSelector.vue'
 import TierFacet from '../components/TierFacet.vue'
 
 const svc = inject(modelServiceKey)!
+const typeCan = useDiagramTypeCapabilities(svc)
 
 const {
   tier, selectTier, collectionsAvailable,
@@ -216,6 +218,7 @@ const diagramTypeLabel = (diagramType: string): string => {
             </RouterLink>
             <DiagramDownloadMenu
               :diagram-id="d.artifact_id"
+              :portable="typeCan(d.diagram_type, 'leaves_as_portable_file')"
               class="card-dl"
             />
           </div>

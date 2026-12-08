@@ -36,8 +36,7 @@ import DiagramMatrixView from '../components/DiagramMatrixView.vue'
 import { diagramEditRoute, matrixEditRoute } from '../router/artifactRoutes'
 import DiagramEditBar from '../components/DiagramEditBar.vue'
 import DiagramCanvas from '../components/canvas/DiagramCanvas.vue'
-import type { CanvasHandle, EditBarHandle } from '../composables/useDiagramEditMode'
-import { useDiagramEditMode } from '../composables/useDiagramEditMode'
+import { useDiagramEditMode, type CanvasHandle, type EditBarHandle } from '../composables/useDiagramEditMode'
 import { useDiagramPageReader } from '../composables/useDiagramPageReader'
 import { useDiagramDrafts } from '../composables/useDiagramDrafts'
 import PumlSourceToggle from '../components/PumlSourceToggle.vue'
@@ -187,6 +186,7 @@ const executeDelete = () => {
       :lens="lens"
       :edits-on-canvas="editsOnCanvas(detail, arranges) || structureCanvas.offered.value"
       :lays-out-automatically="offersAutomaticLayout(detail, arranges) || structureCanvas.withheld.value"
+      :portable="typeCan(detail.diagram_type, 'leaves_as_portable_file')"
       :editing="inEditMode"
       @sync="syncPanel?.requestSync()"
       @delete="deletePanel?.requestDelete()"

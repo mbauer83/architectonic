@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="Format extends DownloadFormat">
 /**
  * "Download this, as…" — the ↓ that unfolds into the formats on offer.
  *
@@ -9,11 +9,14 @@
  * with two bare buttons of its own instead, and looked like a different feature.
  */
 import { ref } from 'vue'
+import { DOWNLOAD_FORMAT_LABELS, type DownloadFormat } from '../lib/downloadFormats'
 
+/** The formats on offer, in the order shown. */
+defineProps<{ formats: readonly Format[] }>()
+const emit = defineEmits<{ select: [format: Format] }>()
 const open = ref(false)
-const emit = defineEmits<{ select: [format: 'png' | 'svg'] }>()
 
-const choose = (format: 'png' | 'svg') => {
+const choose = (format: Format) => {
   open.value = false
   emit('select', format)
 }
@@ -43,16 +46,12 @@ const choose = (format: 'png' | 'svg') => {
       class="dl-dropdown"
     >
       <button
+        v-for="format in formats"
+        :key="format"
         class="dl-opt"
-        @click.stop="choose('svg')"
+        @click.stop="choose(format)"
       >
-        SVG
-      </button>
-      <button
-        class="dl-opt"
-        @click.stop="choose('png')"
-      >
-        PNG
+        {{ DOWNLOAD_FORMAT_LABELS[format] }}
       </button>
     </div>
   </div>
@@ -69,7 +68,7 @@ const choose = (format: 'png' | 'svg') => {
 .dl-dropdown {
   position: absolute; right: 0; top: calc(100% + 4px); z-index: 11;
   background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
-  box-shadow: 0 4px 12px rgba(0,0,0,.1); min-width: 90px; overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0,0,0,.1); min-width: 90px; overflow: hidden; white-space: nowrap;
 }
 .dl-opt {
   display: block; width: 100%; text-align: left; padding: 7px 12px;

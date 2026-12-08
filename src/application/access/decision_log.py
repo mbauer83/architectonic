@@ -1,10 +1,11 @@
 """The decision log: who was allowed or refused what, kept for as long as the deployment states.
 
-Writes, administration and every refusal are recorded one by one: who, which operation, on what, allowed or
-denied, the policies that determined it, and the token that carried the request if one did. Allowed reads
-are counted, not listed — per principal, per resource cell, per day — so the log says how much was read of
-what without becoming a record of everything each person looked at, and stays bounded by principals ×
-cells × days whatever the request volume.
+Writes, administration, every refusal and every read whose answer leaves the product (`Operation.recorded`)
+are recorded one by one: who, which operation, on what, allowed or denied, the policies that determined it,
+and the token that carried the request if one did. Other allowed reads are counted, not listed — per
+principal, per resource cell, per day — so the log says how much was read of what without becoming a
+record of everything each person looked at, and stays bounded by principals × cells × days whatever the
+request volume.
 
 It names principals by their opaque ids. It is personal data all the same, readable by system administrators only.
 """
@@ -103,9 +104,9 @@ def log_decision(
     engagement: str | None,
     now: int,
 ) -> None:
-    """Record `decision`: in full unless it allowed a read, which is counted."""
+    """Record `decision`: in full unless it allowed a read, which is counted — a `recorded` read too is kept in full."""
     where = named(resource, engagement)
-    if not isinstance(decision, Denied) and operation.action == "read":
+    if not isinstance(decision, Denied) and operation.action == "read" and not operation.recorded:
         log.count_read(day=day_of(now), principal_id=principal.id, resource=where)
         return
     refused = decision if isinstance(decision, Denied) else None

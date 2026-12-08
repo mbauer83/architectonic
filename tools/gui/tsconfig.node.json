@@ -17,6 +17,7 @@
   },
   "include": [
     "vite.config.ts",
+    "vite.reader.config.ts",
     "vitest.conformance.config.ts",
     "vitest.writeconformance.config.ts",
     "playwright.config.ts",

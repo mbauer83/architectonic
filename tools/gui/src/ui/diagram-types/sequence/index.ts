@@ -1,6 +1,6 @@
 import { defineComponent } from 'vue'
 import { registerExtension } from '../../lib/diagramAuthoringExtensions'
-import { registerViewerExtension } from '../../lib/diagramViewerExtensions'
+import { registerElementMap, registerViewerExtension } from '../../lib/diagramViewerExtensions'
 import { registerGlyphProvider } from '../../lib/canvasGlyphs'
 import { registerStructureCanvas } from '../../lib/structureCanvases'
 import { sequenceCanvas } from './sequenceCanvas'
@@ -9,7 +9,7 @@ import { sequenceLinkedDiagrams, sequenceMapElements } from './sequenceElementMa
 import SequenceEditor from './SequenceEditor.vue'
 
 // Sequence has no node-subpart selection (unlike datatype's classifier attribute rows); this
-// extension only contributes `mapElements`, so the panel is never shown.
+// extension only contributes the anchors to other diagrams, so the panel is never shown.
 const NoSubPartDetail = defineComponent({ render: () => null })
 
 export function register(): void {
@@ -19,9 +19,9 @@ export function register(): void {
   registerViewerExtension('sequence', {
     attachNodeSubParts: () => {},
     detailComponent: NoSubPartDetail,
-    mapElements: sequenceMapElements,
     linkedDiagrams: sequenceLinkedDiagrams,
   })
+  registerElementMap('sequence', sequenceMapElements)
   registerStructureCanvas('sequence', sequenceCanvas)
   registerGlyphProvider(sequenceGlyphs)
 }
