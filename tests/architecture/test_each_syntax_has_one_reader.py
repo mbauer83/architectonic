@@ -272,11 +272,16 @@ _READS_A_FIELD_LIST = frozenset({"set", "frozenset", "sorted", "list", "tuple"})
 SYNTAX_READERS: tuple[SyntaxReader, ...] = (
     SyntaxReader(
         syntax="an entity's display block — the label and alias lines it states for drawing the element",
-        owners=(Path("src/application/artifacts/parsing.py"),),
+        owners=(
+            Path("src/application/artifacts/parsing.py"),
+            Path("src/domain/ontology_representation/display_block.py"),
+        ),
         instead=(
             "the record's `display_alias` and `display_label` (the ArchiMate block, read at indexing), or "
             "`src.application.artifacts.parsing.stated_display_alias` over `EntityRecord.display_blocks` "
-            "for the alias of whichever module's block an entity carries"
+            "for the alias of whichever module's block an entity carries; to write or relabel a block, "
+            "`src.domain.ontology_representation.display_block`, whose `label_from_line` reads the label "
+            "it writes"
         ),
         incident=(
             "the record's parser and the PUML relation rule each searched the block for the first `alias:` "

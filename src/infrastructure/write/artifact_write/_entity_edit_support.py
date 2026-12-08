@@ -7,7 +7,6 @@ and reason about.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -15,6 +14,7 @@ from typing import Any
 
 from src.application.repo_path_helpers import all_model_roots
 from src.domain.modules.module_types import EntityTypeName
+from src.domain.ontology_representation.display_block import relabelled_display_block
 from src.domain.ontology_representation.specialization_values import (
     applied_specialization_slugs,
 )
@@ -215,7 +215,7 @@ def render_entity(
 
     display_content = parsed.display_content
     if name_changed and display_content:
-        display_content = re.sub(r"(?m)^(label:\s*).*$", rf"\g<1>{merged.name}", display_content, count=1)
+        display_content = relabelled_display_block(display_content, merged.name)
     return format_entity_markdown(
         artifact_id=effective_artifact_id,
         artifact_type=artifact_type,

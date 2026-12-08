@@ -11,6 +11,7 @@ from src.application.repo_path_helpers import model_root_legacy
 from src.application.repository_confinement import group_segments, path_inside
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.domain.modules.module_types import EntityTypeName
+from src.domain.ontology_representation.display_block import render_display_block
 from src.domain.ontology_representation.ontology_types import EntityTypeInfo
 from src.domain.repository.groups import UNCATEGORIZED
 from src.domain.verification_advice import checked_acknowledgements
@@ -62,7 +63,7 @@ def _render_display(info: EntityTypeInfo, name: str, eid: str) -> tuple[str, str
 
     ontology = get_module_registry().ontology_for_entity_type(EntityTypeName(info.artifact_type))
     if ontology is None:
-        return "archimate", f"label: {name}\nalias: {_alias_for(info, eid)}"
+        return "archimate", render_display_block(name, _alias_for(info, eid))
     return ontology.display_section_id, ontology.render_display_section(info.artifact_type, name, _alias_for(info, eid))
 
 

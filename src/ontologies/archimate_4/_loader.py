@@ -16,6 +16,7 @@ from src.domain.ontology_representation.classification_levels import (
     ClassificationLevel,
     classification_levels_from_config,
 )
+from src.domain.ontology_representation.display_block import render_display_block
 from src.domain.ontology_representation.element_appearance import ElementAppearance
 from src.domain.ontology_representation.ontology_types import ConnectionTypeInfo, ElementClassInfo, EntityTypeInfo
 from src.domain.ontology_representation.profile_registry import ProfileRegistry
@@ -212,8 +213,7 @@ class _ArchiMate4Module:
         name: str,
         alias: str,
     ) -> str:
-        label = name.replace('"', "'")
-        return f"label: {label}\nalias: {alias}"
+        return render_display_block(name, alias)
 
     def extract_display_section(self, section_content: str) -> dict | None:
         text = re.sub(r"^```(?:yaml)?\n", "", section_content.strip(), count=1)
