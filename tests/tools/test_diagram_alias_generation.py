@@ -579,13 +579,17 @@ def test_generate_puml_body_layouts_branch_step_perpendicular_to_main_flow() -> 
         diagram_type="archimate-business",
     )
 
-    assert "FNC_START -[hidden]right- JNA_FORK" in puml
+    # The two branches are ordered across the main flow, on the branch axis; no flow joins them.
     assert "FNC_A -[hidden]down- FNC_B" in puml
-    assert "JNA_FORK -[hidden]right- FNC_A" in puml
-    assert "JNA_FORK -[hidden]right- FNC_B" in puml
-    assert "FNC_A -[hidden]right- JNA_JOIN" in puml
-    assert "FNC_B -[hidden]right- JNA_JOIN" in puml
-    assert "JNA_JOIN -[hidden]right- FNC_END" in puml
+    # The main flow is ordered by the flow edges it draws, and by no hidden edge beside one [B208b].
+    main_flow = [
+        ("FNC_START", "JNA_FORK"), ("JNA_FORK", "FNC_A"), ("JNA_FORK", "FNC_B"),
+        ("FNC_A", "JNA_JOIN"), ("FNC_B", "JNA_JOIN"), ("JNA_JOIN", "FNC_END"),
+    ]
+    assert all(f"{source} --> {target}" in puml for source, target in main_flow), puml
+    hidden = {frozenset((parts[0], parts[2])) for line in puml.splitlines() if "[hidden]" in line
+              for parts in [line.split()]}
+    assert hidden == {frozenset(("FNC_A", "FNC_B"))}, hidden
 
 
 def test_domain_order_follows_declared_archimate_layer_hierarchy() -> None:

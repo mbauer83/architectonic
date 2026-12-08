@@ -2849,7 +2849,9 @@ export interface paths {
         /**
          * Draw an edit session's composition over the picture a candidate is sketched on
          * @description The session's composition, with the elements and relations it proposes, drawn over where the picture
-         *     starts; a composition that draws nothing is the empty picture. Writes nothing.
+         *     starts; a composition that draws nothing is the empty picture. Writes nothing, and is never saved into
+         *     the diagram it starts from: a candidate is recorded as it is sketched, so a stored diagram drawn by hand
+         *     is drawn over here, where the diagram's own preview, which stands for a save, refuses it.
          */
         post: operations["candidates_preview_candidate_picture"];
         delete?: never;
@@ -30844,7 +30846,10 @@ export interface operations {
     };
     candidates_read_candidate_picture: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description A stored diagram to read the candidate on, instead of the one it is drawn on. */
+                diagram?: string | null;
+            };
             header?: never;
             path: {
                 artifact_id: string;
@@ -30904,7 +30909,10 @@ export interface operations {
     };
     candidates_read_candidate_picture_context: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description A stored diagram to read the candidate on, instead of the one it is drawn on. */
+                diagram?: string | null;
+            };
             header?: never;
             path: {
                 artifact_id: string;
@@ -30953,7 +30961,10 @@ export interface operations {
     };
     candidates_preview_candidate_picture: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description A stored diagram to read the candidate on, instead of the one it is drawn on. */
+                diagram?: string | null;
+            };
             header?: never;
             path: {
                 artifact_id: string;

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from src.application.modeling.diagram_identities import strings_of
 from src.application.runtime_catalogs import RuntimeCatalogs
@@ -47,6 +47,10 @@ from src.infrastructure.rest.routers.picture_reads import (
 router = APIRouter()
 
 Catalogs = Annotated[RuntimeCatalogs, Depends(runtime_catalogs_dependency)]
+#: The stored diagram a reader reads the candidate on, as its comparison may be read on one.
+ReadOn = Annotated[str | None, Query(
+    description="A stored diagram to read the candidate on, instead of the one it is drawn on.",
+)]
 
 #: What the editor reads of the diagram a picture starts from, as a diagram read answers it.
 _START_FIELDS = (
@@ -55,9 +59,9 @@ _START_FIELDS = (
 )
 
 
-def _start(artifact_id: str) -> PictureStart:
+def _start(artifact_id: str, diagram: str | None = None) -> PictureStart:
     with refusals():
-        return start_of(service(), artifact_id)
+        return start_of(service(), artifact_id, diagram)
 
 
 @router.get(
@@ -69,25 +73,27 @@ def _start(artifact_id: str) -> PictureStart:
     response_model_exclude_none=True,
     responses=READ_RESPONSES,
 )
-def candidates_read_candidate_picture_context(artifact_id: str, catalogs: Catalogs) -> dict[str, Any]:
+def candidates_read_candidate_picture_context(
+    artifact_id: str, catalogs: Catalogs, diagram: ReadOn = None,
+) -> dict[str, Any]:
     """What the picture starts from — a stored diagram's membership, or the generated view's — with the
     relations the model holds among, and the elements one and two steps from, what it draws and every element
     the candidate reads over."""
-    start = _start(artifact_id)
+    start = _start(artifact_id, diagram)
     repo = s.get_repo()
     with refusals():
         record, body = start_record(start, repo, repo_root())
     if start.diagram is not None:
         read = diagram_read(start.diagram.artifact_id, catalogs)
-        diagram = {key: read[key] for key in _START_FIELDS if read.get(key) is not None}
+        drawn = {key: read[key] for key in _START_FIELDS if read.get(key) is not None}
     else:
-        diagram = {
+        drawn = {
             "artifact_id": "", "name": start.name, "diagram_type": start.generated.diagram_type,
             "entity_ids_used": strings_of(record.extra.get("entity-ids-used")),
             "connection_ids_used": strings_of(record.extra.get("connection-ids-used")),
         }
-    return {"diagram": diagram, **picture_context_payload(
-        picture_sources(catalogs), record, body, read_entities=diagram.get("diagram_entities") or {},
+    return {"diagram": drawn, **picture_context_payload(
+        picture_sources(catalogs), record, body, read_entities=drawn.get("diagram_entities") or {},
         reach=start.scope,
     )}
 
@@ -101,10 +107,12 @@ def candidates_read_candidate_picture_context(artifact_id: str, catalogs: Catalo
     response_model_exclude_none=True,
     responses=READ_RESPONSES,
 )
-def candidates_read_candidate_picture(artifact_id: str, catalogs: Catalogs) -> dict[str, object]:
+def candidates_read_candidate_picture(
+    artifact_id: str, catalogs: Catalogs, diagram: ReadOn = None,
+) -> dict[str, object]:
     """The stored diagram's picture, the view generated from what the candidate reads over, or the empty
     picture of a candidate that reads over nothing yet."""
-    start = _start(artifact_id)
+    start = _start(artifact_id, diagram)
     return geometry_read(lambda: start_geometry(start, s.get_repo(), repo_root(), catalogs.ontology))
 
 
@@ -119,11 +127,13 @@ def candidates_read_candidate_picture(artifact_id: str, catalogs: Catalogs) -> d
     responses={**READ_RESPONSES, **WRITE_RESPONSES},
 )
 def candidates_preview_candidate_picture(
-    artifact_id: str, body: GeometryPreviewBody, catalogs: Catalogs,
+    artifact_id: str, body: GeometryPreviewBody, catalogs: Catalogs, diagram: ReadOn = None,
 ) -> dict[str, object]:
     """The session's composition, with the elements and relations it proposes, drawn over where the picture
-    starts; a composition that draws nothing is the empty picture. Writes nothing."""
-    start = _start(artifact_id)
+    starts; a composition that draws nothing is the empty picture. Writes nothing, and is never saved into
+    the diagram it starts from: a candidate is recorded as it is sketched, so a stored diagram drawn by hand
+    is drawn over here, where the diagram's own preview, which stands for a save, refuses it."""
+    start = _start(artifact_id, diagram)
     repo, root = s.get_repo(), repo_root()
     base = start_frontmatter(start, repo, root)
     return geometry_read(lambda: previewed_geometry(

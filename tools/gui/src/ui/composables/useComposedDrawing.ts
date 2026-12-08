@@ -4,9 +4,11 @@
  * shows what the sketching canvas showed. The one composer of that picture for every reader of a candidate —
  * its page, a comparison and the stress workspace.
  *
- * It is composed over the picture its comparison was served with, read where that picture comes from: a
- * stored diagram's own context and preview, or — for a view generated from what the candidate reads over, or
- * no picture at all yet — the candidate's own picture (`candidates.picture`), which starts from exactly that.
+ * It is composed over the picture its comparison was served with, always through the candidate's own picture
+ * (`candidates.picture`): read on the stored diagram that picture is, or — for a view generated from what the
+ * candidate reads over, or no picture at all yet — from where the candidate's picture starts, which is exactly
+ * that. Never through a stored diagram's own preview: that stands for a save into the diagram and refuses a
+ * diagram drawn by hand, and a candidate is recorded, not saved into any picture.
  * Where the candidate changes nothing the picture draws, the picture is the one its comparison was served
  * with. A preview the server refuses leaves that picture standing too: the read never fails on it.
  *
@@ -22,10 +24,10 @@ import type { LayoutGeometry } from '../../domain/schemas/diagramLayoutGeometry'
 import { composedOver, drawnCommands } from '../../domain/candidates/candidateDrawing'
 import { arrangedBy, layoutOf } from '../../domain/layout/arrangementLayout'
 import { composeCanvas } from '../../domain/layout/canvasComposition'
-import { candidatePicture, diagramPicture, type PictureSource } from './pictureSource'
+import { candidatePicture } from './pictureSource'
 
-/** What the two picture sources read through (`pictureSource`). */
-export type ComposedDrawingAccess = Parameters<typeof diagramPicture>[0] & Parameters<typeof candidatePicture>[0]
+/** What the candidate's picture reads through (`pictureSource`). */
+export type ComposedDrawingAccess = Parameters<typeof candidatePicture>[0]
 
 /** The picture a candidate is read on, and whether it is still being drawn as the candidate composes. */
 export interface ComposedDrawing {
@@ -39,19 +41,11 @@ export function useComposedDrawing(
 ): ComposedDrawing {
   const drawing = shallowRef<LayoutGeometry | null>(null)
   const composing = shallowRef(false)
-  // A stored diagram's context is the same for every candidate drawn on it; a candidate's own moves with it.
-  const contexts = new Map<string, Promise<PictureContext>>()
-  const contextOf = (source: PictureSource, diagram: string | undefined): Promise<PictureContext> => {
-    if (!diagram) return Effect.runPromise(source.context())
-    const known = contexts.get(diagram) ?? Effect.runPromise(source.context())
-    contexts.set(diagram, known)
-    return known
-  }
 
   const composed = async (read: CandidateComparison, base: LayoutGeometry | null): Promise<LayoutGeometry | null> => {
     const diagram = base?.artifact_id || undefined
-    const source = diagram ? diagramPicture(svc, () => diagram) : candidatePicture(svc, () => read.candidate)
-    const context = await contextOf(source, diagram)
+    const source = candidatePicture(svc, () => read.candidate, () => diagram)
+    const context: PictureContext = await Effect.runPromise(source.context())
     const membership = composedOver(context.diagram, base)
     const commands = drawnCommands(read.view, {
       entities: context.entities, connections: context.connections, undrawn: context.candidate_connections,
