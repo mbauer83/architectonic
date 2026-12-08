@@ -16,10 +16,10 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
 from src.application._diagram_entity_extraction import HELD_CONNECTION_MARK, diagram_local_to_full
-from src.application.artifacts.parsing import normalize_puml_alias
 from src.domain.diagrams.element_correspondence import element_entity_ids
 from src.domain.diagrams.portable_contents import PortableContents
 from src.domain.diagrams.portable_reading import PortableElement, PortableRelation, exported_attributes
+from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.ontology_representation.artifact_types import DiagramRecord, EntityRecord
 from src.infrastructure.picture_reading.picture_context import drawn_relations, held_record_scope
 from src.infrastructure.picture_reading.sources import PictureSources
