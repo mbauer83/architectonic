@@ -21,11 +21,11 @@ from src.domain.ontology_representation.artifact_types import (
     ScratchpadRecord,
 )
 from src.domain.repository.artifact_location import artifact_kind_at, is_verified_kind, model_file_kind
-from src.infrastructure.write.artifact_write.staged_lists import CandidateListMixin
+from src.infrastructure.write.artifact_write.staged_lists import CandidateListMixin, StagedRelationReads
 from src.infrastructure.write.artifact_write.staged_workspace import stage_named_path
 
 
-class StagedStore(CandidateListMixin):
+class StagedStore(CandidateListMixin, StagedRelationReads):
     def __init__(
         self,
         *,
@@ -386,18 +386,6 @@ class StagedStore(CandidateListMixin):
     def connection_counts_for_entities(self, entity_ids: list[str] | set[str] | frozenset[str]):
         return self._live.connection_counts_for_entities(entity_ids)
 
-    def list_connections_by_types(self, types: frozenset[str]) -> list[ConnectionRecord]:
-        return self._live.list_connections_by_types(types)
-
-    def list_connections_by_types_for_entities(
-        self,
-        types: frozenset[str],
-        entity_ids: list[str] | set[str] | frozenset[str],
-    ):
-        return self._live.list_connections_by_types_for_entities(types, entity_ids)
-
-    def find_neighbors(self, entity_id: str, *, max_hops: int = 1, conn_type: str | None = None):
-        return self._live.find_neighbors(entity_id, max_hops=max_hops, conn_type=conn_type)
 
 
 def _matches_connection(
