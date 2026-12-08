@@ -12,7 +12,7 @@ import re
 from collections.abc import Mapping
 from typing import Literal
 
-from src.application.artifacts.parsing import standard_alias_of, stated_display_alias
+from src.application.artifacts.parsing import normalize_puml_alias, standard_alias_of, stated_display_alias
 from src.application.diagram_occurrences import occurrence_entities
 from src.application.modeling.binding_normalize import restore_diagram_shorthand
 from src.application.puml_relation_parsing import declared_relations
@@ -23,10 +23,6 @@ from src.domain.artifact_id import stable_conn_id as _stable_conn_id
 from src.domain.ontology_representation.artifact_types import EntityRecord
 
 _STD_ALIAS_RE = re.compile(r"^(?P<prefix>[A-Z]{2,6})_(?P<random>[A-Za-z0-9_-]{4,})$")
-
-
-def _normalize_puml_alias(alias: str) -> str:
-    return alias.strip().replace("-", "_")
 
 
 _normalize_standard_alias = standard_alias_of
@@ -107,10 +103,10 @@ def _build_alias_lookup(
         std_alias = _normalize_standard_alias(eid_str)
         if std_alias:
             alias_map[std_alias] = eid_str
-            alias_map[_normalize_puml_alias(std_alias)] = eid_str
-        alias = display_alias_to_entity_id.get(_normalize_puml_alias(std_alias), "")
+            alias_map[normalize_puml_alias(std_alias)] = eid_str
+        alias = display_alias_to_entity_id.get(normalize_puml_alias(std_alias), "")
         if alias:
-            alias_map[_normalize_puml_alias(std_alias)] = alias
+            alias_map[normalize_puml_alias(std_alias)] = alias
         display_alias, held_as = _stated_alias_of(registry, eid_str)
         if display_alias:
             alias_map[display_alias] = held_as
@@ -118,7 +114,7 @@ def _build_alias_lookup(
     # A further drawing of a member — an occurrence — is drawn under the alias its owner assigns,
     # and stands for the member it draws.
     for occurrence in _occurrences_of_members(fm, registry):
-        alias_map[_normalize_puml_alias(occurrence.display_alias)] = occurrence.artifact_id
+        alias_map[normalize_puml_alias(occurrence.display_alias)] = occurrence.artifact_id
 
     from src.application.artifacts.parsing import (  # noqa: PLC0415
         extract_declared_puml_aliases as _extract_declared_puml_aliases,
@@ -130,7 +126,7 @@ def _build_alias_lookup(
         aliases_to_resolve.add(relation.target_alias)
 
     for alias in aliases_to_resolve:
-        normalized = _normalize_puml_alias(alias)
+        normalized = normalize_puml_alias(alias)
         if alias in alias_map or normalized in alias_map:
             continue
         resolved = display_alias_to_entity_id.get(normalized)
@@ -167,8 +163,8 @@ def check_diagram_relation_references(
     alias_to_entity_id = _build_alias_lookup(content, fm, registry, stereotype_map)
 
     for src_alias, tgt_alias, conn_type in _iter_typed_relations(content, stereotype_map):
-        src_id = alias_to_entity_id.get(src_alias) or alias_to_entity_id.get(_normalize_puml_alias(src_alias))
-        tgt_id = alias_to_entity_id.get(tgt_alias) or alias_to_entity_id.get(_normalize_puml_alias(tgt_alias))
+        src_id = alias_to_entity_id.get(src_alias) or alias_to_entity_id.get(normalize_puml_alias(src_alias))
+        tgt_id = alias_to_entity_id.get(tgt_alias) or alias_to_entity_id.get(normalize_puml_alias(tgt_alias))
         if src_id is None:
             result.issues.append(
                 Issue(Severity.ERROR, "E311", f"diagram relation references unknown source alias '{src_alias}'", loc)
