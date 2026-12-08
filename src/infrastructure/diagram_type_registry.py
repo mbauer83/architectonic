@@ -16,8 +16,12 @@ def _registry():
 
 
 def get_diagram_type(name: str) -> DiagramTypeModule:
-    """Return the registered diagram type named *name*."""
-    return _registry().get_diagram_type(name)
+    """Resolve a requested diagram type, or refuse the unknown argument."""
+    registry = _registry()
+    try:
+        return registry.get_diagram_type(name)
+    except KeyError as exc:
+        raise ValueError(f"Unknown diagram_type {name!r}.") from exc
 
 
 def find_diagram_type(name: str) -> DiagramTypeModule | None:
@@ -45,8 +49,7 @@ def find_renderer(name: str) -> DiagramRenderer | None:
     A repository outlives any one deployment's module set: a stored diagram names its type in its
     own frontmatter, and a host without the confidential store registers no assurance module, so
     `bowtie` is a type the catalog holds and the registry does not. Readers that resolve a *stored*
-    type therefore ask this rather than `get_diagram_type`, whose `KeyError` is right only where
-    the caller chose the type from the registry in the first place.
+    type use this optional lookup. A requested type must resolve before it can be drawn.
 
     Here rather than at the call site, for the reason `all_diagram_types` records: a caller that
     cannot get an answer from this adapter reaches past it, and the next one writes the same
