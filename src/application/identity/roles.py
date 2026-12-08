@@ -19,7 +19,7 @@ from src.application.identity.accounts import record
 from src.application.identity.context import Identity, IdentityRefused
 from src.application.identity.ports import IdentityView
 from src.application.identity.records import RoleAssignment, SubjectKind, TokenRecord
-from src.application.identity.self_clearance import clearance_given
+from src.application.identity.self_clearance import reserved_role_given
 from src.application.identity.system_administrators import groups_of, is_system_administrator
 from src.domain.identity.grant_scope import DEPLOYMENT_SCOPE
 from src.domain.identity.principal import PrincipalId
@@ -78,7 +78,7 @@ def assign_role(
             rule(change, grant)  # judged on the state the assignment is made to
         change.put_assignment(_assignment(grant), actor=actor, at=now)
         record(identity, change, now, "assignment-added", _subject(grant))
-        clearance_given(change, grant, PrincipalId(actor), now)
+        reserved_role_given(change, grant, PrincipalId(actor), now)
 
 
 def remove_role(identity: Identity, grant: Grant, *, actor: str, now: int) -> bool:

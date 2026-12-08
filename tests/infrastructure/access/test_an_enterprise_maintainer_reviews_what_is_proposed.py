@@ -2,10 +2,11 @@
 
 The review of what engagements propose to the enterprise repository is its own resource, below the
 deployment. The role `enterprise-maintainer` reads and decides it; no ordinary role does, wherever it is
-given — a writer in every engagement writes their engagements, not the enterprise's review — and a system
-administrator reaches it as they reach everything but the assurance store. Like a clearance, the role is
-given in every engagement at once: given on one engagement or a space it would read as access and reach
-nothing, so it is refused.
+given — a writer in every engagement writes their engagements, not the enterprise's review — and being a
+system administrator does not reach it either, as it does not reach the assurance store (owner, 2026-12-08:
+only those with write access to the enterprise repository accept). An administrator given the role reaches it
+as anyone given it does. Like a clearance, the role is given in every engagement at once: given on one
+engagement or a space it would read as access and reach nothing, so it is refused.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ import pytest
 from src.application.access.authorization import AccessRequest, PrincipalFacts
 from src.application.access.default_policies import ADMIN, ENTERPRISE_MAINTAINER, READER, WRITER
 from src.application.access.grants import Grant
+from src.application.access.principal_facts import implicit_facts
 from src.application.identity.context import IdentityRefused
 from src.application.identity.roles import assign_role
 from src.domain.identity.grant_scope import DEPLOYMENT_SCOPE, GrantScope
@@ -31,7 +33,10 @@ _ADA = PrincipalId("usr_ada")
 
 
 def _permitted(action: str, grants: Sequence[Grant] = (), *, administrator: bool = False) -> bool:
-    facts = PrincipalFacts(administrator, frozenset(), tuple(grants))
+    return _answers(action, PrincipalFacts(administrator, frozenset(), tuple(grants)))
+
+
+def _answers(action: str, facts: PrincipalFacts) -> bool:
     request = AccessRequest(_ADA, facts, action, action, EnterpriseReview, ENGAGEMENT)  # type: ignore[arg-type]
     return CedarAuthorizer().answer(request).permitted
 
@@ -46,8 +51,19 @@ def test_the_maintainer_reads_and_decides_the_review(action: str) -> None:
 
 
 @pytest.mark.parametrize("action", ["read", "write"])
-def test_a_system_administrator_reaches_it_as_everything_but_the_assurance_store(action: str) -> None:
-    assert _permitted(action, administrator=True)
+def test_a_system_administrator_is_held_back_from_it_as_from_the_assurance_store(action: str) -> None:
+    assert not _permitted(action, administrator=True)
+
+
+@pytest.mark.parametrize("action", ["read", "write"])
+def test_a_system_administrator_given_the_role_reaches_it(action: str) -> None:
+    assert _permitted(action, [_on(ENTERPRISE_MAINTAINER)], administrator=True)
+
+
+@pytest.mark.parametrize("action", ["read", "write"])
+def test_the_user_of_a_single_user_installation_reaches_it(action: str) -> None:
+    """The one user is the only one who could review, and holds the reserved roles as for the assurance store."""
+    assert _answers(action, implicit_facts(_ADA))
 
 
 @pytest.mark.parametrize("role", [READER, WRITER, ADMIN])

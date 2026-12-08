@@ -6,8 +6,9 @@ Three things are granted to everyone who is admitted — and nothing else is gra
 * reading the enterprise baseline, which is shared reference content. A deployment that wants it narrower
   forbids it in its own policy set.
 
-System administrators reach everything but the assurance store's content: in a single-user installation the
-one user is one, so this is what that installation has always allowed.
+System administrators reach everything but the reserved resources — the assurance store's content and the
+enterprise review: in a single-user installation the one user is one, so this is what that installation has
+always allowed, and that user gives themselves the role a reserved resource takes.
 
 A role is a template linked to a principal and a scope. `reader` reads; `writer` reads and writes; `admin`
 also administers what lies inside the scope it was granted on — never the deployment itself, whose
@@ -24,8 +25,10 @@ administrators' alone, whatever role a deployment's own policies give.
 **What engagements propose to the enterprise repository is reviewed by `enterprise-maintainer`**, a role given on
 the deployment like a clearance: it reads the open reviews and accepts or rejects what they carry, and the server
 merges with the deployment's enterprise credential. No ordinary role reaches the review, wherever it is given — a
-writer in every engagement writes those engagements, not the enterprise's decisions. System administrators reach
-it, as they reach everything but the assurance store.
+writer in every engagement writes those engagements, not the enterprise's decisions. Nor does being a system
+administrator, as for the assurance store: the enterprise's decisions are taken by those given write access to
+them. An administrator may give themselves the role, and the other administrators are told
+(`self_clearance`).
 """
 
 from __future__ import annotations
@@ -70,7 +73,8 @@ ROLES: Final = (
 )
 
 _ASSURANCE = "resource is AssuranceStore || resource is Analysis"
-#: What no ordinary role reaches: the assurance store, and the enterprise review.
+#: What no ordinary role reaches, and being a system administrator does not: the assurance store, and the
+#: enterprise review. Each is reached only through the roles that name it.
 _RESERVED = f"{_ASSURANCE} || resource is EnterpriseReview"
 
 
@@ -88,7 +92,7 @@ when {{
 
 _POLICIES: Final = f'''\
 @id("system-administrators-reach-everything")
-permit(principal in Group::"system-administrators", action, resource) unless {{ {_ASSURANCE} }};
+permit(principal in Group::"system-administrators", action, resource) unless {{ {_RESERVED} }};
 
 @id("only-system-administrators-unlock-the-assurance-store")
 forbid(principal, action in [Action::"assurance_reload_store", Action::"assurance_assign_engagement"], resource)

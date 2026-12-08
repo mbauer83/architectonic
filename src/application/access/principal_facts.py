@@ -8,7 +8,12 @@ is about one state of the store and names which.
 from __future__ import annotations
 
 from src.application.access.authorization import PrincipalFacts
-from src.application.access.default_policies import ASSURANCE_WRITER, CLEARANCE_LEVELS, clearance_role
+from src.application.access.default_policies import (
+    ASSURANCE_WRITER,
+    CLEARANCE_LEVELS,
+    ENTERPRISE_MAINTAINER,
+    clearance_role,
+)
 from src.application.access.grants import Grant, current_grants
 from src.application.identity.ports import IdentityView
 from src.application.identity.records import SYSTEM_ADMINISTRATOR
@@ -19,10 +24,12 @@ from src.domain.identity.principal import PrincipalId
 
 def implicit_facts(principal_id: PrincipalId) -> PrincipalFacts:
     """The facts of a principal that carries no credential — the local user of a single-user installation,
-    the server's own work. It administers the deployment, and it holds the top clearance and writes the
-    assurance store, which no system administrator does without a grant: that is what such an
-    installation has always done, and the server's own work reads what it maintains."""
-    held = (clearance_role(CLEARANCE_LEVELS[-1]), ASSURANCE_WRITER)
+    the server's own work. It administers the deployment, and it holds the roles that reach the reserved
+    resources, which no system administrator reaches without a grant: the top clearance, writing the assurance
+    store, and reviewing what engagements propose to the enterprise repository. That is what such an
+    installation has always done — its one user is the only one who could review — and the server's own work
+    reads what it maintains."""
+    held = (clearance_role(CLEARANCE_LEVELS[-1]), ASSURANCE_WRITER, ENTERPRISE_MAINTAINER)
     return PrincipalFacts(
         system_administrator=True,
         grants=tuple(Grant("account", str(principal_id), role, GrantScope()) for role in held),
