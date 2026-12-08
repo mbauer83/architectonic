@@ -15,6 +15,7 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from src.application.modeling.diagram_identities import StatedAlias, aliases_of
 from src.application.modeling.diagram_layout_statement import (
     DeclaresElementKinds,
     joined_to_its_picture,
@@ -37,6 +38,7 @@ from src.domain.diagrams.layout.rendered_picture import (
 )
 from src.domain.diagrams.layout.route_quality import square_course
 from src.domain.diagrams.layout.text_clearance import padded, text_extent, title_band
+from src.domain.ontology_representation.artifact_types import EntityRecord
 from src.infrastructure.rendering.layout._svg_drawing import Unreadable
 from src.infrastructure.rendering.layout._svg_relations import RelationMarkup
 from src.infrastructure.rendering.layout.box_identities import box_keys_by_alias, computed_box_rules
@@ -52,6 +54,7 @@ from src.infrastructure.rendering.layout.plantuml_svg_reader import (
 from src.infrastructure.rendering.layout.relation_identities import DrawnAs, relation_keys_by_index
 from src.infrastructure.rendering.layout.shape_drawing import least_width
 from src.infrastructure.rendering.layout.svg_markup import drawn_extent
+from src.infrastructure.rendering.stated_aliases import aliases_stated_at
 from src.infrastructure.write.artifact_write.parse_existing import ParsedDiagram
 
 type Wire = dict[str, object]
@@ -168,14 +171,15 @@ def geometry_of(drawing: RenderedDrawing, diagram: LaidOutDiagram) -> Wire:
 
 
 def diagram_geometry(
-    plantuml_svg: str, frontmatter: Mapping[str, object], ontology: DeclaresElementKinds,
+    plantuml_svg: str, frontmatter: Mapping[str, object], ontology: DeclaresElementKinds, stated_alias: StatedAlias,
     *, arrangement: dict[str, Any] | None = None, previous: frozenset[str] = frozenset(),
     repo_root: Path | None = None,
 ) -> Wire | NotReadable:
-    """The canvas's geometry of the diagram *frontmatter* states, from PlantUML's own picture of it."""
+    """The canvas's geometry of the diagram *frontmatter* states, from PlantUML's own picture of it: each
+    element keyed under the alias its record states (*stated_alias*), which the picture declares it under."""
     try:
         layout = read_layout(arrangement) if arrangement else Layout()
-        diagram = joined_to_its_picture(frontmatter, layout, ontology, repo_root=repo_root)
+        diagram = joined_to_its_picture(frontmatter, layout, ontology, stated_alias, repo_root=repo_root)
         drawing = read_rendered_drawing(plantuml_svg, relation_text=relation_text_for(diagram))
         if isinstance(drawing, NotReadable):
             return drawing
@@ -198,9 +202,11 @@ def stored_geometry(
 def geometry_response(
     puml: str, artifact_id: str, frontmatter: Mapping[str, object], root: Path, ontology: DeclaresElementKinds,
     *, generated: bool = False, arrangement: dict[str, Any] | None = None, previous: frozenset[str] = frozenset(),
-    restyle_prepared: Callable[[str], str] | None = None,
+    restyle_prepared: Callable[[str], str] | None = None, proposed: Sequence[EntityRecord] = (),
 ) -> Wire:
     """The geometry of *puml*, stored or composed (*generated*); raises ValueError when it cannot be drawn.
+
+    *proposed* are the elements a composed picture draws that the repository does not hold yet.
 
     With an *arrangement*, members not in *previous* are placed and the returned layout replaces the stored one.
     *restyle_prepared* restyles the prepared body, as a reading that turns the element kinds down does.
@@ -215,7 +221,10 @@ def geometry_response(
         )
     except NotDrawn as refusal:
         raise ValueError(str(refusal)) from refusal
-    geometry = diagram_geometry(svg, frontmatter, ontology, arrangement=arrangement, previous=previous, repo_root=root)
+    stated_alias = aliases_of(proposed, aliases_stated_at(root))
+    geometry = diagram_geometry(
+        svg, frontmatter, ontology, stated_alias, arrangement=arrangement, previous=previous, repo_root=root,
+    )
     if isinstance(geometry, NotReadable):
         raise ValueError(f"This diagram's picture cannot be arranged: {geometry.met}")
     stored = frontmatter.get(LAYOUT_KEY)

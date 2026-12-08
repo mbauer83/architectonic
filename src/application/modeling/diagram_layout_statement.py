@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Protocol
 
 from src.application.modeling.diagram_identities import (
+    StatedAlias,
     StatedRelation,
     alias_by_instance,
     drawn_instances,
@@ -158,22 +159,30 @@ def relations_stated(frontmatter: Mapping[str, object]) -> dict[str, StatedRelat
 
 
 def laid_out_diagram(
-    frontmatter: Mapping[str, object], ontology: DeclaresElementKinds, *, repo_root: Path | None = None,
+    frontmatter: Mapping[str, object], ontology: DeclaresElementKinds, stated_alias: StatedAlias, *,
+    repo_root: Path | None = None,
 ) -> LaidOutDiagram | None:
     """*frontmatter*'s layout with its joins to a picture made, or None where the diagram is drawn without one."""
     layout = stated_layout(frontmatter)
-    return None if layout is None else joined_to_its_picture(frontmatter, layout, ontology, repo_root=repo_root)
+    return None if layout is None else joined_to_its_picture(
+        frontmatter, layout, ontology, stated_alias, repo_root=repo_root,
+    )
 
 
 def joined_to_its_picture(
-    frontmatter: Mapping[str, object], layout: Layout, ontology: DeclaresElementKinds, *, repo_root: Path | None = None,
+    frontmatter: Mapping[str, object], layout: Layout, ontology: DeclaresElementKinds, stated_alias: StatedAlias, *,
+    repo_root: Path | None = None,
 ) -> LaidOutDiagram:
-    """*layout* over the diagram *frontmatter* states, with the joins to a picture of it made.
+    """*layout* over the diagram *frontmatter* states, with the joins to a picture of it made: each element
+    under the alias its record states (*stated_alias*), as the renderer declares it. A type whose content is
+    projected (C4) answers what its projection draws, and its projection is its renderer: it reads the same
+    stated alias from each element's record (`c4._resolve_model`), and adds the aliases of what it draws
+    itself, so it is laid over the table rather than read beside it.
 
     Whatever the frontmatter itself says about a layout is not consulted: this is the join alone, for
     a layout that is not (or not yet) the stored one — the stored one goes through `laid_out_diagram`.
     """
-    aliases = alias_by_instance(frontmatter, own_shapes_of(frontmatter, ontology))
+    aliases = alias_by_instance(frontmatter, stated_alias, own_shapes_of(frontmatter, ontology))
     projection = (
         projected_geometry_of(frontmatter, ontology, repo_root)
         if repo_root is not None else None

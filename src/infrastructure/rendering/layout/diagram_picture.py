@@ -24,6 +24,7 @@ from src.infrastructure.rendering.layout.plantuml_svg_reader import (
     read_rendered_drawing,
     relation_text_for,
 )
+from src.infrastructure.rendering.stated_aliases import aliases_stated_at
 
 
 class NotDrawn(ValueError):
@@ -96,7 +97,7 @@ def first_layout_of(
 ) -> Layout:
     """The layout a diagram starts from when it is first arranged: PlantUML's picture, as drawn."""
     diagram_type = diagram_type_of(frontmatter)
-    diagram = joined_to_its_picture(frontmatter, Layout(), ontology, repo_root=repo_root)
+    diagram = joined_to_its_picture(frontmatter, Layout(), ontology, aliases_stated_at(repo_root), repo_root=repo_root)
     drawing = plantuml_drawing(puml_body, repo_root, diagram_type, relation_text=relation_text_for(diagram))
     return first_layout(drawing.picture, diagram)
 
@@ -111,7 +112,7 @@ def placed_on_its_picture(
     Answers the source as drawn too, which is the one to store: drawing may have relaxed its ranking.
     """
     source, svg = measure_composition(source, repo_root, diagram_type_of(frontmatter))
-    diagram = joined_to_its_picture(frontmatter, layout, ontology, repo_root=repo_root)
+    diagram = joined_to_its_picture(frontmatter, layout, ontology, aliases_stated_at(repo_root), repo_root=repo_root)
     drawing = read_rendered_drawing(svg, relation_text=relation_text_for(diagram))
     if isinstance(drawing, NotReadable):
         raise NotDrawn(f"The diagram's picture cannot be read: {drawing.met}")

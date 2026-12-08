@@ -1,8 +1,9 @@
 """A principal giving themselves a role that reaches a reserved resource is announced to the system administrators.
 
 The reserved resources are those being a system administrator does not reach (`default_policies`): the
-assurance store, reached by a clearance, and the enterprise review, reached by `enterprise-maintainer`. An
-administrator may give themselves either (owner, 2026-12-01 for a clearance, 2026-12-08 for the review), and
+assurance store, read through a clearance and written through `assurance-writer`, and the enterprise review,
+reached by `enterprise-maintainer`. An administrator may give themselves any of them (owner, 2026-12-01 for a
+clearance, 2026-12-08 for the review, 2026-12-09 for `assurance-writer`), and
 every other system administrator is told who did it, what it reaches and when, at their next login. There are
 three ways to come to hold such a role by one's own act: giving it to one's own account, giving it to a group
 one is in, and joining a group that already holds it. Each is announced here, through the one notice kind,
@@ -13,7 +14,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from src.application.access.default_policies import CLEARANCE_ROLE_LEVELS, ENTERPRISE_MAINTAINER
+from src.application.access.default_policies import ASSURANCE_WRITER, CLEARANCE_ROLE_LEVELS, ENTERPRISE_MAINTAINER
 from src.application.access.grants import Grant, current_grants
 from src.application.identity.ports import IdentityChange
 from src.application.identity.system_administrators import groups_of
@@ -22,11 +23,16 @@ from src.domain.identity.principal import PrincipalId
 
 SELF_CLEARANCE = "self-clearance"
 
-#: What holding `enterprise-maintainer` reaches, as the notice names it.
-_REVIEW_REACH = (
-    f"the role {ENTERPRISE_MAINTAINER}, which accepts and rejects what engagements propose to the enterprise "
-    "repository"
-)
+#: What each reserved role other than a clearance reaches, as the notice names it.
+_ROLE_REACH = {
+    ENTERPRISE_MAINTAINER: (
+        f"the role {ENTERPRISE_MAINTAINER}, which accepts and rejects what engagements propose to the enterprise "
+        "repository"
+    ),
+    ASSURANCE_WRITER: (
+        f"the role {ASSURANCE_WRITER}, which writes the assurance store up to the writer's clearance"
+    ),
+}
 
 
 def reserved_role_given(change: IdentityChange, grant: Grant, actor: PrincipalId, now: int) -> None:
@@ -55,7 +61,7 @@ def reserved_role_joined(
     levels = [CLEARANCE_ROLE_LEVELS[role] for role in held if role in CLEARANCE_ROLE_LEVELS]
     reaches = [
         *([_clearance_reach(max(levels, key=TLP_ORDER.index))] if levels else []),
-        *([_REVIEW_REACH] if ENTERPRISE_MAINTAINER in held else []),
+        *(reach for role, reach in _ROLE_REACH.items() if role in held),
     ]
     how = f", by joining the group {_group_name(change, group_id)}"
     for reach in reaches:
@@ -67,7 +73,7 @@ def _reach_of(role: str) -> str | None:
     level = CLEARANCE_ROLE_LEVELS.get(role)
     if level is not None:
         return _clearance_reach(level)
-    return _REVIEW_REACH if role == ENTERPRISE_MAINTAINER else None
+    return _ROLE_REACH.get(role)
 
 
 def _clearance_reach(level: str) -> str:

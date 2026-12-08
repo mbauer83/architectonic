@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from src.application.modeling.binding_normalize import restore_diagram_shorthand
-from src.application.modeling.diagram_identities import entity_by_alias
+from src.application.modeling.diagram_identities import aliases_stated_in, entity_by_alias
 from src.application.modeling.hand_drawn_constructs import HandDrawn, hand_drawn
 from src.application.puml_alias_declarations import alias_declared_on, label_declared_on
 from src.application.verification.drawn_relations import diagram_body_is_reconcile_owned
@@ -34,6 +34,7 @@ from src.domain.artifact_id import MalformedArtifactIdError, parse_connection_id
 from src.domain.diagrams.diagram_type_field import diagram_type_of
 from src.domain.diagrams.rendering_options import stated_options
 from src.domain.modules.catalogs import DiagramTypeCatalog
+from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.domain.repository.frontmatter import body_after_frontmatter, parse_frontmatter
 from src.infrastructure.diagram_composition import CompositionRefused, DiagramComposition, render_composition
 from src.infrastructure.rendering.archimate_relation_rendering import display_connection_label
@@ -100,6 +101,18 @@ class HandWrittenBody:
         }
 
 
+@dataclass(frozen=True)
+class ModelNoLongerHolds:
+    """What a diagram records that the model has since lost, which a reconcile asks the ownership question
+    about: the relations it recorded, as their ids state them, and the aliases its body declares for elements
+    gone from the model."""
+
+    relations: tuple[ConnectionRecord, ...] = ()
+    elements: frozenset[str] = frozenset()
+    #: The elements gone from the model whose declaration the body still holds, drawn again as their ids say.
+    entities: tuple[EntityRecord, ...] = ()
+
+
 def kept_by_hand(artifact_id: str, why: HandWrittenBody, *, regenerated_by: str, instead: str) -> str:
     """Why a write *regenerated_by* would regenerate is refused, the same words for every such write: what
     the hand-drawn picture has, what to do *instead*, and how to give the picture up."""
@@ -160,7 +173,7 @@ def _namer(body: str, frontmatter: Mapping[str, object], repo: Any) -> Callable[
         for line in body.splitlines()
         if (declaration := alias_declared_on(line)) is not None and (label := label_declared_on(line))
     }
-    elements = entity_by_alias(frontmatter)
+    elements = entity_by_alias(frontmatter, aliases_stated_in(repo))
 
     def name(alias: str) -> str:
         if label := labels.get(alias):
@@ -189,7 +202,7 @@ def named_hand_drawn(
     """*drawn* named as a reader sees the picture, with no alias and no arrow. A relation's type is the
     model's, where the diagram's connections give its two elements exactly one."""
     name = _namer(body, frontmatter, repo)
-    elements = entity_by_alias(frontmatter)
+    elements = entity_by_alias(frontmatter, aliases_stated_in(repo))
     types = _types_by_pair(frontmatter)
 
     def type_of(source: str, target: str) -> str | None:
@@ -212,9 +225,14 @@ def named_hand_drawn(
 
 def written_by_hand(
     frontmatter: Mapping[str, object], body: str, *, repo: Any, repo_root: Path, diagram_types: DiagramTypeCatalog,
+    gone: ModelNoLongerHolds | None = None,
 ) -> HandWrittenBody | None:
     """Why the diagram stating *frontmatter* over *body* keeps a body the generator may not write again, or None
     where the body is the generator's.
+
+    *gone* is what the diagram records that the model has since lost, which a reconcile asks about. The body
+    is compared with the one generated before the loss — its relations drawn again as the ids state them —
+    and the elements gone are not counted: a generated body drew them once, so they are not the hand's.
 
     Compared only where the body is composed from the model (`diagram_body_is_reconcile_owned`). A type whose
     body is rendered from its own records, or drawn by a projector, has no hand-written body to keep: its
@@ -224,8 +242,12 @@ def written_by_hand(
         return HandWrittenBody(manual_layout=True)
     if not diagram_body_is_reconcile_owned(frontmatter, diagram_types):
         return None
-    generated = render_composition(stored_composition(frontmatter), repo=repo, repo_root=repo_root).puml
-    drawn = hand_drawn(body, generated)
+    lost = gone or ModelNoLongerHolds()
+    generated = render_composition(
+        stored_composition(frontmatter), repo=repo, repo_root=repo_root, proposed_connections=lost.relations,
+        proposed_entities=lost.entities,
+    ).puml
+    drawn = hand_drawn(body, generated).without_elements(lost.elements)
     return named_hand_drawn(drawn, body=body, frontmatter=frontmatter, repo=repo) if drawn else None
 
 

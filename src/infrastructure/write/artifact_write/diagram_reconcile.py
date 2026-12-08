@@ -17,6 +17,7 @@ from src.application.artifacts.repository import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.infrastructure.write.artifact_write._sync_helpers import LookupStore
+from src.infrastructure.write.artifact_write.boundary import assert_engagement_write_root
 from src.infrastructure.write.artifact_write.diagram_sync import refresh_diagram
 
 
@@ -29,12 +30,14 @@ def reconcile_diagrams(
     dry_run: bool,
     reconciled: set[Path],
     store_factory: Callable[[], LookupStore] | None = None,
+    assert_write_root: Callable[[Path], None] = assert_engagement_write_root,
 ) -> list[dict[str, object]]:
     """Reconcile each of *diagram_ids*, adding the file of every one of them to *reconciled*.
 
     Every one, not only those the sync wrote: a deletion verifies what it reconciled, and a diagram the
     sync could not bring into line — a hand-laid body that still draws what was deleted — is written by
-    nobody and would otherwise go unverified while the deletion reports itself valid.
+    nobody and would otherwise go unverified while the deletion reports itself valid. *assert_write_root*
+    admits the repository the diagrams are written in: an engagement's, or the enterprise's on the admin path.
     """
     actions: list[dict[str, object]] = []
     for diagram_id in sorted(set(diagram_ids)):
@@ -51,6 +54,7 @@ def reconcile_diagrams(
             clear_repo_caches=clear_repo_caches,
             artifact_id=diagram_id,
             dry_run=dry_run,
+            assert_write_root=assert_write_root,
         )
         reconciled.add(result.path.resolve())
         actions.append(

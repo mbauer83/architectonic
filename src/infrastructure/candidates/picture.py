@@ -32,6 +32,7 @@ from src.infrastructure.candidates.scope_drawing import (
 from src.infrastructure.candidates.service import CandidateService
 from src.infrastructure.diagram_composition import DiagramComposition, render_composition
 from src.infrastructure.rendering.layout.diagram_geometry import empty_geometry
+from src.infrastructure.rendering.stated_aliases import aliases_stated_at
 from src.infrastructure.write.artifact_write.parse_existing import parse_diagram_file
 
 
@@ -87,9 +88,9 @@ def start_frontmatter(start: PictureStart, repo: Any, root: Path) -> dict[str, A
     return {**rendered.statements(start.generated), "artifact-id": ""}
 
 
-def placed_instances(frontmatter: dict[str, Any]) -> frozenset[str]:
+def placed_instances(frontmatter: dict[str, Any], root: Path) -> frozenset[str]:
     """The instances the start already places: an edit session's new members are placed beside them."""
-    return frozenset(alias_by_instance(frontmatter))
+    return frozenset(alias_by_instance(frontmatter, aliases_stated_at(root)))
 
 
 def start_record(start: PictureStart, repo: Any, root: Path) -> tuple[DiagramRecord, str]:

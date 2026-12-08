@@ -264,9 +264,13 @@ def test_set_diagram_edge_label_clear_removes_key(repo: Path) -> None:
 # ---------------------------------------------------------------------------
 
 
+#: The aliases the records of the two hand-drawn elements state.
+_STATED = {"APP@1700000001.aaaaaa": "APP_aaaaaa", "APP@1700000002.bbbbbb": "APP_bbbbbb"}.get
+
+
 def _edge_label_issues(fm: dict, body: str = "") -> list:
     result = VerificationResult(path=Path("fake.puml"), file_type="diagram")
-    check_edge_label_overrides(body, fm, result, "fake.puml")
+    check_edge_label_overrides(body, fm, result, "fake.puml", _STATED)
     return result.issues
 
 

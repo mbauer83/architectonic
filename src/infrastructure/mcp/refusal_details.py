@@ -114,6 +114,13 @@ class RateLimitedDetails(TypedDict):
     retry_after_seconds: int
 
 
+class NotConfiguredDetails(TypedDict):
+    """``not_configured``: the capability this deployment lacks, and the operator action that supplies it."""
+
+    capability: str
+    remedy: str
+
+
 RefusalDetails = (
     ValidationDetails
     | DuplicateEdgeDetails
@@ -126,4 +133,5 @@ RefusalDetails = (
     | AggregateDetails
     | ResponseTooLargeDetails
     | RateLimitedDetails
+    | NotConfiguredDetails
 )

@@ -7,10 +7,14 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import dataclass
+from functools import cache
 
-from src.application.artifacts.parsing import extract_yaml_block
+from src.application.artifacts.parsing import extract_yaml_block, parse_entity
+from src.application.modeling.diagram_identities import StatedAlias
 from src.application.repository_upgrade.ports import RepoUpgradeView
 from src.application.repository_upgrade.steps._frontmatter_scan import list_frontmatter_candidate_files
+from src.domain.artifact_id import is_entity_id, stable_id
+from src.domain.repository.artifact_location import artifact_kind, artifact_kind_declared_at, source_globs
 from src.domain.repository.frontmatter import opens_with_frontmatter
 
 
@@ -40,3 +44,23 @@ def diagram_files(view: RepoUpgradeView) -> Iterator[DiagramFile]:
         frontmatter = diagram_frontmatter(content)
         if content is not None and frontmatter is not None:
             yield DiagramFile(location, content, frontmatter)
+
+
+def aliases_stated_in_view(view: RepoUpgradeView) -> StatedAlias:
+    """The alias each element's record states in the repository behind *view*, by stable id: what its
+    diagrams' bodies declare it under. Read through the record reader, once, when first asked."""
+
+    @cache
+    def stated() -> dict[str, str]:
+        entity = artifact_kind("entity")
+        locations = {location for glob in source_globs(entity) for location in view.list_files(glob)}
+        records = (
+            parse_entity(view.root / location, view.root, domain_names=frozenset())
+            for location in sorted(locations) if artifact_kind_declared_at(location) is entity
+        )
+        return {
+            stable_id(record.artifact_id): record.display_alias
+            for record in records if record is not None and is_entity_id(record.artifact_id)
+        }
+
+    return lambda element: stated().get(stable_id(element))

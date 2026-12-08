@@ -38,6 +38,7 @@ from typing import TYPE_CHECKING
 
 from defusedxml.ElementTree import fromstring
 
+from src.application.modeling.diagram_identities import StatedAlias
 from src.application.modeling.diagram_layout_statement import DeclaresElementKinds, laid_out_diagram
 from src.application.modeling.diagram_relation_notation import notated_relations
 from src.application.repo_path_helpers import repo_root_for_diagram_path
@@ -49,6 +50,7 @@ from src.domain.diagrams.layout.laid_out_diagram import LaidOutDiagram
 from src.domain.ontology_representation.ontology_protocol import PictureFinish
 from src.infrastructure.rendering.layout.composer import NotComposed, compose
 from src.infrastructure.rendering.layout.notation_correction import with_declared_notation
+from src.infrastructure.rendering.stated_aliases import aliases_stated_for
 from src.infrastructure.rendering.svg_extent import declared_extent
 from src.infrastructure.rendering.svg_to_png import draw_svg_to_png
 
@@ -120,17 +122,22 @@ def stored_layout(diagram_path: Path, ontology: DeclaresElementKinds) -> LaidOut
     from src.infrastructure.write.artifact_write.parse_existing import parse_diagram_file  # noqa: PLC0415
 
     return laid_out_diagram(
-        parse_diagram_file(diagram_path).frontmatter, ontology, repo_root=repo_root_for_diagram_path(diagram_path),
+        parse_diagram_file(diagram_path).frontmatter, ontology, aliases_stated_for(diagram_path),
+        repo_root=repo_root_for_diagram_path(diagram_path),
     )
 
 
 def finishing_of(
-    frontmatter: Mapping[str, object], catalogs: RuntimeCatalogs, *, repo_root: Path | None = None,
+    frontmatter: Mapping[str, object], catalogs: RuntimeCatalogs, stated_alias: StatedAlias, *,
+    repo_root: Path | None = None,
 ) -> Finishing:
-    """How the picture of the diagram *frontmatter* states is finished."""
+    """How the picture of the diagram *frontmatter* states is finished; its elements drawn under the aliases
+    their records state (*stated_alias*)."""
     return Finishing(
-        laid_out=laid_out_diagram(frontmatter, catalogs.ontology, repo_root=repo_root),
-        notated=notated_relations(frontmatter, catalogs.ontology, catalogs.connections.relation_notation),
+        laid_out=laid_out_diagram(frontmatter, catalogs.ontology, stated_alias, repo_root=repo_root),
+        notated=notated_relations(
+            frontmatter, catalogs.ontology, catalogs.connections.relation_notation, stated_alias,
+        ),
         own=catalogs.ontology.picture_finish(diagram_type_of(frontmatter)),
     )
 
@@ -140,7 +147,8 @@ def stored_finishing(diagram_path: Path, catalogs: RuntimeCatalogs) -> Finishing
     from src.infrastructure.write.artifact_write.parse_existing import parse_diagram_file  # noqa: PLC0415
 
     return finishing_of(
-        parse_diagram_file(diagram_path).frontmatter, catalogs, repo_root=repo_root_for_diagram_path(diagram_path),
+        parse_diagram_file(diagram_path).frontmatter, catalogs, aliases_stated_for(diagram_path),
+        repo_root=repo_root_for_diagram_path(diagram_path),
     )
 
 

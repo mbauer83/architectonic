@@ -1,5 +1,5 @@
 import type { EnterpriseAdminRepository } from '../../ports/EnterpriseAdminRepository'
-import { WriteResultSchema } from '../../domain/schemas/write-results'
+import { ConnectionRemovalSchema, WriteResultSchema } from '../../domain/schemas/write-results'
 import { encodeIdentitySegment } from '../../domain/identitySegments'
 import { buildUrl, deleteNoContent, deleteReq, patchJson, postJson } from './httpTransport'
 
@@ -26,7 +26,7 @@ export const enterpriseAdminMethods = (): EnterpriseAdminRepository => ({
   previewAdminRemoveConnection: (connectionId) =>
     deleteReq(
       buildUrl(`/connections/${encodeIdentitySegment(connectionId)}`, { dry_run: true }, true),
-      WriteResultSchema,
+      ConnectionRemovalSchema,
     ),
   adminRemoveConnection: (connectionId) =>
     deleteNoContent(

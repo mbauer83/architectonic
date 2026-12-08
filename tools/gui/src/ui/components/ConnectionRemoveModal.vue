@@ -3,15 +3,16 @@
  * Delete-a-relation confirmation. Deleting a relation from the model takes it out of every diagram
  * that draws it, in the same write, so the dialog first asks the deletion itself, as a dry run, which
  * diagrams it would redraw and names them; a diagram laid out by hand refuses the deletion, and the
- * refusal is shown with nothing to confirm. The enterprise repository's relation is removed in place by
- * the admin write, which redraws nothing: there the diagrams that refer to it are listed as before.
+ * refusal is shown with nothing to confirm. The enterprise repository's relation is deleted by the admin
+ * write the same way: it redraws the enterprise diagrams, and an engagement diagram drawing the relation
+ * refuses it, named in the refusal.
  * Fully self-contained — injects the model service, owns its own query/mutation state; the parent calls
  * the exposed `requestRemove(connection)` and listens for `removed`.
  */
 import { computed, inject, ref } from 'vue'
 import { Exit } from 'effect'
 import { modelServiceKey } from '../keys'
-import type { ConnectionRemoval, ConnectionRowView, DiagramRefs } from '../../domain'
+import type { ConnectionRemoval, ConnectionRowView } from '../../domain'
 import type { RepoError } from '../../ports/ModelRepository'
 import { useQuery } from '../composables/useQuery'
 import { useMutation } from '../composables/useMutation'
@@ -24,31 +25,28 @@ const svc = inject(modelServiceKey)!
 
 const removingConn = ref<ConnectionRowView | null>(null)
 const previewQuery = useQuery<ConnectionRemoval, RepoError>()
-const diagramRefsQuery = useQuery<DiagramRefs, RepoError>()
 // `void`: success is the absence of an error. A committed deletion that redrew diagrams answers them,
 // which the preview has already shown.
 const removeMutation = useMutation<void, RepoError>()
 
-const checking = computed(() => previewQuery.loading.value || diagramRefsQuery.loading.value)
+const checking = computed(() => previewQuery.loading.value)
 const refusal = computed(() => previewQuery.errorMessage.value)
 const removeError = computed(() => removeMutation.errorMessage.value)
 const redrawn = computed(() => previewQuery.data.value?.redrawn_diagrams ?? [])
-const referring = computed(() => diagramRefsQuery.data.value ?? [])
 
 const requestRemove = (c: ConnectionRowView) => {
   removingConn.value = c
   removeMutation.reset()
   previewQuery.reset()
-  diagramRefsQuery.reset()
-  if (props.enterprise) diagramRefsQuery.run(svc.getDiagramRefs(c.source, c.target))
-  else previewQuery.run(svc.previewRemoveConnection(c.artifact_id))
+  previewQuery.run(
+    props.enterprise ? svc.previewAdminRemoveConnection(c.artifact_id) : svc.previewRemoveConnection(c.artifact_id),
+  )
 }
 defineExpose({ requestRemove })
 
 const cancel = () => {
   removingConn.value = null
   previewQuery.reset()
-  diagramRefsQuery.reset()
 }
 
 const confirmRemove = () => {
@@ -104,22 +102,6 @@ const confirmRemove = () => {
             {{ d.name }}
           </li>
         </ul>
-      </template>
-      <template v-else-if="referring.length">
-        <p class="modal-warn">
-          This connection is referenced in {{ referring.length }} diagram(s):
-        </p>
-        <ul class="diagram-ref-list">
-          <li
-            v-for="d in referring"
-            :key="d.artifact_id"
-          >
-            {{ d.name }}
-          </li>
-        </ul>
-        <p class="modal-warn">
-          Those diagram references will become dangling.
-        </p>
       </template>
       <div
         v-if="removeError"

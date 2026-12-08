@@ -12,10 +12,9 @@ before they existed:
 
 **It does not guess.** A pair that two of the diagram's relations fit, or none, or whose aliases
 cannot be resolved from what the diagram itself states, is reported for a person to settle, with the
-candidates named, and left exactly as it is. An alias is resolved the way the product assigns one —
-from the element's id, a further occurrence numbered in the order stated, a held element by the
-alias its row states — never from another file, so the answer cannot depend on what else a checkout
-happens to hold.
+candidates named, and left exactly as it is. An alias is resolved the way the renderer declares one
+— an element by the alias its record states, a further occurrence numbered in the order stated, a
+held element by the alias its row states (`alias_by_instance`).
 
 Only the two blocks are rewritten, each re-dumped with the options the diagram writer dumps with;
 every other byte of the file — any field this step has no opinion about, an uncommitted edit — is
@@ -27,9 +26,18 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from src.application.modeling.diagram_identities import alias_by_instance, drawn_relation_ends, strings_of
+from src.application.modeling.diagram_identities import (
+    StatedAlias,
+    alias_by_instance,
+    drawn_relation_ends,
+    strings_of,
+)
 from src.application.repository_upgrade.ports import RepoUpgradeView, RepoUpgradeWriter
-from src.application.repository_upgrade.steps._diagram_files import diagram_files, diagram_frontmatter
+from src.application.repository_upgrade.steps._diagram_files import (
+    aliases_stated_in_view,
+    diagram_files,
+    diagram_frontmatter,
+)
 from src.application.repository_upgrade.steps._frontmatter_blocks import with_block
 from src.domain.artifact_id import stable_id
 from src.domain.diagrams.authored_groupings import GROUPING_ID_KEY, walk_groupings, with_grouping_ids
@@ -50,12 +58,12 @@ class _Rekeying:
     unsettled: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
 
-def _rekeying(frontmatter: Mapping[str, object]) -> _Rekeying:
+def _rekeying(frontmatter: Mapping[str, object], stated_alias: StatedAlias) -> _Rekeying:
     labels = frontmatter.get(_EDGE_LABELS)
     retired = [str(key) for key in labels if alias_pair_of(str(key))] if isinstance(labels, Mapping) else []
     if not retired:
         return _Rekeying()
-    aliases = alias_by_instance(frontmatter)
+    aliases = alias_by_instance(frontmatter, stated_alias)
     drawn = {
         key: (aliases.get(stable_id(source), aliases.get(source)), aliases.get(stable_id(target), aliases.get(target)))
         for key, (source, target) in drawn_relation_ends(
@@ -92,6 +100,7 @@ class DiagramIdentityKeysStep:
 
     def detect(self, view: RepoUpgradeView) -> list[UpgradeFinding]:
         findings: list[UpgradeFinding] = []
+        stated_alias = aliases_stated_in_view(view)
         for diagram in diagram_files(view):
             rel, frontmatter = diagram.location, diagram.frontmatter
             if count := _unidentified(frontmatter):
@@ -101,7 +110,7 @@ class DiagramIdentityKeysStep:
                     severity="warning", auto_migratable=True,
                     rewrite_summary=f"assign a stable id to {count} grouping(s)",
                 ))
-            rekeying = _rekeying(frontmatter)
+            rekeying = _rekeying(frontmatter, stated_alias)
             if rekeying.settled:
                 findings.append(UpgradeFinding(
                     step_id=self.id, finding_id=f"edge-label-keyed-by-alias-pair:{rel}", location=rel,
@@ -133,9 +142,10 @@ class DiagramIdentityKeysStep:
         findings: list[UpgradeFinding],
     ) -> list[AppliedFinding]:
         rewritten: dict[str, bool] = {}
+        stated_alias = aliases_stated_in_view(view)
         for location in dict.fromkeys(finding.location for finding in findings):
             content = view.read_text(location)
-            updated = self._rewritten(content) if content is not None else None
+            updated = self._rewritten(content, stated_alias) if content is not None else None
             rewritten[location] = updated is not None
             if updated is not None and updated != content:
                 writer.write_text(location, updated)
@@ -146,7 +156,7 @@ class DiagramIdentityKeysStep:
             for finding in findings
         ]
 
-    def _rewritten(self, content: str) -> str | None:
+    def _rewritten(self, content: str, stated_alias: StatedAlias) -> str | None:
         frontmatter = diagram_frontmatter(content)
         reading = read_frontmatter(content)
         if frontmatter is None or not isinstance(reading, Frontmatter):
@@ -159,7 +169,7 @@ class DiagramIdentityKeysStep:
                 diagram_id=stable_id(str(frontmatter.get("artifact-id", ""))),
             )
             text = with_block(text, _GROUPINGS, identified)
-        settled = _rekeying(frontmatter).settled
+        settled = _rekeying(frontmatter, stated_alias).settled
         labels = frontmatter.get(_EDGE_LABELS)
         if settled and isinstance(labels, Mapping):
             text = with_block(text, _EDGE_LABELS, {settled.get(str(key), key): label for key, label in labels.items()})

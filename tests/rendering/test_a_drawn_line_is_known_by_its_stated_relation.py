@@ -54,9 +54,12 @@ def test_a_stored_layout_is_its_join_to_the_picture() -> None:
         "layout": {"elements": {"APP@1712870400.xVrBYD": {"x": 10, "y": 20}}},
     }
     ontology = process_runtime_catalogs().ontology
+    aliases = {"APP@1712870400.xVrBYD": "APP_xVrBYD"}.get
     stated = stated_layout(frontmatter)
     assert stated is not None
 
-    assert laid_out_diagram(frontmatter, ontology) == joined_to_its_picture(frontmatter, stated, ontology)
+    assert laid_out_diagram(frontmatter, ontology, aliases) == joined_to_its_picture(
+        frontmatter, stated, ontology, aliases,
+    )
     # The join alone does not consult the frontmatter's own layout: the one it is handed is the one it holds.
-    assert joined_to_its_picture(frontmatter, Layout(), ontology).layout == Layout()
+    assert joined_to_its_picture(frontmatter, Layout(), ontology, aliases).layout == Layout()

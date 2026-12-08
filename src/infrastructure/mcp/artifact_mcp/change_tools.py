@@ -269,12 +269,19 @@ def artifact_list_reviews(
     del repo_root
     from src.application.modeling.enterprise_review import review_position, review_row  # noqa: PLC0415
     from src.domain.paging import page_after  # noqa: PLC0415
-    from src.infrastructure.enterprise_review.authority import reviewed_repository  # noqa: PLC0415
+    from src.infrastructure.enterprise_review.authority import (  # noqa: PLC0415
+        NoEnterpriseAuthority,
+        reviewed_repository,
+    )
     from src.infrastructure.enterprise_review.open_reviews import open_reviews  # noqa: PLC0415
+    from src.infrastructure.mcp.execution_failure import not_configured  # noqa: PLC0415
 
+    try:
+        root = reviewed_repository()
+    except NoEnterpriseAuthority as elsewhere:
+        return not_configured(elsewhere.capability, elsewhere.remedy, str(elsewhere))
     request = PageRequest(page_size("artifact_list_reviews", limit), cursor)
-    cut = page_after(open_reviews(reviewed_repository()), key=review_position, limit=request.limit,
-                     cursor=request.cursor)
+    cut = page_after(open_reviews(root), key=review_position, limit=request.limit, cursor=request.cursor)
     return project_page({**page_body(cut), "items": [review_row(review) for review in cut.items]}, fields)
 
 

@@ -55,6 +55,18 @@ class HandDrawn:
     def __bool__(self) -> bool:
         return bool(self.boxes or self.elements or self.relations or self.directions)
 
+    def without_elements(self, aliases: frozenset[str]) -> HandDrawn:
+        """What only the body draws, less the elements *aliases* names and every relation at one of them."""
+        return HandDrawn(
+            boxes=self.boxes,
+            elements=tuple(alias for alias in self.elements if alias not in aliases),
+            relations=tuple(
+                relation for relation in self.relations
+                if not {relation.source_alias, relation.target_alias} & aliases
+            ),
+            directions=self.directions,
+        )
+
 
 def _boxes(body: str) -> Counter[str]:
     return Counter(grouping.label for grouping in parse_labeled_groupings(body))

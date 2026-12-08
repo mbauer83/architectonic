@@ -32,6 +32,7 @@ from src.infrastructure.rendering.layout.plantuml_svg_reader import (
     read_rendered_drawing,
 )
 from src.infrastructure.rendering.layout.shape_drawing import fitted_box, resized_element
+from src.infrastructure.rendering.stated_aliases import aliases_stated_at
 from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers.diagrams.router import router as diagrams_router
 from tests.support.api_app import build_api_app
@@ -52,7 +53,8 @@ def _frontmatter(model: RenderedModel, scene: str) -> dict[str, object]:
 
 def _geometry(model: RenderedModel, scene: str) -> dict[str, object]:
     geometry = diagram_geometry(
-        model.scenes[scene].svg, _frontmatter(model, scene), process_runtime_catalogs().ontology
+        model.scenes[scene].svg, _frontmatter(model, scene), process_runtime_catalogs().ontology,
+        aliases_stated_at(model.repo),
     )
     assert isinstance(geometry, dict), geometry
     return geometry
@@ -71,7 +73,7 @@ def _extent(wire: object) -> Extent:
 
 def test_every_element_is_offered_under_the_key_a_layout_names_it_by(model: RenderedModel) -> None:
     scene = "occurrence"
-    aliases = alias_by_instance(_frontmatter(model, scene))
+    aliases = alias_by_instance(_frontmatter(model, scene), aliases_stated_at(model.repo))
     elements = _rows(_geometry(model, scene), "elements")
 
     assert elements

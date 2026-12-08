@@ -666,7 +666,12 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Admin Remove Connection */
+        /**
+         * Admin Remove Connection
+         * @description Delete the enterprise relation from the model, and take it out of every enterprise diagram that draws
+         *     it in the same write. A dry run names those diagrams; an engagement diagram drawing it refuses the
+         *     deletion, naming it, as does a diagram laid out by hand that a re-sync keeps drawing it.
+         */
         delete: operations["admin_delete_connection"];
         options?: never;
         head?: never;
@@ -23883,13 +23888,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Dry-run plan, nothing deleted; or a committed deletion's result when it carries warnings, such as the assurance references it leaves pointing at an element that no longer exists */
+            /** @description Dry-run plan, nothing removed, naming the diagrams the deletion would redraw; or a committed deletion that redrew diagrams or carries warnings, naming them */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WriteResultResponse"];
+                    "application/json": components["schemas"]["ConnectionRemovalResponse"];
                 };
             };
             /** @description Successful Response */

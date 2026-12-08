@@ -128,7 +128,7 @@ def candidates_preview_candidate_picture(
     base = start_frontmatter(start, repo, root)
     return geometry_read(lambda: previewed_geometry(
         body, base, artifact_id=start.artifact_id, repo=repo, root=root, catalogs=catalogs,
-        previous=placed_instances(base),
+        previous=placed_instances(base, root),
     ))
 
 

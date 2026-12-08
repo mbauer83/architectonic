@@ -32,6 +32,7 @@ from src.infrastructure.rendering.layout.arrangement import Arrangement, arrange
 from src.infrastructure.rendering.layout.composer import NotComposed, compose
 from src.infrastructure.rendering.layout.first_layout import first_layout
 from src.infrastructure.rendering.layout.plantuml_svg_reader import read_rendered_picture
+from src.infrastructure.rendering.stated_aliases import aliases_stated_at
 from src.infrastructure.write.artifact_write.diagram_render import render_diagram_outputs
 from tests.support.rendered_pictures import RenderedModel, build_rendered_model, plantuml_available
 
@@ -62,7 +63,7 @@ def _harvested(model: RenderedModel, scene: str, **changes: dict[str, int]) -> d
     """The scene's frontmatter with a layout placing every element where PlantUML drew it, then *changes*."""
     frontmatter, picture = _frontmatter(model, scene), _picture(model.scenes[scene].svg)
     elements: dict[str, dict[str, int]] = {}
-    for instance, alias in alias_by_instance(frontmatter).items():
+    for instance, alias in alias_by_instance(frontmatter, aliases_stated_at(model.repo)).items():
         if alias in picture.elements:
             extent = picture.elements[alias].extent
             elements[instance] = {"x": round(extent.left), "y": round(extent.top)}
@@ -76,14 +77,14 @@ def _key(model: RenderedModel, nickname: str) -> str:
     return stable_id(model.ids[nickname])
 
 
-def _laid_out(frontmatter: dict[str, object]) -> LaidOutDiagram:
-    diagram = laid_out_diagram(frontmatter, process_runtime_catalogs().ontology)
+def _laid_out(model: RenderedModel, frontmatter: dict[str, object]) -> LaidOutDiagram:
+    diagram = laid_out_diagram(frontmatter, process_runtime_catalogs().ontology, aliases_stated_at(model.repo))
     assert diagram is not None
     return diagram
 
 
 def _composed(model: RenderedModel, scene: str, frontmatter: dict[str, object]) -> RenderedPicture:
-    composed = compose(model.scenes[scene].svg, _laid_out(frontmatter))
+    composed = compose(model.scenes[scene].svg, _laid_out(model, frontmatter))
     assert isinstance(composed, str), composed
     return _picture(composed)
 
@@ -102,7 +103,9 @@ class TestWithoutALayout:
     def test_a_diagram_stating_no_layout_is_drawn_by_plantuml_unchanged(self, model: RenderedModel) -> None:
         svg = model.scenes["groupings"].svg
 
-        assert laid_out_diagram(_frontmatter(model, "groupings"), process_runtime_catalogs().ontology) is None
+        assert laid_out_diagram(
+            _frontmatter(model, "groupings"), process_runtime_catalogs().ontology, aliases_stated_at(model.repo),
+        ) is None
         assert finished_picture(svg, AS_DRAWN) == (svg, [])
 
     @pytest.mark.parametrize("block", [{}, {"grid": 10}, "not a layout"])
@@ -144,7 +147,7 @@ def test_a_laid_out_diagram_keeps_the_renderer_s_lines_where_nothing_moved(
 ) -> None:
     """Taken over, a picture keeps the lines PlantUML drew (owner, 2026-11-25): with nothing moved, no
     relation is routed and every one runs the course it was drawn with."""
-    picture, diagram = _picture(model.scenes[scene].svg), _laid_out(_harvested(model, scene))
+    picture, diagram = _picture(model.scenes[scene].svg), _laid_out(model, _harvested(model, scene))
     asked = routing_input(picture, diagram)
     arranged = arrange(picture, diagram)
 
@@ -156,7 +159,7 @@ def test_a_laid_out_diagram_keeps_the_renderer_s_lines_where_nothing_moved(
 
 def test_only_the_lines_touching_what_moved_are_routed(model: RenderedModel) -> None:
     picture = _picture(model.scenes["top-to-bottom"].svg)
-    diagram = _laid_out(_harvested(model, "top-to-bottom", broker={"x": 2000, "y": 2000}))
+    diagram = _laid_out(model, _harvested(model, "top-to-bottom", broker={"x": 2000, "y": 2000}))
     broker = model.alias("broker")
     asked = routing_input(picture, diagram)
     arranged = arrange(picture, diagram)
@@ -176,7 +179,7 @@ def test_a_first_layout_places_every_element_as_drawn_and_states_no_grouping_box
     """Owner, 2026-11-29: a takeover states element positions only — an element holding its parts too —
     with no grouping box, and a size only where someone sized a shape deliberately."""
     frontmatter, picture = _frontmatter(model, scene), _picture(model.scenes[scene].svg)
-    diagram = _laid_out(_harvested(model, scene))
+    diagram = _laid_out(model, _harvested(model, scene))
     layout = first_layout(picture, diagram)
     after = _composed(model, scene, {**frontmatter, "layout": layout_as_written(layout)})
 
@@ -197,7 +200,7 @@ def test_what_the_viewer_s_element_map_reads_is_kept(model: RenderedModel) -> No
         names = ("class", "id", "data-qualified-name", "data-entity-1", "data-entity-2", "data-link-type")
         return sorted(tuple(group.get(name) or "" for name in names) for group in groups if group.get("class"))
 
-    composed = compose(model.scenes["occurrence"].svg, _laid_out(_harvested(model, "occurrence")))
+    composed = compose(model.scenes["occurrence"].svg, _laid_out(model, _harvested(model, "occurrence")))
 
     assert isinstance(composed, str)
     assert identities(composed) == identities(model.scenes["occurrence"].svg)
@@ -269,7 +272,7 @@ class TestMovingAndResizing:
 
 def test_a_picture_that_cannot_be_read_is_drawn_as_plantuml_drew_it_with_a_warning(model: RenderedModel) -> None:
     not_a_picture = "<svg xmlns='http://www.w3.org/2000/svg'/>"
-    diagram = _laid_out(_harvested(model, "top-to-bottom"))
+    diagram = _laid_out(model, _harvested(model, "top-to-bottom"))
 
     assert isinstance(compose(not_a_picture, diagram), NotComposed)
     drawn, warnings = finished_picture(not_a_picture, Finishing(laid_out=diagram))

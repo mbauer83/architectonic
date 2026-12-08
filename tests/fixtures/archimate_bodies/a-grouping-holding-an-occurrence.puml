@@ -27,12 +27,8 @@ rectangle "Common" <<CommonGrouping>> as DOM_common {
     rectangle "<$archimate_function{scale=1.2}> Bill Customer" <<function>> as FXX_fnc003
     circle " " as AJX_jct001 #1F1F1F
     circle " " as OJX_jct002 #FFFFFF
-    FXX_fnc001 -[hidden]right- AJX_jct001
     AJX_jct001 -[hidden]right- OJX_jct002
-    OJX_jct002 -[hidden]right- FXX_fnc002
     FXX_fnc002 -[hidden]down- FXX_fnc003
-    OJX_jct002 -[hidden]right- FXX_fnc002
-    OJX_jct002 -[hidden]right- FXX_fnc003
   }
 
 }

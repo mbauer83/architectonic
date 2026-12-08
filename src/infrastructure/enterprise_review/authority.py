@@ -10,7 +10,13 @@ from pathlib import Path
 
 
 class NoEnterpriseAuthority(RuntimeError):
-    """This deployment does not hold authority over the enterprise repository."""
+    """This deployment does not hold authority over the enterprise repository.
+
+    Every surface answers it as `not_configured`, naming the same capability and remedy: a statement about the
+    deployment, which nothing in the request can change."""
+
+    capability = "enterprise-authority"
+    remedy = "Read and decide the reviews on the deployment that serves the enterprise repository in admin mode."
 
 
 def reviewed_repository() -> Path:

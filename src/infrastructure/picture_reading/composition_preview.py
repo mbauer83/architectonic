@@ -46,5 +46,5 @@ def previewed_geometry(
     puml = lensed(composed.puml) if lensed else composed.puml
     return geometry_response(
         puml, artifact_id, frontmatter, root, catalogs.ontology, generated=True,
-        arrangement=body.arrangement, previous=previous, restyle_prepared=restyle,
+        arrangement=body.arrangement, previous=previous, restyle_prepared=restyle, proposed=elements,
     )

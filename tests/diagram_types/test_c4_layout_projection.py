@@ -4,6 +4,7 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
+from src.application.modeling.diagram_identities import aliases_stated_in
 from src.application.modeling.diagram_layout_statement import joined_to_its_picture
 from src.domain.artifact_id import stable_id
 from src.domain.diagrams.layout.laid_out_diagram import ProjectedGeometry, ProjectionDrawingInput
@@ -51,7 +52,9 @@ def test_a_stored_context_uses_the_projected_endpoints_of_a_rolled_up_serving_re
         }],
     }
     with patch("src.infrastructure.artifact_index.shared_artifact_index", return_value=graph):
-        joined = joined_to_its_picture(frontmatter, Layout(), process_runtime_catalogs().ontology, repo_root=tmp_path)
+        joined = joined_to_its_picture(
+            frontmatter, Layout(), process_runtime_catalogs().ontology, aliases_stated_in(), repo_root=tmp_path,
+        )
     assert joined.instance_by_alias == {"CustomSystem": stable_id(system), "CustomCustomer": stable_id(customer)}
     assert joined.relations == {serving: ("CustomCustomer", "CustomSystem")}
 
