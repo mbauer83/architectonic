@@ -80,7 +80,7 @@ export function useCanvasRelation(
    */
   const drawnLine = (index: number) => {
     const row = editing.session.geometry.value?.relations.find((r) => r.index === index)
-    const record = row && context().connections.find((c) => c.edge_key === row.key)
+    const record = editing.relationAt(index)
     if (!row || !record) return null
     const pending = editing.session.state.value
     const prior: unknown = context().diagram.extra?.connections

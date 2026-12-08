@@ -65,3 +65,27 @@ describe('the relation dialog between two drawn elements', () => {
     )
   })
 })
+
+describe('a drawn line read back for editing', () => {
+  it('is the relation the edit session says the line draws, read by the one lookup it keeps', () => {
+    const record = {
+      artifact_id: held('archimate-access').artifact_id, conn_type: 'archimate-access', edge_key: 'K',
+      source_name: 'Record', target_name: 'Repository', content_text: '',
+    }
+    const relationAt = vi.fn((index: number) => (index === 0 ? record : null))
+    const editing = {
+      session: { state: ref({ commands: [] }), geometry: ref({ relations: [{ index: 0, key: 'K', source: 'a', target: 'b' }] }) },
+      relationAt,
+    } as unknown as DiagramEditing
+    const context = { connections: [], diagram: { connection_ids_used: [] } } as unknown as DiagramContext
+    const members = computed(() => [{ alias: 'a', id: A, type: 'function' }, { alias: 'b', id: B, type: 'business-object' }])
+    const relation = useCanvasRelation(
+      {} as ModelService, editing, () => context, members, { source: ref(''), target: ref('') },
+      () => {}, () => {}, vi.fn(), vi.fn(),
+    )
+
+    expect(relation.labelOf(0)?.id).toBe(record.artifact_id)
+    expect(relationAt).toHaveBeenCalledWith(0)
+    expect(relation.labelOf(1)).toBeNull()
+  })
+})

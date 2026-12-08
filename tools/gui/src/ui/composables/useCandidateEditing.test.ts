@@ -6,6 +6,7 @@
 import { Effect } from 'effect'
 import { describe, expect, it } from 'vitest'
 import type { ModelService } from '../../application/ModelService'
+import type { PictureContext } from '../../domain'
 import type { Extent } from '../../domain/layout/geometry'
 import { SHAPE_DRAWING } from '../../domain/layout/__tests__/canvasDrawingFixtures'
 import type { LayoutGeometry } from '../../domain/schemas/diagramLayoutGeometry'
@@ -58,7 +59,7 @@ const settled = () => new Promise((resolve) => setTimeout(resolve, 30))
 describe('useCandidateEditing', () => {
   it('records a model element put on the picture as a reference, and Remove from view takes it away', async () => {
     const server = fakeServer()
-    const editing = useCandidateEditing(server.svc, () => START, () => 'CAND@1.n', () => undefined)
+    const editing = useCandidateEditing(server.svc, () => START, () => 'CAND@1.n', () => undefined, () => null)
     expect(await editing.open()).toBe(true)
     expect(server.calls).toEqual(['read picture'])
 
@@ -86,7 +87,7 @@ describe('useCandidateEditing', () => {
     const editing = useCandidateEditing(svc, (start) => {
       starts.push(start)
       return start ? { ...START, authored_groupings: boxes } : START
-    }, () => 'CAND@1.n', () => undefined)
+    }, () => 'CAND@1.n', () => undefined, () => null)
     await editing.open()
     await editing.add('APP@1.ledger', 'Ledger', 'application-component')
 
@@ -94,9 +95,23 @@ describe('useCandidateEditing', () => {
     expect(composed).toEqual([expect.objectContaining({ authored_groupings: boxes })])
   })
 
+  it('answers the relation a line draws from the context of the candidate picture, as a diagram session does', async () => {
+    const server = fakeServer()
+    const drawn = { ...picture(LEDGER), relations: [{ index: 0, key: 'K', source: 'L', target: 'L' }] }
+    const svc = { ...server.svc, readCandidatePicture: () => Effect.succeed(drawn) } as unknown as ModelService
+    const context = { connections: [{ edge_key: 'K', artifact_id: 'APP@1.ledger---APP@1.ledger@@archimate-flow' }] }
+    const editing = useCandidateEditing(
+      svc, () => START, () => 'CAND@1.n', () => undefined, () => context as unknown as PictureContext,
+    )
+    await editing.open()
+
+    expect(editing.relationAt(0)?.artifact_id).toBe('APP@1.ledger---APP@1.ledger@@archimate-flow')
+    expect(editing.relationAt(1)).toBeNull()
+  })
+
   it('writes the references back when Undo takes a step back', async () => {
     const server = fakeServer()
-    const editing = useCandidateEditing(server.svc, () => START, () => 'CAND@1.n', () => undefined)
+    const editing = useCandidateEditing(server.svc, () => START, () => 'CAND@1.n', () => undefined, () => null)
     await editing.open()
     await editing.add('APP@1.ledger', 'Ledger', 'application-component')
     expect(server.scope()).toEqual(['APP@1.ledger'])

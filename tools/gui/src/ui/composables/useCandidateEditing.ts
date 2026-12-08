@@ -16,6 +16,7 @@
 import { ref, watch, type Ref } from 'vue'
 import { Effect } from 'effect'
 import type { ModelService } from '../../application/ModelService'
+import type { PictureContext } from '../../domain'
 import { stableEntityId } from '../../domain/artifactId'
 import { commandsOf, editsOf, operationsOf } from '../../domain/candidates/candidateCanvas'
 import type { Point } from '../../domain/layout/geometry'
@@ -54,10 +55,15 @@ const undrawn = (
 const scopeOf = (record: Readonly<Record<string, unknown>>): readonly string[] =>
   Array.isArray(record.scope) ? record.scope.filter((one): one is string => typeof one === 'string') : []
 
+/**
+ * *context* is the candidate picture's context read, which names the relations its lines draw: the session
+ * answers `relationAt` from it, as a diagram's session answers from the diagram's.
+ */
 export function useCandidateEditing(
   svc: ModelService, membership: StartMembership, candidateId: () => string, onRecorded: () => void,
+  context: () => PictureContext | null,
 ): DiagramEditing & { readonly savedAt: Ref<string | null> } {
-  const editing = useDiagramEditing(svc, candidatePicture(svc, candidateId), membership)
+  const editing = useDiagramEditing(svc, candidatePicture(svc, candidateId), membership, { context })
   const savedAt = ref<string | null>(null)
   let version = ''
   let held: Held = { changes: null, scope: [] }
