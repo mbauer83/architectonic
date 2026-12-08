@@ -31,11 +31,17 @@ export const ChangeSummarySchema = Schema.Struct({
   target_name: Schema.String,
   kind: Schema.Literal('entity', 'document', 'diagram'),
   changed_fields: Schema.Array(Schema.String),
-  state: Schema.Literal('draft', 'submitted'),
+  state: Schema.Literal('draft', 'submitted', 'rejected'),
   // Computed on read: `stale` means the enterprise artifact has moved since the change was written.
   condition: Schema.Literal('current', 'stale', 'conflicting'),
   /** What the change asks for beside what the artifact says now. Empty unless it is stale. */
   divergence: Schema.Array(FieldDivergenceSchema),
+  /** The reviewer's decision, on a rejected change: kept after the engagement's notice goes. */
+  rejection: Schema.NullOr(Schema.Struct({
+    reason: Schema.String,
+    decided_by: Schema.String,
+    decided_at: Schema.String,
+  })),
 })
 export type ChangeSummary = typeof ChangeSummarySchema.Type
 

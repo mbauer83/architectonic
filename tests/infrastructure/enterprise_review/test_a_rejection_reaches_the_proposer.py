@@ -85,3 +85,24 @@ def test_a_rejected_change_is_terminal(submission_workspace, tmp_path: Path) -> 
     assert record is not None
 
     assert mark_proposal_state(record.path, artifact_id=change_id, state="rejected") is False
+
+
+def test_a_rejected_change_stays_in_the_change_list_with_its_reason(submission_workspace, tmp_path: Path) -> None:
+    from src.application.modeling.change_overview import change_row, recorded_changes  # noqa: PLC0415
+
+    engagement, enterprise, repo = submission_workspace
+    change_id = record_a_change(engagement, repo, "Wording proposed")
+    submit(engagement, enterprise, repo, change_id)
+    repo.refresh()
+    _reject_everything(reviewer_clone(enterprise, tmp_path), "Remodelled in another engagement.")
+    git(enterprise, "fetch", "-q", "--prune", "origin")
+    close_integrated_changes(repo)
+    repo.refresh()
+
+    (row,) = [change_row(change) for change in recorded_changes(repo)]
+
+    assert (row["artifact_id"], row["state"]) == (change_id, "rejected")
+    assert row["rejection"] == {
+        "reason": "Remodelled in another engagement.", "decided_by": "the local user",
+        "decided_at": row["rejection"]["decided_at"],  # type: ignore[index]
+    }

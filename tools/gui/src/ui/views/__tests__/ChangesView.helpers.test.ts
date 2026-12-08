@@ -22,6 +22,7 @@ const change = (over: Partial<ChangeSummary> = {}): ChangeSummary => ({
   state: 'draft',
   condition: 'current',
   divergence: [],
+  rejection: null,
   ...over,
 })
 
@@ -155,5 +156,21 @@ describe('what a submission would carry', () => {
   it('counts what it would carry, in the singular where there is one', () => {
     expect(submitLabel(1)).toBe('Submit 1 change for review')
     expect(submitLabel(3)).toBe('Submit 3 changes for review')
+  })
+})
+
+describe('a rejected change', () => {
+  const rejected = change({
+    state: 'rejected', condition: 'stale',
+    rejection: { reason: 'Remodelled elsewhere.', decided_by: 'r.hahn', decided_at: '2026-12-08T11:20:44.000Z' },
+  })
+
+  it('says who rejected it, when, and why', () => {
+    expect(stateExplanation(rejected)).toBe('Rejected by r.hahn on 2026-12-08: Remodelled elsewhere.')
+  })
+
+  it('is a record: nothing to rebase, nothing to submit', () => {
+    expect(canBeRebased(rejected)).toBe(false)
+    expect(submittableIds([rejected])).toEqual([])
   })
 })

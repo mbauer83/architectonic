@@ -9439,7 +9439,7 @@ export interface components {
         };
         /**
          * ChangeListResponse
-         * @description One page of the live changes, ordered by the artifact each one changes.
+         * @description One page of the live changes and the rejected ones, ordered by the artifact each one changes.
          */
         ChangeListResponse: {
             /** Items */
@@ -9492,6 +9492,18 @@ export interface components {
             republished_branch: string | null;
             /** Summary */
             summary: string;
+        };
+        /**
+         * ChangeRejection
+         * @description Why a reviewer rejected a change, who decided, and when: kept after the engagement's notice goes.
+         */
+        ChangeRejection: {
+            /** Decided At */
+            decided_at: string;
+            /** Decided By */
+            decided_by: string;
+            /** Reason */
+            reason: string;
         };
         /** ChangeRowBody */
         ChangeRowBody: {
@@ -9580,11 +9592,12 @@ export interface components {
              * @enum {string}
              */
             kind: "entity" | "document" | "diagram";
+            rejection: components["schemas"]["ChangeRejection"] | null;
             /**
              * State
              * @enum {string}
              */
-            state: "draft" | "submitted";
+            state: "draft" | "submitted" | "rejected";
             /** Target Id */
             target_id: string;
             /** Target Name */

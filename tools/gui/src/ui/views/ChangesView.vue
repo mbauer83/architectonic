@@ -25,6 +25,7 @@ import {
   changedFieldsLabel,
   conditionExplanation,
   divergenceKey,
+  isLive,
   isLongValue,
   rebaseOutcomeMessage,
   stateExplanation,
@@ -257,7 +258,10 @@ onMounted(load)
           {{ rebased[change.artifact_id] }}
         </p>
 
-        <div class="changes-row__actions">
+        <div
+          v-if="isLive(change)"
+          class="changes-row__actions"
+        >
           <button
             v-if="canBeRebased(change)"
             type="button"
