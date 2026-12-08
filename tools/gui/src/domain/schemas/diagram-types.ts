@@ -34,6 +34,8 @@ export const DiagramTypeSummarySchema = Schema.Struct({
   arranges_on_canvas: Schema.Boolean,
   /** Whether a diagram of this type has its own content edited on its page by part commands. */
   edits_content_on_canvas: Schema.Boolean,
+  /** Whether a diagram of this type may be exported as a portable file that reads without a backend. */
+  leaves_as_portable_file: Schema.Boolean,
 })
 export type DiagramTypeSummary = typeof DiagramTypeSummarySchema.Type
 

@@ -47,6 +47,10 @@ class DiagramTypeSummary(Closed):
         description="Whether a diagram of this type has its own content edited on its page by part commands, "
         "as its declared structure governs them.",
     )
+    leaves_as_portable_file: bool = Field(
+        description="Whether a diagram of this type may be exported as a portable file that reads without a "
+        "backend; the export refuses a diagram whose type says false.",
+    )
 
 
 class MappingSourceSpecResponse(Closed):

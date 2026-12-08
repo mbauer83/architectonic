@@ -92,7 +92,7 @@ def portable_file(reading: PortableReading, picture: str, bundle: ReaderBundle) 
         f'<header class="pr-head">{marking}<h1>{title}</h1>'
         f'<p class="pr-terms">Exported {escape(reading.exported_at)} from diagram {escape(reading.diagram_id)}. '
         f"{escape(DRAWN_RELATIONS_ONLY)}</p></header>"
-        f'<main class="pr-main"><div class="pr-picture" id="pr-picture" tabindex="0">{picture}</div>'
+        f'<main class="pr-main"><div class="pr-picture svg-wrap" id="pr-picture" tabindex="0">{picture}</div>'
         '<aside class="pr-panel" id="pr-panel" aria-live="polite"></aside></main>'
         f'<script type="application/json" id="pr-data">{reading_json(reading)}</script>'
         f"<script>{bundle.script}</script>"

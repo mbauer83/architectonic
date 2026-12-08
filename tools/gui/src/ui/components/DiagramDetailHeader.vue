@@ -32,7 +32,11 @@ const props = withDefaults(defineProps<{
   editing?: boolean
   /** Written by hand, and may be given up for a generated body arranged on the canvas. */
   laysOutAutomatically?: boolean
-}>(), { lens: () => EMPTY_READING_LENS, editsOnCanvas: false, editing: false, laysOutAutomatically: false })
+  /** Its type allows the portable file, which the download menu then offers. */
+  portable?: boolean
+}>(), {
+  lens: () => EMPTY_READING_LENS, editsOnCanvas: false, editing: false, laysOutAutomatically: false, portable: false,
+})
 /** *laid-out*: the hand-written body was given up for a generated one, so the diagram is to be read again. */
 const emit = defineEmits<{ sync: []; delete: []; edit: []; done: []; 'laid-out': [] }>()
 const toast = inject(toastKey, () => undefined)
@@ -77,6 +81,7 @@ const laidOut = () => {
       <DiagramDownloadMenu
         :diagram-id="diagramId"
         :lens="lens"
+        :portable="portable"
       />
       <PermittedButton
         v-if="!isGlobalDiagram"

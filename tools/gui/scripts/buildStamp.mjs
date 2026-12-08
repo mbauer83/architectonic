@@ -24,6 +24,7 @@ const GUI_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const ROOT_INPUTS = [
   'index.html',
   'vite.config.ts',
+  'vite.reader.config.ts',
   'package.json',
   'package-lock.json',
   'tsconfig.json',

@@ -12055,6 +12055,11 @@ export interface components {
             key: string;
             /** Label */
             label: string;
+            /**
+             * Leaves As Portable File
+             * @description Whether a diagram of this type may be exported as a portable file that reads without a backend; the export refuses a diagram whose type says false.
+             */
+            leaves_as_portable_file: boolean;
         };
         /**
          * DiagramTypeUiConfigResponse
