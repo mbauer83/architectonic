@@ -18,19 +18,24 @@ def _filtered_neighbors(
     return sorted((alias for alias in neighbors if alias in allowed_aliases), key=key)
 
 
+#: One hidden ordering edge: from, axis, to.
+_OrderingEdge = tuple[str, str, str]
+
+
 def _add_branch_layout_lines(
     *,
     anchor_alias: str,
     related_aliases: list[str],
-    line_template: str,
-    extra_lines: list[str],
+    anchor_first: bool,
+    axis: str,
+    extra_edges: list[_OrderingEdge],
     pair_axis_overrides: dict[tuple[str, str], str],
     branch_axis: str,
 ) -> None:
     if len(related_aliases) < 2:
         return
-    extra_lines.extend(
-        line_template.format(anchor=anchor_alias, related=related_alias)
+    extra_edges.extend(
+        (anchor_alias, axis, related_alias) if anchor_first else (related_alias, axis, anchor_alias)
         for related_alias in related_aliases
     )
     pair_axis_overrides.update({pair: branch_axis for pair in _pairwise(related_aliases)})
@@ -114,15 +119,16 @@ def build_nested_layout_lines(
         return order_index.get(alias, len(order_index))
 
     pair_axis_overrides: dict[tuple[str, str], str] = {}
-    extra_lines: list[str] = []
+    extra_edges: list[_OrderingEdge] = []
     for junction_alias in ordered_aliases:
         if junction_alias in junction_aliases:
             successors = _filtered_neighbors(outgoing.get(junction_alias, ()), child_alias_set, _ordered_position)
             _add_branch_layout_lines(
                 anchor_alias=junction_alias,
                 related_aliases=successors,
-                line_template=f"{indent}{{anchor}} -[hidden]{main_axis}- {{related}}",
-                extra_lines=extra_lines,
+                anchor_first=True,
+                axis=main_axis,
+                extra_edges=extra_edges,
                 pair_axis_overrides=pair_axis_overrides,
                 branch_axis=branch_axis,
             )
@@ -130,19 +136,38 @@ def build_nested_layout_lines(
             _add_branch_layout_lines(
                 anchor_alias=junction_alias,
                 related_aliases=predecessors,
-                line_template=f"{indent}{{related}} -[hidden]{main_axis}- {{anchor}}",
-                extra_lines=extra_lines,
+                anchor_first=False,
+                axis=main_axis,
+                extra_edges=extra_edges,
                 pair_axis_overrides=pair_axis_overrides,
                 branch_axis=branch_axis,
             )
 
-    lines: list[str] = []
-    for index in range(len(ordered_aliases) - 1):
-        left = ordered_aliases[index]
-        right = ordered_aliases[index + 1]
-        axis = pair_axis_overrides.get((left, right), main_axis)
-        lines.append(f"{indent}{left} -[hidden]{axis}- {right}")
-    return [*lines, *extra_lines]
+    chain: list[_OrderingEdge] = [
+        (left, pair_axis_overrides.get((left, right), main_axis), right) for left, right in _pairwise(ordered_aliases)
+    ]
+    return [
+        f"{indent}{left} -[hidden]{axis}- {right}"
+        for left, axis, right in _ordering_edges_a_flow_does_not_draw([*chain, *extra_edges], flow_edges)
+    ]
+
+
+def _ordering_edges_a_flow_does_not_draw(
+    edges: list[_OrderingEdge], flow_edges: list[tuple[str, str]],
+) -> list[_OrderingEdge]:
+    """*edges* without one between two members a drawn flow edge already joins, either way round, and each
+    pair ordered once.
+
+    A flow edge between two members already ranks them; a hidden edge beside it adds nothing to the order and,
+    with orthogonal lines and a relation into the box from outside, crashed GraphViz 2.43's router (B208b),
+    as did one hidden edge drawn twice around a junction. The first edge naming a pair is the one kept.
+    """
+    joined = {frozenset(edge) for edge in flow_edges}
+    kept: dict[frozenset[str], _OrderingEdge] = {}
+    for edge in edges:
+        if (pair := frozenset((edge[0], edge[2]))) not in joined:
+            kept.setdefault(pair, edge)
+    return list(kept.values())
 
 
 def build_branch_direction_hints(
