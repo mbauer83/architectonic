@@ -162,16 +162,34 @@ def derive_domain(
         return "unknown", ""
 
 
+#: A display block's label and alias lines. Each is a line of its own, as the writer states them
+#: (`label: <name>` then `alias: <alias>`), so each is read at the start of a line: searched for anywhere,
+#: a name saying "alias:" was read as the element's alias.
+_DISPLAY_LABEL = re.compile(r"^[ \t]*label:[ \t]*[\"']?([^\"'\n]+)[\"']?", re.MULTILINE)
+_DISPLAY_ALIAS = re.compile(r"^[ \t]*alias:[ \t]*([A-Za-z0-9_-]+)", re.MULTILINE)
+
+
+def _unfenced(block: str) -> str:
+    return re.sub(r"```\w*[ \t]*", "", block)
+
+
+def _alias_stated_in(block: str) -> str:
+    found = _DISPLAY_ALIAS.search(_unfenced(block))
+    return normalize_puml_alias(found.group(1)) if found else ""
+
+
 def extract_archimate_label_alias(display_blocks: Mapping[str, str]) -> tuple[str, str]:
     archimate_block = display_blocks.get("archimate", "")
     if not archimate_block:
         return "", ""
-    block = re.sub(r"```\w*\s*|\s*```", " ", archimate_block)
-    label_match = re.search(r"label:\s*[\"']?([^\"'\n]+)[\"']?", block)
-    alias_match = re.search(r"alias:\s*([A-Za-z0-9_-]+)", block)
-    label = label_match.group(1).strip() if label_match else ""
-    alias = alias_match.group(1).strip().replace("-", "_") if alias_match else ""
-    return label, alias
+    label_match = _DISPLAY_LABEL.search(_unfenced(archimate_block))
+    return (label_match.group(1).strip() if label_match else ""), _alias_stated_in(archimate_block)
+
+
+def stated_display_alias(display_blocks: Mapping[str, str]) -> str:
+    """The alias an entity's display block states, in whichever module's block: what a body may draw the
+    element under. The record's `display_alias` is the ArchiMate block's alone."""
+    return next((alias for block in display_blocks.values() if (alias := _alias_stated_in(block))), "")
 
 
 def normalize_puml_alias(alias: str) -> str:

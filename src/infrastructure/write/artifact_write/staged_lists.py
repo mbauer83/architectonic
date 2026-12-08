@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable
 from typing import Any, cast
 
+from src.application.artifacts.neighbour_walk import element_adjacency, neighbours_by_distance
 from src.domain.ontology_representation.artifact_types import (
     ConnectionRecord,
     DiagramRecord,
@@ -86,6 +88,41 @@ class CandidateListMixin:
             and (group is None or rec.group == group)
         ]
         return [rec for rec in (owner._map_document(r) for r in live) if rec is not None] + overlay
+
+
+class StagedRelationReads:
+    """The relation reads a walk or a projection asks of the stage, answered over what it staged.
+
+    They passed straight to the live index, so inside a write a relation the write had deleted was
+    still listed by its type and still joined two neighbours: a scope-bound diagram re-projected after
+    the deletion drew it again.
+    """
+
+    def _overlaid(
+        self, live: Iterable[ConnectionRecord], wanted: Callable[[ConnectionRecord], bool]
+    ) -> list[ConnectionRecord]:
+        """*live* less what the stage set aside, and the staged relations *wanted* picks."""
+        owner = cast(Any, self)
+        kept = (owner._map_connection(rec) for rec in live if rec.artifact_id not in owner._deleted_connections)
+        return [rec for rec in kept if rec is not None] + [rec for rec in owner._connections.values() if wanted(rec)]
+
+    def list_connections_by_types(self, types: frozenset[str]) -> list[ConnectionRecord]:
+        live = cast(Any, self)._live.list_connections_by_types(types)
+        return self._overlaid(live, lambda rec: rec.conn_type in types)
+
+    def list_connections_by_types_for_entities(
+        self, types: frozenset[str], entity_ids: list[str] | set[str] | frozenset[str],
+    ) -> list[ConnectionRecord]:
+        live = cast(Any, self)._live.list_connections_by_types_for_entities(types, entity_ids)
+        ends = frozenset(entity_ids)
+        return self._overlaid(live, lambda rec: rec.conn_type in types and bool({rec.source, rec.target} & ends))
+
+    def find_neighbors(self, entity_id: str, *, max_hops: int = 1, conn_type: str | None = None) -> dict[str, set[str]]:
+        owner = cast(Any, self)
+        if not owner._deleted_connections and not owner._connections:
+            return owner._live.find_neighbors(entity_id, max_hops=max_hops, conn_type=conn_type)
+        edges = element_adjacency(owner.list_connections(conn_type=conn_type), {}, None)
+        return neighbours_by_distance(entity_id, max_hops, lambda at: edges.get(at, ()))
 
 
 def _matches_entity_filter(

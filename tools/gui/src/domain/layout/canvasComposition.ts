@@ -14,6 +14,7 @@ import type { PictureContext, EntityDetail } from '..'
 import type { LayoutGeometry } from '../schemas/diagramLayoutGeometry'
 import { isRecord } from '../records'
 import { type DiagramOccurrence, occurrenceItems } from '../diagramOccurrences'
+import { relationsGone } from './canvasLines'
 
 
 interface Content {
@@ -26,6 +27,8 @@ interface Content {
   readonly additions?: ReadonlyMap<string, string>
   /** Relations the model holds, drawn on the diagram in this session: diagram content only. */
   readonly drawnRelations?: readonly string[]
+  /** Relations taken off the diagram in this session: they stay in the model (`canvasLines`). */
+  readonly undrawnRelations?: readonly string[]
   readonly commands?: readonly CanvasCommand[]
   readonly overlays?: readonly Record<string, unknown>[]
 }
@@ -41,6 +44,7 @@ export function composeCanvas(drawn: DrawnMembership, state: Content, removed: R
     (c): c is Extract<CanvasCommand, { src_multiplicity: string }> => 'src_multiplicity' in c,
   )
   const links = relations.filter(c => c.op === 'model.relation.create')
+  const undrawn = relationsGone(state)
   const kept = membershipWithout(
     {
       ...drawn,
@@ -52,7 +56,7 @@ export function composeCanvas(drawn: DrawnMembership, state: Content, removed: R
       ],
       connection_ids: [
         ...drawn.connection_ids, ...links.map((c) => c.artifact_id), ...state.drawnRelations ?? [],
-      ],
+      ].filter((id) => !undrawn.has(stableConnectionId(id))),
     },
     deletions,
   )
@@ -245,11 +249,14 @@ export function draftAliases(context: PictureContext, state: Content | null, pic
  * nested in another, which the context's connections leave out — those drawn from the model in the
  * session, and those it creates: what is not offered to be drawn again.
  */
-export const relationsDrawn = (context: PictureContext, state: Content | null): ReadonlySet<string> => new Set([
-  ...context.connections.map((one) => one.artifact_id), ...context.diagram.connection_ids_used ?? [],
-  ...state?.drawnRelations ?? [],
-  ...(state?.commands ?? []).flatMap((c) => (c.op === 'model.relation.create' ? [c.artifact_id] : [])),
-].map(stableConnectionId))
+export const relationsDrawn = (context: PictureContext, state: Content | null): ReadonlySet<string> => {
+  const gone = relationsGone(state ?? {})
+  return new Set([
+    ...context.connections.map((one) => one.artifact_id), ...context.diagram.connection_ids_used ?? [],
+    ...state?.drawnRelations ?? [],
+    ...(state?.commands ?? []).flatMap((c) => (c.op === 'model.relation.create' ? [c.artifact_id] : [])),
+  ].map(stableConnectionId).filter((id) => !gone.has(id)))
+}
 
 /** What a session draws, by the element's stable id, to the alias it is drawn under (the first, if several). */
 export const drawnByEntity = (

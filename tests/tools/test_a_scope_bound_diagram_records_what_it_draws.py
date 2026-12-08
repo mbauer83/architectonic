@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from src.infrastructure.mcp import mcp_artifact_server as mcp
-from src.infrastructure.mcp.artifact_mcp.bulk_tools import artifact_bulk_delete
+from src.infrastructure.mcp.artifact_mcp.bulk_tools import artifact_bulk_delete, artifact_bulk_write
 from src.infrastructure.write.artifact_write.parse_existing import parse_diagram_file
 
 _COMPOSITION = "archimate-composition"
@@ -144,3 +144,19 @@ def test_a_batch_that_reconciles_the_diagram_leaves_it_recording_what_it_draws(d
     assert [r.get("error") for r in answer["results"]] == [None, None], answer
     assert set(drawn.frontmatter()["entity-ids-used"]) == {drawn.backend, drawn.pool}
     assert '"Queue"' not in drawn.body()
+
+
+@pytest.mark.parametrize("dry_run", [True, False])
+def test_a_batch_removing_a_drawn_relation_answers_its_dry_run_as_its_write(drawn: _Drawn, dry_run: bool) -> None:
+    """A batch's dry run is its write, made in its stage and published nowhere. Its reconcile was run as
+    a dry run too, so it wrote nothing into the stage, and the verification that followed found the
+    diagrams still recording the removed relation (E302): the preview refused what the write accepts."""
+    answer = artifact_bulk_write(
+        items=[{"op": "edit_connection", "operation": "remove", "source_entity": drawn.pool,
+                "connection_type": _SERVING, "target_entity": drawn.queue}],
+        dry_run=dry_run, auto_sync_diagrams=True, repo_root=str(drawn.repo),
+    )
+
+    assert answer["failed_count"] == 0, answer
+    assert answer["batch_verification"]["valid"], answer["batch_verification"]
+    assert answer["committed"] is not dry_run

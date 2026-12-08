@@ -22,6 +22,9 @@ export interface CanvasWords {
   readonly nested: (part: string, whole: string) => string
   /** Putting a selection in a new box; offered where the page edits the diagram's boxes, as is a box's menu. */
   readonly newBoxEntry?: string
+  /** Deleting writes to the model at Save (B201): what else draws the element or relation is named first, and a
+   * line can be taken off this diagram or deleted from the model. A candidate records a removal instead. */
+  readonly deletesFromTheModel?: true
 }
 
 export const DIAGRAM_WORDS: CanvasWords = {
@@ -35,6 +38,7 @@ export const DIAGRAM_WORDS: CanvasWords = {
   removeKey: 'Del',
   nested: (part, whole) => `${part} becomes part of ${whole}: a model change, written to the model when you Save.`,
   newBoxEntry: 'Put in a new box…',
+  deletesFromTheModel: true,
 }
 
 /** A candidate's words (06·5): removing records a remove-entity operation; the model keeps it until Apply. */

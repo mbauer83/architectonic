@@ -76,3 +76,17 @@ describe('the rows of a session', () => {
     ])
   })
 })
+
+describe('a line taken off the diagram, or deleted from the model (B201)', () => {
+  it('is a row that says the model keeps it, apart from the deletion Save writes to the model', () => {
+    const rows = contentChanges({
+      undrawnRelations: ['APP@1.a---APP@3.c@@archimate-access'],
+      commands: [{ op: 'model.relation.delete', artifact_id: 'APP@1.a---APP@3.c@@archimate-serving' }],
+    }, new Set(), { alias: named, instance: named, box: named })
+
+    expect(rows.filter((row) => !row.model).map((row) => row.text))
+      .toEqual(['Removed from the diagram: Portal — access → Ledger — it stays in the model'])
+    expect(rows.filter((row) => row.model).map((row) => row.text))
+      .toEqual(['Delete from model: Portal — serving → Ledger'])
+  })
+})

@@ -17,6 +17,7 @@ from src.infrastructure.verification.verifier_factory import build_artifact_veri
 from .batch_transaction import commit_staged_repo, create_staging_repo, location_in_live, path_in_live, text_in_live
 from .boundary import assert_engagement_write_root
 from .connection import add_connection
+from .connection_delete import delete_connection_from_the_model
 from .connection_edit import edit_connection
 from .entity import create_entity
 from .entity_delete import delete_entity
@@ -71,6 +72,16 @@ class DeleteElement:
 
 
 @dataclass(frozen=True)
+class DeleteRelation:
+    """A relation deleted from the model on the canvas: taken out of every diagram that draws it, in the
+    save's write (`delete_connection_from_the_model`). Taking a line off this diagram alone is the
+    diagram's composition, and no command."""
+
+    op: Literal["model.relation.delete"]
+    artifact_id: str
+
+
+@dataclass(frozen=True)
 class ConnectElements:
     """A relation drawn on the canvas, or one whose details the canvas edits.
 
@@ -103,9 +114,11 @@ def _listed(values: tuple[str, ...] | None) -> object:
     return _UNSET if values is None else list(values)
 
 
-type CanvasCommand = CreateElement | RenameElement | EditElement | DeleteElement | ConnectElements
+type CanvasCommand = CreateElement | RenameElement | EditElement | DeleteElement | DeleteRelation | ConnectElements
 #: Every model command, for an `isinstance` that picks them out of a save's commands.
-MODEL_COMMANDS = (CreateElement, RenameElement, EditElement, DeleteElement, ConnectElements)
+MODEL_COMMANDS = (CreateElement, RenameElement, EditElement, DeleteElement, DeleteRelation, ConnectElements)
+#: The commands naming a relation, whose owner is the relation's source.
+_RELATION_COMMANDS = (ConnectElements, DeleteRelation)
 type SaveDiagram = Callable[[Path, StagedStore, ArtifactVerifier, Callable[[Path], None], bool], WriteResult]
 
 
@@ -134,7 +147,7 @@ def canvas_save(
             # Model mutations can only change files inside this transaction. Enterprise
             # records remain available as diagram members and relationship targets.
             owner = (connection_id_as_written(command.artifact_id)[0]
-                     if isinstance(command, ConnectElements) else command.artifact_id)
+                     if isinstance(command, _RELATION_COMMANDS) else command.artifact_id)
             if store.scope_of_entity(owner) == "enterprise":
                 raise ValueError(f"The enterprise element {owner} is read-only here")
             match command:
@@ -186,7 +199,16 @@ def canvas_save(
         repo, _, verifier = context()
         diagram = save_diagram(staged, repo, verifier, touched.add, False)
         require(diagram)
-        # The replacement first removes the diagram's references. Other diagrams still protect the element.
+        # The replacement first removes the diagram's references: a relation deleted from the model is then
+        # taken out of every other diagram that draws it, and an element is protected by those still drawing it.
+        for command in commands:
+            if isinstance(command, DeleteRelation):
+                source, target, kind = connection_id_as_written(command.artifact_id)
+                _, registry, verifier = context()
+                require(delete_connection_from_the_model(
+                    repo_root=staged, registry=registry, verifier=verifier, clear_repo_caches=touched.add,
+                    source_entity=source, target_entity=target, connection_type=kind, dry_run=False,
+                ))
         for command in commands:
             if isinstance(command, DeleteElement):
                 _, registry, _ = context()

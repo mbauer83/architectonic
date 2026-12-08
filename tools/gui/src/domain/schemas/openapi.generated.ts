@@ -9152,7 +9152,7 @@ export interface components {
              */
             released: boolean;
         };
-        CanvasCommand: components["schemas"]["CreateElement"] | components["schemas"]["RenameElement"] | components["schemas"]["EditElement"] | components["schemas"]["DeleteElement"] | components["schemas"]["ConnectElements"];
+        CanvasCommand: components["schemas"]["CreateElement"] | components["schemas"]["RenameElement"] | components["schemas"]["EditElement"] | components["schemas"]["DeleteElement"] | components["schemas"]["DeleteRelation"] | components["schemas"]["ConnectElements"];
         /** CascadeStructure */
         CascadeStructure: {
             /**
@@ -10662,6 +10662,21 @@ export interface components {
              * @enum {string}
              */
             intent: "delete_grouping";
+        };
+        /**
+         * DeleteRelation
+         * @description A relation deleted from the model on the canvas: taken out of every diagram that draws it, in the
+         *     save's write (`delete_connection_from_the_model`). Taking a line off this diagram alone is the
+         *     diagram's composition, and no command.
+         */
+        DeleteRelation: {
+            /** Artifact Id */
+            artifact_id: string;
+            /**
+             * Op
+             * @constant
+             */
+            op: "model.relation.delete";
         };
         /**
          * DenialDetails

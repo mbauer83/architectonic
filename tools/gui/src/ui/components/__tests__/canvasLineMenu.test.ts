@@ -17,6 +17,10 @@ import type { DiagramEditing } from '../../composables/useDiagramEditing'
 import CanvasLineMenu from '../CanvasLineMenu.vue'
 import { asksForTheMenu, isOnALine, selectedLineMiddle } from '../lineMenuPlace'
 import { answered } from '../../composables/__tests__/permissionFixtures'
+import { modelServiceKey } from '../../keys'
+import type { ModelService } from '../../../application/ModelService'
+import { DIAGRAM_WORDS } from '../canvasWords'
+import { NetworkError } from '../../../domain/errors'
 
 const at = (left: number, top: number, right: number, bottom: number): Extent => ({ left, top, right, bottom })
 const element = (alias: string, extent: Extent) => ({
@@ -109,5 +113,82 @@ describe('where the menu opens', () => {
     expect(asksForTheMenu(new KeyboardEvent('keydown', { key: 'F10', shiftKey: true }))).toBe(true)
     expect(asksForTheMenu(new KeyboardEvent('keydown', { key: 'F10' }))).toBe(false)
     expect(selectedLineMiddle(document.body)).toBeNull()
+  })
+})
+
+describe('a line removed from the diagram, or its relation deleted from the model (B201)', () => {
+  const RELATION = { artifact_id: 'APP@1.A---APP@1.C@@archimate-serving', source_name: 'A', target_name: 'C',
+    conn_type: 'archimate-serving' }
+  const removal = (redrawn: readonly { artifact_id: string; name: string }[]) => ({
+    wrote: false, path: 'p', artifact_id: RELATION.artifact_id, content: null, warnings: [], verification: null,
+    redrawn_diagrams: redrawn,
+  })
+
+  const mountedWithWords = async (preview: ReturnType<typeof Effect.succeed> | ReturnType<typeof Effect.fail>) => {
+    const session = useArrangementSession(() => Effect.succeed([]))
+    session.open(geometry)
+    const editing = {
+      session, relationAt: vi.fn(() => RELATION), removeLine: vi.fn(() => Promise.resolve(true)),
+      deleteRelation: vi.fn(() => Promise.resolve(true)), diagramId: () => 'ARC@1.a.test',
+    }
+    const done = vi.fn()
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    app = answered(createApp({
+      render: () => h(CanvasLineMenu, {
+        editing: editing as unknown as DiagramEditing, line: 0, words: DIAGRAM_WORDS, onDone: done,
+      }),
+    }), [])
+    app.provide(modelServiceKey, { previewRemoveConnection: () => preview } as unknown as ModelService)
+    app.mount(host)
+    await nextTick()
+    return { editing, host, done }
+  }
+  const settled = async () => {
+    await nextTick()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await nextTick()
+  }
+
+  it('removes the line from this diagram only', async () => {
+    const { editing, host, done } = await mountedWithWords(Effect.succeed(removal([])))
+    expect(item(host, 'Remove from diagram')?.textContent).toContain('it stays in the model')
+    item(host, 'Remove from diagram')?.click()
+    expect(editing.removeLine).toHaveBeenCalledWith(0)
+    expect(editing.deleteRelation).not.toHaveBeenCalled()
+    expect(done).toHaveBeenCalled()
+  })
+
+  it('asks before deleting from the model, naming the other diagrams that draw it, and not this one', async () => {
+    const { editing, host } = await mountedWithWords(Effect.succeed(removal([
+      { artifact_id: 'ARC@1.a.test', name: 'This one' }, { artifact_id: 'ARC@2.b.overview', name: 'Overview' },
+    ])))
+    item(host, 'Delete from model')?.click()
+    await settled()
+    const named = host.querySelector('[data-testid="line-delete-diagrams"]')
+    expect(named?.nextElementSibling?.textContent).toContain('Overview')
+    expect(named?.nextElementSibling?.textContent).not.toContain('This one')
+    expect(editing.deleteRelation).not.toHaveBeenCalled()
+    host.querySelector<HTMLButtonElement>('.cp-btn--danger')?.click()
+    expect(editing.deleteRelation).toHaveBeenCalledWith(RELATION.artifact_id)
+  })
+
+  it('shows a refusal and offers nothing to confirm', async () => {
+    const { editing, host } = await mountedWithWords(
+      Effect.fail(new NetworkError({ status: 400, message: 'Cannot delete the relation: Hand laid keeps drawing it' })),
+    )
+    item(host, 'Delete from model')?.click()
+    await settled()
+    expect(host.querySelector('[data-testid="line-delete-refusal"]')?.textContent).toContain('Hand laid')
+    const confirm = host.querySelector<HTMLButtonElement>('.cp-btn--danger')
+    expect(confirm?.disabled).toBe(true)
+    confirm?.click()
+    expect(editing.deleteRelation).not.toHaveBeenCalled()
+  })
+
+  it('offers neither where the page does not delete from the model', async () => {
+    const { host } = await mounted()
+    expect(item(host, 'Remove from diagram')).toBeUndefined()
+    expect(item(host, 'Delete from model')).toBeUndefined()
   })
 })

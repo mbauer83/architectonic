@@ -23,6 +23,7 @@ from .connection import (
 from .connection import (
     _write_and_verify as _write_and_verify_conn,
 )
+from .connection_edit import LAST_RELATION_TAKES_ITS_FILE
 from .parse_existing import ParsedOutgoing, parse_outgoing_file
 from .types import WriteResult
 
@@ -126,7 +127,7 @@ def admin_remove_connection(
         clear_repo_caches(outgoing_path)
         return WriteResult(
             wrote=True, path=outgoing_path, artifact_id=conn_id, content=None,
-            warnings=["Deleted empty .outgoing.md file"],
+            warnings=[LAST_RELATION_TAKES_ITS_FILE],
             verification={"path": str(outgoing_path), "file_type": "connection", "valid": True, "issues": []},
         )
 

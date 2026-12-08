@@ -26,8 +26,9 @@ import { referenceOf, useSessionChanges } from './useSessionChanges'
 import type { DrawnMembership } from '../../domain/layout/diagramMembership'
 import { canvasMembers, composeCanvas, withCommand, withoutDraft } from '../../domain/layout/canvasComposition'
 import type { CanvasCommand, GroupingIntent } from '../../ports/diagramWriteBodies'
-import { stableEntityId } from '../../domain/artifactId'
+import { stableConnectionId, stableEntityId } from '../../domain/artifactId'
 import { type Restack, restacked } from '../../domain/layout/stacking'
+import { withRelationDeleted, withoutLine } from '../../domain/layout/canvasLines'
 import type { LayoutGeometry } from '../../domain/schemas/diagramLayoutGeometry'
 import type { ReadingLens } from '../../domain/readingLens'
 import type { ArrangementState } from './useArrangementSession'
@@ -273,7 +274,11 @@ export function useDiagramEditing(
     const now = session.state.value
     if (!now || now.drawnRelations?.includes(id)) return false
     const overlays = overlay ? [...now.overlays ?? [], overlay] : now.overlays
-    return preview({ ...now, drawnRelations: [...now.drawnRelations ?? [], id], overlays }, now)
+    // One taken off the diagram in this session is drawn again as it was: its removal is undone.
+    const undrawn = (now.undrawnRelations ?? []).filter((one) => stableConnectionId(one) !== stableConnectionId(id))
+    const drawing = undrawn.length < (now.undrawnRelations?.length ?? 0)
+      ? { undrawnRelations: undrawn } : { drawnRelations: [...now.drawnRelations ?? [], id] }
+    return preview({ ...now, ...drawing, overlays }, now)
   }
 
   /** The draft *id* discarded with everything the session proposed about it, as one undoable step. */
@@ -302,6 +307,21 @@ export function useDiagramEditing(
   const restack = (aliases: readonly string[], how: Restack) =>
     session.change((geometry, now, where) => restacked(geometry, now, where, aliases, how))
 
+  /** The relation the line at *index* draws, as the context read holds it; null for a line that draws none. */
+  const relationAt = (index: number) => {
+    const row = session.geometry.value?.relations.find((one) => one.index === index)
+    return (row && options.context?.()?.connections.find((one) => one.edge_key === row.key)) ?? null
+  }
+
+  /** The line at *index* taken off the diagram, never the model, as one undoable step (B201). */
+  const removeLine = (index: number): Promise<boolean> => {
+    const relation = relationAt(index)
+    return relation ? restate((now) => withoutLine(now, relation.artifact_id)) : Promise.resolve(false)
+  }
+
+  /** The relation *id* deleted from the model at Save, and so from every diagram drawing it, as one step. */
+  const deleteRelation = (id: string): Promise<boolean> => restate((now) => withRelationDeleted(now, id))
+
   /** The content *change* makes of the session's, drawn as one undoable step; nothing where it makes none. */
   const restate = (change: (now: ArrangementState) => ArrangementState | null): Promise<boolean> => {
     const now = session.state.value
@@ -314,6 +334,9 @@ export function useDiagramEditing(
     /** Read the diagram as it is now, leaving what this session had not saved. */
     reload: (): Promise<boolean> => { stale.value = false; return open() },
     returnToAutomatic, remove, restack, nest, addOccurrence, discardDraft, drawRelation, restate,
+    relationAt, removeLine, deleteRelation,
+    /** The diagram the session edits, as its context was read; null before it is. */
+    diagramId: (): string | null => options.context?.()?.diagram.artifact_id ?? null,
     /** The boxes the diagram states, as last read or saved. */
     statedGroupings: (): readonly AuthoredGrouping[] => savedMembers.value?.authored_groupings ?? [],
     /** What the session's arranging is counted against (`referenceOf`); null before a picture is read. */

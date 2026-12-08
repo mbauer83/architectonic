@@ -314,7 +314,10 @@ def _sync_verify_and_commit(
             ),
             clear_repo_caches=clear_repo_caches,
             diagram_ids=auto_sync_diagram_ids,
-            dry_run=dry_run,
+            # Into the stage on a dry run as well, as the deletion batch does: the dry run is the write,
+            # published nowhere. Reconciled as a dry run, nothing was written into the stage, and the
+            # verification below refused the diagrams as still recording what the batch removed.
+            dry_run=False,
             reconciled=reconciled,
             store_factory=lambda: staged_store(
                 live_root=live_root,

@@ -69,6 +69,7 @@ _MODEL_COMMANDS: Mapping[str, str] = {
     "model.element.delete": "Delete an element from the model, with its relations",
     "model.relation.create": "Create a relation in the model",
     "model.relation.edit": "Change a relation's type, cardinalities, description or label in the model",
+    "model.relation.delete": "Delete a relation from the model, taking it out of every diagram that draws it",
 }
 
 def candidate_edit_operation(op: str) -> str:

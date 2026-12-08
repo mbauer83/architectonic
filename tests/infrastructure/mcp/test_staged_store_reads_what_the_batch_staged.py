@@ -99,6 +99,13 @@ def _connection(repo: Path) -> tuple[str, Path]:
     return str(added["artifact_id"]), repo / str(added["path"])
 
 
+def _ends(store: StagedStore, connection_id: str) -> tuple[str, str]:
+    """The relation's ends as the model records them, which is how a walk names what it reaches."""
+    record = store.get_connection(connection_id)
+    assert record is not None
+    return record.source, record.target
+
+
 def _document(repo: Path) -> dict[str, object]:
     created = mcp.artifact_create_document(
         doc_type="adr", title="Decided", body="## Context\n\nWhy.\n", dry_run=False, repo_root=str(repo),
@@ -144,6 +151,45 @@ class TestAConnection:
         batch.delete(outgoing)
 
         assert batch.store().get_connection(connection_id) is None
+
+    def test_deleted_in_the_batch_is_absent_from_a_listing_by_type(self, repo: Path, batch: _Batch) -> None:
+        connection_id, outgoing = _connection(repo)
+        source = connection_id.split("---")[0]
+        batch.delete(outgoing)
+        store = batch.store()
+
+        by_type = store.list_connections_by_types(frozenset({"archimate-association"}))
+        by_type_and_end = store.list_connections_by_types_for_entities(frozenset({"archimate-association"}), {source})
+
+        assert connection_id not in {one.artifact_id for one in [*by_type, *by_type_and_end]}
+
+    def test_deleted_in_the_batch_joins_no_neighbours(self, repo: Path, batch: _Batch) -> None:
+        connection_id, outgoing = _connection(repo)
+        source, _ = _ends(batch.store(), connection_id)
+        batch.delete(outgoing)
+
+        assert batch.store().find_neighbors(source) == {}
+
+    def test_written_in_the_batch_is_listed_by_type_and_walked(self, repo: Path, batch: _Batch) -> None:
+        connection_id, outgoing = _connection(repo)
+        batch.rewrite(outgoing, "status: draft", "status: active")
+        store = batch.store()
+        source, target = _ends(store, connection_id)
+
+        listed = store.list_connections_by_types_for_entities(frozenset({"archimate-association"}), {source})
+
+        assert [one.status for one in listed if one.artifact_id == connection_id] == ["active"]
+        assert store.find_neighbors(source) == {"1": {target}}
+
+    def test_untouched_is_listed_by_type_and_walked(self, repo: Path, batch: _Batch) -> None:
+        connection_id, _ = _connection(repo)
+        store = batch.store()
+        source, target = _ends(store, connection_id)
+
+        assert connection_id in {
+            one.artifact_id for one in store.list_connections_by_types(frozenset({"archimate-association"}))
+        }
+        assert store.find_neighbors(source) == {"1": {target}}
 
 
 class TestADiagram:

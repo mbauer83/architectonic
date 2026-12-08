@@ -12,7 +12,7 @@ import re
 from collections.abc import Mapping
 from typing import Literal
 
-from src.application.artifacts.parsing import standard_alias_of
+from src.application.artifacts.parsing import standard_alias_of, stated_display_alias
 from src.application.diagram_occurrences import occurrence_entities
 from src.application.modeling.binding_normalize import restore_diagram_shorthand
 from src.application.puml_relation_parsing import declared_relations
@@ -45,14 +45,22 @@ def _resolve_standard_alias(alias: str, entity_ids: set[str]) -> str | None:
     return None
 
 
-def _extract_entity_display_alias(entity_text: str) -> str:
-    marker = "<!-- §display -->"
-    pos = entity_text.find(marker)
-    if pos == -1:
-        return ""
-    display_body = entity_text[pos + len(marker):]
-    m = re.search(r"alias:\s*([A-Za-z0-9_-]+)", display_body)
-    return _normalize_puml_alias(m.group(1)) if m else ""
+def _stated_aliases(registry: ArtifactRegistry) -> dict[str, str]:
+    """Each alias an entity's display block states, read by the block's one reader, to the entity as the
+    registry holds it now: an id the registry still lists under a spelling a rename replaced answers the
+    record under its new one, and the alias stands for that."""
+    stated: dict[str, str] = {}
+    for entity_id in sorted(registry.entity_ids()):
+        record = registry.get_entity(entity_id)
+        if record is not None and (alias := stated_display_alias(record.display_blocks)):
+            stated.setdefault(alias, record.artifact_id)
+    return stated
+
+
+def _stated_alias_of(registry: ArtifactRegistry, entity_id: str) -> tuple[str, str]:
+    """The alias a member's display block states, and the member as the registry holds it now."""
+    record = registry.get_entity(entity_id)
+    return ("", entity_id) if record is None else (stated_display_alias(record.display_blocks), record.artifact_id)
 
 
 def _iter_typed_relations(
@@ -92,17 +100,7 @@ def _build_alias_lookup(
     alias_map: dict[str, str] = {}
     display_alias_to_entity_id: dict[str, str] = {}
 
-    for entity_id in registry.entity_ids():
-        path = registry.find_file_by_id(entity_id)
-        if path is None:
-            continue
-        try:
-            entity_text = path.read_text(encoding="utf-8")
-        except OSError:
-            continue
-        alias = _extract_entity_display_alias(entity_text)
-        if alias:
-            display_alias_to_entity_id.setdefault(_normalize_puml_alias(alias), entity_id)
+    display_alias_to_entity_id.update(_stated_aliases(registry))
 
     for eid in fm.get("entity-ids-used", []) if isinstance(fm.get("entity-ids-used"), list) else []:
         eid_str = str(eid)
@@ -113,16 +111,9 @@ def _build_alias_lookup(
         alias = display_alias_to_entity_id.get(_normalize_puml_alias(std_alias), "")
         if alias:
             alias_map[_normalize_puml_alias(std_alias)] = alias
-        display_alias = ""
-        path = registry.find_file_by_id(eid_str)
-        if path is not None:
-            try:
-                entity_text = path.read_text(encoding="utf-8")
-            except OSError:
-                entity_text = ""
-            display_alias = _extract_entity_display_alias(entity_text) if entity_text else ""
+        display_alias, held_as = _stated_alias_of(registry, eid_str)
         if display_alias:
-            alias_map[display_alias] = eid_str
+            alias_map[display_alias] = held_as
 
     # A further drawing of a member — an occurrence — is drawn under the alias its owner assigns,
     # and stands for the member it draws.
