@@ -114,7 +114,8 @@ def render_authored_groupings(
         group for group in resolved_groups if own_box_kind(group.declaration) == "type" and not group.is_empty()
     ]
     lines = emitter.emit([group for group in resolved_groups if all(group is not one for one in held)], indent="")
-    for group in held if in_layers is not None else ():
+    for group in held:
+        assert in_layers is not None  # only held where layers take them
         in_layers.setdefault(domain_of(next(group.all_records())), []).extend(emitter.emit([group], indent="  "))
     taken_aliases = claimed_aliases(resolved_groups)
     for domain in list(domain_entities):

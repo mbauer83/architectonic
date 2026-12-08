@@ -24,8 +24,8 @@ def drawn_as(entity_ids_used: object, diagram_entities: object, bindings: object
 
 def without_empty_boxes(
     groupings: list[dict[str, object]], drawn: Mapping[str, object], *, verifier: ArtifactVerifier,
-    layout: Mapping[str, object] | None, warnings: list[str],
-) -> tuple[list[dict[str, object]], Mapping[str, object] | None]:
+    layout: dict[str, object] | None, warnings: list[str],
+) -> tuple[list[dict[str, object]], dict[str, object] | None]:
     """*groupings* and *layout* with every box *drawn* would leave empty taken out; each named in *warnings*.
 
     *drawn* is what the written diagram states about what it draws: `entity-ids-used`, `diagram-entities`,
@@ -48,7 +48,7 @@ def without_empty_boxes(
     return without_groupings(groupings, empty), _without_boxes(layout, [one.get(GROUPING_ID_KEY) for one in empty])
 
 
-def _without_boxes(layout: Mapping[str, object] | None, ids: Sequence[object]) -> Mapping[str, object] | None:
+def _without_boxes(layout: dict[str, object] | None, ids: Sequence[object]) -> dict[str, object] | None:
     boxes = layout.get("boxes") if layout is not None else None
     if layout is None or not isinstance(boxes, Mapping):
         return layout

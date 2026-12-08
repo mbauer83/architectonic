@@ -32,7 +32,7 @@ def boxes_holding_nothing(
     instances = drawn_instances(entity_ids, fm.get("diagram-entities"), fm.get("bindings"))
     held = set(instances)
     placement = place_in_groupings(
-        groupings, drawings=instances,
+        groupings, drawings=sorted(instances),
         named=lambda name: key if (key := canonical_entity_key(name)) in held else None,
         traits=drawing_traits(fm, registry, domain_of_type),
     )
