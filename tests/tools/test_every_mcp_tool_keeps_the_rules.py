@@ -179,6 +179,10 @@ def _no_candidate(_served: Served) -> str:
     return "the self-model holds no candidate architecture or analysis to read"
 
 
+def _no_review(_served: Served) -> str:
+    return "the copy serves an engagement, and a review is read only where the enterprise repository is served"
+
+
 def _assurance_nodes(assurance: Any) -> list[dict[str, object]]:
     return list(assurance.list_nodes())
 
@@ -214,6 +218,7 @@ LARGEST: Mapping[str, Callable[..., dict[str, object] | str]] = {
          "analysis_incidence", "analysis_test_set", "analysis_residuality"),
         _no_candidate,
     ),
+    "artifact_read_review": _no_review,
 }
 
 #: The same for the assurance reads, over the self-model's seed in a scratch store.

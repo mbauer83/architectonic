@@ -8,7 +8,9 @@ import { buildUrl, deleteReq, fetchEveryPage, fetchJson, postJson } from './http
 
 /** The size of a collection, asked with its smallest page: every page states the whole collection's `total`. */
 const totalOf = (path: string) =>
-  fetchJson(buildUrl(path, { limit: 1 }), ReviewListSchema.pipe(Schema.pick('total'))).pipe(Effect.map((page) => page.total))
+  fetchJson(buildUrl(path, { limit: 1 }), ReviewListSchema.pipe(Schema.pick('total'))).pipe(
+    Effect.map((page) => page.total),
+  )
 
 /** The review surface and the notices of rejected work, over HTTP. */
 export const makeHttpReviewRepository = (): ReviewRepository => ({

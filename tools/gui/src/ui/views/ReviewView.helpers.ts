@@ -32,12 +32,15 @@ export const countsLine = (review: Pick<OpenReviewSummary, 'counts'>): string =>
 /** How many changes of which kinds a review carries. */
 export const kindsLine = (review: Pick<OpenReviewSummary, 'kinds'>): string => {
   const total = Object.values(review.kinds).reduce((sum, count) => sum + count, 0)
-  const parts = Object.entries(review.kinds).map(([kind, count]) => plural(count, kind === 'file' ? 'repository file' : kind))
+  const parts = Object.entries(review.kinds)
+    .map(([kind, count]) => plural(count, kind === 'file' ? 'repository file' : kind))
   return `${plural(total, 'change')}: ${parts.join(', ')}`
 }
 
 /** Who proposed a review and when, as its header and its row say it. */
-export const originLine = (review: Pick<OpenReviewSummary, 'engagement' | 'submitted_by' | 'submitted_at' | 'branch'>): string =>
+export const originLine = (
+  review: Pick<OpenReviewSummary, 'engagement' | 'submitted_by' | 'submitted_at' | 'branch'>,
+): string =>
   [
     review.engagement || review.branch,
     review.submitted_by ? `submitted by ${review.submitted_by}` : '',
@@ -71,7 +74,8 @@ export const refusalOf = (failure: unknown): { readonly message: string; readonl
     const detail = body.detail
     return {
       message: detail?.message ?? text,
-      concerns: (detail?.details?.concerns ?? []).map((one) => one.artifact_id ? `${one.artifact_id}: ${one.said}` : one.said),
+      concerns: (detail?.details?.concerns ?? [])
+        .map((one) => one.artifact_id ? `${one.artifact_id}: ${one.said}` : one.said),
     }
   } catch {
     return { message: text, concerns: [] }

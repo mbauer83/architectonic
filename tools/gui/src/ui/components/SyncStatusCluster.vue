@@ -223,9 +223,17 @@ const closeMenu = () => {
 .cluster__menu-wrap { position: relative; flex-shrink: 0; }
 .cluster__menu-btn { background: var(--accent); color: var(--on-accent); border: none; border-radius: 5px; font-size: 12px; font-weight: 600; padding: 4px 10px; cursor: pointer; white-space: nowrap; }
 .cluster__menu-btn:hover:not(:disabled) { background: var(--accent-strong); }
-.cluster__count { margin-left: 5px; padding: 0 6px; border-radius: 9px; background: var(--on-accent); color: var(--accent); font-size: 11px; }
-.cluster__waiting { margin-left: 8px; padding: 1px 7px; border-radius: 9px; background: var(--soft); color: var(--text-2); font-size: 11px; font-weight: 600; }
-.cluster__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cluster__count {
+  margin-left: 5px; padding: 0 6px; border-radius: 9px; background: var(--on-accent); color: var(--accent);
+  font-size: 11px;
+}
+.cluster__waiting {
+  margin-left: 8px; padding: 1px 7px; border-radius: 9px; background: var(--soft); color: var(--text-2);
+  font-size: 11px; font-weight: 600;
+}
+.cluster__sr {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
 .cluster__menu-rule { border: none; border-top: 1px solid var(--border); margin: 4px 0; }
 .cluster__menu { position: absolute; right: 0; top: calc(100% + 6px); min-width: 220px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: 4px 0; z-index: 60; }
 .cluster__menu-item { display: block; width: 100%; box-sizing: border-box; text-decoration: none; padding: 8px 14px; border: none; background: none; cursor: pointer; text-align: left; font-size: 13px; color: var(--text); white-space: nowrap; }

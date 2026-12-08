@@ -98,7 +98,8 @@ export function useReview(repo: ReviewRepository, reviewId: () => string) {
     if (!dryRun) {
       selection.value = EMPTY_SELECTION
       await load()
-      status.value = `${changesCount(outcome.accepted.length)} accepted into main (${(outcome.commit ?? '').slice(0, 7)}).`
+      const commit = (outcome.commit ?? '').slice(0, 7)
+      status.value = `${changesCount(outcome.accepted.length)} accepted into main (${commit}).`
       const firstOpen = changes.value.find((one) => one.standing === 'open')
       if (firstOpen) focused.value = keyOf(firstOpen)
     }

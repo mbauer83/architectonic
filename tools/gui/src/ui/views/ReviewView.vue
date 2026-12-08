@@ -20,7 +20,12 @@ import { remainderOf } from '../../domain/reviewSelection'
 
 const route = useRoute()
 const page = useReview(inject(reviewRepositoryKey)!, () => String(route.params['reviewId']))
-const { review, loading, error, changes, selection, selectedKeys, focused, focusedChange, opened, cleared, status } = page
+const { review, loading, error, changes, selection, selectedKeys, focused, focusedChange, opened, cleared } = page
+const { status } = page
+const selectedLine = computed(() => {
+  const { chosen, included } = selection.value
+  return `${selectedKeys.value.size} selected (${chosen.size} chosen, ${included.size} needed by them)`
+})
 const attention = useChangeAttention()
 const accepting = ref(false)
 const rejecting = ref(false)
@@ -120,7 +125,7 @@ onMounted(() => { void page.load() })
         v-if="!decided"
         class="review-page__bar"
       >
-        <span>{{ selectedKeys.size }} selected ({{ selection.chosen.size }} chosen, {{ selection.included.size }} needed by them)</span>
+        <span>{{ selectedLine }}</span>
         <span
           v-if="cleared"
           class="review-page__cleared"

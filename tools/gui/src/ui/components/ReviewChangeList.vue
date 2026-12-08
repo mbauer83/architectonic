@@ -28,8 +28,10 @@ const grouped = computed(() => GROUPS.map((group) => ({ ...group, changes: props
   .filter((group) => group.changes.length > 0))
 const allState = computed(() => selectAllState(props.changes, props.selection))
 const selectable = computed(() => props.changes.filter(isSelectable).length)
-const notSelectable = computed(() => props.changes.filter((change) => change.standing === 'open' && !isSelectable(change)
-  || change.standing === 'moved_upstream'))
+const notSelectable = computed(() => props.changes.filter((change) =>
+  change.standing === 'open' && !isSelectable(change) || change.standing === 'moved_upstream'))
+const neededBy = (change: ReviewedChange): string => includedBecause(props.changes, props.selection, change).join(', ')
+const movesWith = (change: ReviewedChange): number => change.moves_with.length
 const isSelected = (change: ReviewedChange) =>
   props.selection.chosen.has(keyOf(change)) || props.selection.included.has(keyOf(change))
 const isIncluded = (change: ReviewedChange) => props.selection.included.has(keyOf(change))
@@ -134,10 +136,10 @@ const onKey = (event: KeyboardEvent, change: ReviewedChange): void => {
             :id="`review-why-${change.kind}-${change.digest}`"
             class="review-row__standing"
           >
-            <template v-if="isIncluded(change)">included: needed by {{ includedBecause(changes, selection, change).join(', ') }}</template>
+            <template v-if="isIncluded(change)">included: needed by {{ neededBy(change) }}</template>
             <template v-else-if="isUndecided(change) && blockedReason(change)">{{ blockedReason(change) }}</template>
             <template v-else>{{ STANDING_WORDS[change.standing] }}</template>
-            <template v-if="change.moves_with.length > 0"> · moves together with {{ change.moves_with.length }}</template>
+            <template v-if="movesWith(change) > 0"> · moves together with {{ movesWith(change) }}</template>
             <template v-if="isSelected(change) && !opened.has(keyOf(change))"> · not yet opened</template>
           </span>
         </li>

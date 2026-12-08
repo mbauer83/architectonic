@@ -50,7 +50,9 @@ export const useChangeAttention = (options: { readonly watching: boolean } = { w
 }
 
 /** "2 open", "1 rejection": how the header says each count; empty where there is nothing to say. */
-export const attentionWords = (reviews: number, notices: number): { readonly reviews: string; readonly notices: string } => ({
+export const attentionWords = (
+  reviews: number, notices: number,
+): { readonly reviews: string; readonly notices: string } => ({
   reviews: reviews > 0 ? `${reviews} open` : '',
   notices: notices > 0 ? `${notices} ${notices === 1 ? 'rejection' : 'rejections'}` : '',
 })

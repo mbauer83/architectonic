@@ -168,8 +168,8 @@ In `config/settings.yaml` ([Configuration](../reference/configuration.md#configs
 | Dismiss a notice | `DELETE /api/change-notices/{notice_id}` | `artifact_clear_change_notice` |
 
 A review is addressed by its id, the branch name without `arch/work-`. A decision names each change
-by `kind`, `artifact_id` and the `digest` the review read gave for it, so nothing is decided that
-was not read. An accept takes exactly the changes named unless `include_needed` is set; `dry_run`
+by its kind, its id and the digest the review read gave for it, so nothing is decided that was not
+read. An accept takes exactly the changes named unless `include_needed` is set; `dry_run`
 answers what would be committed and changes nothing.
 
 &nbsp;

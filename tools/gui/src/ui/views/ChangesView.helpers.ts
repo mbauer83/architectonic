@@ -68,7 +68,7 @@ const rejectionLine = (change: ChangeSummary): string => {
   return `Rejected by ${rejection.decided_by} on ${rejection.decided_at.slice(0, 10)}: ${rejection.reason}`
 }
 
-/** Whether a change is still live — something its author can take back, rebase or submit. A rejected one is a record. */
+/** Whether a change is still live: its author can take it back, rebase or submit it. A rejected one is a record. */
 export const isLive = (change: ChangeSummary): boolean => change.state !== 'rejected'
 
 /**

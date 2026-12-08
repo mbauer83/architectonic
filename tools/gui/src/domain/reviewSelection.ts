@@ -114,9 +114,13 @@ export const GROUPS = [
   { id: 'open', label: 'Open', holds: (change: ReviewedChange) => isSelectable(change) },
   {
     id: 'blocked', label: 'Cannot be accepted',
-    holds: (change: ReviewedChange) => change.standing === 'moved_upstream' || (change.standing === 'open' && change.blocked_by !== null),
+    holds: (change: ReviewedChange) =>
+      change.standing === 'moved_upstream' || (change.standing === 'open' && change.blocked_by !== null),
   },
-  { id: 'accepted', label: 'Accepted', holds: (change: ReviewedChange) => change.standing === 'accepted' || change.standing === 'upstream' },
+  {
+    id: 'accepted', label: 'Accepted',
+    holds: (change: ReviewedChange) => change.standing === 'accepted' || change.standing === 'upstream',
+  },
   { id: 'rejected', label: 'Rejected', holds: (change: ReviewedChange) => change.standing === 'rejected' },
 ] as const
 

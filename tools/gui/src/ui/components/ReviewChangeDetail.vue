@@ -14,6 +14,9 @@ const emit = defineEmits<{ focus: [ReviewedChange], leave: [] }>()
 
 const LONG = 280
 const expanded = ref(new Set<string>())
+const isLong = (field: { readonly before: string | null }): boolean => (field.before?.length ?? 0) > LONG
+/** What stands for a proposed value with no single line to show. */
+const noLine = computed(() => props.change.status === 'removed' ? 'removed' : 'not shown here')
 const named = (keys: readonly ChangeKey[]) => keys
   .map((key) => props.review.changes.find((one) => keyOf(one) === keyOf(key)))
   .filter((one): one is ReviewedChange => one !== undefined)
@@ -24,7 +27,8 @@ const decision = computed(() => decisionOf(props.review, props.change))
 const decidedLine = computed(() => {
   const made = decision.value
   if (!made) return ''
-  const who = `${made.verdict === 'accept' ? 'Accepted' : 'Rejected'} by ${made.decided_by} on ${made.decided_at.slice(0, 10)}`
+  const verdict = made.verdict === 'accept' ? 'Accepted' : 'Rejected'
+  const who = `${verdict} by ${made.decided_by} on ${made.decided_at.slice(0, 10)}`
   return `${who}${made.commit ? ` (${made.commit.slice(0, 7)})` : ''}${made.reason ? `: “${made.reason}”` : ''}`
 })
 const toggle = (field: string) => {
@@ -65,11 +69,11 @@ const toggle = (field: string) => {
           <span
             v-if="change.status !== 'added'"
             class="review-detail__before"
-            :class="{ 'review-detail__before--clamped': (field.before?.length ?? 0) > LONG && !expanded.has(field.field) }"
+            :class="{ 'review-detail__before--clamped': isLong(field) && !expanded.has(field.field) }"
           >{{ field.before ?? 'not shown here' }}</span>
-          <span class="review-detail__after">{{ field.after ?? (change.status === 'removed' ? 'removed' : 'not shown here') }}</span>
+          <span class="review-detail__after">{{ field.after ?? noLine }}</span>
           <button
-            v-if="(field.before?.length ?? 0) > LONG"
+            v-if="isLong(field)"
             type="button"
             class="review-detail__expand"
             @click="toggle(field.field)"
