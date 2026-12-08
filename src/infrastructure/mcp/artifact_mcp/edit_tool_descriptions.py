@@ -64,7 +64,9 @@ EDIT_CONNECTION_DESCRIPTION = (
     "specialization(s), and/or metadata; pass '' to remove an existing multiplicity or "
     "specialization, omit (null) to preserve. metadata is PATCHED key by key like entity "
     "properties: send only the keys you change; map a key to null to remove it. "
-    "operation='remove' deletes the connection. "
+    "operation='remove' deletes the connection from the model and, in the same write, from every diagram "
+    "that draws it; the answer's redrawn_diagrams names them, and a dry run names them without writing. The "
+    "elements stay drawn. A diagram laid out by hand keeps drawing it and refuses the deletion, named. "
     "source_entity/target_entity: full (PREFIX@epoch.random.slug) or short (PREFIX@epoch.random) form."
 )
 

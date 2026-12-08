@@ -49,8 +49,19 @@ class StagedStore(CandidateListMixin):
         self._deleted_connections: set[str] = set()
         self._deleted_diagrams: set[str] = set()
         self._deleted_documents: set[str] = set()
+        #: Held, not copied: the stage's writer adds to it, and `as_it_stands` reads what it holds then.
+        self._touched = touched_paths
+        self._domain_names = domain_names
         for path in sorted(touched_paths):
             self._absorb_touched_path(path.resolve(), domain_names=domain_names)
+
+    def as_it_stands(self) -> StagedStore:
+        """The stage read again: a reading takes in what was written when it was made, so an operation that
+        writes and then asks what its writes left reads the stage afresh."""
+        return StagedStore(
+            live=self._live, live_root=self._live_root, staged_root=self._staged_root,
+            touched_paths=self._touched, domain_names=self._domain_names,
+        )
 
     def _absorb_touched_path(self, path: Path, *, domain_names: frozenset[str]) -> None:
         rel = self._rel_from_staged(path)

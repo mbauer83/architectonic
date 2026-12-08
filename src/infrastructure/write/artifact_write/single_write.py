@@ -52,10 +52,7 @@ from typing import Any, ParamSpec, TypeVar, cast
 from src.application.artifacts.scoped_store import ScopedStore
 from src.application.artifacts.visibility import reader_scope, writer_scope
 from src.application.artifacts.write_effects import OutsideYourScope, outside
-from src.application.repo_path_helpers import rendered_path_for
-from src.application.repository_confinement import is_within
 from src.application.verification.artifact_verifier import ArtifactRegistry, ArtifactVerifier
-from src.config.repo_paths import DIAGRAM_CATALOG, DIAGRAMS
 from src.config.workspace_paths import infer_repo_scope
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.write.artifact_write._artifact_deduplication import get_repository
@@ -63,15 +60,13 @@ from src.infrastructure.write.artifact_write.batch_transaction import (
     BatchCommitResult,
     commit_staged_repo,
     create_staging_repo,
-    location_in_live,
-    path_in_live,
     staged_write_guard,
-    text_in_live,
 )
 from src.infrastructure.write.artifact_write.relation_ownership import (
     is_a_relations_file,
     relation_files_owned_from_the_other_end,
 )
+from src.infrastructure.write.artifact_write.single_write_paths import in_live, pictures_of
 from src.infrastructure.write.artifact_write.staged_state import StagedStore
 from src.infrastructure.write.artifact_write.staged_workspace import live_root_for
 from src.infrastructure.write.artifact_write.types import WriteResult
@@ -224,41 +219,12 @@ _P = ParamSpec("_P")
 _R = TypeVar("_R", bound=WriteResult)
 
 
-def _in_live(result: _R, staged: Path, live: Path) -> _R:
-    """`result`, addressed to the repository the caller knows: the staging copy is gone when it is read."""
-    verification = result.verification
-    if verification is not None:
-        verification = dict(verification)
-        if "path" in verification:
-            verification["path"] = path_in_live(verification["path"], staged_root=staged, live_root=live)
-        verification["issues"] = [
-            {**issue, "location": location_in_live(issue.get("location"), staged, live)}
-            for issue in verification.get("issues", [])
-        ]
-    # By its spelling, not its location: a staged file nothing wrote is a link to the live one, and the
-    # answer must name the live file either way.
-    try:
-        path = live / result.path.absolute().relative_to(staged.absolute())
-    except ValueError:
-        path = result.path
-    warnings = [text_in_live(warning, staged, live) for warning in result.warnings]
-    return replace(result, path=path, warnings=warnings, verification=verification)
-
-
-def _pictures_of(touched: set[Path], staged: Path) -> set[Path]:
-    """The rendered pictures of the diagrams among `touched`.
-
-    A diagram write renders its picture beside the catalogue and does not report it, so the transaction
-    would publish the source and leave the picture behind. They belong to the same change: a diagram
-    that was written publishes its pictures, and one that is gone takes them with it — a picture named
-    here that the stage does not hold is removed from the live repository.
-    """
-    sources = staged / DIAGRAM_CATALOG / DIAGRAMS
-    return {
-        rendered_path_for(path, staged, suffix)
-        for path in touched if path.suffix in (".puml", ".md") and is_within(path, sources)
-        for suffix in (".svg", ".png")
-    }
+def _as_left(result: WriteResult) -> str | None:
+    """What a preview shows of its file: the text the write left in the stage, which a write's own answer
+    need not carry; none where the write removed the file."""
+    if result.content is not None or not result.path.is_file():
+        return result.content
+    return result.path.read_text(encoding="utf-8")
 
 
 def _as_read(store: object) -> object:
@@ -310,6 +276,14 @@ def published_through_a_transaction(operation: Callable[_P, _R]) -> Callable[_P,
     return _staged(operation, lambda _given: False)
 
 
+def published_through_a_transaction_previewed_in_its_stage(operation: Callable[_P, _R]) -> Callable[_P, _R]:
+    """`published_through_a_transaction`, for an operation whose preview must see its own write: one that
+    then brings into line what the write leaves behind — the diagrams drawing a relation it deletes — and
+    could not find them out of line in the live repository, where nothing has happened yet. Its dry run
+    is the write, made in its stage and published nowhere, so it answers and refuses as the write would."""
+    return _staged(operation, lambda _given: False, previewed_in_its_stage=True)
+
+
 def _refuse_a_preview_of_what_would_be_refused(previewed: WriteResult, live: Path) -> None:
     """A preview answers as the write would. One that would write its artifact where its writer may not
     is refused as that write is, in the same words — it used to answer with the plan, and the write
@@ -331,16 +305,18 @@ def _refuse_a_preview_of_what_would_be_refused(previewed: WriteResult, live: Pat
 
 def _staged(
     operation: Callable[_P, _R], writes_nothing_here: Callable[[Mapping[str, Any]], bool],
+    *, previewed_in_its_stage: bool = False,
 ) -> Callable[_P, _R]:
     @wraps(operation)
     def staged_operation(*args: Any, **given: Any) -> _R:
         live = Path(str(given["repo_root"])).resolve()
+        previewing = previewed_in_its_stage and bool(given.get("dry_run"))
         if not given.get("dry_run") and not writer_scope().is_unrestricted and writes_nothing_here(given):
             # Recorded as a change to enterprise content: kept in a store of its own that no space holds,
             # so it is not a write a role in a space makes.
             raise OutsideYourScope(1)
         if (
-            args or given.get("dry_run") or _IN_PLACE.get() or live_root_for(live) is not None
+            args or (given.get("dry_run") and not previewing) or _IN_PLACE.get() or live_root_for(live) is not None
             or writes_nothing_here(given)
         ):
             unpublished = _as_its_writer_reads(operation, args, given)
@@ -370,6 +346,8 @@ def _staged(
         _SINGLE_WRITES[staged.resolve()] = live
         try:
             overrides: dict[str, Any] = {"repo_root": staged, "clear_repo_caches": reported}
+            if previewing:
+                overrides["dry_run"] = False  # the write, made where nothing of it is published
             whole: ArtifactRegistry | None = None
             seen: ArtifactRegistry | None = None
             if registry is not None:
@@ -410,14 +388,14 @@ def _staged(
                     _KEPT.reset(kept)
                     _WHOLE.reset(whole_before)
                     _SEEN.reset(seen_before)
-                directly.update(_pictures_of(touched, staged) - touched)
-                touched.update(_pictures_of(touched, staged))
+                directly.update(pictures_of(touched, staged) - touched)
+                touched.update(pictures_of(touched, staged))
                 beside_the_stage = sorted(str(path) for path in touched if live_root_for(path) is None)
                 if beside_the_stage:
                     raise RuntimeError(
                         f"{operation.__name__} wrote outside its transaction: {', '.join(beside_the_stage)}"
                     )
-                if result.wrote and touched:
+                if result.wrote and touched and not previewing:
                     commit_staged_repo(
                         live_root=live, staged_root=staged, touched_paths=touched, rebuild_index=published,
                         log_one_file=False,
@@ -426,8 +404,11 @@ def _staged(
                         exempt_paths=(touched - directly) | _owned_from_the_other_end(directly, live, staged),
                         maintained_paths=touched - directly, kept=left,
                     )
+            restated = in_live(result, staged.resolve(), live)
+            if previewing:
+                _refuse_a_preview_of_what_would_be_refused(restated, live)
+                return replace(restated, wrote=False, content=_as_left(result))
             told = [warning for tell in afterwards for warning in tell()] if result.wrote else []
-            restated = _in_live(result, staged.resolve(), live)
             return replace(restated, warnings=[*restated.warnings, *told]) if told else restated
         finally:
             _SINGLE_WRITES.pop(staged.resolve(), None)

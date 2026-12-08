@@ -2,13 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from src.application.artifacts.repository import ArtifactRepository
-from src.application.artifacts.visibility import UNRESTRICTED
-from src.application.verification.artifact_verifier import ArtifactRegistry, ArtifactVerifier
+from src.application.verification.artifact_verifier import ArtifactRegistry
 from src.application.verification.artifact_verifier_parsing import (
     parse_diagram_refs,
     parse_frontmatter_from_path,
@@ -19,9 +16,6 @@ from src.domain.artifact_id import (
     connection_id,
     parse_connection_reference,
 )
-from src.infrastructure.artifact_index import shared_artifact_index
-from src.infrastructure.write import artifact_write_ops
-from src.infrastructure.write.artifact_write._sync_helpers import LookupStore
 
 
 def legacy_connection_ref_id(source_entity: str, connection_type: str, target_entity: str) -> str:
@@ -82,49 +76,6 @@ def scan_diagram_refs(repo_root: Path) -> dict[str, list[str]]:
         for listed in parsed.get("connection_ids", []):
             refs.setdefault(listed, []).append(diagram_id)
     return refs
-
-
-def auto_sync_diagrams(
-    *,
-    repo_root: Path,
-    verifier: ArtifactVerifier,
-    clear_repo_caches: Callable[[Path], None],
-    diagram_ids: list[str],
-    dry_run: bool,
-    reconciled: set[Path],
-    store_factory: Callable[[], LookupStore] | None = None,
-) -> list[dict[str, object]]:
-    """Reconcile each of *diagram_ids*, adding the file of every one of them to *reconciled*.
-
-    Every one, not only those the sync wrote: a batch verifies what it reconciled, and a diagram the
-    sync could not bring into line — a hand-laid body that still draws what the batch deleted — is
-    written by nobody and would otherwise go unverified while the batch reports itself valid.
-    """
-    actions: list[dict[str, object]] = []
-    for diagram_id in sorted(set(diagram_ids)):
-        if store_factory is not None:
-            store = store_factory()
-        else:
-            store = ArtifactRepository(shared_artifact_index([repo_root]), scope=UNRESTRICTED)
-        result = artifact_write_ops.refresh_diagram(
-            repo_root=repo_root,
-            store=store,
-            verifier=verifier,
-            clear_repo_caches=clear_repo_caches,
-            artifact_id=diagram_id,
-            dry_run=dry_run,
-        )
-        reconciled.add(result.path.resolve())
-        actions.append(
-            {
-                "artifact_id": diagram_id,
-                "wrote": result.wrote,
-                "deleted_diagram": result.deleted_diagram,
-                "removed_entity_ids": result.removed_entity_ids,
-                "removed_connection_ids": result.removed_connection_ids,
-            }
-        )
-    return actions
 
 
 def _auto_sync_ids_for_item(

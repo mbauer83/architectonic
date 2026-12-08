@@ -265,7 +265,7 @@ _UNRESTRICTED: dict[str, Unrestricted] = {
         _WRITE_INTEGRITY, "a broken reference is broken whoever can see it"),
     f"{_WRITE}/hidden_dependents.py::reconcile_hidden_diagrams": Unrestricted(
         _WRITE_INTEGRITY, "reconciles the diagrams the deleter cannot see"),
-    f"{_MCP}/bulk/diagram_refs.py::auto_sync_diagrams": Unrestricted(
+    f"{_WRITE}/diagram_reconcile.py::reconcile_diagrams": Unrestricted(
         _WRITE_INTEGRITY, "a diagram is reconciled with the whole model it draws"),
     "src/application/artifacts/store_reach.py::StoreReach.of": Unrestricted(
         _THE_WHOLE, "the whole beside the reader's reading, to tell a hidden id from an id of nothing; what is "

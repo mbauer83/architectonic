@@ -9,6 +9,7 @@ from typing import Literal
 from src.application.modeling.artifact_write import DiagramConnectionInferenceMode
 from src.domain.icons.normalised_icon import IconRefused
 from src.infrastructure.write.artifact_write import (
+    ConnectionRemovalResult,
     IconInUseError,
     IconUpload,
     SyncDiagramToModelResult,
@@ -19,6 +20,7 @@ from src.infrastructure.write.artifact_write import (
     create_entity,
     create_icon,
     create_matrix,
+    delete_connection_from_the_model,
     delete_diagram,
     delete_document,
     delete_entity,
@@ -59,6 +61,8 @@ __all__ = [
     "add_connection",
     "edit_connection",
     "remove_connection",
+    "delete_connection_from_the_model",
+    "ConnectionRemovalResult",
     "create_diagram",
     "edit_diagram",
     "set_diagram_edge_label",

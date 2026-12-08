@@ -14,6 +14,7 @@ from src.infrastructure.write.artifact_write.batch_transaction import (
     create_staging_repo,
     staged_write_guard,
 )
+from src.infrastructure.write.artifact_write.diagram_reconcile import reconcile_diagrams
 from src.infrastructure.write.operation_registry import operation_registry
 
 from .common import (
@@ -30,7 +31,6 @@ from .delete_apply import (
     serialize_connections,
 )
 from .delete_preflight import preflight_bulk_delete
-from .diagram_refs import auto_sync_diagrams
 from .staged_state import staged_registry, staged_store
 
 
@@ -170,7 +170,7 @@ def _execute_staged_delete_batch(
     reconciled: set[Path] = set()
     if not skipped and auto_sync_ids:
         operation_registry.set_phase(operation_id, "sync_diagrams")
-        auto_sync_actions = auto_sync_diagrams(
+        auto_sync_actions = reconcile_diagrams(
             repo_root=staged_root,
             verifier=build_artifact_verifier(
                 staged_registry(

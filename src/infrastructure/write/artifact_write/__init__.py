@@ -6,6 +6,7 @@ The MCP server should depend on these modules, not embed the logic.
 
 from ._diagram_edge_labels import set_diagram_edge_label
 from .connection import add_connection
+from .connection_delete import ConnectionRemovalResult, RedrawnDiagram, delete_connection_from_the_model
 from .connection_edit import edit_connection, edit_connection_associations, remove_connection
 from .diagram import create_diagram
 from .diagram_delete import delete_diagram
@@ -44,6 +45,9 @@ __all__ = [
     "edit_connection",
     "edit_connection_associations",
     "remove_connection",
+    "delete_connection_from_the_model",
+    "ConnectionRemovalResult",
+    "RedrawnDiagram",
     "create_diagram",
     "edit_diagram",
     "set_diagram_edge_label",

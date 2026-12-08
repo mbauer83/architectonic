@@ -148,7 +148,7 @@ def artifact_edit_connection(
     target_entity = expand_artifact_id(registry, target_entity)
 
     if operation == "remove":
-        result = artifact_write_ops.remove_connection(
+        removed = artifact_write_ops.delete_connection_from_the_model(
             repo_root=root,
             registry=registry,
             verifier=verifier,
@@ -158,6 +158,12 @@ def artifact_edit_connection(
             connection_type=connection_type,
             dry_run=dry_run,
         )
+        return {
+            **_finalize_authoritative_write(dry_run, removed, mutation_context),
+            "redrawn_diagrams": [
+                {"artifact_id": diagram.artifact_id, "name": diagram.name} for diagram in removed.redrawn_diagrams
+            ],
+        }
     else:
         from src.infrastructure.write.artifact_write.connection_edit import _UNSET
 
