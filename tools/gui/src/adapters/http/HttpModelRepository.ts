@@ -26,6 +26,7 @@ import {
   DiagramContextSchema,
   DiagramEntityDiscoverySchema,
   WriteResultSchema,
+  ConnectionRemovalSchema,
   SyncDiagramToModelResultSchema,
   DiagramRefListSchema,
   OntologyClassificationSchema,
@@ -247,7 +248,7 @@ export const makeHttpModelRepository = (): ModelRepository => ({
   previewRemoveConnection: (connectionId) =>
     deleteReq(
       buildUrl(`/connections/${encodeIdentitySegment(connectionId)}`, { dry_run: true }),
-      WriteResultSchema,
+      ConnectionRemovalSchema,
     ),
   removeConnection: (connectionId) =>
     deleteNoContent(

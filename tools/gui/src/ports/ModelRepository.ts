@@ -38,6 +38,7 @@ import type {
   DiagramContext,
   DiagramEntityDiscovery,
   WriteResult,
+  ConnectionRemoval,
   SyncDiagramToModelResult,
   DiagramRefs,
   OntologyClassification,
@@ -158,7 +159,8 @@ export interface ModelRepository
     metadata?: Record<string, unknown>;
     dry_run?: boolean;
   }) => Effect.Effect<WriteResult, RepoError>
-  readonly previewRemoveConnection: (connectionId: string) => Effect.Effect<WriteResult, RepoError>
+  /** The deletion as a dry run: what it writes nothing of, and the diagrams it would take the relation out of. */
+  readonly previewRemoveConnection: (connectionId: string) => Effect.Effect<ConnectionRemoval, RepoError>
   readonly removeConnection: (connectionId: string) => Effect.Effect<void, RepoError>
   /** A delta over a set-valued relation: what to add and remove, not what the set becomes. */
   readonly manageConnectionAssociations: (connectionId: string, body: {
