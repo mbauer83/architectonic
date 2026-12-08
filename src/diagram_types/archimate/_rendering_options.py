@@ -4,10 +4,18 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from src.domain.diagrams.rendering_options import OptionValue, RenderingOption
+from src.domain.diagrams.authored_groupings import RuleKind
+from src.domain.diagrams.rendering_options import OptionSwitch, OptionValue, RenderingOption
 
 DIRECTION = "direction"
 TYPE_MARKERS = "type_markers"
+LAYER_BOXES = "layer_boxes"
+TYPE_BOXES = "type_boxes"
+
+#: A kind of box the renderer computes from the members.
+AUTOMATIC = "automatic"
+#: A kind of box the diagram states as its own groupings: none of that kind is computed.
+OWN = "own"
 
 #: The PlantUML statement each direction is drawn with.
 DIRECTION_STATEMENTS: Mapping[str, str] = {
@@ -45,4 +53,26 @@ def archimate_rendering_options(type_markers_default: str = ICONS) -> tuple[Rend
             values=(OptionValue(ICONS, "Glyphs"), OptionValue(LABELS, "Names only")),
             default=type_markers_default if type_markers_default in (ICONS, LABELS) else ICONS,
         ),
+        _box_switch(
+            LAYER_BOXES, "domain", "Draw layer boxes automatically", "Layer boxes",
+            "A box round each layer's elements, computed from what the diagram draws. Off, the diagram's layer "
+            "boxes are its own groupings: an element joins one by its rule, and no layer box is added.",
+        ),
+        _box_switch(
+            TYPE_BOXES, "type", "Draw type boxes automatically", "Type boxes",
+            "A box round two or more elements of one type, computed from what the diagram draws. Off, the "
+            "diagram's type boxes are its own groupings: an element joins one by its rule, and no type box is "
+            "added.",
+        ),
+    )
+
+
+def _box_switch(name: str, computes: RuleKind, label: str, short_label: str, description: str) -> RenderingOption:
+    return RenderingOption(
+        name=name,
+        label=label,
+        description=description,
+        values=(OptionValue(AUTOMATIC, "Automatically"), OptionValue(OWN, "The diagram's own")),
+        default=AUTOMATIC,
+        switch=OptionSwitch(on=AUTOMATIC, off=OWN, short_label=short_label, computes=computes),
     )

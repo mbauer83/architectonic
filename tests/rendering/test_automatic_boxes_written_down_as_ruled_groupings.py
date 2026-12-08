@@ -28,7 +28,9 @@ _COMPUTED = [scene for scene in SCENES if not scene.statements.get("authored_gro
 
 
 def _body(scene: Scene, groupings: list[dict[str, object]] | None = None) -> str:
-    statements = {**scene.statements, **({"authored_groupings": groupings} if groupings else {})}
+    # Written down, the boxes are the diagram's own: both switches say so.
+    owned = {"authored_groupings": groupings, "rendering_options": {"layer_boxes": "own", "type_boxes": "own"}}
+    statements = {**scene.statements, **(owned if groupings else {})}
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", UserWarning)
         return generate_puml_body(

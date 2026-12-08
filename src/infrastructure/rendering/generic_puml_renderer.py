@@ -33,6 +33,7 @@ from src.infrastructure.rendering import archimate_occurrences as instances
 from src.infrastructure.rendering._archimate_includes import inject_archimate_includes
 from src.infrastructure.rendering._authored_grouping_members import release_authored_members
 from src.infrastructure.rendering._authored_grouping_rendering import render_authored_groupings
+from src.infrastructure.rendering._automatic_boxes import AutomaticBoxes
 from src.infrastructure.rendering._component_canvas import render_component_canvas
 from src.infrastructure.rendering._component_grouping import collect_subtree_aliases
 from src.infrastructure.rendering._connection_line_rendering import render_connection_lines
@@ -99,6 +100,7 @@ class GenericPumlRenderer:
     ) -> str:
         del repo_root
         chosen = resolved_options(deployment_archimate_rendering_options(), rendering_options or {})
+        computed_boxes = AutomaticBoxes.chosen(chosen)
         type_glyph_shown = chosen[TYPE_MARKERS] == ICONS
         diagram_name = re.sub(r"[^a-zA-Z0-9_-]", "-", name.lower()).strip("-") or "diagram"
         lines: list[str] = [f"@startuml {diagram_name}"]
@@ -234,8 +236,9 @@ class GenericPumlRenderer:
             connections=connections, alias_by_id=alias_by_id, children_map=children_map, flow_edges=flow_edges,
             render_entity=render_entity, group_index_by_alias=group_index_by_alias,
             nesting_conn_types=self._nesting_conn_types(), registry=_registry(), orders_upward=self._orders_upward,
+            type_boxing=computed_boxes.type_boxing,
         )
-        stated_boxes = StatedBoxCanvases(canvas, group_index_by_alias)
+        stated_boxes = StatedBoxCanvases(canvas, group_index_by_alias, computed_boxes.type_boxing)
         if authored_groupings:
             lines.extend(
                 render_authored_groupings(
@@ -254,19 +257,24 @@ class GenericPumlRenderer:
                 )
             )
 
-        one_canvas = not states_a_ruled_grouping(authored_groupings) and single_domain and bool(ordered_domain_keys)
+        ruled = states_a_ruled_grouping(authored_groupings)
+        one_canvas = computed_boxes.one_canvas(
+            single_layer=single_domain and bool(ordered_domain_keys), states_a_ruled_grouping=ruled,
+        )
         # One layer's canvas has always stated its direction; a picture of boxes states one only where the
         # diagram chooses other than PlantUML's own, so a picture drawn by default is drawn as it always was.
         if one_canvas or chosen[DIRECTION] != DEFAULT_DIRECTION:
             lines[len(self._includes()) + 2:len(self._includes()) + 2] = [DIRECTION_STATEMENTS[chosen[DIRECTION]], ""]
-        if states_a_ruled_grouping(authored_groupings):
-            # The diagram says which boxes it has, so none is computed: what no grouping holds
-            # stands on the canvas as it is.
-            lines.extend(stated_boxes.unboxed([e for key in ordered_domain_keys for e in domain_entities[key]]))
-        elif one_canvas:
+        if one_canvas:
             domain = ordered_domain_keys[0]
             grouping = grouping_stereotype(self._config, domain)
             lines.extend(canvas(top_entities=domain_entities[domain], grouping=grouping))
+        elif not computed_boxes.layers:
+            # The diagram's layer boxes are its own, so none is computed: what no grouping holds
+            # stands on the canvas as it is.
+            lines.extend(stated_boxes.unboxed(
+                [(key, grouping_stereotype(self._config, key), domain_entities[key]) for key in ordered_domain_keys]
+            ))
         else:
             lines.extend(
                 render_domain_boxes(

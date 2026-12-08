@@ -55,6 +55,7 @@ from src.application.verification.purpose_line_references import PurposeLineReso
 from src.application.verification.verifier_ports import IconLibrary, PumlSyntaxPort
 from src.application.viewpoints.registry_snapshot import RegistrySnapshot
 from src.domain.diagrams.diagram_type_field import stated_diagram_type
+from src.domain.diagrams.rendering_options import computed_box_kinds, stated_options
 
 if TYPE_CHECKING:
     from src.application.verification._verifier_snapshot import RepositorySnapshot
@@ -111,6 +112,8 @@ def _check_layout(
         fm, registry, result, loc, domain_of_type=domain_of_type,
         holds_its_own_records=module is not None and module.body_is_rendered_from_diagram_entities
         and not module.arranges_on_canvas,
+        computed=computed_box_kinds(module.rendering_options, stated_options(fm)) if module is not None
+        else frozenset(),
     )
 
 

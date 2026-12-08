@@ -16,6 +16,8 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
+from src.domain.diagrams.authored_groupings import RuleKind
+
 #: Where a diagram states the values it chooses.
 RENDERING_OPTIONS_KEY = "rendering-options"
 
@@ -32,6 +34,22 @@ class OptionValue:
 
 
 @dataclass(frozen=True)
+class OptionSwitch:
+    """An option whose two values are something drawn automatically (*on*) and the diagram's own (*off*).
+
+    A form draws such an option as one checkbox rather than a choice of values; *short_label* is what it is
+    called where space is short, the option's label being its full name. *computes* is the kind of box the
+    switch has the renderer compute while it is on — boxes addressed by a rule of that kind — where it
+    governs boxes at all.
+    """
+
+    on: str
+    off: str
+    short_label: str
+    computes: RuleKind | None = None
+
+
+@dataclass(frozen=True)
 class RenderingOption:
     """One way a diagram of this type may be drawn differently, its values, and the one it takes by default."""
 
@@ -40,10 +58,14 @@ class RenderingOption:
     description: str
     values: tuple[OptionValue, ...]
     default: str
+    #: Set where the option is a switch between drawing something automatically and the diagram's own.
+    switch: OptionSwitch | None = None
 
     def __post_init__(self) -> None:
         if self.default not in self.accepted:
             raise ValueError(f"rendering option {self.name!r}: the default {self.default!r} is not one of its values")
+        if self.switch is not None and {self.switch.on, self.switch.off} != set(self.accepted):
+            raise ValueError(f"rendering option {self.name!r}: a switch's two values are the option's values")
 
     @property
     def accepted(self) -> tuple[str, ...]:
@@ -98,3 +120,13 @@ def options_as_stored(
     merged = {**stored, **{name: str(value) for name, value in (stated or {}).items()}}
     defaults = {option.name: option.default for option in declared}
     return {name: value for name, value in merged.items() if defaults.get(name) != value}
+
+
+def computed_box_kinds(declared: Sequence[RenderingOption], stated: Mapping[str, object]) -> frozenset[RuleKind]:
+    """The kinds of box a diagram stating *stated* has computed: those whose switch is on. A type declaring no
+    box switch computes none this way."""
+    chosen = resolved_options(declared, stated)
+    return frozenset(
+        option.switch.computes for option in declared
+        if option.switch is not None and option.switch.computes is not None and chosen[option.name] == option.switch.on
+    )

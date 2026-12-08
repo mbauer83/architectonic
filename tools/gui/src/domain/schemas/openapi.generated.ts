@@ -17086,6 +17086,17 @@ export interface components {
             /** Standing */
             standing: string;
         };
+        /** OptionSwitchStructure */
+        OptionSwitchStructure: {
+            /** Computes */
+            computes: ("domain" | "type") | null;
+            /** Off */
+            off: string;
+            /** On */
+            on: string;
+            /** Short Label */
+            short_label: string;
+        };
         /** OptionValueStructure */
         OptionValueStructure: {
             /** Label */
@@ -18746,6 +18757,7 @@ export interface components {
             label: string;
             /** Name */
             name: string;
+            switch: components["schemas"]["OptionSwitchStructure"] | null;
             /** Values */
             values: components["schemas"]["OptionValueStructure"][];
         };
