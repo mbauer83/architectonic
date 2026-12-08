@@ -31,6 +31,7 @@ import pytest
 import src.infrastructure.write.artifact_write.batch_transaction as batch_transaction
 from src.infrastructure.mcp import mcp_artifact_server as mcp
 from src.infrastructure.mcp.artifact_mcp.bulk_tools import artifact_bulk_delete
+from src.infrastructure.write.artifact_write.connection_edit import LAST_RELATION_TAKES_ITS_FILE
 
 DIRECTED = "archimate-influence"
 
@@ -132,7 +133,7 @@ class TestTheEmptiedFileIsRemovedFromTheLiveRepository:
 
         results = _delete_connections(repo, [(lone, target)])["results"]
 
-        assert results[0]["wrote"] and results[0]["warnings"] == ["Deleted empty .outgoing.md file"]
+        assert results[0]["wrote"] and results[0]["warnings"] == [LAST_RELATION_TAKES_ITS_FILE]
         assert _outgoing(repo, lone) == []
 
 
@@ -203,3 +204,38 @@ def test_a_deleted_file_is_not_a_verified_file(repo: Path) -> None:
     assert len(payload["results"]) == 7
     assert payload["batch_verification"]["counts"]["files"] == 6
     assert _outgoing(repo, lone) == []
+
+
+class TestADryRunSaysWhatWouldHappen:
+    """A preview of removing a file's last relation is the write made in a stage nothing publishes, so it
+    answered with the write's own words, "Deleted empty .outgoing.md file", over a file still there."""
+
+    def _said(self, answer: dict) -> list[str]:
+        return [str(warning) for warning in answer.get("warnings") or []]
+
+    def test_the_single_deletion(self, repo: Path) -> None:
+        target, lone = _entity(repo, "Goal"), _entity(repo, "Lone")
+        _connect(repo, lone, target)
+
+        previewed = mcp.artifact_edit_connection(
+            source_entity=lone, connection_type=DIRECTED, target_entity=target, operation="remove",
+            dry_run=True, repo_root=str(repo),
+        )
+
+        assert previewed["wrote"] is False
+        assert not any(said.startswith("Deleted") for said in self._said(previewed)), previewed
+        assert _outgoing(repo, lone)
+
+    def test_the_batch(self, repo: Path) -> None:
+        target, lone = _entity(repo, "Goal"), _entity(repo, "Lone")
+        _connect(repo, lone, target)
+
+        previewed = artifact_bulk_delete(
+            items=[{"op": "delete_connection", "source_entity": lone, "connection_type": DIRECTED,
+                    "target_entity": target}],
+            dry_run=True, repo_root=str(repo),
+        )["results"][0]
+
+        assert previewed["wrote"] is False
+        assert not any(said.startswith("Deleted") for said in self._said(previewed)), previewed
+        assert _outgoing(repo, lone)

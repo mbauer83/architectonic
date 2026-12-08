@@ -31,6 +31,11 @@ from .types import WriteResult
 
 _UNSET = object()
 
+#: Said of removing a file's last relation, in words true of the write and of its preview alike: a
+#: preview is the write made in a stage nothing publishes, and answered in the write's past tense,
+#: "Deleted empty .outgoing.md file", over a file that was still there.
+LAST_RELATION_TAKES_ITS_FILE = "The relation is the last in its .outgoing.md file, so the file goes with it"
+
 
 def _set_specialization(conn: dict[str, object], applied: Sequence[str]) -> None:
     """Write the applied specialization set onto a parsed connection dict: a scalar for one
@@ -222,7 +227,7 @@ def remove_connection(
                 path=outgoing_path,
                 artifact_id=conn_id,
                 content="(file would be deleted — last connection removed)",
-                warnings=[],
+                warnings=[LAST_RELATION_TAKES_ITS_FILE],
                 verification=None,
             )
         content = _rewritten_outgoing(registry, source_entity, parsed, remaining)
@@ -245,7 +250,7 @@ def remove_connection(
             path=outgoing_path,
             artifact_id=conn_id,
             content=None,
-            warnings=["Deleted empty .outgoing.md file"],
+            warnings=[LAST_RELATION_TAKES_ITS_FILE],
             verification={
                 "path": str(outgoing_path),
                 "file_type": "connection",
