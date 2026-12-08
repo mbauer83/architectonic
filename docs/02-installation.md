@@ -13,6 +13,7 @@
 - [6. Build and serve the GUI](#6-build-and-serve-the-gui)
 - [7. Quality checks](#7-quality-checks)
 - [Running in Docker](#running-in-docker)
+- [Running on Kubernetes and Azure](#running-on-kubernetes-and-azure)
 - [Assurance store setup](#assurance-store-setup)
 - [Deployment topology](#deployment-topology)
 
@@ -405,6 +406,17 @@ connecting MCP clients over the network — is in
 To attach a host MCP client to the Dockerised backend, point it at the served endpoints
 (`https://<host>/mcp/read`, …) or set `ARCH_MCP_BACKEND_URL=http://127.0.0.1:8000` so the
 STDIO bridge attaches to the published port instead of starting its own.
+
+---
+
+&nbsp;
+
+## Running on Kubernetes and Azure
+
+The Helm chart runs one Architectonic backend on persistent storage, with TLS Ingress
+and file-mounted credentials. The Terraform example provisions the surrounding Azure
+services and installs the chart on a new or existing AKS cluster.
+See [Kubernetes and Azure Deployment](reference/kubernetes-and-azure.md).
 
 ---
 
