@@ -53,6 +53,19 @@ def post(base_url: str, path: str, body: bytes, content_type: str) -> dict[str, 
     return send(request, timeout=300)
 
 
+def fetch(base_url: str, path: str) -> bytes:
+    """What the backend answers to a read of *path*, as bytes: a file it makes, such as a portable diagram."""
+    try:
+        with urlopen(as_the_user(Request(f"{base_url}{path}", method="GET")), timeout=300) as response:  # noqa: S310
+            return bytes(response.read())
+    except HTTPError as exc:
+        with exc:
+            detail = exc.read().decode("utf-8", errors="replace").strip()
+        raise BackendRefusal(detail or str(exc)) from exc
+    except (URLError, TimeoutError, OSError) as exc:
+        raise BackendWriteError(f"Backend proxy failed: {exc}") from exc
+
+
 def send(request: Request, *, timeout: float) -> dict[str, Any]:
     try:
         with urlopen(as_the_user(request), timeout=timeout) as response:  # noqa: S310

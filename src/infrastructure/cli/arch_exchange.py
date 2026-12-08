@@ -4,9 +4,14 @@ Import applies the Appendix E.4 migration table (WU-F3a); export inverts it (WU-
 Both go through the ordinary ``artifact_write`` layer — the same validation the GUI/MCP
 use — never raw file emission. Import is dry-run by default; pass ``--commit`` to write.
 
+A diagram leaves as a portable file — one HTML file holding its picture and a reader that works without a
+backend — through the backend serving the engagement, so the export is decided and recorded as every other
+is (`portable-diagram`).
+
 Usage:
     arch-exchange import --source <path> [--commit] [--repo <path>] [--schema <path>]
     arch-exchange export --out <path> [--scope <artifact-id> ...] [--repo <path>]
+    arch-exchange portable-diagram <diagram-id> --out <path> [--repo <path>]
 """
 
 from __future__ import annotations
@@ -14,6 +19,7 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
+from urllib.parse import quote
 
 from pydantic import TypeAdapter
 
@@ -82,6 +88,26 @@ def run_export(*, repo_root: Path, out: Path, scope: list[str] | None) -> Export
     return report
 
 
+def run_portable_diagram(*, repo_root: Path, diagram_id: str, out: Path) -> int:
+    """Write the portable file of *diagram_id* to *out*; its size in bytes."""
+    base_url = backend_write.serving_url(repo_root)
+    document = backend_write.fetch(base_url, f"/api/diagrams/{quote(diagram_id, safe='@')}/portable")
+    out.write_bytes(document)
+    return len(document)
+
+
+def _cmd_portable_diagram(args: argparse.Namespace) -> int:
+    try:
+        size = run_portable_diagram(
+            repo_root=_resolve_repo_root(args.repo), diagram_id=args.diagram_id, out=Path(args.out),
+        )
+    except backend_write.BackendWriteError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    print(f"Wrote the portable file of {args.diagram_id} to {args.out} ({size} bytes)")
+    return 0
+
+
 def _cmd_import(args: argparse.Namespace) -> int:
     repo_root = _resolve_repo_root(args.repo)
     try:
@@ -127,6 +153,14 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     exp.add_argument("--repo", default=None, metavar="PATH", help="Source repo root (default: engagement repo)")
     exp.set_defaults(func=_cmd_export)
+
+    portable = sub.add_parser(
+        "portable-diagram", help="Export a diagram as one HTML file that reads without a backend",
+    )
+    portable.add_argument("diagram_id", metavar="DIAGRAM_ID", help="The diagram to export")
+    portable.add_argument("--out", required=True, metavar="PATH", help="Path to write the HTML file")
+    portable.add_argument("--repo", default=None, metavar="PATH", help="Engagement repo root (default: the engagement)")
+    portable.set_defaults(func=_cmd_portable_diagram)
 
     return parser
 
