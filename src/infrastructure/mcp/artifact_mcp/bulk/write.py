@@ -86,7 +86,9 @@ def write_batch(
     detail: BulkWriteDetail = "summary",
 ) -> dict[str, object]:
     """Stage *items*, verify the repository as a whole, and commit all of them or none."""
-    operation, reused_result = operation_registry.begin(tool_name=tool_name, idempotency_key=idempotency_key)
+    operation, reused_result = operation_registry.begin(
+        tool_name=tool_name, idempotency_key=idempotency_key, item_count=len(items),
+    )
 
     # `detail` shapes the reply and nothing else, so a replayed batch is re-shaped rather than
     # re-run: an idempotency key names one logical batch, not one level of detail.

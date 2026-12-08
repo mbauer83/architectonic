@@ -1,4 +1,6 @@
 import logging
+from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Any
 
 import yaml  # type: ignore[import-untyped]
@@ -148,12 +150,10 @@ def install_call_tool_normalizer(mcp: MCPServer) -> None:
             logger.exception("Tool %r raised an unexpected exception", params.name)
             return _told(f"Error executing tool {params.name}: the call could not be completed.")
 
-    async def _answer(
-        ctx: ServerRequestContext[Any], params: CallToolRequestParams
-    ) -> tuple[str, CallToolResult]:
+    async def _answer(ctx: ServerRequestContext[Any], params: CallToolRequestParams) -> _Answered:
         known = {tool.name for tool in mcp._tool_manager.list_tools()}  # type: ignore[attr-defined]
         normalized = normalize_incoming_tool_name(params.name, known_tools=known)
-        return normalized, await _dispatched(ctx, params, normalized)
+        return _Answered(normalized, params.arguments or {}, await _dispatched(ctx, params, normalized))
 
     async def _dispatched(
         ctx: ServerRequestContext[Any], params: CallToolRequestParams, normalized: str
@@ -206,16 +206,26 @@ def install_call_tool_normalizer(mcp: MCPServer) -> None:
     )
 
 
-def _within_budget(mcp: MCPServer, answered: tuple[str, CallToolResult]) -> CallToolResult:
+@dataclass(frozen=True, slots=True)
+class _Answered:
+    """One call's answer, with what was asked: the tool and the arguments, which may size its budget."""
+
+    name: str
+    arguments: Mapping[str, object]
+    result: CallToolResult
+
+
+def _within_budget(mcp: MCPServer, answered: _Answered) -> CallToolResult:
     """The answer, measured against its tool's budget as it is sent — both halves of the result, the
     YAML text and the structured content, because both travel in one event — or the refusal it earns.
-    A refusal is not an answer the budget describes and is not measured."""
-    name, result = answered
+    A refusal is not an answer the budget describes and is not measured. A read sized by the request
+    is budgeted for the items its arguments ask for (`ResponseContract.per_requested_item`)."""
+    name, result = answered.name, answered.result
     if result.is_error:
         return result
     sent = len(result.model_dump_json(by_alias=True, exclude_none=True).encode())
     contract = tool_response(name)
-    measured = observe_response_size(name, "mcp", contract, sent)
+    measured = observe_response_size(name, "mcp", contract, sent, contract.requested_items(answered.arguments))
     if not is_read_tool(name):
         # A write's receipt is measured and never refused: the write has happened, and refusing its
         # receipt would hide that it did.

@@ -10,7 +10,7 @@ class TestOperationRegistrySubscribe:
         reg = OperationRegistry()
         received: list[dict] = []
         unsubscribe = reg.subscribe(received.append)
-        record, _ = reg.begin(tool_name="test_tool", idempotency_key=None)
+        record, _ = reg.begin(tool_name="test_tool", idempotency_key=None, item_count=1)
         assert len(received) == 1
         unsubscribe()
         reg.complete(record.operation_id, result="done")
@@ -23,7 +23,7 @@ class TestOperationRegistrySubscribe:
         unsubscribe = reg.subscribe(calls.append)
         unsubscribe()
         unsubscribe()  # double-unsubscribe is safe
-        record, _ = reg.begin(tool_name="t", idempotency_key=None)
+        record, _ = reg.begin(tool_name="t", idempotency_key=None, item_count=1)
         assert not calls  # no notifications after unsubscribe
 
 
@@ -32,7 +32,7 @@ class TestOperationRegistryFail:
         reg = OperationRegistry()
         snapshots: list[dict] = []
         reg.subscribe(snapshots.append)
-        record, _ = reg.begin(tool_name="failing_tool", idempotency_key=None)
+        record, _ = reg.begin(tool_name="failing_tool", idempotency_key=None, item_count=1)
         reg.fail(record.operation_id, error="something went wrong")
         last = reg.get(record.operation_id)
         assert last is not None
@@ -55,7 +55,7 @@ class TestSetPhaseEdgeCases:
         reg = OperationRegistry()
         calls: list[dict] = []
         reg.subscribe(calls.append)
-        record, _ = reg.begin(tool_name="phased_tool", idempotency_key=None)
+        record, _ = reg.begin(tool_name="phased_tool", idempotency_key=None, item_count=1)
         before = len(calls)
         reg.set_phase(record.operation_id, "execute")
         assert len(calls) > before
@@ -64,8 +64,8 @@ class TestSetPhaseEdgeCases:
 class TestIdempotencyKey:
     def test_idempotency_returns_cached_result(self) -> None:
         reg = OperationRegistry()
-        record1, _ = reg.begin(tool_name="tool", idempotency_key="key-1")
+        record1, _ = reg.begin(tool_name="tool", idempotency_key="key-1", item_count=1)
         reg.complete(record1.operation_id, result="result-1")
-        record2, cached = reg.begin(tool_name="tool", idempotency_key="key-1")
+        record2, cached = reg.begin(tool_name="tool", idempotency_key="key-1", item_count=1)
         assert cached == "result-1"
         assert record2.operation_id == record1.operation_id

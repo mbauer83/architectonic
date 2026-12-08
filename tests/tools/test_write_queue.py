@@ -131,6 +131,7 @@ class TestSerialization:
             operation, reused = operation_registry.begin(
                 tool_name="artifact_bulk_write",
                 idempotency_key=None,
+                item_count=1,
             )
             assert reused is None
             operation_registry.set_phase(operation.operation_id, "apply")

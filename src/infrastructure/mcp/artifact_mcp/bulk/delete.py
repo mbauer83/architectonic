@@ -45,6 +45,7 @@ def artifact_bulk_delete(
     operation, reused_result = operation_registry.begin(
         tool_name="artifact_bulk_delete",
         idempotency_key=idempotency_key,
+        item_count=len(items),
     )
     if reused_result is not None:
         return reused_result

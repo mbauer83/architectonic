@@ -6,7 +6,9 @@ largest item it reads, the edit that probes it), the tool must be named here or 
 
 * **A single-item read answers within its budget for the largest item** of a copy of the self-model,
   with the awkward shapes built onto it, largest by what the answer grows with. Over budget is refused
-  (`response_too_large`), which is not an answer.
+  (`response_too_large`), which is not an answer. A read sized by the request — a scaffold of the
+  entities named, the record of the batch submitted — is budgeted per requested item, so its largest
+  request is the largest the self-model offers.
 * **A refusal names only arguments the tool has.** Every tool is called with schema-valid stand-ins —
   its required arguments, then each optional one in turn — and every refusal is read for argument names
   of any registered tool that this tool does not take. "Pass entity_ids" from a tool without one sends
@@ -235,30 +237,11 @@ LARGEST_ASSURANCE: Mapping[str, Callable[[Served, Any, Any], dict[str, object] |
 }
 
 
-#: Single-item reads over their budget for the largest item of the self-model, with no argument that
-#: narrows them (`narrow_by: []`). Each is a product decision — paging or a compact form — larger than
-#: a defect fix, so it is recorded here and the case fails the day it is resolved. Shrink-only.
-OVER_BUDGET: Mapping[str, str] = {
-    "artifact_diagram_scaffold": (
-        "the scaffold of the widest diagram of the self-model (37 entities) answers ~34 KB over a 32 KB "
-        "item budget and takes no argument that narrows it"
-    ),
-    "artifact_get_operation": (
-        "the record of a batch planning one item per diagram of the self-model answers ~38 KB over a "
-        "32 KB item budget, and an operation read takes no argument that narrows it"
-    ),
-}
-
-
 def test_every_single_item_read_says_how_its_largest_item_is_found() -> None:
     assert set(ITEM_READS) - set(LARGEST) - set(LARGEST_ASSURANCE) == set()
 
 
-@pytest.mark.parametrize("tool", [
-    pytest.param(name, marks=pytest.mark.xfail(strict=True, reason=OVER_BUDGET[name])) if name in OVER_BUDGET
-    else name
-    for name in ITEM_READS
-])
+@pytest.mark.parametrize("tool", ITEM_READS)
 def test_a_single_item_read_answers_within_its_budget_for_the_largest_item(
     tool: str, served: Served, request: pytest.FixtureRequest,
 ) -> None:

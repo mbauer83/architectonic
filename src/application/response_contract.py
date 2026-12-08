@@ -11,6 +11,11 @@ operation, decided once, and not a number each transport keeps:
 * `catalog` — sized by the ontology or the configuration, not by content.
 * `export` — grows by design (an image, a download, an inventory); a media answer, not a text one.
 
+An `item` the caller sizes by what it asks for — the entities named for a scaffold, the batch submitted
+whose record is read — is budgeted per requested item (`PerRequestedItem`): the class's budget, and so
+much more for each item asked for. Truncating it would answer less than was asked for, and the caller
+already holds the remedy, a smaller request.
+
 The budgets are bytes of what is sent: the body on REST, and on MCP both halves of a tool result —
 the YAML text and the structured content — because both travel in one event and the event is what a
 transport limits. A row may override its class's budget, and only with a reason, so every exception
@@ -23,7 +28,7 @@ the house default would not fit the budget.
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Literal
@@ -83,6 +88,28 @@ class BudgetOverride:
             raise ResponseContractError(f"a budget override needs a reason a reviewer can weigh: {self.reason!r}")
 
 
+#: How many items a call asks for, read from the arguments it was made with.
+RequestedItemCount = Callable[[Mapping[str, object]], int]
+
+
+@dataclass(frozen=True, slots=True)
+class PerRequestedItem:
+    """A budget that grows with the request: `bytes` for each item the call asks for, counted by `count`,
+    on top of the class's own — and why one requested item may take that much."""
+
+    bytes: int
+    reason: str
+    count: RequestedItemCount
+
+    def __post_init__(self) -> None:
+        if self.bytes <= 0:
+            raise ResponseContractError(f"a budget per requested item is a positive number of bytes, not {self.bytes}")
+        if len(self.reason.strip()) < 20:
+            raise ResponseContractError(
+                f"a budget per requested item needs a reason a reviewer can weigh: {self.reason!r}"
+            )
+
+
 @dataclass(frozen=True, slots=True)
 class ResponseContract:
     """One read's response class, and what it overrides of that class's defaults."""
@@ -97,6 +124,8 @@ class ResponseContract:
     #: What a refusal of this read says to do, where narrowing its arguments is not the remedy — an
     #: answer bounded by configured limits is made smaller by lowering them, and the refusal names them.
     remedy: str | None = None
+    #: The budget each item the call asks for adds, where the answer is sized by the request.
+    per_requested_item: PerRequestedItem | None = None
 
     def __post_init__(self) -> None:
         if self.response_class not in CLASS_BUDGETS:
@@ -107,10 +136,19 @@ class ResponseContract:
             raise ResponseContractError(f"a default page size lies in 1..{MAX_LIMIT}, not {self.default_page_size}")
         if self.sized_by is not None and self.response_class == "page":
             raise ResponseContractError("a page grows by its cursor; only an item or a catalog is sized by something")
+        if self.per_requested_item is not None and self.response_class != "item":
+            raise ResponseContractError("only an item is sized by the request; a page is continued by its cursor")
 
-    def budget_on(self, surface: Surface) -> int | None:
-        """The bytes an answer may take on `surface`; None where it is not budgeted there."""
-        return self.override.bytes if self.override is not None else CLASS_BUDGETS[self.response_class].on(surface)
+    def budget_on(self, surface: Surface, requested_items: int = 0) -> int | None:
+        """The bytes an answer may take on `surface` for a call asking for `requested_items` items; None
+        where it is not budgeted there."""
+        base = self.override.bytes if self.override is not None else CLASS_BUDGETS[self.response_class].on(surface)
+        per_item = self.per_requested_item.bytes if self.per_requested_item is not None else 0
+        return None if base is None else base + per_item * max(requested_items, 0)
+
+    def requested_items(self, arguments: Mapping[str, object]) -> int:
+        """How many items a call with `arguments` asks for: none, unless the answer is sized by the request."""
+        return self.per_requested_item.count(arguments) if self.per_requested_item is not None else 0
 
     def with_page_size(self, size: int) -> ResponseContract:
         """This page, with its own default page size."""
@@ -119,6 +157,12 @@ class ResponseContract:
     def sized_by_what(self, reason: str) -> ResponseContract:
         """This item or catalog, growing with `reason` rather than with the model."""
         return ResponseContract(self.response_class, self.override, self.default_page_size, reason, self.remedy)
+
+    def sized_by_the_request(self, budget: PerRequestedItem) -> ResponseContract:
+        """This item, growing with what the call asks for, budgeted per requested item."""
+        return ResponseContract(
+            self.response_class, self.override, self.default_page_size, budget.reason, self.remedy, budget,
+        )
 
 
 #: Why an answer grows with the repository's uncommitted files rather than with its content.
@@ -152,10 +196,13 @@ response_size_log = logging.getLogger("arch.response_budget")
 
 
 def observe_response_size(
-    operation: str, surface: Surface, contract: ResponseContract, size: int,
+    operation: str, surface: Surface, contract: ResponseContract, size: int, requested_items: int = 0,
 ) -> ResponseSize:
-    """Measure one answer against its operation's budget, and say so where an operator looks."""
-    measured = ResponseSize(operation, surface, contract.response_class, size, contract.budget_on(surface))
+    """Measure one answer against its operation's budget for a call asking for `requested_items`
+    items, and say so where an operator looks."""
+    measured = ResponseSize(
+        operation, surface, contract.response_class, size, contract.budget_on(surface, requested_items),
+    )
     response_size_log.log(
         logging.WARNING if measured.over_budget else logging.DEBUG,
         "response size %s %s class=%s bytes=%d budget=%s%s",
