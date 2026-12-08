@@ -33,6 +33,19 @@
         "Retired"
       ],
       "description": "Where the thing this element describes is in its life: Planned, In Development, Active, Deprecated or Retired. Distinct from the record's status, which says whether its description is settled."
+    },
+    "Assurance Clearance": {
+      "type": "string",
+      "enum": [
+        "TLP:CLEAR",
+        "TLP:WHITE",
+        "TLP:GREEN",
+        "TLP:AMBER",
+        "TLP:AMBER+STRICT",
+        "TLP:RED"
+      ],
+      "x-scale": "ordinal",
+      "description": "The assurance clearance the role's work needs, as a TLP 2.0 level: TLP:CLEAR, TLP:GREEN, TLP:AMBER, TLP:AMBER+STRICT or TLP:RED. TLP:WHITE, the 1.0 name of TLP:CLEAR, is read as TLP:CLEAR."
     }
   },
   "additionalProperties": true
