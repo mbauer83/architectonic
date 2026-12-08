@@ -31,7 +31,8 @@ _JSON_RAW_YAML_UNSAFE = re.compile("[\x7f-\x9f\u2028\u2029]")
 def _reads_back_bare(label: str) -> bool:
     try:
         return parse_yaml(f"label: {label}") == {"label": label}
-    except yaml.YAMLError:
+    except (yaml.YAMLError, ValueError):
+        # PyYAML can raise ValueError while constructing an implicitly recognised timestamp.
         return False
 
 
@@ -105,7 +106,7 @@ def read_display_block(raw: str) -> DisplayBlock | UnreadableDisplayBlock:
     text = _LABEL_LINE.sub(lambda line: line[1] + _quote_label(_label_from_line(line[2])), body, count=1)
     try:
         loaded: object = parse_yaml(text)
-    except yaml.YAMLError as exc:
+    except (yaml.YAMLError, ValueError) as exc:
         return UnreadableDisplayBlock(str(exc))
     if loaded is None:
         return DisplayBlock()
