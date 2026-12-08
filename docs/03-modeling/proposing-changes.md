@@ -14,9 +14,10 @@ an edit to content you do not own can be.
 
 ```
  edit a promoted artifact ──► draft ──► submitted ──► integrated
-        [recorded here]                   │             [upstream carries it]
-                                          │
-                          draft ◄─────────┘  the branch went away without it
+        [recorded here]                   │   │         [upstream carries it]
+                                          │   └──────► rejected
+                                          │             [a reviewer said no, with a reason]
+                          draft ◄─────────┘  the branch went away undecided
 ```
 
 | State | Meaning |
@@ -24,6 +25,7 @@ an edit to content you do not own can be.
 | `draft` | Recorded here. Nobody upstream has been asked to look. |
 | `submitted` | Replayed into the enterprise repository and published on a review branch. |
 | `integrated` | Upstream carries the change's effect. The record is kept, not deleted. |
+| `rejected` | A reviewer rejected it. The record keeps who, when and the reason. |
 | `abandoned` | Taken back. The record is kept as evidence it existed. |
 
 A terminal record is never changed again, and never removed — a change somebody reviewed leaves a
@@ -107,9 +109,24 @@ commit id, so a squash or rebase merge is handled like any other. When the enter
 carries a change's effect, the change closes as integrated on the next reconciliation. A review
 branch is taken down once upstream holds everything on it.
 
-A change still submitted when no branch is published — a reviewer merged part of a set, or closed
-the review without merging — returns to `draft`. It was not rejected and it was not accepted; it is
-simply no longer in front of anybody, and you can revise it or send it again.
+A change still submitted when no branch is published and no decision names it — the branch was
+deleted on the git host, or merged in part there — returns to `draft`. It was not rejected and it
+was not accepted; it is simply no longer in front of anybody, and you can revise it or send it
+again.
+
+&nbsp;
+
+## When a reviewer rejects
+
+A reviewer of the enterprise repository can reject what is open on your branch, with a reason
+([Reviewing proposed changes](reviewing-changes.md)). On the next reconciliation each change the
+rejection names closes as `rejected` and keeps who rejected it, when and why. A change you revised
+and submitted again after the decision is not closed by it.
+
+The rejection is also shown as a notice at the top of **Proposed changes**, naming the reviewer, the
+reason, and the changes and promotions concerned. **Dismiss** removes it for the whole engagement;
+otherwise it goes after 90 days, or the number the deployment sets in
+`reviews.rejection_notice_days`. **Changes** in the header counts the notices still shown.
 
 &nbsp;
 
@@ -121,8 +138,8 @@ holds no authority over enterprise content, which is the ordinary engagement.
 
 Every operation is available on all three surfaces — the GUI, the REST API, and the MCP tools
 (`artifact_list_changes`, `artifact_submit_changes`, `artifact_rebase_change`,
-`artifact_discard_change`).
+`artifact_discard_change`, `artifact_list_change_notices`, `artifact_clear_change_notice`).
 
 &nbsp;
 
-*Next: [Views & exploration →](views-and-exploration.md)*
+*Next: [Reviewing proposed changes →](reviewing-changes.md)*
