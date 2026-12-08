@@ -49,7 +49,6 @@ CHANGES_FILES_DIRECTLY: dict[str, tuple[int, str]] = {
     "artifact_write/_promote_groups.py": (1, f"promotion — {_NOT_REACHED}"),
     "artifact_write/promote_execute.py": (2, f"promotion — {_NOT_REACHED}"),
     "artifact_write/_admin_commit.py": (3, _ADMINISTERS),
-    "artifact_write/admin_connection_ops.py": (2, _ADMINISTERS),
     "artifact_write/change_materialization.py": (4, f"applying a recorded enterprise change — {_NOT_REACHED}"),
     "artifact_write/proposal_lifecycle.py": (1, f"the lifecycle of a recorded change — {_NOT_REACHED}"),
     "write_journal_file.py": (2, "the write journal: declared runtime state, never repository content"),
