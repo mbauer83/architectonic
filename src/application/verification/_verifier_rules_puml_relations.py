@@ -12,7 +12,7 @@ import re
 from collections.abc import Mapping
 from typing import Literal
 
-from src.application.artifacts.parsing import standard_alias_of
+from src.application.artifacts.parsing import standard_alias_of, stated_display_alias
 from src.application.diagram_occurrences import occurrence_entities
 from src.application.modeling.binding_normalize import restore_diagram_shorthand
 from src.application.puml_relation_parsing import declared_relations
@@ -45,14 +45,10 @@ def _resolve_standard_alias(alias: str, entity_ids: set[str]) -> str | None:
     return None
 
 
-def _extract_entity_display_alias(entity_text: str) -> str:
-    marker = "<!-- §display -->"
-    pos = entity_text.find(marker)
-    if pos == -1:
-        return ""
-    display_body = entity_text[pos + len(marker):]
-    m = re.search(r"alias:\s*([A-Za-z0-9_-]+)", display_body)
-    return _normalize_puml_alias(m.group(1)) if m else ""
+def _stated_alias_of(registry: ArtifactRegistry, entity_id: str) -> str:
+    """The alias the entity's display block states, read by the block's one reader."""
+    record = registry.get_entity(entity_id)
+    return stated_display_alias(record.display_blocks) if record is not None else ""
 
 
 def _iter_typed_relations(
@@ -93,16 +89,8 @@ def _build_alias_lookup(
     display_alias_to_entity_id: dict[str, str] = {}
 
     for entity_id in registry.entity_ids():
-        path = registry.find_file_by_id(entity_id)
-        if path is None:
-            continue
-        try:
-            entity_text = path.read_text(encoding="utf-8")
-        except OSError:
-            continue
-        alias = _extract_entity_display_alias(entity_text)
-        if alias:
-            display_alias_to_entity_id.setdefault(_normalize_puml_alias(alias), entity_id)
+        if alias := _stated_alias_of(registry, entity_id):
+            display_alias_to_entity_id.setdefault(alias, entity_id)
 
     for eid in fm.get("entity-ids-used", []) if isinstance(fm.get("entity-ids-used"), list) else []:
         eid_str = str(eid)
@@ -113,15 +101,7 @@ def _build_alias_lookup(
         alias = display_alias_to_entity_id.get(_normalize_puml_alias(std_alias), "")
         if alias:
             alias_map[_normalize_puml_alias(std_alias)] = alias
-        display_alias = ""
-        path = registry.find_file_by_id(eid_str)
-        if path is not None:
-            try:
-                entity_text = path.read_text(encoding="utf-8")
-            except OSError:
-                entity_text = ""
-            display_alias = _extract_entity_display_alias(entity_text) if entity_text else ""
-        if display_alias:
+        if display_alias := _stated_alias_of(registry, eid_str):
             alias_map[display_alias] = eid_str
 
     # A further drawing of a member — an occurrence — is drawn under the alias its owner assigns,
