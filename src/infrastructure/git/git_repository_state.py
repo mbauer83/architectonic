@@ -142,27 +142,39 @@ def content_is_upstream(repo: Path, ref: str) -> bool:
     deletes it from the remote, and a branch is only finished when upstream holds everything on it —
     not when the last *change* it carried closed, because the same branch carries promotions too.
     """
-    rc, out = _content_diff(repo, ref)
-    return rc == 0 and not out.strip()
+    return content_changed_against_upstream(repo, ref) == ()
 
 
 def content_changed_against_upstream(repo: Path, ref: str) -> tuple[str, ...] | None:
-    """Which content paths `ref` changes relative to `origin/main`, or None where it cannot be told.
+    """The content paths `ref` changed since it left `origin/main` that `origin/main` does not hold as
+    `ref` has them, or None where it cannot be told.
+
+    Two questions, both needed. What the branch changed is asked from where it forked (the merge base):
+    a comparison with `origin/main` as it is now also lists everything `main` gained since the fork,
+    and reads each of those as removed by the branch. And of what it changed, only what upstream does
+    not already say counts, so a branch merged on the host — by a merge commit, a squash, or partly —
+    reads as merged even when `main` moved on afterwards.
 
     None rather than an empty tuple for the failure, because the caller that needs this is deciding
     whether replacing a branch would leave something behind, and "nothing" and "cannot tell" want
     opposite answers there.
     """
-    rc, out = _content_diff(repo, ref)
-    if rc != 0:
+    since_fork = _content_paths_differing(repo, f"{UPSTREAM_REF}...{ref}")
+    against_upstream = _content_paths_differing(repo, UPSTREAM_REF, ref)
+    if since_fork is None or against_upstream is None:
         return None
-    return tuple(line.strip() for line in out.splitlines() if line.strip())
+    return tuple(sorted(since_fork & against_upstream))
 
 
-def _content_diff(repo: Path, ref: str) -> tuple[int, str]:
-    """The one comparison both questions above are asked of."""
-    rc, out, _ = run_repo_git(repo, "diff", "--name-only", UPSTREAM_REF, ref, "--", *CONTENT_PATHSPEC)
-    return rc, out
+def _content_paths_differing(repo: Path, *revisions: str) -> frozenset[str] | None:
+    """The content paths that differ between `revisions`, as `git diff` reads them; None on failure.
+
+    Without rename detection, so a moved artifact is both the path it left and the path it reached.
+    """
+    rc, out, _ = run_repo_git(
+        repo, "diff", "--name-only", "--no-renames", "-z", *revisions, "--", *CONTENT_PATHSPEC,
+    )
+    return frozenset(name for name in out.split("\0") if name) if rc == 0 else None
 
 
 def remote_ref_commit(enterprise_root: Path, branch: str) -> str | None:

@@ -21,7 +21,16 @@ from src.infrastructure.artifact_index import combined_artifact_index
 from src.infrastructure.verification.verifier_factory import build_artifact_verifier
 from src.infrastructure.write.artifact_write.change_submission import submit_changes
 from src.infrastructure.write.artifact_write.entity_edit import edit_entity
-from tests.support.git_workflow_fixtures import ENT_ENTITY_ID, build_workflow_pair, git, valid_entity_md
+from tests.support.git_workflow_fixtures import (
+    ENT_ENTITY_ID,
+    build_workflow_pair,
+    git,
+    valid_entity_md,
+    write_entity,
+)
+
+#: An artifact the enterprise repository gains on `main` after a review branch was cut from it.
+LANDED_ON_MAIN_ID = "REQ@1000000606.Main.landed-on-main-after-the-fork"
 
 #: A second promoted artifact, so a submission can carry a set rather than one change.
 OTHER_ID = "REQ@1000000605.WfTwo.a-second-enterprise-requirement"
@@ -80,3 +89,15 @@ def reviewer_clone(enterprise: Path, tmp_path: Path) -> Path:
     reviewer = tmp_path / "reviewer"
     subprocess.run(["git", "clone", "-q", remote, str(reviewer)], check=True, capture_output=True)
     return reviewer
+
+
+def main_moves_on(clone: Path) -> None:
+    """`main` gains an artifact on the remote after the review branch was cut: another set accepted.
+
+    In `clone`, which must be on `main`; the remote-tracking refs are refreshed afterwards.
+    """
+    write_entity(clone, LANDED_ON_MAIN_ID, "Landed On Main After The Fork")
+    git(clone, "add", "model")
+    git(clone, "commit", "-q", "-m", "the enterprise repository's own work")
+    git(clone, "push", "-q", "origin", "main")
+    git(clone, "fetch", "-q", "origin")

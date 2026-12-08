@@ -15,6 +15,7 @@ from pathlib import Path
 
 from src.infrastructure.enterprise_review.open_reviews import open_reviews
 from tests.support.change_submission_fixtures import (
+    main_moves_on,
     record_a_change,
     reviewer_clone,
     submit,
@@ -48,6 +49,30 @@ def test_a_branch_upstream_already_holds_is_not_open(submission_workspace, tmp_p
     report = submit(engagement, enterprise, repo, record_a_change(engagement, repo, _WORDING))
     reviewer = reviewer_clone(enterprise, tmp_path)
     git(reviewer, "merge", "-q", f"origin/{report.branch}")
+    git(reviewer, "push", "-q", "origin", "main")
+    git(reviewer, "fetch", "-q", "origin")
+
+    assert open_reviews(reviewer) == ()
+
+
+def test_what_main_gained_after_the_fork_is_not_shown_as_removed(submission_workspace, tmp_path: Path) -> None:
+    """The review is what the branch changed since it forked, not every difference from `main` now."""
+    engagement, enterprise, repo = submission_workspace
+    submit(engagement, enterprise, repo, record_a_change(engagement, repo, _WORDING))
+    reviewer = reviewer_clone(enterprise, tmp_path)
+    main_moves_on(reviewer)
+
+    (review,) = open_reviews(reviewer)
+
+    assert [(change.artifact_id, change.status) for change in review.changes] == [(ENT_ENTITY_ID, "changed")]
+
+
+def test_a_branch_merged_on_the_host_after_main_moved_is_not_open(submission_workspace, tmp_path: Path) -> None:
+    engagement, enterprise, repo = submission_workspace
+    report = submit(engagement, enterprise, repo, record_a_change(engagement, repo, _WORDING))
+    reviewer = reviewer_clone(enterprise, tmp_path)
+    main_moves_on(reviewer)
+    git(reviewer, "merge", "-q", "--no-ff", "-m", "accepted", f"origin/{report.branch}")
     git(reviewer, "push", "-q", "origin", "main")
     git(reviewer, "fetch", "-q", "origin")
 
