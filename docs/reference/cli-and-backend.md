@@ -89,6 +89,13 @@ only the MCP endpoints read it, is still honoured when `ARCH_ALLOWED_HOSTS` is u
 `backend.log_path`. `arch-backend &` also works and detaches stdin when it detects a
 background TTY job, but `--daemon` is the preferred operational form.
 
+Run one serving backend per data volume. The backend holds an exclusive file lock in the
+workspace state directory and in the enabled local assurance store's directory until shutdown
+finishes. If either directory is already held, startup exits with a non-zero status and reports
+`Backend data directory <directory> is already in use` with the holder's PID when recorded. For
+a detached start, find the refusal in the backend log. The operating system releases the lock
+if the serving process exits unexpectedly.
+
 A backend whose output *is* that file rotates it: past `backend.log_max_bytes` the log becomes
 `backend.log.1`, older generations shift up, and anything beyond `backend.log_generations` is
 dropped — so the file is bounded rather than growing for as long as the process runs. A foreground

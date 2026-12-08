@@ -20,10 +20,14 @@ provision Azure services and install the same chart on AKS.
 
 The chart uses one replica and the Deployment's `Recreate` strategy. A normal upgrade
 stops the old pod before starting the new one. Expect an interruption while the new
-pod upgrades its storage and builds its index. Mount the claims in one backend pod
-only. ReadWriteOnce permits more than one pod to mount a claim on the same node.
-The chart requests one CPU and 3 GiB of memory and limits the container to one CPU
-and 4 GiB.
+pod upgrades its storage and builds its index. The chart requests one CPU and 3 GiB
+of memory and limits the container to one CPU and 4 GiB.
+
+Run one backend pod per data volume. ReadWriteOnce permits multiple pods on the same
+node to mount a claim. The backend enforces exclusive ownership with file locks in
+its workspace state directory and in the enabled local assurance store's directory.
+If another pod holds either lock, startup exits with a non-zero status and logs
+`Backend data directory <directory> is already in use` with the holder's PID when recorded.
 
 ## Install the chart
 
