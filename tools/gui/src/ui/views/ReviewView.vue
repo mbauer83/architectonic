@@ -10,6 +10,7 @@ import { computed, inject, nextTick, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { reviewRepositoryKey } from '../keys'
 import { useReview } from '../composables/useReview'
+import { useChangeAttention } from '../composables/useChangeAttention'
 import ReviewChangeList from '../components/ReviewChangeList.vue'
 import ReviewChangeDetail from '../components/ReviewChangeDetail.vue'
 import AcceptChangesDialog from '../components/AcceptChangesDialog.vue'
@@ -20,8 +21,15 @@ import { remainderOf } from '../../domain/reviewSelection'
 const route = useRoute()
 const page = useReview(inject(reviewRepositoryKey)!, () => String(route.params['reviewId']))
 const { review, loading, error, changes, selection, selectedKeys, focused, focusedChange, opened, cleared, status } = page
+const attention = useChangeAttention()
 const accepting = ref(false)
 const rejecting = ref(false)
+/** A decision was made: the dialog goes, and the header counts the reviews again. */
+const decidedNow = (): void => {
+  accepting.value = false
+  rejecting.value = false
+  void attention.refresh()
+}
 const detail = ref<InstanceType<typeof ReviewChangeDetail> | null>(null)
 const remainder = computed(() => remainderOf(changes.value))
 const decided = computed(() => review.value !== null && remainder.value.length === 0)
@@ -149,7 +157,7 @@ onMounted(() => { void page.load() })
       :opened="opened"
       :included-keys="selection.included"
       :accept="page.accept"
-      @done="accepting = false"
+      @done="decidedNow"
       @cancel="accepting = false"
       @reload="accepting = false; page.load()"
     />
@@ -157,7 +165,7 @@ onMounted(() => { void page.load() })
       v-if="rejecting && review"
       :review="review"
       :reject="page.reject"
-      @done="rejecting = false"
+      @done="decidedNow"
       @cancel="rejecting = false"
     />
   </div>

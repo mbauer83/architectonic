@@ -19,6 +19,7 @@ import { RouterLink, useRouter } from 'vue-router'
 import type { EnterpriseSyncStatus, SyncAuthority } from '../../domain'
 import { reduceCluster, type ClusterAction } from './SyncStatusCluster.helpers'
 import { useMayReview } from '../composables/useMayReview'
+import { attentionWords, useChangeAttention } from '../composables/useChangeAttention'
 
 type SaveMode = 'engagement-save' | 'enterprise-save' | 'enterprise-submit' | 'enterprise-withdraw'
 
@@ -32,7 +33,14 @@ const emit = defineEmits<{ openSaveDialog: [mode: SaveMode] }>()
 
 const router = useRouter()
 const mayReview = useMayReview()
+const attention = useChangeAttention({ watching: true })
+const waiting = computed(() => attentionWords(attention.openReviews.value, attention.rejections.value))
+const waitingCount = computed(() => (mayReview.value ? attention.openReviews.value : 0) + attention.rejections.value)
 const menuOpen = ref(false)
+const toggleMenu = () => {
+  menuOpen.value = !menuOpen.value
+  if (menuOpen.value) void attention.refresh()
+}
 const menuButton = ref<HTMLButtonElement | null>(null)
 
 const model = computed(() =>
@@ -117,9 +125,13 @@ const closeMenu = () => {
         class="cluster__menu-btn"
         aria-haspopup="menu"
         :aria-expanded="menuOpen"
-        @click="menuOpen = !menuOpen"
+        @click="toggleMenu"
       >
-        Changes ▾
+        Changes<span
+          v-if="waitingCount > 0"
+          class="cluster__count"
+          data-testid="changes-waiting"
+        ><span class="cluster__sr">, </span>{{ waitingCount }}<span class="cluster__sr"> waiting</span></span> ▾
       </button>
       <div
         v-if="menuOpen"
@@ -141,6 +153,11 @@ const closeMenu = () => {
           @click="menuOpen = false"
         >
           Proposed changes
+          <span
+            v-if="waiting.notices"
+            class="cluster__waiting"
+            data-testid="notices-waiting"
+          >{{ waiting.notices }}</span>
         </RouterLink>
         <RouterLink
           v-if="mayReview"
@@ -151,6 +168,11 @@ const closeMenu = () => {
           @click="menuOpen = false"
         >
           Reviews
+          <span
+            v-if="waiting.reviews"
+            class="cluster__waiting"
+            data-testid="reviews-waiting"
+          >{{ waiting.reviews }}</span>
         </RouterLink>
         <a
           v-if="enterprise?.review_url"
@@ -201,6 +223,9 @@ const closeMenu = () => {
 .cluster__menu-wrap { position: relative; flex-shrink: 0; }
 .cluster__menu-btn { background: var(--accent); color: var(--on-accent); border: none; border-radius: 5px; font-size: 12px; font-weight: 600; padding: 4px 10px; cursor: pointer; white-space: nowrap; }
 .cluster__menu-btn:hover:not(:disabled) { background: var(--accent-strong); }
+.cluster__count { margin-left: 5px; padding: 0 6px; border-radius: 9px; background: var(--on-accent); color: var(--accent); font-size: 11px; }
+.cluster__waiting { margin-left: 8px; padding: 1px 7px; border-radius: 9px; background: var(--soft); color: var(--text-2); font-size: 11px; font-weight: 600; }
+.cluster__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .cluster__menu-rule { border: none; border-top: 1px solid var(--border); margin: 4px 0; }
 .cluster__menu { position: absolute; right: 0; top: calc(100% + 6px); min-width: 220px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: 4px 0; z-index: 60; }
 .cluster__menu-item { display: block; width: 100%; box-sizing: border-box; text-decoration: none; padding: 8px 14px; border: none; background: none; cursor: pointer; text-align: left; font-size: 13px; color: var(--text); white-space: nowrap; }

@@ -8,8 +8,10 @@ import { inject, onMounted, ref } from 'vue'
 import { Effect } from 'effect'
 import { reviewRepositoryKey } from '../keys'
 import type { ChangeNotice } from '../../domain/schemas/reviews'
+import { useChangeAttention } from '../composables/useChangeAttention'
 
 const repo = inject(reviewRepositoryKey)!
+const attention = useChangeAttention()
 const notices = ref<readonly ChangeNotice[]>([])
 const dismissing = ref<string | null>(null)
 
@@ -21,6 +23,7 @@ const dismiss = async (notice: ChangeNotice): Promise<void> => {
   try {
     await Effect.runPromise(repo.clearChangeNotice(notice.notice_id))
     notices.value = notices.value.filter((one) => one.notice_id !== notice.notice_id)
+    void attention.refresh()
   } finally {
     dismissing.value = null
   }

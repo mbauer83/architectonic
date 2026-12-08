@@ -22,7 +22,10 @@ test('a maintainer accepts a consistent part of a review and rejects the rest', 
   const gateway = stated('E2E_REVIEW_GATEWAY')
   const ledger = stated('E2E_REVIEW_LEDGER')
   await page.goto('/')
+  await expect(page.getByTestId('changes-waiting')).toContainText('1')
   await page.getByRole('button', { name: /Changes/ }).click()
+  await expect(page.getByTestId('reviews-waiting')).toHaveText('1 open')
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/changes-menu-waiting.png` })
   await page.getByRole('menuitem', { name: 'Reviews' }).click()
 
   const row = page.getByTestId('review-row')
@@ -66,6 +69,7 @@ test('a maintainer accepts a consistent part of a review and rejects the rest', 
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/review-decided.png`, fullPage: true })
 
   // The branch went with the last decision; the review is still read by its id, from its decisions.
+  await expect(page.getByTestId('changes-waiting')).toHaveCount(0)
   await page.reload()
   await decided()
   await expect(page.getByTestId('review-reject')).toHaveCount(0)

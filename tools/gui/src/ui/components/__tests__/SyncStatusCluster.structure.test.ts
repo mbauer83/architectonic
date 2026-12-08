@@ -41,6 +41,13 @@ describe('SyncStatusCluster structure', () => {
     expect(template).toContain('Open the pull request')
   })
 
+  it('counts what waits beside each destination and on the button that holds them', () => {
+    expect(template).toContain('data-testid="notices-waiting"')
+    expect(template).toContain('data-testid="reviews-waiting"')
+    expect(template).toContain('data-testid="changes-waiting"')
+    expect(source).toContain('if (menuOpen.value) void attention.refresh()')
+  })
+
   it('keeps the verbs behind the reducer', () => {
     expect(template).toContain('v-for="action in menuActions"')
     expect(template).toContain('ACTION_LABELS[action]')

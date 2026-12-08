@@ -13,6 +13,8 @@ import type { RepoError } from './repositoryErrors'
  */
 export interface ReviewRepository {
   readonly listReviews: () => Effect.Effect<ReviewList, RepoError>
+  /** How many reviews have anything left to decide: what the header says beside the Reviews entry. */
+  readonly countOpenReviews: () => Effect.Effect<number, RepoError>
   readonly readReview: (reviewId: string) => Effect.Effect<Review, RepoError>
   /** Accept the chosen changes; `dryRun` answers what would be committed and changes nothing. */
   readonly acceptChanges: (
@@ -23,6 +25,8 @@ export interface ReviewRepository {
     reviewId: string, remainder: readonly ChangeChoice[], reason: string,
   ) => Effect.Effect<RejectOutcome, RepoError>
   readonly listChangeNotices: () => Effect.Effect<ChangeNoticeList, RepoError>
+  /** How many rejections this engagement is still shown. */
+  readonly countChangeNotices: () => Effect.Effect<number, RepoError>
   /** Dismiss a notice for the engagement; answers it as it was. */
   readonly clearChangeNotice: (noticeId: string) => Effect.Effect<ChangeNotice, RepoError>
 }
