@@ -39571,7 +39571,7 @@ export interface operations {
     entities_search_artifacts: {
         parameters: {
             query: {
-                /** @description Match entities, diagrams and documents with these types (a document's type is its doc_type), as the artifact listing does. Scratchpads, their notes and candidate architectures have no type, so naming one leaves them out. */
+                /** @description Match entities, diagrams and documents with these types (a diagram's type is its diagram_type, and 'diagram' names every diagram; a document's type is its doc_type), as the artifact listing does. Scratchpads, their notes and candidate architectures have no type, so naming one leaves them out. */
                 artifact_type?: string[] | null;
                 /** @description The `next_cursor` of the previous page; omitted for the first. */
                 cursor?: string | null;
