@@ -396,7 +396,8 @@ viewpoint, and gone when you reload. The panel is absent on diagrams that permit
   types offer no legend checkbox.
 
 **A download exports what is on screen**, legend included, in SVG or PNG. The picture and the file
-come from the same rendered body rather than from two paths that agree by construction.
+come from the same rendered body rather than from two paths that agree by construction. A diagram can
+also leave as a [portable file](#exporting-a-diagram-as-a-portable-file) that reads without a backend.
 
 &nbsp;
 
@@ -439,6 +440,36 @@ on it to move there. The full key list is in the [Diagram canvas reference](../r
 
 Assurance diagrams (bowtie, control structure, UCA matrix) have the same selection UX inside
 their own assurance viewer — see [Assurance diagrams](../04-assurance/diagrams.md).
+
+&nbsp;
+
+## Exporting a diagram as a portable file
+
+**Download → Portable file (HTML)** saves a diagram as one HTML file that opens in a browser from
+disk, with no backend. It holds the diagram's picture, the name, type, summary and attributes of each
+element it draws, and the relations it draws. Selecting an element in the file works as on the diagram
+page: what it does not reach fades, **Leads here** and **Leads on** set the reach each way, **Show
+flow** runs the direction along the lit lines, and the keys are the same (`Enter`, the arrow keys,
+`Shift`+`Enter`, `F`, `Esc`).
+
+- **Reach follows only the relations the diagram draws.** The file has no model behind it, so it
+  lists neither the relations the diagram leaves out nor derived relationships. The file says so.
+- **What it holds is what you may read.** An element whose facts your role does not reach is in
+  the picture, as on the diagram page, without its summary and attributes.
+- **Which diagrams.** ArchiMate views and C4 views. Assurance diagrams, GSN, matrices and the
+  UML types (activity, sequence, data type) are not exported this way, and the menu does not offer
+  it for them. A diagram that states a classification above what you may take out is refused.
+- **It is the stored diagram.** The file is drawn from the diagram as stored, without the display
+  options of your current reading.
+- **It runs only its own reader.** The file carries its own content security policy: it loads
+  nothing from anywhere, and no script runs in it but the reader it was built with. The picture is
+  rebuilt for the file, so it carries no diagram source, comments or links.
+- **Every export is recorded.** Where accounts are served, each export is kept by name in the
+  decision log, like a change. A single-user installation keeps no decision log.
+
+The same file is available at `GET /api/diagrams/{id}/portable` and from the command line with
+`arch-exchange portable-diagram` (see [CLI and backend](../reference/cli-and-backend.md#portable-diagram-files)).
+It is not offered through MCP.
 
 &nbsp;
 
