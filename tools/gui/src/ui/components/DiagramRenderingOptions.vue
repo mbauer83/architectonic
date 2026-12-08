@@ -13,9 +13,12 @@ import type { RenderingOption } from '../../domain/schemas/diagramStructure'
 const props = defineProps<{
   options: readonly RenderingOption[]
   valueOf: (option: RenderingOption) => string
-  /** Whether the diagram is arranged automatically, and why the form does not change that. */
+  /** Whether the diagram is arranged automatically, and why the form does not change that; a new one by default. */
   arrange?: { readonly automatic: boolean; readonly reason: string }
 }>()
+const arranged = computed(() => props.arrange ?? {
+  automatic: true, reason: 'A new diagram is arranged automatically. Arrange it on its canvas once it is created.',
+})
 const emit = defineEmits<{ choose: [name: string, value: string] }>()
 
 const choices = computed(() => props.options.filter((option) => !option.switch))
@@ -31,13 +34,12 @@ const switches = computed(() => props.options.flatMap((option) => (option.switch
     >
       <h4>Automatic</h4>
       <label
-        v-if="arrange"
         class="option"
-        :title="arrange.reason"
+        :title="arranged.reason"
       >
         <input
           type="checkbox"
-          :checked="arrange.automatic"
+          :checked="arranged.automatic"
           disabled
           data-testid="automatic-arrange"
         >
