@@ -35,8 +35,6 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-from importlib.metadata import PackageNotFoundError
-from importlib.metadata import version as _pkg_version
 from pathlib import Path
 from typing import Literal, cast
 
@@ -95,6 +93,7 @@ from src.infrastructure.cli._upgrade_tiers import (
     report_tiers_left_alone,
     resolve_repo_roots,
 )
+from src.infrastructure.product_version import product_version
 from src.infrastructure.repository_upgrade.fs_adapter import (
     FilesystemRepoUpgradeView,
     FilesystemRepoUpgradeWriter,
@@ -103,14 +102,6 @@ from src.infrastructure.repository_upgrade.guard import (
     check_backend_not_serving,
     probe_backend_identity,
 )
-
-
-def software_version() -> str:
-    try:
-        return _pkg_version("architectonic")
-    except PackageNotFoundError:
-        return "unknown"
-
 
 EXIT_UNRESOLVED_MIGRATION = 3
 """Distinct commit-mode exit status: a finding that blocks the whole commit (e.g. a
@@ -218,7 +209,7 @@ def main_upgrade(
             guard=_guard_backend_not_serving,
             rebuild_index=lambda root: FilesystemRepoUpgradeWriter(root).rebuild_index(),
         )
-    version = software_version()
+    version = product_version()
     targets = [RepoUpgradeTarget(FilesystemRepoUpgradeView(r), FilesystemRepoUpgradeWriter(r)) for r in roots]
     upstream, left_alone = report_tiers_left_alone(tiers, registry=registry, software_version=version)
 
