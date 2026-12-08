@@ -29,6 +29,7 @@ from defusedxml import ElementTree as SafeET
 from defusedxml.common import DefusedXmlException
 
 from src.domain.diagrams.layout.geometry import Extent
+from src.domain.diagrams.layout.laid_out_diagram import LaidOutDiagram
 from src.domain.diagrams.layout.rendered_picture import (
     DrawnBox,
     DrawnElement,
@@ -46,7 +47,7 @@ from src.infrastructure.rendering.layout._svg_drawing import (
     tag_of,
 )
 from src.infrastructure.rendering.layout._svg_joints import read_joints
-from src.infrastructure.rendering.layout._svg_relations import RelationMarkup, read_relation
+from src.infrastructure.rendering.layout._svg_relations import RelationMarkup, RelationText, read_relation
 
 #: The diagram kinds PlantUML states on the root for a picture laid out as shapes and links: a description
 #: diagram's, and a class diagram's — whose cards hold rows, and whose n-ary diamonds are drawn loose
@@ -67,6 +68,11 @@ _LOOSE_DRAWING_TAGS = OUTLINE_TAGS | {"text", "line"}
 #: How far a shape may poke out of the box it is declared inside and still be read as inside it.
 #: GraphViz places a member within its cluster; this absorbs stroke widths, not placement.
 _NESTING_SLACK = 2.0
+
+
+def relation_text_for(diagram: LaidOutDiagram) -> RelationText:
+    """Projected C4 relations carry one label, including any technology line."""
+    return RelationText.LABEL_ONLY if diagram.projected else RelationText.LABEL_AND_ENDS
 
 
 @dataclass(frozen=True)
@@ -213,7 +219,7 @@ def _another_kind(root: Element) -> str | None:
     return None if kind in _KINDS_READ else f"a picture of PlantUML's {kind} kind"
 
 
-def _drawing(root: Element) -> RenderedDrawing:
+def _drawing(root: Element, relation_text: RelationText) -> RenderedDrawing:
     layer = _drawing_layer(root)
     groups = list(_classed_groups(layer))
     shape_groups = [
@@ -261,7 +267,9 @@ def _drawing(root: Element) -> RenderedDrawing:
 
     extent_by_alias = {alias: drawn.extent for alias, drawn in (*elements.items(), *boxes.items())}
     relations = [
-        read_relation(group, alias_by_group_id=alias_by_group_id, extent_by_alias=extent_by_alias)
+        read_relation(
+            group, alias_by_group_id=alias_by_group_id, extent_by_alias=extent_by_alias, relation_text=relation_text,
+        )
         for group_class, group in groups
         if group_class == _RELATION_CLASS
     ]
@@ -284,7 +292,9 @@ def _drawing(root: Element) -> RenderedDrawing:
     )
 
 
-def read_rendered_drawing(svg: str) -> RenderedDrawing | NotReadable:
+def read_rendered_drawing(
+    svg: str, *, relation_text: RelationText = RelationText.LABEL_AND_ENDS,
+) -> RenderedDrawing | NotReadable:
     """What the picture in *svg* draws and the markup that draws it, or `NotReadable` naming what it met.
 
     Never a partial reading, and never an exception for anything about the document: input that is
@@ -298,12 +308,14 @@ def read_rendered_drawing(svg: str) -> RenderedDrawing | NotReadable:
     if (another := _another_kind(root)) is not None:
         return NotReadable(met=another)
     try:
-        return _drawing(root)
+        return _drawing(root, relation_text)
     except Unreadable as unreadable:
         return NotReadable(met=unreadable.met, stated_the_kind_read=True)
 
 
-def read_rendered_picture(svg: str) -> RenderedPicture | NotReadable:
+def read_rendered_picture(
+    svg: str, *, relation_text: RelationText = RelationText.LABEL_AND_ENDS,
+) -> RenderedPicture | NotReadable:
     """What the picture in *svg* draws, or `NotReadable` naming what it met. Whole, or not at all."""
-    read = read_rendered_drawing(svg)
+    read = read_rendered_drawing(svg, relation_text=relation_text)
     return read.picture if isinstance(read, RenderedDrawing) else read
