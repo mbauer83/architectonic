@@ -123,6 +123,11 @@ def arranges(intents: Sequence[ArrangeIntent]) -> bool:
     return not all(map(_regroups, intents))
 
 
+def regroups(intents: Sequence[ArrangeIntent]) -> bool:
+    """Whether any of *intents* changes the diagram's groupings or their membership."""
+    return any(map(_regroups, intents))
+
+
 @dataclass(frozen=True)
 class Arranged:
     """What *intents* compile to: the groupings after them (None where none was stated) and the layout."""

@@ -20,18 +20,17 @@ from src.application.modeling.diagram_identities import diagram_identities, stri
 from src.application.modeling.diagram_layout_statement import DeclaresElementKinds
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.domain.artifact_id import stable_id
-from src.domain.diagrams.layout.arrange_intents import ArrangeIntent, arranged, arranges
-from src.domain.diagrams.layout.geometry import Extent
-from src.domain.diagrams.layout.layout_block import Layout, MalformedLayout, layout_as_written
+from src.domain.diagrams.diagram_type_field import diagram_type_of
+from src.domain.diagrams.layout.arrange_intents import arranged, arranges, read_intents, regroups
+from src.domain.diagrams.layout.layout_block import Layout, layout_as_written
 from src.domain.diagrams.layout.layout_checks import DiagramIdentities
 from src.domain.diagrams.layout.layout_intents import patch_between
-from src.infrastructure.rendering.layout.diagram_geometry import read_and_measured
+from src.infrastructure.rendering.layout.diagram_geometry import measure_intents
 from src.infrastructure.rendering.layout.diagram_picture import NotDrawn, placed_on_its_picture
 
 from .diagram_edit import edit_diagram
 from .diagram_layout_patch import LayoutPatchResult, arranged_by, matched_to, stored_diagram
 from .diagram_membership import RenderedMembership, rendered_membership
-from .parse_existing import ParsedDiagram
 
 
 def arrange_diagram(
@@ -52,8 +51,18 @@ def arrange_diagram(
     cannot be drawn to measure them, and ValueError for one that cannot apply.
     """
     parsed = stored_diagram(repo_root, verifier, artifact_id)
-    intents, drawn = _read_against_its_picture(stated, parsed, artifact_id, repo_root, ontology)
     frontmatter = parsed.frontmatter
+    intents = read_intents(stated)
+    kind = verifier.runtime_catalogs.diagram_types.find_diagram_type(diagram_type_of(frontmatter))
+    if kind is not None and kind.structure.content_is_projected and regroups(intents):
+        raise ValueError(
+            f"Diagram '{artifact_id}' takes only arrangement changes because its projection determines "
+            "its elements, relations and boundaries. Change the diagram's source to change what it draws."
+        )
+    try:
+        drawn = measure_intents(intents, parsed, artifact_id, repo_root, ontology)
+    except ValueError as refusal:
+        raise NotDrawn(str(refusal)) from refusal
     stored, base = arranged_by(parsed, repo_root, ontology, taking_over=arranges(intents))
     groupings = frontmatter.get("authored-groupings")
     result = arranged(
@@ -90,18 +99,6 @@ def arrange_diagram(
         write, block, patch_between(base, layout, stored=stored),
         membership.authored_groupings if membership else None,
     )
-
-
-def _read_against_its_picture(
-    stated: object, parsed: ParsedDiagram, artifact_id: str, repo_root: Path, ontology: DeclaresElementKinds,
-) -> tuple[tuple[ArrangeIntent, ...], dict[str, Extent]]:
-    """The intents *stated*, and each element's extent as drawn now, for the sizes a layout entry omits."""
-    try:
-        return read_and_measured(stated, parsed, artifact_id, repo_root, ontology)
-    except MalformedLayout:
-        raise
-    except ValueError as refusal:  # the picture could not be drawn to measure the intents against
-        raise NotDrawn(str(refusal)) from refusal
 
 
 def _regenerated(
