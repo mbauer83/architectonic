@@ -9,9 +9,11 @@ is in `diagram_type_catalog`.
 from __future__ import annotations
 
 import functools
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from pathlib import Path
 from typing import Protocol, runtime_checkable
 
+from src.domain.diagrams.layout.laid_out_diagram import ProjectedGeometry, ProjectionDrawingInput, ProjectsGeometry
 from src.domain.diagrams.legend import NO_LEGEND, DiagramLegend, DrawnDiagram
 from src.domain.modules.module_catalog import ModuleCatalog
 from src.domain.modules.module_types import ConnectionTypeName, ElementClassName, EntityTypeName
@@ -54,6 +56,9 @@ class OntologyCatalog(Protocol):
     def entity_type_prefixes(self) -> Mapping[str, str]: ...
     def matrix_abbreviations_by_connection_type(self) -> Mapping[str, str]: ...
     def own_shape_aliases(self, diagram_type: str, diagram_entities: object) -> Mapping[str, str]: ...
+    def projected_geometry(
+        self, diagram_type: str, drawing: Callable[[], ProjectionDrawingInput], repo_root: Path,
+    ) -> ProjectedGeometry | None: ...
     def finishes_relation_notation(self, diagram_type: str) -> bool: ...
     def picture_finish(self, diagram_type: str) -> PictureFinish | None: ...
     def reading_legend(self, diagram_type: str, drawn: DrawnDiagram) -> DiagramLegend: ...
@@ -284,6 +289,14 @@ class OntologyCatalogImpl:
         a type that is not registered."""
         module = self._catalog.find_diagram_type(diagram_type)
         return module.own_shape_aliases(diagram_entities) if module is not None else {}
+
+    def projected_geometry(
+        self, diagram_type: str, drawing: Callable[[], ProjectionDrawingInput], repo_root: Path,
+    ) -> ProjectedGeometry | None:
+        module = self._catalog.find_diagram_type(diagram_type)
+        if module is not None and module.structure.content_is_projected and isinstance(module, ProjectsGeometry):
+            return module.projected_geometry(drawing(), repo_root)
+        return None
 
     def finishes_relation_notation(self, diagram_type: str) -> bool:
         """Whether a picture of *diagram_type* is drawn in its relations' declared notation; no for an unknown type."""

@@ -80,6 +80,22 @@ class _ResolvedState:
         """The single scope, for the four levels that have one — and the first of a landscape's."""
         return self.scope_items[0]
 
+    @property
+    def draws_scope(self) -> bool:
+        """A deployment draws its hosts. Its scope is the subject of the title."""
+        return self.scope_render_mode != "deployment"
+
+    def every_item(self) -> tuple[_ResolvedItem, ...]:
+        """Every resolved item, nested ones included, each once."""
+        seen: dict[str, _ResolvedItem] = {}
+        pending = [*self.scope_items, *self.internal_items, *self.outside_items]
+        while pending:
+            item = pending.pop()
+            if item.alias not in seen:
+                seen[item.alias] = item
+                pending.extend(item.children)
+        return tuple(seen.values())
+
 
 def _alias_for(item_type: str, local_id: str, index: int = 0) -> str:
     normalized = re.sub(r"[^A-Za-z0-9_]", "_", local_id)

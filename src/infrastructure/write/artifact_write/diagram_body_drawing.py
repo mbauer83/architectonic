@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from src.application.modeling.artifact_write_layout import ensure_puml_layout
+from src.application.modeling.diagram_render_input import render_entities_restored
 from src.application.puml_directive_policy import assert_user_puml_safe
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.domain.diagrams.bindings import Binding, bindings_to_raw
@@ -21,7 +22,6 @@ from src.domain.diagrams.bindings import Binding, bindings_to_raw
 from .diagram_body_preparation import _prepare_diagram_puml_body, icons_for
 from .diagram_references import _collect_diagram_renderer_references, _infer_reference_ids_from_puml
 from .diagram_render import _render_diagram_entities_puml
-from .diagram_render_input import render_entities_restored
 
 
 @dataclass(frozen=True)

@@ -115,7 +115,14 @@ class _Arranging:
         self.resized: set[str] = set()
         self.elements = {alias: self._element_extent(alias) for alias in picture.elements}
         self.elements.update(carried_along(picture, diagram, self.elements))
-        self.boxes = fitted_boxes(picture, self.elements, lambda alias: _stated_reach(self._stated_for(alias)))
+        self.boxes = fitted_boxes(picture, self.elements, self._box_reach)
+
+    def _box_reach(self, alias: str) -> Extent | None:
+        stated = self._stated_for(alias)
+        if self._diagram.projected and stated is not None:
+            drawn = self._picture.boxes[alias].extent
+            return placed_extent(stated, drawn_size=(drawn.width, drawn.height))
+        return _stated_reach(stated)
 
     def _extent_now(self, alias: str) -> Extent:
         """Where the element or box *alias* is drawn now."""

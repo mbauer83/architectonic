@@ -15,6 +15,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from src.application.diagram_occurrences import occurrence_statements
+from src.application.modeling.diagram_render_input import render_entities_restored
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.domain.artifact_id import canonical_entity_key
 from src.domain.diagrams.diagram_type_field import diagram_type_of
@@ -23,7 +24,6 @@ from src.domain.diagrams.rendering_options import stated_options
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 
 from .diagram_body_preparation import icons_for
-from .diagram_render_input import render_entities_restored
 from .parse_existing import ParsedDiagram
 
 

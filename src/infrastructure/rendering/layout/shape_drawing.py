@@ -22,7 +22,7 @@ from xml.etree.ElementTree import Element
 from src.domain.diagrams.layout.geometry import Extent
 from src.infrastructure.rendering.layout._svg_drawing import numbers_of, tag_of
 from src.infrastructure.rendering.layout.card_drawing import dividing_lines, resized_card
-from src.infrastructure.rendering.layout.svg_markup import Motion, drawn_extent, fitted, moved
+from src.infrastructure.rendering.layout.svg_markup import Motion, drawn_extent, fitted, moved, scaled_path
 
 #: The least room kept between a label and the side of its element.
 _LEAST_PADDING = 4.0
@@ -57,6 +57,23 @@ def fitted_box(group: Element, drawn: Extent, to: Extent) -> Element:
     box.append(fitted(outline, drawn, to))
     box.extend(moved(part, carried) for part in heading)
     return box
+
+
+def resized_projected(group: Element, drawn: Extent, to: Extent) -> Element:
+    """Resize a C4 outline, keeping its glyph and typography together at their original sizes."""
+    outline, *details = group
+    resized = _like(group)
+    centre = Motion.shift(to.centre.x - drawn.centre.x, to.centre.y - drawn.centre.y)
+    if tag_of(outline) == "path":
+        resized.append(scaled_path(outline, drawn, to))
+        # A cylinder or queue has a second contour, drawn in the same coordinates as the outer path.
+        resized.extend(
+            scaled_path(part, drawn, to) if tag_of(part) == "path" else moved(part, centre) for part in details
+        )
+    else:
+        resized.append(fitted(outline, drawn, to))
+        resized.extend(moved(part, centre) for part in details)
+    return resized
 
 
 @dataclass(frozen=True)

@@ -40,6 +40,7 @@ from defusedxml.ElementTree import fromstring
 
 from src.application.modeling.diagram_layout_statement import DeclaresElementKinds, laid_out_diagram
 from src.application.modeling.diagram_relation_notation import notated_relations
+from src.application.repo_path_helpers import repo_root_for_diagram_path
 from src.application.verification._verifier_rules_rendered_picture import DrawnForSource
 from src.config.settings import plantuml_limit_size, render_dpi
 from src.domain.diagrams.diagram_type_field import diagram_type_of
@@ -118,13 +119,17 @@ def stored_layout(diagram_path: Path, ontology: DeclaresElementKinds) -> LaidOut
     """What the diagram stored at *diagram_path* is drawn from, or None for PlantUML's own arrangement."""
     from src.infrastructure.write.artifact_write.parse_existing import parse_diagram_file  # noqa: PLC0415
 
-    return laid_out_diagram(parse_diagram_file(diagram_path).frontmatter, ontology)
+    return laid_out_diagram(
+        parse_diagram_file(diagram_path).frontmatter, ontology, repo_root=repo_root_for_diagram_path(diagram_path),
+    )
 
 
-def finishing_of(frontmatter: Mapping[str, object], catalogs: RuntimeCatalogs) -> Finishing:
+def finishing_of(
+    frontmatter: Mapping[str, object], catalogs: RuntimeCatalogs, *, repo_root: Path | None = None,
+) -> Finishing:
     """How the picture of the diagram *frontmatter* states is finished."""
     return Finishing(
-        laid_out=laid_out_diagram(frontmatter, catalogs.ontology),
+        laid_out=laid_out_diagram(frontmatter, catalogs.ontology, repo_root=repo_root),
         notated=notated_relations(frontmatter, catalogs.ontology, catalogs.connections.relation_notation),
         own=catalogs.ontology.picture_finish(diagram_type_of(frontmatter)),
     )
@@ -134,7 +139,9 @@ def stored_finishing(diagram_path: Path, catalogs: RuntimeCatalogs) -> Finishing
     """How the picture of the diagram stored at *diagram_path* is finished."""
     from src.infrastructure.write.artifact_write.parse_existing import parse_diagram_file  # noqa: PLC0415
 
-    return finishing_of(parse_diagram_file(diagram_path).frontmatter, catalogs)
+    return finishing_of(
+        parse_diagram_file(diagram_path).frontmatter, catalogs, repo_root=repo_root_for_diagram_path(diagram_path),
+    )
 
 
 def _composed(plantuml_svg: str, laid_out: LaidOutDiagram | None) -> tuple[str, list[str]]:

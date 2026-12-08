@@ -168,6 +168,16 @@ def fitted(outline: Element, drawn: Extent, to: Extent) -> Element:
     return placed
 
 
+def scaled_path(path: Element, drawn: Extent, to: Extent) -> Element:
+    """Fit a contour and all its control points by the same scale as its enclosing outline."""
+    placed = copy.deepcopy(path)
+    _path_through(placed, lambda x, y: (
+        to.left + (x - drawn.left) * to.width / drawn.width,
+        to.top + (y - drawn.top) * to.height / drawn.height,
+    ))
+    return placed
+
+
 def _font_size(text: Element) -> float:
     try:
         return float(text.get("font-size") or _DEFAULT_FONT_SIZE)
