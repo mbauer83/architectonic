@@ -21,7 +21,8 @@ _ALIAS = "archimate-4"
 
 
 def _archimate_module():
-    from src.infrastructure.app_bootstrap import build_module_registry, resolve_meta_ontology_module
+    from src.domain.modules.meta_ontology_resolution import resolve_meta_ontology_module
+    from src.infrastructure.app_bootstrap import build_module_registry
 
     module = resolve_meta_ontology_module("archimate-4", build_module_registry())
     assert module is not None

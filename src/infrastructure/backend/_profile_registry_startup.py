@@ -23,11 +23,11 @@ def _class_a_findings(repo_root: Path) -> list[str]:
     """Every Class A finding for one attached repo: a malformed registry (caught and reported,
     never raised) and each undefined binding across the module ∪ repo-level specializations."""
     from src.application.profile_registry_loading import load_repo_profile_registry
+    from src.domain.modules.meta_ontology_resolution import registered_meta_ontology_values
     from src.domain.ontology_representation.profile_registry import ProfileRegistryError, unresolved_profile_bindings
     from src.infrastructure.app_bootstrap import (
         get_module_registry,
         process_runtime_catalogs,
-        registered_meta_ontology_values,
     )
     from src.infrastructure.specialization_declarations import load_specialization_catalog_file
 

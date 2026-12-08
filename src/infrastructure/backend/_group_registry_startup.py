@@ -16,7 +16,8 @@ def repair_group_registries(repo_root_path: Path, enterprise_root_path: Path | N
     Runs before the index build so any file mutation is reflected by the first index load.
     """
     from src.application.group_registry_validation import GroupRegistryError, validate_and_repair_group_registry
-    from src.infrastructure.app_bootstrap import get_module_registry, registered_meta_ontology_values
+    from src.domain.modules.meta_ontology_resolution import registered_meta_ontology_values
+    from src.infrastructure.app_bootstrap import get_module_registry
     from src.infrastructure.workspace.mutation_gate import get_workspace_gate
 
     valid_meta_ontologies = registered_meta_ontology_values(get_module_registry())

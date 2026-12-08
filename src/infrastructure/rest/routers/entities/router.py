@@ -125,10 +125,8 @@ def _meta_ontology_types(meta_ontology: str | None, request: Request) -> frozens
     """Entity types the named meta-ontology admits, or None for "no restriction"."""
     if not meta_ontology:
         return None
-    from src.infrastructure.app_bootstrap import (  # noqa: PLC0415
-        module_registry_from_app,
-        resolve_meta_ontology_artifact_types,
-    )
+    from src.domain.modules.meta_ontology_resolution import resolve_meta_ontology_artifact_types  # noqa: PLC0415
+    from src.infrastructure.app_bootstrap import module_registry_from_app  # noqa: PLC0415
     allowed = resolve_meta_ontology_artifact_types(meta_ontology, module_registry_from_app(request.app))
     return frozenset(allowed) if allowed is not None else None
 

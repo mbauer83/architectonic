@@ -123,7 +123,7 @@ def test_sysml_v2_min_disabled_at_runtime_surfaces(
 
 
 def test_registered_meta_ontology_values_follow_active_registry(monkeypatch: pytest.MonkeyPatch) -> None:
-    from src.infrastructure.app_bootstrap import registered_meta_ontology_values
+    from src.domain.modules.meta_ontology_resolution import registered_meta_ontology_values
 
     _patch_sysml_disabled_settings(monkeypatch)
     _clear_runtime_registry_caches()
@@ -139,7 +139,7 @@ def test_registered_meta_ontology_values_follow_active_registry(monkeypatch: pyt
 
 
 def test_resolve_meta_ontology_module_returns_the_backing_ontology() -> None:
-    from src.infrastructure.app_bootstrap import resolve_meta_ontology_module
+    from src.domain.modules.meta_ontology_resolution import resolve_meta_ontology_module
 
     registry = build_module_registry()
     module = resolve_meta_ontology_module("archimate-4", registry)
@@ -150,7 +150,7 @@ def test_resolve_meta_ontology_module_returns_the_backing_ontology() -> None:
 
 
 def test_resolve_meta_ontology_module_returns_none_for_unknown_alias() -> None:
-    from src.infrastructure.app_bootstrap import resolve_meta_ontology_module
+    from src.domain.modules.meta_ontology_resolution import resolve_meta_ontology_module
 
     registry = build_module_registry()
     assert resolve_meta_ontology_module("no-such-alias", registry) is None
@@ -160,7 +160,7 @@ def test_resolve_meta_ontology_module_falls_back_to_literal_module_name() -> Non
     """"assurance" is not in _META_ONTOLOGY_ALIASES (it isn't a selectable architecture-
     framework meta-ontology), but it can still carry its own guidance, so the alias must
     resolve directly against the registered module name."""
-    from src.infrastructure.app_bootstrap import resolve_meta_ontology_module
+    from src.domain.modules.meta_ontology_resolution import resolve_meta_ontology_module
 
     registry = build_module_registry(complete_vocabulary=True)
     module = resolve_meta_ontology_module("assurance", registry)
@@ -170,7 +170,7 @@ def test_resolve_meta_ontology_module_falls_back_to_literal_module_name() -> Non
 
 
 def test_resolve_meta_ontology_module_returns_none_when_inactive(monkeypatch: pytest.MonkeyPatch) -> None:
-    from src.infrastructure.app_bootstrap import resolve_meta_ontology_module
+    from src.domain.modules.meta_ontology_resolution import resolve_meta_ontology_module
 
     _patch_sysml_disabled_settings(monkeypatch)
     _clear_runtime_registry_caches()

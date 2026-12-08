@@ -6,7 +6,8 @@ from __future__ import annotations
 
 from src.domain.guidance.guidance_document import FilteredNode, filter_document
 from src.domain.guidance.guidance_hierarchy_source import resolve_guidance_hierarchy
-from src.infrastructure.app_bootstrap import build_module_registry, resolve_meta_ontology_module
+from src.domain.modules.meta_ontology_resolution import resolve_meta_ontology_module
+from src.infrastructure.app_bootstrap import build_module_registry
 
 _ALIAS = "archimate-4"
 

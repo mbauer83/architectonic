@@ -216,10 +216,8 @@ def get_entity_taxonomy(
     meta_ontology: str | None = None,
     group: str | None = None,
 ) -> dict[str, Any]:
-    from src.infrastructure.app_bootstrap import (  # noqa: PLC0415
-        module_registry_from_app,
-        resolve_meta_ontology_artifact_types,
-    )
+    from src.domain.modules.meta_ontology_resolution import resolve_meta_ontology_artifact_types  # noqa: PLC0415
+    from src.infrastructure.app_bootstrap import module_registry_from_app  # noqa: PLC0415
 
     registry = module_registry_from_app(request.app)
     repo = s.get_repo()

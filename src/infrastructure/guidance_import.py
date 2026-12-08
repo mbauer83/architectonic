@@ -15,8 +15,8 @@ from urllib.parse import urlparse
 from src.domain.guidance.guidance import GUIDANCE_FORMAT
 from src.domain.guidance.guidance_document import filter_document
 from src.domain.guidance.guidance_hierarchy_source import resolve_guidance_hierarchy
+from src.domain.modules.meta_ontology_resolution import resolve_meta_ontology_module
 from src.domain.modules.module_registry import ModuleRegistry
-from src.infrastructure.app_bootstrap import resolve_meta_ontology_module
 
 _MAX_SOURCE_BYTES = 5_000_000
 _FETCH_TIMEOUT_S = 10.0
