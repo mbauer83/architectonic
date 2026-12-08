@@ -55,7 +55,7 @@ it, and stop when it runs out. Keep to about a dozen reads.
 7. **Find the guidelines that apply, and apply them.** A model may hold coding guidelines,
    conventions, standards and principles as documents (a standard, a specification, a decision),
    as principle or constraint elements, as requirements, or as guidance layers; `artifact_help`
-   lists the document types this one has. The repository's own agent instructions and contributing
+   lists its entity types. The repository's own agent instructions and contributing
    guide bind the code too, and come first; the model's guidelines add to them. Search twice:
    - **general**, for what applies to all code here:
      `artifact_query_search_artifacts(query="coding guidelines", include_record_types=["documents"], limit=5)`,
@@ -124,16 +124,14 @@ that holds the intent, and do not invent a parent to group siblings.
 
 ## Feeding it back
 
-Choose the route by who owns the element and what you may do (`artifact_query_caller_access`
-answers your roles). Show every write first with `dry_run=true`; the person agrees before it is
-made.
+Choose the route by who owns the element and what you may do; `references/change-routes.md` says
+how each route works on MCP, REST and in the GUI. Show every write first with `dry_run=true`; the
+person agrees before it is made.
 
 - **The engagement's own element, and a writer role:** edit, verify, and save with a message
-  saying what changed and why: `artifact_save_changes(message="…")`. A save commits and pushes by
-  default, so ask first; `artifact_query_sync_status` shows the result.
+  saying what changed and why. A save commits and pushes by default, so ask first.
 - **Enterprise content** (not found by `artifact_query_read_artifact(artifact_id=…, repo_scope="engagement")`):
-  the edit is recorded as a change. `artifact_list_changes` lists it;
-  `artifact_submit_changes(artifact_ids=[…])` sends it for review, only when the person says so.
+  the edit is recorded as a change; submit it for review only when the person says so.
 - **A deviation that reopens a design choice:** a candidate architecture for the architect
   (`candidate_create`), not an edit of the baseline. It needs a role on the whole engagement.
 - **No write role:** write the finding for the element's owner: the elements, what the model says,

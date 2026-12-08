@@ -100,6 +100,11 @@ def test_published_operations_have_exactly_one_used_row_and_resolve_identity() -
                 assert resource == rest_resources[operation.operation_id], tool.name
             if server in (mcp_read, mcp_assurance_read):
                 assert operation.action == "read", tool.name
+        # What a mount serves besides tools — the skills and their files — is read under one operation.
+        if server.resource_operation is not None:
+            reads_resources = CATALOG.by_id[server.resource_operation]
+            assert reads_resources.action == "read" and reads_resources.tool_name is None, mount
+            used.add(reads_resources.operation_id)
     assert tools_seen.keys() == CATALOG.by_tool.keys()
     assert {name: mounts for name, mounts in tools_seen.items() if len(mounts) > 1} == {
         "artifact_help": {"read", "write"},

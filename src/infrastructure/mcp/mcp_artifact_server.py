@@ -72,6 +72,7 @@ from src.infrastructure.mcp.artifact_mcp.write_tools import (  # noqa: F401
 )
 from src.infrastructure.mcp.call_tool_normalizer import install_call_tool_normalizer
 from src.infrastructure.mcp.operation_server import OperationServer
+from src.infrastructure.mcp.skills_extension import Skills, architecture_skills
 from src.infrastructure.mcp.streamable_http_mount import log_level
 
 _READ_SERVER_NAME = os.getenv("ARCH_MCP_READ_SERVER_NAME", "arch_artifacts_read")
@@ -90,6 +91,8 @@ mcp_read = OperationServer(
     name=_READ_SERVER_NAME,
     instructions=_READ_INSTRUCTIONS,
     log_level=log_level(),  # type: ignore[arg-type]
+    extensions=[Skills(architecture_skills)],
+    resource_operation="skills_read",
 )
 
 register_query_tools(mcp_read)

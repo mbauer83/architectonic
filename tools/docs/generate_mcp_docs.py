@@ -20,6 +20,7 @@ from src.infrastructure.docs.mcp_docs import (
 from src.infrastructure.docs.skills_docs import collect_skills, render_skills_table
 from src.infrastructure.mcp.mcp_artifact_server import mcp_read, mcp_write
 from src.infrastructure.mcp.mcp_assurance_server import mcp_assurance_read, mcp_assurance_write
+from src.infrastructure.skills.catalog import stale_shared_copies, write_shared_copies
 
 
 def main() -> int:
@@ -29,6 +30,10 @@ def main() -> int:
     args = parser.parse_args()
 
     repo_root = args.repo_root.resolve()
+    skills_root = repo_root / "skills"
+    if not args.check:
+        # The skills table counts each skill's files, so the copies are written before it is rendered.
+        write_shared_copies(skills_root)
     arch_read = collect_tools(mcp_read)
     arch_write = collect_tools(mcp_write)
     assurance_read = collect_tools(mcp_assurance_read)
@@ -39,7 +44,7 @@ def main() -> int:
         "arch-write": render_arch_write_table(arch_write),
         "assurance-read": render_assurance_read_table(assurance_read),
         "assurance-write": render_assurance_write_table(assurance_write),
-        "skills": render_skills_table(collect_skills(repo_root / "skills")),
+        "skills": render_skills_table(collect_skills(skills_root)),
     }
     documents = generate_documents(repo_root, regions)
 
@@ -53,12 +58,13 @@ def main() -> int:
         print(f"WARNING: README mentions unknown MCP tool(s): {', '.join(sorted(unknown))}", file=sys.stderr)
 
     stale = [document for document in documents if document.changed]
+    stale_copies = stale_shared_copies(skills_root)
     if args.check:
-        if stale:
-            for document in stale:
-                print(document.diff(), end="")
-            return 1
-        return 0
+        for document in stale:
+            print(document.diff(), end="")
+        for path in stale_copies:
+            print(f"stale copy of a shared skill file: {path.relative_to(repo_root)}")
+        return 1 if stale or stale_copies else 0
 
     write_documents(documents)
     return 0

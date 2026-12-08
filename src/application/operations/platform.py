@@ -4,6 +4,9 @@ from src.application.operations import resolvers as r
 from src.application.operations.entry import Operation
 
 OPERATIONS = (
+    # The agent skills the architecture read mount serves (skills/list, skills/get, resources/read): the
+    # product's own instructions for its tools, read by anyone the mount admits.
+    Operation("skills_read", "read", r.deployment, cost="light"),
     Operation("groups_list_groups", "read", r.configuration("group"), cost="light"),
     Operation("groups_create_group", "write", r.configuration("group"), cost="light"),
     Operation("groups_update_group", "write", r.configuration("group", "kind", "slug"), cost="light"),

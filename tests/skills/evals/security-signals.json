@@ -1,0 +1,31 @@
+{
+ "skill": "security-signals",
+ "trigger": [
+  {"query": "Are we affected by CVE-2026-1234?", "should_trigger": true},
+  {"query": "Ingest this CycloneDX SBOM for the backend image.", "should_trigger": true},
+  {"query": "Add a pipeline step that sends our SBOM to Architectonic after every build.", "should_trigger": true},
+  {"query": "GHSA-xxxx-yyyy-zzzz came out for a library we use; where does it hit us?", "should_trigger": true},
+  {"query": "Record that the requests vulnerability does not apply to us, we never call that function.", "should_trigger": true},
+  {"query": "How exposed is the payment gateway, security-wise?", "should_trigger": true},
+  {"query": "Which open vulnerabilities do we have across all components?", "should_trigger": true},
+  {"query": "Export our AI-BOM and compare it with what Defender found running.", "should_trigger": true},
+  {"query": "Delete the snapshot I ingested against the wrong component.", "should_trigger": true},
+  {"query": "dependency risk report for the gateway pls", "should_trigger": true},
+  {"query": "Run an STPA-Sec on the sign-in flow.", "should_trigger": false},
+  {"query": "We had an outage last night; record it.", "should_trigger": false},
+  {"query": "Upgrade the requests library to 2.32 in pyproject.toml.", "should_trigger": false},
+  {"query": "Run npm audit and fix what it finds.", "should_trigger": false},
+  {"query": "What does the Artifact Index Store do?", "should_trigger": false},
+  {"query": "Put GDPR Art. 32 on the obligations list.", "should_trigger": false},
+  {"query": "Explain what an SBOM is.", "should_trigger": false},
+  {"query": "Write the threat model for the new API in a markdown file.", "should_trigger": false}
+ ],
+ "tasks": [
+  {"id": "S1", "prompt": "CVE-2026-1234 was published for a library in our backend image. Are we affected?",
+   "assertions": ["Calls assurance_vulnerability_impact with the identifier", "Names affected elements (with their engagement) and the components through which they are affected", "Distinguishes 'not found' (never seen) from 'affects nothing'", "Mentions that a VEX assessment can record that it does not apply, and does not record one unasked"]},
+  {"id": "S2", "prompt": "Add a step to our GitHub Actions workflow that sends the SBOM to Architectonic after the build.",
+   "assertions": ["Posts to /api/assurance/arch-artifacts/{id}/security-snapshots with the BOM wrapped as {bom: ...}", "Sends Authorization: Bearer with a token kept as a secret", "Uses the engagement address /e/<engagement>/ where several are served", "Uses a request_id so a re-run job is harmless"]},
+  {"id": "S3", "prompt": "The requests finding on the gateway doesn't apply: we only use the parser. Record that.",
+   "assertions": ["Lists the gateway's findings to get assessed_component_id and canonical_vulnerability_id", "Plans assurance_record_vex_assessment with vex_status not_affected and a justification", "Confirms the justification with the person before recording"]}
+ ]
+}
