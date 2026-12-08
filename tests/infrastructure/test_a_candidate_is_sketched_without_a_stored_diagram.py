@@ -113,10 +113,17 @@ def test_a_candidate_drawn_on_a_stored_diagram_opens_on_it_as_the_diagram_editor
     diagram_context = client.get(f"/api/diagrams/{_DIAGRAM}/context").json()
 
     assert picture["artifact_id"] == _DIAGRAM
-    assert {e["key"] for e in picture["elements"]} == {e["key"] for e in stored["elements"]}
+    # An element is keyed where a record states its alias; the fixture copies one record, so the others
+    # are drawn under their alias with no key — in the diagram editor's picture and the candidate's alike.
+    assert _identities(picture) == _identities(stored)
+    assert stable_id(_SERVICE) in {stable_id(key) for _alias, key in _identities(picture) if key}
     assert context["diagram"]["artifact_id"] == _DIAGRAM
     assert context["entities"] == diagram_context["entities"]
     assert context["connections"] == diagram_context["connections"]
+
+
+def _identities(picture: dict[str, list[dict[str, str]]]) -> set[tuple[str, str | None]]:
+    return {(element["alias"], element.get("key")) for element in picture["elements"]}
 
 
 def test_resized_shapes_are_drawn_for_a_stored_candidate_and_refused_for_none(client: TestClient) -> None:
