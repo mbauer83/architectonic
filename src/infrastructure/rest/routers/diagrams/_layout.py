@@ -25,6 +25,7 @@ from src.domain.diagrams.layout.geometry import Extent, Point
 from src.domain.diagrams.layout.layout_block import MalformedLayout
 from src.domain.diagrams.layout.layout_patch import LayoutConflict
 from src.domain.ontology_representation.artifact_types import DiagramRecord
+from src.infrastructure.diagram_body_ownership import BodyWrittenByHand, refuse_a_hand_written_body
 from src.infrastructure.diagram_layout_wire import ArrangeIntent, LayoutPatch, stated_intents
 from src.infrastructure.picture_reading.composition_preview import previewed_geometry
 from src.infrastructure.picture_reading.lensed_reading import kind_muting, lensed_body, reading_body
@@ -46,6 +47,7 @@ from src.infrastructure.rest.contracts.diagram_layout_editing import (
 )
 from src.infrastructure.rest.dependencies import runtime_catalogs_dependency
 from src.infrastructure.rest.routers import state as s
+from src.infrastructure.rest.routers._failures import rejected_input
 from src.infrastructure.rest.routers._openapi import (
     READ_RESPONSES,
     TAG_DIAGRAMS,
@@ -141,8 +143,23 @@ def read_diagram_layout_geometry(artifact_id: str, catalogs: Catalogs, lens: Len
 def preview_diagram_layout_geometry(
     artifact_id: str, body: GeometryPreviewBody, catalogs: Catalogs, lens: Lens,
 ) -> dict[str, object]:
+    """The session's composition drawn over the stored diagram, for the canvas to show before it saves.
+
+    A preview stands for the save that follows, so it asks the save's question first: a diagram whose body is
+    drawn by hand is not drawn as a generated picture its save would refuse to write, but refused as that save
+    is (`refuse_a_hand_written_body`), with the same answer.
+    """
     parsed = _stored_diagram(artifact_id)
     root = repo_root()
+    try:
+        refuse_a_hand_written_body(
+            artifact_id, source=parsed.raw_text, repo=s.get_repo(), repo_root=root,
+            diagram_types=catalogs.diagram_types,
+        )
+    except BodyWrittenByHand as refused:
+        raise rejected_input(str(refused), field=refused.field) from refused
+    except ValueError as undrawable:  # the stored composition no longer draws, as `geometry_read` answers it
+        raise HTTPException(422, str(undrawable)) from undrawable
     sources = picture_sources(catalogs)
 
     def lensed(authored: str) -> str:

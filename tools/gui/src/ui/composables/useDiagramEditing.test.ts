@@ -277,6 +277,26 @@ describe('a save the server refuses', () => {
   })
 })
 
+describe('a preview the server refuses as it would the save', () => {
+  it('says the save\'s reason, draws nothing it would not save, and leaves the session where it was', async () => {
+    const why = "Diagram 'ARC@1.a.test' has a picture drawn by hand: it draws what a generated picture would not: boxes \"Team A\""
+    const envelope = JSON.stringify({ detail: { code: 'validation_error', message: why, details: null } })
+    const refusing = {
+      ...service,
+      previewLayoutGeometry: () => Effect.fail(new NetworkError({ status: 400, message: envelope })),
+    } as unknown as ModelService
+    const editing = overDiagram(refusing, () => MEMBERSHIP)
+    await editing.open()
+    const before = editing.session.state.value
+
+    await editing.add('APP@9.n', 'New', 'application-component')
+
+    expect(editing.error.value).toBe(why)
+    expect(editing.session.state.value).toBe(before)
+    expect(editing.changes.value).toEqual([])
+  })
+})
+
 describe('a save over a diagram changed since it was read', () => {
   const read = { ...geometry, revision: 'r-read' }
   const refusing = {

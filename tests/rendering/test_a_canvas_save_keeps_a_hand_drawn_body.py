@@ -18,6 +18,7 @@ from fastapi.testclient import TestClient
 
 from src.application.artifacts.repository import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
+from src.domain.artifact_id import stable_id
 from src.domain.repository.frontmatter import parse_frontmatter
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.diagram_composition import DiagramReplacement
@@ -144,3 +145,34 @@ def test_arranging_alone_keeps_the_hand_drawn_body(model: RenderedModel, client:
     assert moved.status_code == 200, moved.text
     assert TEAM_BOX in path.read_text(encoding="utf-8")
 
+
+def test_the_canvas_preview_of_an_addition_is_refused_as_its_save_is(model: RenderedModel, client: TestClient) -> None:
+    """The canvas previews an addition before it saves one. Composed over a hand-drawn body, the preview drew a
+    generated picture with automatic boxes and without the hand's, and the save that followed was refused: the
+    preview promised a write the product does not make. It is now refused with the save's own answer."""
+    path = drawn_by_hand(model)
+    added = _new_element(model)
+    detail = client.get(f"/api/diagrams/{path.stem}").json()
+    addition = _with_one_more(detail, added)
+    addition.pop("dry_run")
+
+    previewed = client.post(f"/api/diagrams/{path.stem}/layout/geometry/preview", json=addition)
+    saved = client.put(f"/api/diagrams/{path.stem}", json=_with_one_more(detail, added))
+
+    assert saved.status_code == 400, saved.text
+    assert previewed.status_code == saved.status_code, previewed.text
+    answered = {key: value for key, value in previewed.json()["detail"].items() if key != "request_id"}
+    assert answered == {key: value for key, value in saved.json()["detail"].items() if key != "request_id"}
+    assert "Team / Project A" in previewed.json()["detail"]["message"]
+
+
+def test_the_canvas_preview_of_a_generated_body_is_still_drawn(model: RenderedModel, client: TestClient) -> None:
+    path = Path(model.scenes["groupings"].path)
+    added = _new_element(model)
+    addition = _with_one_more(client.get(f"/api/diagrams/{path.stem}").json(), added)
+    addition.pop("dry_run")
+
+    previewed = client.post(f"/api/diagrams/{path.stem}/layout/geometry/preview", json=addition)
+
+    assert previewed.status_code == 200, previewed.text
+    assert any(one.get("key") == stable_id(added) for one in previewed.json()["elements"])

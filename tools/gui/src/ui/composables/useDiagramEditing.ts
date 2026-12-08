@@ -35,6 +35,7 @@ import type { ArrangementState } from './useArrangementSession'
 import { useArrangementSession } from './useArrangementSession'
 import { type PictureSource, savedInto } from './pictureSource'
 import { useDiagramSave } from './useDiagramSave'
+import { failureOf, formatEffectError } from '../lib/errors'
 
 export type { PendingChange }
 
@@ -97,7 +98,7 @@ export function useDiagramEditing(
       return (commands.length === 0 && added.size === 0) || !now
         || await preview({ ...now, commands, ...(added.size ? { additions: added } : {}) }, now, false)
     } catch (failure) {
-      error.value = failure instanceof Error ? failure.message : String(failure)
+      error.value = formatEffectError(failureOf(failure))
       return false
     } finally {
       loading.value = false
@@ -244,7 +245,9 @@ export function useDiagramEditing(
       else session.open(picture, { ...next, arrangement })
       return true
     } catch (failure) {
-      error.value = failure instanceof Error ? failure.message : String(failure)
+      // Read through the error envelope, as the save is: a preview refused for what its save would be refused
+      // for (a picture drawn by hand) says the save's reason, and the session stays where it was.
+      error.value = formatEffectError(failureOf(failure))
       return false
     } finally {
       loading.value = false
