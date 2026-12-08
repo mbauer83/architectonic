@@ -64,6 +64,10 @@ RECORD_TYPE_TO_KIND: Mapping[str, str] = MappingProxyType(
 )
 ALL_SEARCHABLE_KINDS: frozenset[str] = frozenset(KIND_TO_RECORD_TYPE)
 INDEXED_SEARCHABLE_KINDS: frozenset[str] = ALL_SEARCHABLE_KINDS - {"candidate-architectures"}
+#: Kinds whose records carry no type: a pad, a note and a candidate are each only their kind. A type
+#: filter has nothing to match in them, so naming a type leaves every one of them out — as a type of
+#: one kind leaves another kind out of the listing.
+UNTYPED_SEARCHABLE_KINDS: frozenset[str] = frozenset({"scratchpads", "scratchpad-notes", "candidate-architectures"})
 
 
 @dataclass(frozen=True, slots=True)

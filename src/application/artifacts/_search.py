@@ -6,7 +6,7 @@ from typing import cast
 
 from src.application._search_eligibility import EntityEligibility, semantic_candidates
 from src.application.artifacts._fusion import fuse
-from src.application.artifacts._query_helpers import matches_document_sets
+from src.application.artifacts._query_helpers import matches_diagram_sets, matches_document_sets
 from src.application.artifacts._ranking import rank_hits
 from src.application.artifacts.scoring import (
     score_candidate_architecture,
@@ -34,6 +34,7 @@ from src.domain.search_records import (
     INDEXED_SEARCHABLE_KINDS,
     KIND_TO_RECORD_TYPE,
     RECORD_TYPE_TO_KIND,
+    UNTYPED_SEARCHABLE_KINDS,
     CandidateSearchSource,
     RecordType,
     SearchableKind,
@@ -143,14 +144,15 @@ def search(
     ``excluded_entity_types`` hides those entity types from every branch; an
     explicit entity-type request fully consumed by the exclusion set yields zero
     entity hits.
-    ``entity_types`` narrows every kind that has a type as the artifact listing does: an entity by its
-    type, a document by its `doc_type` (one predicate, `matches_document_sets`). A candidate
-    architecture has no type, so a type filter leaves none in.
+    ``entity_types`` narrows every kind that has a type by the predicate the artifact listing reads
+    for it: an entity by its type, a diagram by its (`matches_diagram_sets`), a document by its
+    `doc_type` (`matches_document_sets`). A kind with no type (`UNTYPED_SEARCHABLE_KINDS`) has
+    nothing to match, so a type filter leaves none of it in.
     """
     kinds = (included_kinds if included_kinds is not None else ALL_SEARCHABLE_KINDS) & ALL_SEARCHABLE_KINDS
     types = set(entity_types or ())
     if types:
-        kinds = kinds - {"candidate-architectures"}
+        kinds = kinds - UNTYPED_SEARCHABLE_KINDS
     query_lc = query.lower()
     tokens = tokenize(query_lc)
     eligibility = EntityEligibility.build(
@@ -199,7 +201,7 @@ def search(
                     continue
             case "diagram":
                 artifact = store.get_diagram(artifact_id)
-                if artifact is None:
+                if artifact is None or not matches_diagram_sets(artifact, types, set()):
                     continue
             case "scratchpad":
                 artifact = store.get_scratchpad(artifact_id)
@@ -228,7 +230,7 @@ def search(
             case "connections":
                 scored = _search_connections(store, query_lc, tokens)
             case "diagrams":
-                scored = _search_diagrams(store, query_lc, tokens)
+                scored = _search_diagrams(store, query_lc, tokens, types)
             case "documents":
                 scored = _search_documents(store, query_lc, tokens, types)
             case "scratchpads":
@@ -275,7 +277,8 @@ def _resolve_record(store: ReadableArtifactStore, candidate: SearchCandidate, ty
             document = store.get_document(candidate.artifact_id)
             return document if document is not None and matches_document_sets(document, types, set()) else None
         case "diagram":
-            return store.get_diagram(candidate.artifact_id)
+            diagram = store.get_diagram(candidate.artifact_id)
+            return diagram if diagram is not None and matches_diagram_sets(diagram, types, set()) else None
         case _:
             return None
 
@@ -303,11 +306,13 @@ def _search_connections(store: ReadableArtifactStore, query_lc: str, tokens: lis
     ]
 
 
-def _search_diagrams(store: ReadableArtifactStore, query_lc: str, tokens: list[str]) -> list[SearchHit]:
+def _search_diagrams(
+    store: ReadableArtifactStore, query_lc: str, tokens: list[str], types: set[str],
+) -> list[SearchHit]:
     return [
         SearchHit(score=s, record_type="diagram", record=r)
         for r in store.list_diagrams()
-        if (s := score_diagram(r, query_lc, tokens)) > 0
+        if matches_diagram_sets(r, types, set()) and (s := score_diagram(r, query_lc, tokens)) > 0
     ]
 
 
