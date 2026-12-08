@@ -241,8 +241,10 @@ export function useDiagramEditing(
       const alias = key && picture.elements.find((one) => stableEntityId(one.key ?? '') === key)?.alias
       // Placed where it was put on a picture arranged by hand; an automatic one is PlantUML's to lay out (D15).
       const arrangement = place && alias && carried ? placedAt(picture, read, new Map([[alias, place[1]]])) : read
-      if (undoable) session.step({ ...next, picture, arrangement })
-      else session.open(picture, { ...next, arrangement })
+      // A box switch the session turned is applied by the server: its boxes are the ones the save writes.
+      const adopted = picture.authored_groupings && next.options ? { groupings: picture.authored_groupings } : {}
+      if (undoable) session.step({ ...next, ...adopted, picture, arrangement })
+      else session.open(picture, { ...next, ...adopted, arrangement })
       return true
     } catch (failure) {
       // Read through the error envelope, as the save is: a preview refused for what its save would be refused

@@ -21,6 +21,7 @@ from src.infrastructure.purpose_lines_wire import PurposeEntrySpec
 from src.infrastructure.rest.contracts.baseline_standing import BaselineStandingContract
 from src.infrastructure.rest.contracts.connections import ConnectionSummary
 from src.infrastructure.rest.contracts.diagram_groupings import AuthoredGroupingResponse as AuthoredGroupingResponse
+from src.infrastructure.rest.contracts.diagram_groupings import NamedBoxResponse
 from src.infrastructure.rest.contracts.diagram_layout import DiagramLayoutContract
 from src.infrastructure.rest.contracts.diagram_purpose import DiagramPurposeResponse
 from src.infrastructure.rest.contracts.diagram_reference import DiagramReference
@@ -264,17 +265,6 @@ class DerivedViewEntityResponse(Closed):
     item_type: str
     role: str
     excluded: bool
-
-
-class NamedBoxResponse(NullsOmitted):
-    """One of a diagram's own boxes as a write that turns a box switch names it: its label, its kind (``domain``
-    for a layer box, ``type`` for a type box), and its rule, or its id and members where it is listed."""
-
-    label: str
-    kind: Literal["domain", "type"]
-    rule: str | None = None
-    id: str | None = None
-    entity_ids: list[str] | None = Field(default=None, alias="entity-ids")
 
 
 class DiagramPreviewResponse(Closed):

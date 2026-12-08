@@ -21,6 +21,8 @@ interface Content {
   readonly regroupings?: readonly GroupingIntent[]
   /** The diagram's boxes as the session states them; absent keeps the diagram's own. */
   readonly groupings?: readonly AuthoredGrouping[]
+  /** The rendering options the session states, laid over the diagram's; absent keeps the diagram's own. */
+  readonly options?: Readonly<Record<string, string>>
   /** Further drawings of elements the diagram already draws, added in this session. */
   readonly occurrences?: readonly DiagramOccurrence[]
   readonly addedTypes?: ReadonlyMap<string, string>
@@ -88,6 +90,7 @@ export function composeCanvas(drawn: DrawnMembership, state: Content, removed: R
     ...(Object.keys(entities).length ? { diagram_entities: entities } : {}),
     ...(kept.authored_groupings ? { authored_groupings: kept.authored_groupings } : {}),
     ...(state.regroupings?.length ? { grouping_intents: state.regroupings } : {}),
+    ...(state.options ? { rendering_options: state.options } : {}),
   }
   const renames = Object.fromEntries(
     commands

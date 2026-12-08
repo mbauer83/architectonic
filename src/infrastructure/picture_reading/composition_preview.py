@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from src.application.runtime_catalogs import RuntimeCatalogs
+from src.domain.diagrams.rendering_options import stated_options
 from src.infrastructure.diagram_composition import render_composition
 from src.infrastructure.picture_reading.proposals import GeometryPreviewBody
 from src.infrastructure.rendering.layout.diagram_geometry import empty_geometry, geometry_response
@@ -39,12 +40,19 @@ def previewed_geometry(
     if draws_nothing(body):
         return empty_geometry(artifact_id, body.name)
     elements, relations = body.proposals(catalogs, repo)
+    # Drawn with the diagram's options and the session's laid over them; a box switch the session turned is
+    # applied to its groupings, which the answer carries back so the session edits the boxes the save writes.
+    stored = stated_options(base)
     composed = render_composition(
         body, repo=repo, repo_root=root, proposed_entities=elements, proposed_connections=relations,
+        stored_options=stored, switches_from=stored,
     )
     frontmatter = {**base, **composed.statements(body)}
     puml = lensed(composed.puml) if lensed else composed.puml
-    return geometry_response(
+    geometry = geometry_response(
         puml, artifact_id, frontmatter, root, catalogs.ontology, generated=True,
         arrangement=body.arrangement, previous=previous, restyle_prepared=restyle, proposed=elements,
     )
+    switched = composed.boxes.written_down or composed.boxes.replaced
+    return {**geometry, "authored_groupings": composed.authored_groupings, **composed.boxes.answer()} if switched \
+        else geometry

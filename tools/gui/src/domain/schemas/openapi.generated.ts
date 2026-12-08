@@ -11361,10 +11361,16 @@ export interface components {
         DiagramLayoutGeometryResponse: {
             /** Artifact Id */
             artifact_id: string;
+            /** Authored Groupings */
+            authored_groupings?: components["schemas"]["AuthoredGroupingResponse"][];
             /** Backdrop */
             backdrop: components["schemas"]["DrawingNodeContract"][];
             /** Boxes */
             boxes: components["schemas"]["GeometryBoxContract"][];
+            /** Boxes Replaced */
+            boxes_replaced?: components["schemas"]["NamedBoxResponse"][];
+            /** Boxes Written Down */
+            boxes_written_down?: components["schemas"]["NamedBoxResponse"][];
             canvas: components["schemas"]["ExtentContract"];
             /** Elements */
             elements: components["schemas"]["GeometryElementContract"][];

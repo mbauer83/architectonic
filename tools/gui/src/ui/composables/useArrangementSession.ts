@@ -39,6 +39,8 @@ export interface ArrangementState {
   readonly regroupings?: readonly GroupingIntent[]
   /** The diagram's boxes as the session states them, once one was renamed, deleted or added (D9). */
   readonly groupings?: readonly AuthoredGrouping[]
+  /** The rendering options the session states, laid over the diagram's: a box switch turned here (B200). */
+  readonly options?: Readonly<Record<string, string>>
   /** Further drawings of elements the diagram already draws, added in this session. */
   readonly occurrences?: readonly DiagramOccurrence[]
   readonly overlays?: readonly Record<string, unknown>[]

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from src.infrastructure.rest.contracts.diagram_groupings import AuthoredGroupingResponse
+from src.infrastructure.rest.contracts.diagram_groupings import AuthoredGroupingResponse, NamedBoxResponse
 from src.infrastructure.rest.contracts.diagram_layout import DiagramLayoutContract, DiagramLayoutPatchContract
 from src.infrastructure.rest.contracts.wire_nulls import NullsOmitted
 
@@ -146,6 +146,11 @@ class DiagramLayoutGeometryResponse(NullsOmitted):
     #: The revision of the stored diagram this picture is drawn from, which a replacement made from it sends
     #: back as `base_revision`. Absent for a picture no stored diagram is read for: a preview, a candidate's.
     revision: str | None = None
+    #: On a preview that turns a box switch: the groupings its save would store, the boxes written down as the
+    #: diagram's own or given back to the renderer, and which. Absent where the preview turns none.
+    authored_groupings: list[AuthoredGroupingResponse] | None = None
+    boxes_written_down: list[NamedBoxResponse] | None = None
+    boxes_replaced: list[NamedBoxResponse] | None = None
 
 
 class DiagramLayoutPatchResponse(NullsOmitted):

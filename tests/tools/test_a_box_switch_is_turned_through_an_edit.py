@@ -147,3 +147,40 @@ def test_the_rest_preview_answers_what_the_mcp_edit_writes(diagram: tuple[Path, 
         entry["rule"] for entry in parse_frontmatter(path.read_text(encoding="utf-8"))["authored-groupings"]
     ]
 
+
+def test_the_canvas_preview_turns_a_switch_and_answers_the_groupings_its_save_writes(
+    diagram: tuple[Path, str, Path],
+) -> None:
+    """The canvas stages an uncheck: its preview writes the boxes down and answers them, so the session edits the
+    boxes its save stores; the save then adds nothing to them (the write-down is its own fixed point)."""
+    from fastapi.testclient import TestClient  # noqa: PLC0415
+
+    from src.application.artifacts.repository import ArtifactRepository  # noqa: PLC0415
+    from src.application.artifacts.visibility import UNRESTRICTED  # noqa: PLC0415
+    from src.infrastructure.artifact_index import shared_artifact_index  # noqa: PLC0415
+    from src.infrastructure.rest.routers import state as s  # noqa: PLC0415
+    from src.infrastructure.rest.routers.diagrams.router import router as diagrams_router  # noqa: PLC0415
+    from tests.support.api_app import build_api_app  # noqa: PLC0415
+    from tests.support.rest_state import reset_state_for_test  # noqa: PLC0415
+
+    repo, artifact_id, path = diagram
+    stored = parse_frontmatter(path.read_text(encoding="utf-8"))
+    s.init_state(ArtifactRepository(shared_artifact_index([repo]), scope=UNRESTRICTED), repo, None)
+    try:
+        with TestClient(build_api_app(diagrams_router)) as client:
+            answer = client.post(f"/api/diagrams/{artifact_id}/layout/geometry/preview", json={
+                "diagram_type": "archimate-layered", "name": "Ordering", "entity_ids": stored["entity-ids-used"],
+                "connection_ids": stored.get("connection-ids-used") or [],
+                "rendering_options": {"type_boxes": "own", "layer_boxes": "own"},
+            })
+    finally:
+        reset_state_for_test()
+    assert answer.status_code == 200, answer.text
+    previewed = answer.json()
+
+    assert {one["label"] for one in previewed["boxes_written_down"]} == {"Business", "Application"}
+    saved = _edit(
+        repo, artifact_id, authored_groupings=previewed["authored_groupings"],
+        rendering_options={"type_boxes": "own", "layer_boxes": "own"}, dry_run=False,
+    )
+    assert saved["wrote"] and saved["boxes_written_down"] == [], saved
