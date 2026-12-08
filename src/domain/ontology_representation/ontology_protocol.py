@@ -17,6 +17,7 @@ from src.domain.diagrams.diagram_type_config import (
     element_classes_from_config,
 )
 from src.domain.diagrams.legend import DiagramLegend, DrawnDiagram
+from src.domain.diagrams.portable_contents import PortableContents
 from src.domain.diagrams.rendering_options import RenderingChoices, RenderingOption
 from src.domain.diagrams.structure.declaration import ModuleRuleCheck, StructureDeclaration
 from src.domain.modules.bridges import BridgeDeclaration
@@ -276,6 +277,12 @@ class DiagramTypeModule(Protocol):
         style — the server corrects that relation afterwards from the declaration, and nothing else. False for a
         type whose relations are drawn in a notation of its own, or in the one PlantUML draws.
         """
+        ...
+
+    @property
+    def portable_contents(self) -> PortableContents | None:
+        """What a portable file of one of this type's diagrams may carry of its `diagram-entities`; None where the
+        type states nothing, and a type that must state it (`STATED_PORTABLE_TYPES`) is then not exported."""
         ...
 
     @property

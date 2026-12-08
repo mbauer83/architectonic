@@ -9,7 +9,14 @@ from __future__ import annotations
 
 import pytest
 
-from src.domain.diagrams.portable_reading import PORTABLE_DIAGRAM_TYPES, exported_attributes, is_portable
+from src.domain.diagrams.portable_contents import PortableContents
+from src.domain.diagrams.portable_reading import (
+    PORTABLE_DIAGRAM_TYPES,
+    PORTABLE_VIEW_TYPES,
+    STATED_PORTABLE_TYPES,
+    exported_attributes,
+    is_portable,
+)
 from src.infrastructure.app_bootstrap import build_module_registry
 
 
@@ -28,12 +35,27 @@ def test_every_portable_type_is_a_registered_architecture_type(registered: dict[
 def test_no_assurance_type_is_portable(registered: dict[str, str]) -> None:
     assurance = {name for name, module_class in registered.items() if module_class == "assurance"}
     assert assurance, "the premise: the complete vocabulary has assurance types"
-    assert not {name for name in assurance if is_portable(name)}
+    assert not {name for name in assurance if is_portable(name, _ANY_STATEMENT)}
 
 
-@pytest.mark.parametrize("diagram_type", ["gsn", "matrix", "sequence", "activity", "datatype", "", None, "c4"])
+_ANY_STATEMENT = PortableContents(elements={}, relation_types=frozenset())
+
+
+@pytest.mark.parametrize("diagram_type", ["gsn", "matrix", "bowtie", "", None, "c4"])
 def test_a_type_the_list_does_not_name_is_not_portable(diagram_type: str | None) -> None:
-    assert not is_portable(diagram_type)
+    """Whatever its module states."""
+    assert not is_portable(diagram_type, _ANY_STATEMENT)
+
+
+@pytest.mark.parametrize("diagram_type", sorted(STATED_PORTABLE_TYPES))
+def test_a_type_that_must_state_what_it_draws_is_not_portable_without_a_statement(diagram_type: str) -> None:
+    assert not is_portable(diagram_type, None)
+    assert is_portable(diagram_type, _ANY_STATEMENT)
+
+
+def test_a_view_leaves_as_stored() -> None:
+    assert all(is_portable(name, None) for name in PORTABLE_VIEW_TYPES)
+    assert not PORTABLE_VIEW_TYPES & STATED_PORTABLE_TYPES
 
 
 def test_the_stored_attributes_with_a_value_leave_as_text() -> None:

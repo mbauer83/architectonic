@@ -456,9 +456,15 @@ flow** runs the direction along the lit lines, and the keys are the same (`Enter
   lists neither the relations the diagram leaves out nor derived relationships. The file says so.
 - **What it holds is what you may read.** An element whose facts your role does not reach is in
   the picture, as on the diagram page, without its summary and attributes.
-- **Which diagrams.** ArchiMate views and C4 views. Assurance diagrams, GSN, matrices and the
-  UML types (activity, sequence, data type) are not exported this way, and the menu does not offer
-  it for them. A diagram that states a classification above what you may take out is refused.
+- **Which diagrams.** ArchiMate views, C4 views, and sequence, activity and data-type diagrams.
+  Assurance diagrams, GSN and matrices are not exported this way, and the menu does not offer it for
+  them. A diagram that states a classification above what you may take out is refused.
+- **Sequence, activity and data-type diagrams leave with what their picture draws.** Each of these
+  types states which of its stored content the picture draws, and the file holds only that. A
+  sequence file's relations are its messages, from the lifeline that sends each to the one that
+  receives it; an activity file's are its flows between steps. A data-type file shows each classifier
+  with its kind and whether it is abstract. Notes, a classifier's role, provenance and consistency
+  rules, and an attribute's notes appear only where the picture draws them.
 - **It is the stored diagram.** The file is drawn from the diagram as stored, without the display
   options of your current reading.
 - **It runs only its own reader.** The file carries its own content security policy: it loads

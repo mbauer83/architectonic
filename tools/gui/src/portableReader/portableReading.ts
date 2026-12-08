@@ -87,3 +87,20 @@ export const mapContextOf = (reading: PortableReading): DiagramMapContext => ({
   connections: reading.relations,
   diagramEntities: { ...reading.diagram_entities },
 })
+
+/**
+ * The picture's element map with each relation found as an element moved to the relations: a sequence
+ * message is drawn as an arrow of its own and found as one, but the file states it as the relation the reach
+ * walks from one lifeline to another, so it is painted as a relation is, and lit where the reach crosses it.
+ */
+export const withRelationsAsDrawn = <T>(
+  map: { readonly nodes: ReadonlyMap<string, T>, readonly edges: ReadonlyMap<string, T> },
+  relations: readonly ReadingRelation[],
+): { nodes: Map<string, T>, edges: Map<string, T> } => {
+  const ids = new Set(relations.map((relation) => relation.id))
+  const asRelation = [...map.nodes].filter(([id]) => ids.has(id))
+  return {
+    nodes: new Map([...map.nodes].filter(([id]) => !ids.has(id))),
+    edges: new Map([...map.edges, ...asRelation]),
+  }
+}

@@ -3793,8 +3793,8 @@ export interface paths {
          *     draws, the relations it draws, and the reader: select an element and see what it reaches along those
          *     relations. The file carries its own content security policy; it fetches nothing.
          *
-         *     Refused for a diagram type the allow-list does not name (ArchiMate and C4 views are exported), and for a
-         *     diagram stating a classification the reader may not take out.
+         *     Refused for a diagram type the allow-list does not name (ArchiMate and C4 views, sequence, activity and
+         *     data-type diagrams are exported), and for a diagram stating a classification the reader may not take out.
          */
         get: operations["diagrams_export_portable_diagram"];
         put?: never;

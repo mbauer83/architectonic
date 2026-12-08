@@ -7,6 +7,7 @@ from typing import Any
 from src.diagram_types._base import DiagramTypeBase
 from src.diagram_types._ontology_loader import load_diagram_ontology
 from src.diagram_types.datatype._legend import datatype_legend
+from src.diagram_types.datatype._portable import DATATYPE_PORTABLE_CONTENTS
 from src.diagram_types.datatype._relations import drawn_shape_aliases
 from src.diagram_types.datatype._spot_clearance import stereotypes_clear_of_spots
 from src.diagram_types.datatype.renderer import DatatypePumlRenderer
@@ -15,6 +16,7 @@ from src.domain.diagrams.diagram_ontology_loader import DiagramOntology
 from src.domain.diagrams.diagram_ontology_merge import merge_ontology_into_diagram_only_types
 from src.domain.diagrams.diagram_type_config import primitive_types_from_mapping, puml_notes_from_config
 from src.domain.diagrams.legend import DiagramLegend, DrawnDiagram
+from src.domain.diagrams.portable_contents import PortableContents
 from src.domain.diagrams.structure.declaration import StructureDeclaration
 from src.domain.modules.bridges import BridgeDeclaration
 from src.domain.modules.module_types import ConnectionTypeName, DiagramTypeName, EntityTypeName, FreeOntology
@@ -166,6 +168,10 @@ class _DatatypeDiagramType(DiagramTypeBase):
     @property
     def structure(self) -> StructureDeclaration:
         return self._ontology.structure
+
+    @property
+    def portable_contents(self) -> PortableContents:
+        return DATATYPE_PORTABLE_CONTENTS
 
     def reading_legend(self, drawn: DrawnDiagram) -> DiagramLegend:
         return datatype_legend(drawn)

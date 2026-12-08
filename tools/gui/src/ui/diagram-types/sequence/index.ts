@@ -1,11 +1,11 @@
 import { defineComponent } from 'vue'
 import { registerExtension } from '../../lib/diagramAuthoringExtensions'
-import { registerElementMap, registerViewerExtension } from '../../lib/diagramViewerExtensions'
+import { registerViewerExtension } from '../../lib/diagramViewerExtensions'
 import { registerGlyphProvider } from '../../lib/canvasGlyphs'
 import { registerStructureCanvas } from '../../lib/structureCanvases'
 import { sequenceCanvas } from './sequenceCanvas'
 import { sequenceGlyphs } from './sequenceGlyphs'
-import { sequenceLinkedDiagrams, sequenceMapElements } from './sequenceElementMapping'
+import { registerSequenceElementMap, sequenceLinkedDiagrams } from './sequenceElementMapping'
 import SequenceEditor from './SequenceEditor.vue'
 
 // Sequence has no node-subpart selection (unlike datatype's classifier attribute rows); this
@@ -21,7 +21,7 @@ export function register(): void {
     detailComponent: NoSubPartDetail,
     linkedDiagrams: sequenceLinkedDiagrams,
   })
-  registerElementMap('sequence', sequenceMapElements)
+  registerSequenceElementMap()
   registerStructureCanvas('sequence', sequenceCanvas)
   registerGlyphProvider(sequenceGlyphs)
 }

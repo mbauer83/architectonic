@@ -1,4 +1,6 @@
-import { type DiagramMapContext, type DiagramElementMap, sentinelTarget } from '../../lib/diagramViewerExtensions'
+import {
+  type DiagramMapContext, type DiagramElementMap, registerElementMap, sentinelTarget,
+} from '../../lib/diagramViewerExtensions'
 
 /** A step's attached note as stored in the diagram-entities payload. */
 export type StepNote = { side: string; text: string }
@@ -88,3 +90,6 @@ export function activityMapElements(svgRoot: SVGSVGElement, ctx: DiagramMapConte
 
   return { nodes, edges: new Map() }
 }
+
+/** Declare the activity element map: for the diagram page and for a portable file's reader alike. */
+export const registerActivityElementMap = (): void => registerElementMap('activity', activityMapElements)

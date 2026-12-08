@@ -57,13 +57,15 @@ def export_portable_diagram(
     draws, the relations it draws, and the reader: select an element and see what it reaches along those
     relations. The file carries its own content security policy; it fetches nothing.
 
-    Refused for a diagram type the allow-list does not name (ArchiMate and C4 views are exported), and for a
-    diagram stating a classification the reader may not take out.
+    Refused for a diagram type the allow-list does not name (ArchiMate and C4 views, sequence, activity and
+    data-type diagrams are exported), and for a diagram stating a classification the reader may not take out.
     """
     record = s.get_repo().get_diagram(artifact_id)
     if record is None:
         raise HTTPException(404, f"Diagram '{artifact_id}' not found")
-    if not is_portable(record.diagram_type):
+    kind = catalogs.diagram_types.find_diagram_type(record.diagram_type)
+    statement = kind.portable_contents if kind is not None else None
+    if not is_portable(record.diagram_type, statement):
         raise HTTPException(422, (
             f"A diagram of type '{record.diagram_type}' is not exported as a portable file; "
             f"the types that are: {', '.join(sorted(PORTABLE_DIAGRAM_TYPES))}"
@@ -84,7 +86,8 @@ def export_portable_diagram(
     diagram_entities: dict[str, object] = stated if isinstance(stated, dict) else {}
     reading = portable_reading(
         picture_sources(catalogs), record, puml,
-        diagram_entities=diagram_entities, classification=classification, exported_at=utc_now_iso(),
+        statement=statement, diagram_entities=diagram_entities, classification=classification,
+        exported_at=utc_now_iso(),
     )
     return Response(
         content=portable_file(reading, picture, bundle),

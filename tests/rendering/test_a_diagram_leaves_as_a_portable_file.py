@@ -133,7 +133,7 @@ def _restated(model: RenderedModel, scene: str, old: str, new: str) -> str:
     return path.stem
 
 
-@pytest.mark.parametrize("diagram_type", ["bowtie", "control-structure", "gsn", "sequence", "not-a-type"])
+@pytest.mark.parametrize("diagram_type", ["bowtie", "control-structure", "gsn", "matrix", "not-a-type"])
 def test_a_type_the_allow_list_does_not_name_is_refused(rendered_model: RenderedModel, diagram_type: str) -> None:
     """XC1: refused on the name, whatever the registry would say about the type."""
     stem = _restated(rendered_model, "groupings", "diagram-type: archimate-layered", f"diagram-type: {diagram_type}")
@@ -178,7 +178,7 @@ def test_an_element_the_reader_may_not_read_carries_no_facts(rendered_model: Ren
         with reading_with(lambda: withheld):
                 reading = portable_reading(
                 picture_sources(process_runtime_catalogs()), record, scene.path.read_text(encoding="utf-8"),
-                diagram_entities={}, classification=None, exported_at="2026-12-08T00:00:00Z",
+                statement=None, diagram_entities={}, classification=None, exported_at="2026-12-08T00:00:00Z",
             )
 
     carried = {element.artifact_id for element in reading.elements}

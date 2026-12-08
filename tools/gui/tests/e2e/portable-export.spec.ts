@@ -14,7 +14,8 @@ import { test, expect } from './coverage-fixture'
  */
 
 const PORTABLE = '/diagrams/ARC@1783185029.4Ayzz3.one-enterprise-repository-many-engagements'
-const NOT_PORTABLE = '/diagrams/SEQ@1781338373.XPtsGv.from-a-write-to-a-consistent-broadcast-state'
+const SEQUENCE = '/diagrams/SEQ@1781338373.XPtsGv.from-a-write-to-a-consistent-broadcast-state'
+const NOT_PORTABLE = '/diagrams/GSN@1790260149.eKxbkwa.assurance-case-rendering-author-supplied-diagram-bodies-gsn'
 
 const openMenu = async (page: Page, address: string) => {
   await page.goto(address)
@@ -28,15 +29,32 @@ test('the portable file is offered where the type allows it, and nowhere else', 
   await expect(page.getByRole('button', { name: 'Portable file (HTML)' })).toHaveCount(0)
 })
 
-test('the portable file reads from disk, and runs no script but its reader', async ({ page, context }, testInfo) => {
-  await openMenu(page, PORTABLE)
+const downloaded = async (page: Page, address: string, path: string): Promise<void> => {
+  await openMenu(page, address)
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Portable file (HTML)' }).click(),
   ])
   expect(download.suggestedFilename()).toMatch(/\.html$/)
-  const path = testInfo.outputPath('portable.html')
   await download.saveAs(path)
+}
+
+test('a sequence diagram\'s file walks its messages from lifeline to lifeline', async ({ page, context }, testInfo) => {
+  const path = testInfo.outputPath('sequence.html')
+  await downloaded(page, SEQUENCE, path)
+
+  const file = await context.newPage()
+  await file.goto(`file://${path}`)
+  const stops = file.locator('[data-reading-stop]')
+  await expect.poll(() => stops.count()).toBeGreaterThan(1)
+  await file.locator('[data-reading-stop][aria-label*=", lifeline, "]').first().click({ force: true })
+  await expect.poll(() => file.locator('.reading-lit').count()).toBeGreaterThan(0)
+  await expect.poll(() => file.locator('.reading-dim').count()).toBeGreaterThan(0)
+})
+
+test('the portable file reads from disk, and runs no script but its reader', async ({ page, context }, testInfo) => {
+  const path = testInfo.outputPath('portable.html')
+  await downloaded(page, PORTABLE, path)
 
   const file = await context.newPage()
   const fetched: string[] = []

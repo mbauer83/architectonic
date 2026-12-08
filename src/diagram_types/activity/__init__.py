@@ -8,12 +8,14 @@ from src.diagram_types._base import DiagramTypeBase
 from src.diagram_types._ontology_loader import load_diagram_ontology
 from src.diagram_types.activity._legend import activity_legend
 from src.diagram_types.activity._module_rules import session_overdrawn_steps, session_unexpressed_returns
+from src.diagram_types.activity._portable import ACTIVITY_PORTABLE_CONTENTS
 from src.diagram_types.activity.renderer import ActivityPumlRenderer
 from src.domain.diagrams.diagram_entities_schema import derive_diagram_entities_schema
 from src.domain.diagrams.diagram_ontology_loader import DiagramOntology
 from src.domain.diagrams.diagram_ontology_merge import merge_ontology_into_diagram_only_types
 from src.domain.diagrams.diagram_type_config import puml_notes_from_config
 from src.domain.diagrams.legend import DiagramLegend, DrawnDiagram
+from src.domain.diagrams.portable_contents import PortableContents
 from src.domain.diagrams.structure.declaration import ModuleRuleCheck, StructureDeclaration
 from src.domain.modules.bridges import BridgeDeclaration
 from src.domain.modules.module_types import ConnectionTypeName, DiagramTypeName, EntityTypeName, FreeOntology
@@ -85,6 +87,10 @@ class _ActivityDiagramType(DiagramTypeBase):
     def structure_checks(self) -> Mapping[str, ModuleRuleCheck]:
         """W049 and W050 over a canvas session's content: what the drawing cannot express, and what it overdraws."""
         return {"W049": session_unexpressed_returns, "W050": session_overdrawn_steps}
+
+    @property
+    def portable_contents(self) -> PortableContents:
+        return ACTIVITY_PORTABLE_CONTENTS
 
     def reading_legend(self, drawn: DrawnDiagram) -> DiagramLegend:
         return activity_legend(drawn)
