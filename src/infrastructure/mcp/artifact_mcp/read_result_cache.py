@@ -16,6 +16,11 @@ Three bounds, because an unbounded memo of this data is worse than none:
 * **Entry count.** Plain LRU over what remains, so a burst of distinct argument combinations
   cannot grow the process without limit.
 
+**One reader per entry.** An answer is the answer for whoever it was computed for: the repository a
+tool reads is narrowed to the reader's scope. Keyed on the tool and its arguments alone, a reader kept
+from every requirement was served one out of an entry a reader of requirements had just filled. The
+key carries the scope the call reads with (`reader_scope`), as REST's tag carries the caller's mask.
+
 Deliberately not a decorator over every tool: only tools that are pure functions of the read
 model may opt in. A tool that reads git state, the assurance store, or the clock would be
 memoizing something the generation does not describe.
@@ -30,6 +35,8 @@ from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
+
+from src.application.artifacts.visibility import VisibilityScope, reader_scope
 
 #: Entries above this serialized size are never stored. Chosen so an ordinary entity or
 #: neighbourhood answer fits while a whole-repository listing does not.
@@ -56,14 +63,15 @@ class ReadResultCache:
         self._max_entries = max_entries
         self._max_entry_bytes = max_entry_bytes
         self._lock = threading.Lock()
-        self._entries: OrderedDict[str, tuple[int | str, Any]] = OrderedDict()
+        self._entries: OrderedDict[tuple[str, VisibilityScope], tuple[int | str, Any]] = OrderedDict()
         self._hits = self._misses = self._stored = self._too_large = 0
 
-    def _key(self, tool: str, arguments: dict[str, Any]) -> str:
+    def _key(self, tool: str, arguments: dict[str, Any]) -> tuple[str, VisibilityScope]:
         # sort_keys so argument order never produces a second entry for the same question;
         # default=str so an un-encodable argument degrades to a distinct key rather than
-        # raising inside a read path.
-        return f"{tool}\n{json.dumps(arguments, sort_keys=True, default=str)}"
+        # raising inside a read path. The reader's scope beside it: the same question asked by
+        # someone who may see less is another question.
+        return f"{tool}\n{json.dumps(arguments, sort_keys=True, default=str)}", reader_scope()
 
     def get_or_compute(
         self, tool: str, arguments: dict[str, Any], generation: int | str | None, compute: Callable[[], Any]
