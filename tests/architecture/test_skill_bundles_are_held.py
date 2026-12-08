@@ -42,18 +42,6 @@ SELF_MODEL = REPO_ROOT / "engagements"
 UNTESTED_BEFORE_THE_RULE = frozenset({
     "architecture-modelling/references/task-sequences.md",
     "architecture-modelling/references/tool-examples.md",
-    "assurance-case/assets/assurance-case-template.md",
-    "assurance-case/references/gsn-method.md",
-    "assurance-case/scripts/completeness_check.md",
-    "assurance-case/scripts/draft_gsn_from_hazards.md",
-    "cast-investigation/assets/cast-investigation-template.md",
-    "cast-investigation/references/cast-method.md",
-    "grc-management/assets/compliance-statement-template.md",
-    "grc-management/assets/risk-assessment-template.md",
-    "grc-management/references/grc-method.md",
-    "grc-management/scripts/sbom_cve_context_pull.md",
-    "stpa-analysis/assets/stpa-analysis-template.md",
-    "stpa-analysis/references/stpa-method.md",
     "usability-scenario-run/harness-setup.md",
     "usability-scenario-run/method.md",
 })
