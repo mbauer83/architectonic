@@ -37,7 +37,8 @@ def workspace_root(start: Path | None = None) -> Path | None:
     return declared.parent if declared is not None else None
 
 
-def _state_dir(start: Path | None = None) -> Path:
+def backend_state_dir(start: Path | None = None) -> Path:
+    """The directory the backend uses for workspace state and locks."""
     env_dir = os.getenv("ARCH_BACKEND_STATE_DIR", "").strip()
     if env_dir:
         return Path(env_dir).expanduser().resolve()
@@ -53,12 +54,12 @@ def _state_dir(start: Path | None = None) -> Path:
 
 
 def backend_state_path(start: Path | None = None) -> Path:
-    return _state_dir(start) / BACKEND_STATE_FILENAME
+    return backend_state_dir(start) / BACKEND_STATE_FILENAME
 
 
 def backend_start_lock_path(start: Path | None = None) -> Path:
     """The lock a process holds while it starts this workspace's backend (`backend_start_lock`)."""
-    return _state_dir(start) / "backend-start.lock"
+    return backend_state_dir(start) / "backend-start.lock"
 
 
 def backend_log_path(start: Path | None = None) -> Path:
@@ -74,7 +75,7 @@ def backend_log_path(start: Path | None = None) -> Path:
     if configured.is_absolute():
         return configured
     if configured.parts[:1] == (STATE_DIR,) and len(configured.parts) > 1:
-        return _state_dir(start).joinpath(*configured.parts[1:])
+        return backend_state_dir(start).joinpath(*configured.parts[1:])
 
     root = workspace_root(start)
     if root is not None:

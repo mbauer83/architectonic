@@ -31,6 +31,7 @@ secrets/
 
 # Separate enterprise repository checked out alongside the workspace (its own git repo)
 .arch/
+.backend-serving.lock
 src/tools/model_mcp/__pycache__/
 src/tools/model_write/__pycache__/
 *.pyc

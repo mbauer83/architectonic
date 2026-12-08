@@ -8,6 +8,7 @@ import os
 import signal
 import sys
 from collections.abc import Callable
+from contextlib import nullcontext
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -24,6 +25,7 @@ from src.infrastructure.backend._lifecycle_cli import (
     _run_stop,
     _stop_for_restart,
 )
+from src.infrastructure.backend._serving_data import hold_serving_data
 from src.infrastructure.backend._settings_at_start import under_readable_settings
 from src.infrastructure.backend._start_up import open_what_is_served
 from src.infrastructure.backend.arch_backend_app import _build_app
@@ -93,7 +95,7 @@ def _started(args: argparse.Namespace, parser: argparse.ArgumentParser, argv: li
         with backend_start_lock(Path.cwd(), timeout_s=START_LOCK_WAIT_SECONDS):
             _start(args, parser, argv, resolved_port)
         return
-    # The foreground server takes no lock: a lock holder may be the process that spawned it.
+    # A launcher may still hold the start lock. The foreground server owns the data locks.
     _start(args, parser, argv, resolved_port)
 
 
@@ -118,19 +120,18 @@ def _start(
 ) -> None:
     if args.restart:
         _stop_for_restart(args.port)
-    # Two questions, in this order: is this workspace's *own* backend in a state that must be
-    # resolved by hand (suspended, wedged), and only then — where may a new one serve.
-    if not _guard_prestart(resolved_port, for_daemon=args.daemon, restart=args.restart):
-        return
-    # Through the module, not by imported name: one seam for a test that stubs the decision, whichever
-    # command reaches it (the note in `_lifecycle_cli` records what the name form once cost).
-    serving_port = _lifecycle_cli._serving_port(args)
-    if serving_port is None:
-        return
-    if args.daemon:
-        _run_daemon(args, serving_port, argv)
-        return
-    _run_foreground(args, parser, serving_port)
+    with nullcontext() if args.daemon else hold_serving_data():
+        # A foreground start owns the data before probing local PIDs. A PID recorded by another
+        # pod may appear stale here, and the guard would otherwise remove its record.
+        if not _guard_prestart(resolved_port, for_daemon=args.daemon, restart=args.restart):
+            return
+        serving_port = _lifecycle_cli._serving_port(args)
+        if serving_port is None:
+            return
+        if args.daemon:
+            _run_daemon(args, serving_port, argv)
+            return
+        _run_foreground(args, parser, serving_port)
 
 
 # ── Argument parsing ──────────────────────────────────────────────────────────
@@ -392,8 +393,7 @@ def _run_foreground(args: argparse.Namespace, parser: argparse.ArgumentParser, r
         logger.exception("arch-backend terminated during startup")
         raise
     finally:
-        # Only ours: the record belongs to whichever process is serving, and a process that reached
-        # this teardown without being that one must not take a live backend's pointer with it.
+        # Uvicorn has run lifespan teardown. Remove our record before releasing the data locks.
         logger.info("Removing this process's backend state file")
         remove_own_backend_state()
 
