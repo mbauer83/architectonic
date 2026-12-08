@@ -1,5 +1,5 @@
 import {
-  type DiagramLinkAnchor, type DiagramMapContext, type DiagramElementMap, sentinelTarget,
+  type DiagramLinkAnchor, type DiagramMapContext, type DiagramElementMap, registerElementMap, sentinelTarget,
 } from '../../lib/diagramViewerExtensions'
 import { graphvizMapElements } from '../../lib/graphvizElementMapping'
 import { structureContent } from '../../../domain/structureOffers'
@@ -75,3 +75,6 @@ export const sequenceLinkedDiagrams = (svgRoot: SVGSVGElement): readonly Diagram
     const diagramId = sentinelTarget(anchor)
     return diagramId ? [{ anchor, diagramId, name: anchor.textContent?.trim() ?? diagramId }] : []
   })
+
+/** Declare the sequence element map: for the diagram page and for a portable file's reader alike. */
+export const registerSequenceElementMap = (): void => registerElementMap('sequence', sequenceMapElements)

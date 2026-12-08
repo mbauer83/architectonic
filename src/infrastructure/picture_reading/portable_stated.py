@@ -1,0 +1,98 @@
+"""What a portable file holds of a diagram whose type states what its picture draws (`PortableContents`).
+
+The type's own items — a lifeline, a step, a classifier — are elements only where the statement names their
+kind and the picture draws them, and each is shown with only the fields the statement says the picture draws:
+never a stored note, role or rule beside it. Its name is the label the picture draws it with. A model element
+the picture draws is read as on any other view, through the reader's scope.
+
+The relations are the type's own connections of the kinds the statement says are drawn as relations, and the
+kinds it draws as an arrow from one element to another, each between the elements its ends are drawn as: an
+item bound to a model element (a lifeline representing a component) is drawn as that element.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+
+from src.application._diagram_entity_extraction import HELD_CONNECTION_MARK, diagram_local_to_full
+from src.application.artifacts.parsing import normalize_puml_alias
+from src.domain.diagrams.element_correspondence import element_entity_ids
+from src.domain.diagrams.portable_contents import PortableContents
+from src.domain.diagrams.portable_reading import PortableElement, PortableRelation, exported_attributes
+from src.domain.ontology_representation.artifact_types import DiagramRecord, EntityRecord
+from src.infrastructure.picture_reading.picture_context import drawn_relations, held_record_scope
+from src.infrastructure.picture_reading.sources import PictureSources
+
+
+@dataclass(frozen=True, slots=True)
+class PortableParts:
+    """The elements, relations and data a portable file holds beside its picture."""
+
+    elements: tuple[PortableElement, ...]
+    relations: tuple[PortableRelation, ...]
+    diagram_entities: dict[str, object]
+
+
+def stated_parts(
+    sources: PictureSources, record: DiagramRecord, puml: str, records: Mapping[str, EntityRecord], *,
+    statement: PortableContents, diagram_entities: Mapping[str, object],
+    model_element: Callable[[EntityRecord], PortableElement], undirected: frozenset[str],
+) -> PortableParts:
+    """What the file holds of *record*, whose picture *puml* draws *records*, as its type's *statement* allows."""
+    full_of = diagram_local_to_full(record, held_record_scope(sources.catalogs, record.diagram_type))
+    local_of = {full: local for local, full in full_of.items()}
+    drawn = statement.drawn_items(diagram_entities)
+    elements = {
+        element.artifact_id: element
+        for rec in records.values()
+        if (element := _element(rec, local_of.get(rec.artifact_id), drawn, statement, model_element)) is not None
+    }
+    own = [
+        PortableRelation(
+            artifact_id=str(row["artifact_id"]), source=str(row["source"]), target=str(row["target"]),
+            conn_type=str(row["conn_type"]), directed=str(row["conn_type"]) not in undirected,
+            source_alias=str(row["source_alias"]), target_alias=str(row["target_alias"]),
+        )
+        for row in drawn_relations(sources, record, puml, records)
+        if HELD_CONNECTION_MARK in str(row["artifact_id"]) and row["conn_type"] in statement.relation_types
+        and row["source"] in elements and row["target"] in elements
+    ]
+    bound = element_entity_ids(record.extra.get("bindings"))
+
+    def drawn_as(local: str) -> PortableElement | None:
+        item = drawn.get(local, ("", {}))[1]
+        entity = bound.get(local) or item.get("entity_id")
+        return elements.get(str(entity)) if entity and str(entity) in elements else elements.get(full_of.get(local, ""))
+
+    arrows = [
+        PortableRelation(
+            artifact_id=full_of[arrow], source=source.artifact_id, target=target.artifact_id, conn_type=kind,
+            directed=True, source_alias=normalize_puml_alias(source.display_alias),
+            target_alias=normalize_puml_alias(target.display_alias),
+        )
+        for kind, arrow, sender, receiver in statement.arrow_ends(diagram_entities)
+        if arrow in full_of and (source := drawn_as(sender)) is not None and (target := drawn_as(receiver)) is not None
+    ]
+    return PortableParts(
+        elements=tuple(elements.values()), relations=(*own, *arrows),
+        diagram_entities=statement.carried(diagram_entities),
+    )
+
+
+def _element(
+    rec: EntityRecord, local: str | None, drawn: Mapping[str, tuple[str, Mapping[str, object]]],
+    statement: PortableContents, model_element: Callable[[EntityRecord], PortableElement],
+) -> PortableElement | None:
+    """*rec* as the file lists it: a model element as on any view; the diagram's own only where it is drawn."""
+    if local is None:
+        return model_element(rec)
+    if local not in drawn:
+        return None
+    kind, item = drawn[local]
+    shown = statement.elements[kind].shown
+    return PortableElement(
+        artifact_id=rec.artifact_id, name=rec.name, artifact_type=rec.artifact_type, summary="",
+        attributes=exported_attributes({name: item[name] for name in sorted(shown) if name in item}),
+        display_alias=rec.display_alias,
+    )

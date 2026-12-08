@@ -14,6 +14,7 @@ from src.domain.diagrams.diagram_type_config import (
     diagram_type_ui_config_from_mapping,
 )
 from src.domain.diagrams.legend import NO_LEGEND, DiagramLegend, DrawnDiagram
+from src.domain.diagrams.portable_contents import PortableContents
 from src.domain.diagrams.rendering_options import RenderingOption
 from src.domain.diagrams.structure.declaration import ModuleRuleCheck, StructureDeclaration
 from src.domain.modules.bridges import BridgeDeclaration
@@ -195,6 +196,11 @@ class DiagramTypeBase:
     @property
     def picture_finish(self) -> PictureFinish | None:
         """None, unless the type says so: a picture is PlantUML's."""
+        return None
+
+    @property
+    def portable_contents(self) -> PortableContents | None:
+        """None, unless the type states what a portable file of one of its diagrams may carry."""
         return None
 
     def reading_legend(self, drawn: DrawnDiagram) -> DiagramLegend:

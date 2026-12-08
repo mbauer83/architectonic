@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { decisionSentence, operationWords, resourceWords } from './decisionWords'
 
 const decision = (over: Record<string, unknown>) => ({
-  at: 0, principal_id: 'usr_1', principal_login: 'ada@example.org', token_id: null, token_name: null,
+  entry_id: '1', at: 0, principal_id: 'usr_1', principal_login: 'ada@example.org', token_id: null, token_name: null,
   operation_id: 'entities_update_entity', action: 'write', resource: 'Repository::"ENG"', outcome: 'allow' as const,
   reason: null, determining: [], ...over,
 })

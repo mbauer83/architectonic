@@ -852,6 +852,34 @@ backend and git's own configuration applies.
 
 &nbsp;
 
+## The export stamp on a portable file
+
+A [portable diagram file](../03-modeling/diagramming.md#exporting-a-diagram-as-a-portable-file) leaves
+the product, so it says where it came from. Its foot reads:
+
+```text
+Exported by Ada Lovelace, 2026-12-09T10:00:00Z from ENG-ARCH-REPO, version 0.14.0.
+```
+
+The time is UTC. The repository is named as the deployment serves it, and the version is the product's.
+The file's metadata states the same values as `architectonic:exported-at`, `architectonic:exported-from`,
+`architectonic:product-version` and `architectonic:exported-by`, and adds
+`architectonic:decision-log-entry`: the id of the decision-log entry that records the export. A system
+administrator finds that entry under the same id in the decision log.
+
+The exporter is named by the display name of their account only, never by login, e-mail address or account
+id. An account without a display name is not named. To leave exporters' names out of every file, set:
+
+```yaml
+exchange:
+  portable_file_names_exporter: false
+```
+
+The export is still recorded in the decision log by account. A single-user installation names nobody in
+the file, and since it keeps no decision log, the file names no entry.
+
+&nbsp;
+
 ## Command-line tools and the stdio bridges
 
 The stdio MCP bridges, `arch-write-cli` and `arch-repair` reach the backend over HTTP. Against a

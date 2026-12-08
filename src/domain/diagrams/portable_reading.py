@@ -7,7 +7,9 @@ written it leaves every control the product has, so what goes into it is decided
 * **Which diagrams.** An explicit allow-list of architecture diagram types. It is named rather than derived
   from a type's `module_class`, because that defaults to "architecture" and the confidentiality test beside it
   answers "not assurance" when the module registry cannot be built: both fail open, and a file cannot be
-  recalled. A type the list does not name is refused, whatever the registry says about it.
+  recalled. A type the list does not name is refused, whatever the registry says about it. A type whose
+  `diagram-entities` hold more than its picture draws is named on a second list, and leaves only with its
+  module's statement of what the picture draws (`PortableContents`): a module that states none is refused.
 * **Which attributes.** The element's stored attributes, through `exported_attributes`. Derived security
   attributes exist only while a viewpoint is evaluated and are never stored, so they never reach it; when
   redacted attribute profiles exist, that function is where they apply.
@@ -20,11 +22,12 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-#: The diagram types a portable file may be made of: ArchiMate views and C4 views, which draw model elements
-#: and relations and carry nothing in their `diagram-entities` but what they draw. Assurance types, GSN (which
-#: may be classified), matrices (no drawing) and the types whose `diagram-entities` hold more than the picture
-#: draws are not here.
-PORTABLE_DIAGRAM_TYPES: frozenset[str] = frozenset({
+from src.domain.diagrams.portable_contents import PortableContents
+
+#: The views a portable file may be made of as they are stored: ArchiMate views and C4 views, which draw model
+#: elements and relations and carry nothing in their `diagram-entities` but what they draw. Assurance types,
+#: GSN (which may be classified) and matrices (no drawing) are on neither list.
+PORTABLE_VIEW_TYPES: frozenset[str] = frozenset({
     "archimate-motivation",
     "archimate-strategy",
     "archimate-business",
@@ -39,6 +42,13 @@ PORTABLE_DIAGRAM_TYPES: frozenset[str] = frozenset({
     "c4-deployment",
 })
 
+#: The types whose `diagram-entities` hold more than their picture draws: each leaves only through its
+#: module's statement of what the picture draws, and is refused where the module states none.
+STATED_PORTABLE_TYPES: frozenset[str] = frozenset({"sequence", "activity", "datatype"})
+
+#: Every type a portable file may be made of.
+PORTABLE_DIAGRAM_TYPES: frozenset[str] = PORTABLE_VIEW_TYPES | STATED_PORTABLE_TYPES
+
 #: What the file tells its reader about reach, wherever the reach is shown.
 DRAWN_RELATIONS_ONLY = (
     "Reach follows only the relations this diagram draws. The model may hold relations the diagram leaves "
@@ -46,9 +56,9 @@ DRAWN_RELATIONS_ONLY = (
 )
 
 
-def is_portable(diagram_type: str | None) -> bool:
-    """Whether a diagram of *diagram_type* may leave as a portable file."""
-    return diagram_type in PORTABLE_DIAGRAM_TYPES
+def is_portable(diagram_type: str | None, statement: PortableContents | None) -> bool:
+    """Whether a diagram of *diagram_type*, whose module states *statement*, may leave as a portable file."""
+    return diagram_type in PORTABLE_VIEW_TYPES or (diagram_type in STATED_PORTABLE_TYPES and statement is not None)
 
 
 def exported_attributes(stored: Mapping[str, object]) -> dict[str, str]:
@@ -97,6 +107,30 @@ class PortableRelation:
 
 
 @dataclass(frozen=True, slots=True)
+class PortableStamp:
+    """When, where from and by which product a portable file was made, and where that is on record.
+
+    Shown at the foot of the file and stated again in its metadata. The exporter is named by display name
+    only, never by login, address or id, and only where the deployment names exporters and has accounts.
+    """
+
+    #: UTC ISO-8601.
+    exported_at: str
+    #: The repository the diagram was exported from, by the name the deployment serves it under.
+    source: str
+    product_version: str
+    exported_by: str | None
+    #: The decision-log entry recording the export; None where no log keeps one (a single-user installation).
+    decision_entry: str | None
+
+
+def stamp_line(stamp: PortableStamp) -> str:
+    """The stamp as the foot of the file reads it."""
+    by = f"by {stamp.exported_by}, " if stamp.exported_by else ""
+    return f"Exported {by}{stamp.exported_at} from {stamp.source}, version {stamp.product_version}."
+
+
+@dataclass(frozen=True, slots=True)
 class PortableReading:
     """Everything a portable file holds beside its picture."""
 
@@ -105,8 +139,8 @@ class PortableReading:
     diagram_type: str
     #: The classification the diagram states, shown as its handling marking; None where it states none.
     classification: str | None
-    #: When the file was made, UTC ISO-8601.
-    exported_at: str
+    #: When, where from and by which product the file was made.
+    stamp: PortableStamp
     elements: tuple[PortableElement, ...]
     relations: tuple[PortableRelation, ...]
     #: The diagram's own statement of what it draws, as the picture's mapping reads it.

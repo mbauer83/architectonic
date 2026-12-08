@@ -41,6 +41,17 @@ class RecordedDecision:
     reason: str | None
     #: The policies, grants or built-in rules that determined the outcome.
     determining: tuple[str, ...]
+    #: How the log names this entry once it holds it; None for a decision not yet recorded. A file that leaves
+    #: the product (a portable export) carries it, so the entry recording its making can be found.
+    entry_id: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Decided:
+    """A decision as it was made and kept: the id of its log entry where it was kept in full, else None."""
+
+    decision: Decision
+    entry_id: str | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,7 +77,9 @@ class DecisionFilter:
 
 
 class DecisionLog(Protocol):
-    def record(self, decision: RecordedDecision) -> None: ...
+    def record(self, decision: RecordedDecision) -> str:
+        """Keep `decision`; the id the log names the entry by."""
+        ...
     def count_read(self, *, day: int, principal_id: str, resource: str) -> None: ...
     def decisions(
         self, *, limit: int | None = None, cursor: str | None = None, only: DecisionFilter = DecisionFilter(),
@@ -103,14 +116,16 @@ def log_decision(
     *,
     engagement: str | None,
     now: int,
-) -> None:
-    """Record `decision`: in full unless it allowed a read, which is counted — a `recorded` read too is kept in full."""
+) -> str | None:
+    """Record `decision`: in full unless it allowed a read, which is counted — a `recorded` read too is kept in full.
+
+    The id of the entry kept in full; None where the read was only counted."""
     where = named(resource, engagement)
     if not isinstance(decision, Denied) and operation.action == "read" and not operation.recorded:
         log.count_read(day=day_of(now), principal_id=principal.id, resource=where)
-        return
+        return None
     refused = decision if isinstance(decision, Denied) else None
-    log.record(RecordedDecision(
+    return log.record(RecordedDecision(
         at=now,
         principal_id=principal.id,
         token_id=principal.token.token_id if principal.token is not None else None,

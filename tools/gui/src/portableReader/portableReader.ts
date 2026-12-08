@@ -10,13 +10,17 @@
  * It reaches nothing outside the file, and writes stored text only as text.
  */
 import { DEFAULT_REACH, reachOf, type Reach } from '../domain/diagramReading'
+import { registerActivityElementMap } from '../ui/diagram-types/activity/activityElementMapping'
 import { registerC4ElementMaps } from '../ui/diagram-types/c4/c4ElementMapping'
+import { registerSequenceElementMap } from '../ui/diagram-types/sequence/sequenceElementMapping'
 import { paintReading, type FlowOf } from '../ui/lib/diagramReadingPaint'
 import { neutralizeSentinelLink, resolveElementMap } from '../ui/lib/diagramViewerExtensions'
 import { readerPrefersReducedMotion } from '../ui/lib/motionPreference'
 import { readingKeydown, readingStops } from '../ui/lib/readingKeyboard'
 import type { Extent } from '../domain/layout/geometry'
-import { mapContextOf, portableReadingFrom, readingRelations, type PortableElement } from './portableReading'
+import {
+  mapContextOf, portableReadingFrom, readingRelations, withRelationsAsDrawn, type PortableElement,
+} from './portableReading'
 import { renderPanel } from './readerPanel'
 import './reader.css'
 
@@ -30,11 +34,14 @@ const start = (): void => {
   const terms = document.querySelector('.pr-terms')?.textContent ?? ''
 
   registerC4ElementMaps()
-  const { nodes, edges } = resolveElementMap(reading.diagram_type, svg, mapContextOf(reading))
+  registerSequenceElementMap()
+  registerActivityElementMap()
+  const relations = readingRelations(reading)
+  const found = resolveElementMap(reading.diagram_type, svg, mapContextOf(reading))
+  const { nodes, edges } = withRelationsAsDrawn(found, relations)
   for (const anchor of Array.from(svg.querySelectorAll<SVGAElement>('a'))) neutralizeSentinelLink(anchor)
 
   const byId = new Map(reading.elements.map((element) => [element.artifact_id, element]))
-  const relations = readingRelations(reading)
   const elementsOf = (ids: readonly string[]): PortableElement[] => ids.flatMap((id) => byId.get(id) ?? [])
   const reducedMotion = readerPrefersReducedMotion()
   let selected: string[] = []

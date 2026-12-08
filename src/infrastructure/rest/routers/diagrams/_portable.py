@@ -14,20 +14,29 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
 
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.application.viewpoints.diagram_reading_lens import ReadingLens
+from src.config.settings import portable_file_names_exporter
 from src.domain.assurance.classification import is_publishable
 from src.domain.clock import utc_now_iso
-from src.domain.diagrams.portable_reading import PORTABLE_DIAGRAM_TYPES, is_portable
+from src.domain.diagrams.portable_reading import PORTABLE_DIAGRAM_TYPES, PortableStamp, is_portable
 from src.domain.ontology_representation.artifact_types import DiagramRecord
 from src.infrastructure.icons.svg_sanitiser import SvgRefusedError
+from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.picture_reading.portable_export import portable_reading
 from src.infrastructure.picture_reading.portable_file import ReaderNotBuilt, portable_file, reader_bundle
 from src.infrastructure.picture_reading.portable_picture import portable_picture
-from src.infrastructure.rest.dependencies import runtime_catalogs_dependency
+from src.infrastructure.product_version import product_version
+from src.infrastructure.rest.dependencies import (
+    access_dependency,
+    decision_entry_of,
+    principal_of,
+    runtime_catalogs_dependency,
+)
+from src.infrastructure.rest.routers import _served
 from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers._openapi import READ_RESPONSES, TAG_DIAGRAMS, error_response, media_response
 from src.infrastructure.rest.routers.diagrams._serving import diagram_svg, reader_exposure_policy
@@ -51,19 +60,28 @@ _REFUSALS: dict[int | str, dict[str, Any]] = {
 )
 def export_portable_diagram(
     artifact_id: str,
+    request: Request,
     catalogs: RuntimeCatalogs = Depends(runtime_catalogs_dependency),
+    access: AccessRuntime = Depends(access_dependency),
 ) -> Response:
     """One HTML file holding the diagram's picture, the names, types, summaries and attributes of what it
     draws, the relations it draws, and the reader: select an element and see what it reaches along those
     relations. The file carries its own content security policy; it fetches nothing.
 
-    Refused for a diagram type the allow-list does not name (ArchiMate and C4 views are exported), and for a
-    diagram stating a classification the reader may not take out.
+    The file's foot and metadata say when it was made, from which repository and by which version of the
+    product, and its metadata names the decision-log entry recording the export. Where accounts are served and
+    the deployment names exporters (`exchange.portable_file_names_exporter`), the foot names the exporter by
+    display name.
+
+    Refused for a diagram type the allow-list does not name (ArchiMate and C4 views, sequence, activity and
+    data-type diagrams are exported), and for a diagram stating a classification the reader may not take out.
     """
     record = s.get_repo().get_diagram(artifact_id)
     if record is None:
         raise HTTPException(404, f"Diagram '{artifact_id}' not found")
-    if not is_portable(record.diagram_type):
+    kind = catalogs.diagram_types.find_diagram_type(record.diagram_type)
+    statement = kind.portable_contents if kind is not None else None
+    if not is_portable(record.diagram_type, statement):
         raise HTTPException(422, (
             f"A diagram of type '{record.diagram_type}' is not exported as a portable file; "
             f"the types that are: {', '.join(sorted(PORTABLE_DIAGRAM_TYPES))}"
@@ -84,7 +102,8 @@ def export_portable_diagram(
     diagram_entities: dict[str, object] = stated if isinstance(stated, dict) else {}
     reading = portable_reading(
         picture_sources(catalogs), record, puml,
-        diagram_entities=diagram_entities, classification=classification, exported_at=utc_now_iso(),
+        statement=statement, diagram_entities=diagram_entities, classification=classification,
+        stamp=_stamp(request, access),
     )
     return Response(
         content=portable_file(reading, picture, bundle),
@@ -93,6 +112,21 @@ def export_portable_diagram(
             "Content-Disposition": f'attachment; filename="{artifact_id}.html"',
             "Cache-Control": "no-store",
         },
+    )
+
+
+def _stamp(request: Request, access: AccessRuntime) -> PortableStamp:
+    principal = principal_of(request)
+    served = _served.current()
+    return PortableStamp(
+        exported_at=utc_now_iso(),
+        source=served.name if served is not None else "this installation",
+        product_version=product_version(),
+        exported_by=(
+            access.display_name_of(principal)
+            if principal is not None and portable_file_names_exporter() else None
+        ),
+        decision_entry=decision_entry_of(request),
     )
 
 

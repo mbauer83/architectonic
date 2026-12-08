@@ -17,7 +17,7 @@ from src.application.access.authorization import Denied
 from src.application.identity.leaked_tokens import CREDENTIAL_IN_CONTENT, REFUSAL, carries_a_token
 from src.domain.operation_resource import ResourceReference
 from src.infrastructure.rest.contracts.errors import ApiError, DenialDetails
-from src.infrastructure.rest.dependencies import access_dependency, principal_of
+from src.infrastructure.rest.dependencies import access_dependency, keep_decision_entry, principal_of
 from src.infrastructure.rest.route_policy import BY_KEY
 
 
@@ -39,7 +39,9 @@ def enforce_operation(request: Request) -> None:
     def resource() -> ResourceReference:
         return operation.resolve({**request.query_params, **request.path_params})
 
-    decision = access_dependency(request).decide(principal, operation, resource)
+    decided = access_dependency(request).decided(principal, operation, resource)
+    keep_decision_entry(request, decided.entry_id)
+    decision = decided.decision
     if isinstance(decision, Denied):
         raise ApiError(403, "forbidden", decision.message, DenialDetails(reason_code=decision.reason))
 

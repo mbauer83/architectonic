@@ -44,7 +44,7 @@ def list_diagram_types(catalogs: RuntimeCatalogs = Depends(runtime_catalogs_depe
             "draws_occurrences": kind.draws_occurrences,
             "arranges_on_canvas": kind.arranges_on_canvas,
             "edits_content_on_canvas": kind.edits_content_on_canvas,
-            "leaves_as_portable_file": is_portable(key),
+            "leaves_as_portable_file": is_portable(key, kind.portable_contents),
         }
         for key, kind in sorted(catalogs.diagram_types.all_diagram_types().items())
         if key not in store_projected

@@ -235,6 +235,7 @@ export type PolicyActivationText = typeof PolicyActivationTextSchema.Type
 
 /** One decision of the log: who was allowed or refused which operation on what, and what decided it. */
 export const DecisionSchema = Schema.Struct({
+  entry_id: Schema.String,
   at: Schema.Number,
   principal_id: Schema.String,
   principal_login: Schema.NullOr(Schema.String),

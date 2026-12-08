@@ -456,9 +456,15 @@ flow** runs the direction along the lit lines, and the keys are the same (`Enter
   lists neither the relations the diagram leaves out nor derived relationships. The file says so.
 - **What it holds is what you may read.** An element whose facts your role does not reach is in
   the picture, as on the diagram page, without its summary and attributes.
-- **Which diagrams.** ArchiMate views and C4 views. Assurance diagrams, GSN, matrices and the
-  UML types (activity, sequence, data type) are not exported this way, and the menu does not offer
-  it for them. A diagram that states a classification above what you may take out is refused.
+- **Which diagrams.** ArchiMate views, C4 views, and sequence, activity and data-type diagrams.
+  Assurance diagrams, GSN and matrices are not exported this way, and the menu does not offer it for
+  them. A diagram that states a classification above what you may take out is refused.
+- **Sequence, activity and data-type diagrams leave with what their picture draws.** Each of these
+  types states which of its stored content the picture draws, and the file holds only that. A
+  sequence file's relations are its messages, from the lifeline that sends each to the one that
+  receives it; an activity file's are its flows between steps. A data-type file shows each classifier
+  with its kind and whether it is abstract. Notes, a classifier's role, provenance and consistency
+  rules, and an attribute's notes appear only where the picture draws them.
 - **It is the stored diagram.** The file is drawn from the diagram as stored, without the display
   options of your current reading.
 - **It runs only its own reader.** The file carries its own content security policy: it loads
@@ -466,6 +472,10 @@ flow** runs the direction along the lit lines, and the keys are the same (`Enter
   rebuilt for the file, so it carries no diagram source, comments or links.
 - **Every export is recorded.** Where accounts are served, each export is kept by name in the
   decision log, like a change. A single-user installation keeps no decision log.
+- **The file is stamped.** Its foot says when it was exported (UTC), from which repository and with
+  which version of the product, and, where accounts are served, by whom. Its metadata names the
+  decision-log entry that records the export. See
+  [the export stamp](../reference/access-configuration.md#the-export-stamp-on-a-portable-file).
 
 The same file is available at `GET /api/diagrams/{id}/portable` and from the command line with
 `arch-exchange portable-diagram` (see [CLI and backend](../reference/cli-and-backend.md#portable-diagram-files)).

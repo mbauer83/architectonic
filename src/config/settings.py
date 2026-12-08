@@ -101,6 +101,8 @@ _DEFAULTS: dict[str, dict[str, object]] = {
     },
     "exchange": {
         "max_document_bytes": 10_000_000,
+        # A portable diagram file names the account that exported it, by display name, at its foot.
+        "portable_file_names_exporter": True,
     },
     "assurance": {
         "neighbors_default_max_hops": 1,
@@ -357,6 +359,11 @@ def exchange_max_document_bytes() -> int:
         return max(1, int(value))  # type: ignore[call-overload]
     except (TypeError, ValueError):
         return 10_000_000
+
+
+def portable_file_names_exporter() -> bool:
+    """Whether a portable diagram file names its exporter by display name. Only `false` turns it off."""
+    return load_settings()["exchange"]["portable_file_names_exporter"] is not False
 
 
 def guidance_default_source() -> str:
