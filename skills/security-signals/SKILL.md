@@ -31,8 +31,8 @@ by a VEX assessment rather than leaving them out.
 
 ## Recording that a finding does not apply (VEX)
 
-Name the finding as the listing gives it, and record the judgement only when the person states it
-and its reason:
+Name the finding as the listing gives it. Show the person the call with the status and the
+justification you will record, and record it when they agree:
 
 ```
 assurance_record_vex_assessment(anchor_entity_id="APP@…", canonical_component_id="…", canonical_vulnerability_id="…", vex_status="not_affected", justification="The vulnerable function is never called: we use only the parser.")
