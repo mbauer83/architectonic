@@ -10,7 +10,7 @@
  * by the labels of the boxes it sits in, outermost first — which is how a box written down in this
  * session, and not yet given an id by a save, is told apart from its siblings.
  */
-import { type AuthoredGrouping, withoutEmptyGroups } from '../authoredGrouping'
+import type { AuthoredGrouping } from '../authoredGrouping'
 import { stableEntityId } from '../artifactId'
 import type { LayoutGeometry } from '../schemas/diagramLayoutGeometry'
 
@@ -139,43 +139,93 @@ export const withTypeBox = (
 ): AuthoredGrouping[] => atLevel(groupings, trail, (level, index) => level.map((one, at) => (at === index
   ? { ...one, groups: [...one.groups ?? [], { label, 'entity-ids': [], rule: { type } }] } : one)))
 
+interface ListedBox {
+  /** What it is the same box by: its id, else where it sits. */
+  readonly self: string
+  /** Where it sits whatever its id: its rule or label within its parent's. */
+  readonly place: string
+  readonly label: string
+  readonly rule?: string
+}
+
+const ruleText = (rule: Readonly<Record<string, string>>): string => Object.entries(rule).join('=')
+
 /** Each box of *groupings*, by what it is the same box by: its id, else its rule or label within its parent. */
-const boxesOf = (groupings: readonly AuthoredGrouping[], parent = ''): readonly (readonly [string, string])[] =>
+const boxesOf = (groupings: readonly AuthoredGrouping[], parent = '', around = ''): readonly ListedBox[] =>
   groupings.flatMap((one) => {
-    const self = one.id ?? `${parent}/${one.rule ? Object.entries(one.rule).join('=') : `"${one.label}"`}`
-    return [[self, one.label] as const, ...boxesOf(one.groups ?? [], self)]
+    const rule = one.rule ? ruleText(one.rule) : undefined
+    const step = rule ?? `"${one.label}"`
+    const self = one.id ?? `${parent}/${step}`
+    const place = `${around}/${step}`
+    return [{ self, place, label: one.label, ...(rule ? { rule } : {}) }, ...boxesOf(one.groups ?? [], self, place)]
   })
 
 /**
  * What a session changed in the diagram's boxes, as rows of the list Save shows: *stated* is what the
  * diagram states, *now* what the session holds, *picture* the picture last saved, whose computed boxes
- * count as the diagram's own once any box is written down.
+ * count as the diagram's own once any box is written down. A computed box written down as the diagram's own
+ * is the same box, though it has an id now; and one *drawn* still computes is not deleted.
  */
 export const boxChanges = (
   stated: readonly AuthoredGrouping[], now: readonly AuthoredGrouping[], picture: LayoutGeometry | undefined,
+  notSaved: ReadonlySet<string> = new Set(), drawn?: LayoutGeometry,
 ): readonly { readonly key: string; readonly text: string }[] => {
   if (statesRuledBoxes(stated) && !statesRuledBoxes(now)) {
     return [{ key: 'boxes:automatic', text: 'Returned to automatic boxes' }]
   }
-  const before = new Map(boxesOf(statesRuledBoxes(now) && picture ? ownedBoxes(stated, picture) : stated))
-  const after = new Map(boxesOf(now))
+  const before = new Map(boxesOf(statesRuledBoxes(now) && picture ? ownedBoxes(stated, picture) : stated)
+    .map((one) => [one.self, one] as const))
+  const after = new Map(boxesOf(now)
+    .map((one) => [before.has(one.self) || !before.has(one.place) ? one.self : one.place, one.label] as const))
+  const computed = new Set((drawn?.boxes ?? []).flatMap((box) =>
+    (box.kind !== 'authored-grouping' && box.rule ? [`${ruleText(box.rule)}|${box.label}`] : [])))
   return [
-    ...[...after].filter(([self]) => !before.has(self))
+    // A new box that holds nothing is not saved, so it is not listed as added.
+    ...[...after].filter(([self, label]) => !before.has(self) && !notSaved.has(label))
       .map(([self, label]) => ({ key: `box+${self}`, text: `Box added: ${label}` })),
     ...[...after].flatMap(([self, label]) => {
-      const was = before.get(self)
+      const was = before.get(self)?.label
       return was !== undefined && was !== label ? [{ key: `box~${self}`, text: `Box renamed: ${was} → ${label}` }] : []
     }),
-    ...[...before].filter(([self]) => !after.has(self))
-      .map(([self, label]) => ({
-        key: `box-${self}`, text: `Box deleted: ${label} — what it held stays on the diagram`,
+    ...[...before.values()]
+      .filter((one) => !after.has(one.self) && !(one.rule && computed.has(`${one.rule}|${one.label}`)))
+      .map((one) => ({
+        key: `box-${one.self}`, text: `Box deleted: ${one.label} — what it held stays on the diagram`,
       })),
   ]
 }
 
+/** The id of every box *groupings* state, at any depth. */
+export const boxIds = (groupings: readonly AuthoredGrouping[]): readonly string[] =>
+  groupings.flatMap((one) => [...(one.id ? [one.id] : []), ...boxIds(one.groups ?? [])])
+
+/** The label of the box *id* among *groupings*, at any depth; undefined where none states it. */
+export const labelOfBox = (groupings: readonly AuthoredGrouping[], id: string): string | undefined =>
+  groupings.reduce<string | undefined>(
+    (found, one) => found ?? (one.id === id ? one.label : labelOfBox(one.groups ?? [], id)), undefined)
+
+/**
+ * What Save does with the boxes *picture* draws though nothing is in them (owner, B200): one the diagram
+ * *stated* is removed, which is a row of the list; one made in this session is simply not saved, and is named
+ * here by its label so that it is not listed as added either.
+ */
+export const emptyBoxChanges = (picture: LayoutGeometry, stated: readonly AuthoredGrouping[]): {
+  readonly rows: readonly { readonly key: string; readonly text: string }[]
+  readonly notSaved: ReadonlySet<string>
+} => {
+  const saved = new Set(boxIds(stated))
+  const empty = picture.boxes.filter((box) => box.holds_nothing)
+  return {
+    rows: empty.filter((box) => box.key !== undefined && saved.has(box.key))
+      .map((box) => ({ key: `box-empty:${box.key}`, text: `Remove empty box “${box.label}”` })),
+    notSaved: new Set(empty.filter((box) => box.key === undefined || !saved.has(box.key)).map((box) => box.label)),
+  }
+}
+
 /**
  * A new listed box labelled *label* round the drawings *keys*, at the top of the diagram. A drawing sits in
- * one listed box only, so each leaves the listed box it was in; a box left empty goes with it.
+ * one listed box only, so each leaves the listed box it was in. A box left empty stays while the session
+ * lasts, drawn and marked; the save leaves it out.
  */
 export const withNewBox = (
   groupings: readonly AuthoredGrouping[], keys: readonly string[], label: string,
@@ -185,5 +235,5 @@ export const withNewBox = (
     ...one, 'entity-ids': one['entity-ids'].filter((id) => !moving.has(stableEntityId(id))),
     ...(one.groups ? { groups: withdrawn(one.groups) } : {}),
   }))
-  return [...withoutEmptyGroups(withdrawn(groupings)), { label, 'entity-ids': [...keys] }]
+  return [...withdrawn(groupings), { label, 'entity-ids': [...keys] }]
 }

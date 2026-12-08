@@ -6,10 +6,13 @@
  * An automatic box is edited as one of the diagram's own (B200 4.4): its kind's switch is turned off first —
  * the server writes the boxes of that kind down, the picture unchanged — and the edit applies to the box it
  * wrote, found by the labels of the boxes round it. Moving or sizing an automatic box is arranging only.
+ *
+ * A box the diagram states by an id is deleted as an intent the server compiles after the session's moves
+ * into and out of boxes (`delete_grouping`), so a box those moves emptied or filled is deleted as it stands.
  */
 import type { AuthoredGrouping } from '../../domain/authoredGrouping'
 import {
-  type Trail, labelTrail, renamedBox, trailOf, trailOfLabels, withNewBox, withTypeBox, withoutBox,
+  type Trail, boxIds, labelTrail, renamedBox, trailOf, trailOfLabels, withNewBox, withTypeBox, withoutBox,
 } from '../../domain/layout/canvasBoxes'
 import type { DiagramEditing } from './useDiagramEditing'
 
@@ -49,7 +52,15 @@ export function useCanvasBoxes(editing: DiagramEditing) {
 
   return {
     rename: (alias: string, label: string) => edit(alias, (owned, trail) => renamedBox(owned, trail, label)),
-    remove: (alias: string) => edit(alias, withoutBox),
+    remove: (alias: string) => {
+      const box = editing.session.geometry.value?.boxes.find((one) => one.alias === alias)
+      const id = box?.kind === 'authored-grouping' ? box.key : undefined
+      return id !== undefined && boxIds(boxesNow()).includes(id)
+        ? editing.restate((now) => ({
+          ...now, regroupings: [...now.regroupings ?? [], { intent: 'delete_grouping', grouping: id }],
+        }))
+        : edit(alias, withoutBox)
+    },
     addTypeBox: (alias: string, type: string, label: string) =>
       edit(alias, (owned, trail) => withTypeBox(owned, trail, type, label)),
     /** A new listed box labelled *label* round the elements *aliases*. */

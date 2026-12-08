@@ -646,6 +646,13 @@ A saved diagram holds no empty box. A write that states groupings leaves out eve
 with any layout that sized it, and names those boxes in its warnings. A file that still holds one, written
 before this rule or edited by hand, is named by verification (`W388`).
 
+While a diagram is edited on its canvas, each box carries a small mark at its top right corner: `automatic`
+for a box the editor computes, `own` for one the diagram states. A box whose last element is taken out or
+removed stays for the rest of the editing session, drawn with a dashed outline and marked `empty — not saved`,
+so that elements can be put into it again with *Nest in…*. *Save will write* lists it as *Remove empty box*,
+and Save leaves it out. *Delete box* on its menu removes it at once. Deleting a box never removes what it
+held; deleting an `automatic` box makes the boxes of its kind the diagram's own first.
+
 ### Labelling one relation on one diagram
 
 `edge_labels` on `artifact_edit_diagram` overrides the label of a relation on that diagram only. Each

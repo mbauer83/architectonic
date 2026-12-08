@@ -14,7 +14,7 @@ import { stableEntityId } from '../../domain/artifactId'
 import type { Arrangement } from '../../domain/layout/canvasArrangement'
 import { type PendingChange, contentChanges } from '../../domain/layout/sessionChanges'
 import { stepName } from '../../domain/layout/sessionSteps'
-import { boxChanges } from '../../domain/layout/canvasBoxes'
+import { boxChanges, emptyBoxChanges, labelOfBox } from '../../domain/layout/canvasBoxes'
 import type { AuthoredGrouping } from '../../domain/authoredGrouping'
 import type { LayoutGeometry } from '../../domain/schemas/diagramLayoutGeometry'
 import type { ArrangementSession, ArrangementState } from './useArrangementSession'
@@ -63,11 +63,17 @@ export function useSessionChanges(
   const contentOf = (now: ArrangementState): readonly PendingChange[] => {
     const geometry = session.geometry.value
     const switched = reads.switched?.(now) ?? { rows: [], spokenFor: new Set<string>() }
-    const boxes = [...switched.rows, ...(now.groupings ? boxChanges(reads.stated?.() ?? [], now.groupings,
-      saved.value?.picture) : []).filter((row) => !switched.spokenFor.has(row.key))]
+    const stated = reads.stated?.() ?? []
+    const empty = geometry ? emptyBoxChanges(geometry, stated) : { rows: [], notSaved: new Set<string>() }
+    const listed = now.groupings
+      ? boxChanges(stated, now.groupings, saved.value?.picture, empty.notSaved, geometry ?? undefined) : []
+    const boxes = [...switched.rows, ...listed.filter((row) => !switched.spokenFor.has(row.key)), ...empty.rows]
     return geometry ? [...contentChanges(now, new Set(saved.value?.picture?.elements.map((e) => e.alias)), {
       alias: nameOf, instance: (key) => nameOf(aliasOf(key)),
-      box: (grouping) => geometry.boxes.find((one) => one.key === grouping)?.label ?? grouping,
+      // A box by its label: as drawn now, as the session or the diagram states it, or as last saved.
+      box: (grouping) => geometry.boxes.find((one) => one.key === grouping)?.label
+        ?? labelOfBox(now.groupings ?? stated, grouping)
+        ?? saved.value?.picture?.boxes.find((one) => one.key === grouping)?.label ?? grouping,
     }), ...boxes] : []
   }
 

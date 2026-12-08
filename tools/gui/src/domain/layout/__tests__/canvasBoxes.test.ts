@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import type { AuthoredGrouping } from '../../authoredGrouping'
 import type { LayoutGeometry } from '../../schemas/diagramLayoutGeometry'
 import {
-  boxChanges, harvestedBoxes, ownedBoxes, renamedBox, statesRuledBoxes, trailOf, withNewBox, withTypeBox, withoutBox,
+  boxChanges, emptyBoxChanges, harvestedBoxes, labelOfBox, ownedBoxes, renamedBox, statesRuledBoxes, trailOf, withNewBox, withTypeBox, withoutBox,
 } from '../canvasBoxes'
 
 type Box = LayoutGeometry['boxes'][number]
@@ -75,22 +75,61 @@ describe('a box found and edited', () => {
     expect(withoutBox(nested, [0, 0])).toEqual([{ id: 'g-Outer1', label: 'Outer', 'entity-ids': ['A', 'B'], groups: [] }])
   })
 
-  it('puts drawings in a new listed box, out of the listed box they were in, which goes once empty', () => {
+  it('puts drawings in a new listed box, out of the listed box they were in, which stays though empty', () => {
     expect(withNewBox(LISTED, ['APP@1.a.slug', 'APP@2.b'], 'Review')).toEqual([
+      { id: 'g-Front1', label: 'Front office', 'entity-ids': [] },
       { label: 'Review', 'entity-ids': ['APP@1.a.slug', 'APP@2.b'] },
     ])
     const kept = withNewBox([...LISTED, { label: 'Other', 'entity-ids': ['APP@3.c'] }], ['APP@1.a'], 'Review')
-    expect(kept.map((one) => [one.label, one['entity-ids']])).toEqual([['Other', ['APP@3.c']], ['Review', ['APP@1.a']]])
+    expect(kept.map((one) => [one.label, one['entity-ids']])).toEqual([
+      ['Front office', []], ['Other', ['APP@3.c']], ['Review', ['APP@1.a']],
+    ])
   })
 })
 
 describe('what Save lists for the boxes', () => {
   const owned = ownedBoxes(LISTED, COMPUTED)
 
+  it('removes a stated box the picture draws empty, and neither saves nor lists an empty new one', () => {
+    const drawn = picture([
+      box('GRPE_g_Front1', 'Front office', { kind: 'authored-grouping', key: 'g-Front1', holds_nothing: true }),
+      box('GRPE_g_new', 'Review', { kind: 'authored-grouping', key: 'g-minted', holds_nothing: true }),
+      box('GRPA_1', 'Filled', { kind: 'authored-grouping', key: 'g-Filled' }),
+    ])
+    const empty = emptyBoxChanges(drawn, LISTED)
+    expect(empty.rows.map((row) => row.text)).toEqual(['Remove empty box “Front office”'])
+    expect([...empty.notSaved]).toEqual(['Review'])
+    const now = [...LISTED, { label: 'Review', 'entity-ids': [] }, { label: 'Kept', 'entity-ids': ['APP@2.b'] }]
+    expect(boxChanges(LISTED, now, undefined, empty.notSaved).map((row) => row.text)).toEqual(['Box added: Kept'])
+    expect(boxChanges(LISTED, now, undefined).map((row) => row.text)).toEqual(['Box added: Review', 'Box added: Kept'])
+  })
+
+  it('names a box by its id at any depth', () => {
+    const nested = [{ id: 'g-out', label: 'Outer', 'entity-ids': [], groups: [{ id: 'g-in', label: 'Inner', 'entity-ids': [] }] }]
+    expect(labelOfBox(nested, 'g-in')).toBe('Inner')
+    expect(labelOfBox(nested, 'g-none')).toBeUndefined()
+  })
+
   it('names a box deleted, renamed and added, counted against the boxes as drawn', () => {
     const now = withTypeBox(renamedBox(withoutBox(owned, [2]), [1], 'Customer side'), [1], 'business-actor', 'Actor')
     expect(boxChanges(LISTED, now, COMPUTED).map((row) => row.text)).toEqual([
       'Box added: Actor', 'Box renamed: Business → Customer side',
+      'Box deleted: Application — what it held stays on the diagram',
+    ])
+  })
+
+  it('takes a layer box written down for the box it was, and a type box still computed for one not deleted', () => {
+    // Layer boxes are the diagram's own now, each with the id its save gives it; Application was deleted.
+    const now: AuthoredGrouping[] = [
+      ...LISTED, { id: 'g-Bus1', label: 'Business', 'entity-ids': [], rule: { domain: 'business' } },
+    ]
+    const drawn = picture([
+      box('GRPA_1', 'Front office', { kind: 'authored-grouping', key: 'g-Front1' }),
+      box('GRPA_2', 'Business', { kind: 'authored-grouping', key: 'g-Bus1' }),
+      box('GRPT_a1', 'Business Service', { kind: 'type', inside: 'GRPA_2', rule: { type: 'business-service' } }),
+      box('GRPT_a3', 'Business Role', { kind: 'type', inside: 'GRPA_2', rule: { type: 'business-role' } }),
+    ])
+    expect(boxChanges(LISTED, now, COMPUTED, new Set(), drawn).map((row) => row.text)).toEqual([
       'Box deleted: Application — what it held stays on the diagram',
     ])
   })

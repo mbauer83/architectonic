@@ -22,6 +22,7 @@ import type { Point } from '../../domain/layout/geometry'
 import { occurrenceItems } from '../../domain/diagramOccurrences'
 import type { PendingChange } from '../../domain/layout/sessionChanges'
 import { rowsSpokenFor, switchChanges } from '../../domain/layout/boxSwitches'
+import { boxIds } from '../../domain/layout/canvasBoxes'
 import { useDiagramRenderingOptions } from './useDiagramRenderingOptions'
 import { addOccurrenceFor } from '../lib/diagramOccurrences'
 import { referenceOf, useSessionChanges } from './useSessionChanges'
@@ -252,8 +253,10 @@ export function useDiagramEditing(
       const alias = key && picture.elements.find((one) => stableEntityId(one.key ?? '') === key)?.alias
       // Placed where it was put on a picture arranged by hand; an automatic one is PlantUML's to lay out (D15).
       const arrangement = place && alias && carried ? placedAt(picture, read, new Map([[alias, place[1]]])) : read
-      // A box switch the session turned is applied by the server: its boxes are the ones the save writes.
-      const adopted = picture.authored_groupings && next.options ? { groupings: picture.authored_groupings } : {}
+      // A box switch the session turned is applied by the server: its boxes are the ones the save writes. They
+      // already hold what the session's moves into and out of boxes made, which are therefore not applied again.
+      const adopted = picture.authored_groupings && next.options
+        ? { groupings: picture.authored_groupings, regroupings: [], groupingsUnder: next.options } : {}
       if (undoable) session.step({ ...next, ...adopted, picture, arrangement })
       else session.open(picture, { ...next, ...adopted, arrangement })
       return true
@@ -312,7 +315,10 @@ export function useDiagramEditing(
     const now = session.state.value
     const drawn = session.geometry.value
     const key = drawn?.elements.find((one) => one.alias === alias)?.key
-    const into = box === null ? undefined : drawn?.boxes.find((one) => one.alias === box)?.key
+    // By the id the session's groupings state: a box made in this session has none until a save gives it one.
+    const stated = boxIds(now?.groupings ?? statedGroupings())
+    const into = box === null ? undefined
+      : drawn?.boxes.find((one) => one.alias === box && one.key !== undefined && stated.includes(one.key))?.key
     if (!now || !drawn || key === undefined || (box !== null && into === undefined)) return false
     const intent: GroupingIntent = into === undefined
       ? { intent: 'unnest', keys: [key] } : { intent: 'nest', keys: [key], grouping: into }

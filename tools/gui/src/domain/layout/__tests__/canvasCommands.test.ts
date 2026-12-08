@@ -69,6 +69,23 @@ describe('the moves into and out of the diagram\'s own boxes', () => {
     expect(write.authored_groupings).toEqual(drawn.authored_groupings)
   })
 
+  it('with the options the session\'s boxes were written under stated to both, as what a switch turns from', () => {
+    const state = { options: { layer_boxes: 'automatic' }, groupingsUnder: { layer_boxes: 'own' } }
+    const { preview, write } = composeCanvas(drawn, state, new Set())
+    expect(preview.switches_from).toEqual({ layer_boxes: 'own' })
+    expect(preview.rendering_options).toEqual({ layer_boxes: 'automatic' })
+    expect(write.switches_from).toEqual({ layer_boxes: 'own' })
+    expect('switches_from' in composeCanvas(drawn, {}, new Set()).preview).toBe(false)
+  })
+
+  it('keep a box deletion when the draft a move was about is discarded', () => {
+    const regroupings = [
+      { intent: 'nest' as const, keys: ['APP@9.draft'], grouping: 'g-Desk1' },
+      { intent: 'delete_grouping' as const, grouping: 'g-Desk1' },
+    ]
+    expect(withoutDraft({ regroupings }, 'APP@9.draft').regroupings).toEqual([regroupings[1]])
+  })
+
   it('are not stated at all when the session kept none', () => {
     expect('grouping_intents' in composeCanvas(drawn, {}, new Set()).write).toBe(false)
   })

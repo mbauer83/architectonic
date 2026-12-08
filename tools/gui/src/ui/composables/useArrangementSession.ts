@@ -41,6 +41,9 @@ export interface ArrangementState {
   readonly groupings?: readonly AuthoredGrouping[]
   /** The rendering options the session states, laid over the diagram's: a box switch turned here (B200). */
   readonly options?: Readonly<Record<string, string>>
+  /** The options *groupings* were written under, once the session adopted the boxes a turned switch made:
+   * what the next switch turns from, in place of the options the diagram stores. */
+  readonly groupingsUnder?: Readonly<Record<string, string>>
   /** Further drawings of elements the diagram already draws, added in this session. */
   readonly occurrences?: readonly DiagramOccurrence[]
   readonly overlays?: readonly Record<string, unknown>[]
