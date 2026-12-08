@@ -24,6 +24,7 @@
     "playwright.accounts.config.ts",
     "playwright.engagements.config.ts",
     "playwright.mediaAccounts.config.ts",
+    "playwright.review.config.ts",
     "tests/**/*.ts"
   ],
   "exclude": [

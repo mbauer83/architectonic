@@ -111,6 +111,12 @@ _ICON_RENDER_FENCE = re.compile(r"png-base64")
 #: The `data:` URI of an embedded image, as something a value is tested for.
 _DATA_IMAGE_URI = re.compile(r"data:image")
 
+#: A commit trailer's key, as something a message is searched for.
+_TRAILER_KEY = re.compile(r"^(?:Requested-by|Engagement|Reviewed-from|Decision|Changed-by|Maintained-for):")
+
+#: A key only a review decision record states.
+_DECISION_RECORD_KEY = re.compile(r"^decided_by$")
+
 #: The outgoing-connections file name, as a test of what a file is. Writers compose the name
 #: (`with_suffix`, a glob) and are not readings; asking a name whether it ends so is.
 _OUTGOING_FILE = re.compile(r"^\.outgoing\.md$")
@@ -1022,6 +1028,34 @@ SYNTAX_READERS: tuple[SyntaxReader, ...] = (
             "the relation, because the scoped store had no reader of the key to count its connections through"
         ),
         literal_probe=_PATH_KEY_ORIENTATION,
+    ),
+    SyntaxReader(
+        syntax="a commit trailer — a `Key: value` line of the block below a commit message",
+        owners=(Path("src/infrastructure/git/commit_trailers.py"),),
+        instead=(
+            "`src.infrastructure.git.commit_trailers`: `with_trailers` and `trailer` to write them, `trailer_values` "
+            "for what a message's trailer block gives one key"
+        ),
+        incident=(
+            "registered with its owner, before a second reader: a review of the enterprise repository names who "
+            "proposed it and from which engagement by its commits' `Requested-by` and `Engagement` trailers, and a "
+            "reading that disagreed with the writer about where the block begins would name the wrong proposer"
+        ),
+        literal_probe=_TRAILER_KEY,
+    ),
+    SyntaxReader(
+        syntax="a review decision record — one file per decision on the `arch/review-decisions` branch",
+        owners=(Path("src/infrastructure/enterprise_review/decision_records.py"),),
+        instead=(
+            "`src.infrastructure.enterprise_review.decision_records`: `recorded_decisions` to read them, "
+            "`record_decision` to add one, `written` and `read` for one file"
+        ),
+        incident=(
+            "registered with its owner, before a second reader: the reviewing deployment writes the record and "
+            "the proposing deployment reads a rejection from it, so the two ends must read one format one way"
+        ),
+        literal_probe=_DECISION_RECORD_KEY,
+        also_located_by=_ATTRIBUTE_LOOKUPS,
     ),
 )
 

@@ -19,6 +19,7 @@ GUI, the REST API, the CLI, and the MCP tools.
 | [Scratchpad](scratchpad.md) | Somewhere to think before anything is typed — notes and links on a canvas, lifted into the model when they are ready |
 | [Projects & grouping](projects-and-grouping.md) | The three independent grouping axes and the group lifecycle |
 | [Proposing changes](proposing-changes.md) | Editing content the engagement does not own — what a recorded change is, submitting a set for review, and bringing one onto a moved artifact |
+| [Reviewing proposed changes](reviewing-changes.md) | Deciding what engagements propose to the enterprise repository — the Reviews list, what a change needs, accepting a consistent part, rejecting the rest with a reason, and what the engagement is shown |
 | [Views & exploration](views-and-exploration.md) | List view, treemap, grid, full-text search, and graph navigation |
 | [Diagramming](diagramming.md) | ArchiMate, matrix, activity, sequence, C4, and datatype (UML class) diagram families, and reading a diagram by focus and reach |
 | [Edit a diagram on its canvas](editing-diagrams.md) | Arranging an ArchiMate diagram by hand, adding elements and relations, nesting, and saving model and diagram in one write; editing sequence, activity and data-type diagrams through menus at the pointer |

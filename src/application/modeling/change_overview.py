@@ -36,9 +36,10 @@ from src.application.modeling.proposal_standing import (
     PendingProposal,
     enterprise_revision,
     pending_proposals,
+    rejected_proposals,
     standing_for,
 )
-from src.application.modeling.proposed_change import PROPOSED_CHANGE_TYPE
+from src.application.modeling.proposed_change import PROPOSED_CHANGE_TYPE, REJECTED_AT, REJECTED_BY, REJECTION_REASON
 from src.domain.baseline_standing import ChangeCondition, Proposed
 from src.domain.paging import Page, PageRequest, SortKey, page_after
 
@@ -68,6 +69,15 @@ class FieldDivergence:
 
 
 @dataclass(frozen=True, slots=True)
+class RecordedRejection:
+    """What a rejected change records of the decision: why, who decided, and when."""
+
+    reason: str
+    decided_by: str
+    decided_at: str
+
+
+@dataclass(frozen=True, slots=True)
 class RecordedChange:
     """One live local change against one promoted artifact."""
 
@@ -85,19 +95,20 @@ class RecordedChange:
     #: What the change asks for beside what the artifact says now, per field. Empty only where the
     #: artifact cannot be read — an engagement deployment mounting no enterprise repository.
     divergence: tuple[FieldDivergence, ...]
+    #: Where a reviewer rejected the change: the terminal record, kept after the engagement's notice goes.
+    rejection: RecordedRejection | None = None
 
 
 def recorded_changes(repo: "ArtifactRepository | None") -> tuple[RecordedChange, ...]:
-    """Every live change, ordered by the artifact it changes.
+    """Every live change, and every change a reviewer rejected, ordered by the artifact it changes.
 
     By name rather than by id, because that is the order a reader is scanning in, and by change id
     within an artifact so two changes against one artifact keep a stable order between reads.
     """
     if repo is None:
         return ()
-    pending = pending_proposals(repo.list_entities(artifact_type=PROPOSED_CHANGE_TYPE))
-    if not pending:
-        return ()
+    records = repo.list_entities(artifact_type=PROPOSED_CHANGE_TYPE)
+    pending = pending_proposals(records)
     rows = [
         _row(
             proposal,
@@ -108,7 +119,22 @@ def recorded_changes(repo: "ArtifactRepository | None") -> tuple[RecordedChange,
         for target, proposals in pending.items()
         for proposal in proposals
     ]
-    return tuple(sorted(rows, key=change_position))
+    rejected = [_rejected_row(repo, proposal) for proposal in rejected_proposals(records)]
+    return tuple(sorted([*rows, *rejected], key=change_position))
+
+
+def _rejected_row(repo: "ArtifactRepository", proposal: PendingProposal) -> RecordedChange:
+    """A rejected change as the list shows it: what it asked for, and the decision that ended it."""
+    stated = (repo.get_entity(proposal.proposal_id) or None)
+    extra = stated.extra if stated is not None else {}
+    return RecordedChange(
+        change_id=proposal.proposal_id, target_id=proposal.target_id,
+        target_name=_name_of(repo, proposal.target_id, proposal.reference_id), kind=proposal.edit.kind,
+        changed_fields=proposal.changed_fields, state=proposal.state, condition="current", divergence=(),
+        rejection=RecordedRejection(
+            str(extra.get(REJECTION_REASON, "")), str(extra.get(REJECTED_BY, "")), str(extra.get(REJECTED_AT, "")),
+        ),
+    )
 
 
 def change_position(change: RecordedChange) -> SortKey:
@@ -140,6 +166,10 @@ def change_row(change: RecordedChange) -> dict[str, object]:
             }
             for d in change.divergence
         ],
+        "rejection": None if change.rejection is None else {
+            "reason": change.rejection.reason, "decided_by": change.rejection.decided_by,
+            "decided_at": change.rejection.decided_at,
+        },
     }
 
 

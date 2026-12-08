@@ -194,6 +194,11 @@ UNEXERCISED: Mapping[str, str] = {
         "test_open_reviews_are_read_by_enterprise_maintainers calls it through both transports on such a "
         "deployment."
     ),
+    "artifact_read_review": (
+        "answered only on the deployment that serves the enterprise repository in admin mode, to an enterprise "
+        "maintainer, for a review its remote holds; the fixture backend serves an engagement, where it refuses as "
+        "not configured. test_open_reviews_are_read_by_enterprise_maintainers calls it through both transports."
+    ),
     "assurance_vulnerability_impact": (
         "needs a canonical vulnerability id that exists in the store, which only an ingested signal "
         "snapshot supplies — and ingesting one is a write. Comes with the fixture store."

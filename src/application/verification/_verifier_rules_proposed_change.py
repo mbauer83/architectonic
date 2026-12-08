@@ -4,7 +4,7 @@ E145: `proposes-change-to` missing or empty.
 E146: the global artifact reference it names is not in the repository.
 E147: `recorded-edit` missing, malformed, or naming something not editable.
 E148: `base-revision` missing or empty.
-E149: `proposal-state` is not one of the four.
+E149: `proposal-state` is not one of the states `proposed_change.STATES` declares.
 E150: `base-values` is present and is not a mapping of fields the recorded edit names.
 W145: cannot check the reference because the repository index is not loaded.
 

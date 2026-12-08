@@ -50,10 +50,26 @@ export const conditionExplanation = (change: ChangeSummary): string | null => {
  * so withdrawing it is visible to someone else — and saying so is the difference between an
  * informed click and a surprise.
  */
-export const stateExplanation = (change: ChangeSummary): string =>
-  change.state === 'draft'
-    ? 'Not sent for review yet.'
-    : 'Under review. Taking it back withdraws it from whoever is looking.'
+export const stateExplanation = (change: ChangeSummary): string => {
+  switch (change.state) {
+    case 'draft':
+      return 'Not sent for review yet.'
+    case 'submitted':
+      return 'Under review. Taking it back withdraws it from whoever is looking.'
+    case 'rejected':
+      return rejectionLine(change)
+  }
+}
+
+/** A rejected change's terminal record, as its row says it: who rejected it, when, and why. */
+const rejectionLine = (change: ChangeSummary): string => {
+  const rejection = change.rejection
+  if (rejection === null) return 'Rejected.'
+  return `Rejected by ${rejection.decided_by} on ${rejection.decided_at.slice(0, 10)}: ${rejection.reason}`
+}
+
+/** Whether a change is still live: its author can take it back, rebase or submit it. A rejected one is a record. */
+export const isLive = (change: ChangeSummary): boolean => change.state !== 'rejected'
 
 /**
  * Whether a value is long enough that showing it whole would bury the row it belongs to.
@@ -75,7 +91,7 @@ export const divergenceKey = (changeId: string, field: string): string => `${cha
  * do nothing and offering it would invite a reader to fix what is not broken. `conflicting` is
  * offered too — rehearsing is how a reader finds out *why*, and it writes nothing when it refuses.
  */
-export const canBeRebased = (change: ChangeSummary): boolean => change.condition !== 'current'
+export const canBeRebased = (change: ChangeSummary): boolean => isLive(change) && change.condition !== 'current'
 
 /** What a rebase concluded, in the words a reader acts on. */
 export const rebaseOutcomeMessage = (outcome: string, reason: string): string => {

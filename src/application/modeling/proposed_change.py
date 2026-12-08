@@ -23,11 +23,13 @@ names before `enterprise_reference.py` gave it one owner, and the copies had dri
 bucketed a reference under its stripped target while the duplicate check compared the raw value. This
 module is the same shape, written that way from the start.
 
-**`rejected` is not a state.** Nothing could enter it: there is no reject operation, and the reviewer
-works in the enterprise repository with no account on this deployment. A rejection reaches the author
-out of band, and recording one would be self-reported evidence — a different design with its own
-operation. Absence of a remote branch is not rejection either: it is equally consistent with reviewer
-deletion, withdrawal elsewhere, revoked permission, or an unreachable remote.
+**`rejected` is a terminal state, entered only from a decision record.** A reviewer on the deployment that holds
+authority over the enterprise repository rejects what is left open on a review, and the decision is kept on the
+enterprise remote's `arch/review-decisions` branch. The proposing deployment reads it at its reconciliation and
+moves each submitted change the decision names — while what this deployment's branch holds of it is what was
+decided — to `rejected`, recording the reason, who decided and when. Not self-reported: the record is the
+reviewer's. Absence of a remote branch is still not a rejection: a branch deleted with no decision is equally
+consistent with withdrawal elsewhere, revoked permission, or an unreachable remote.
 
 **`stale` and `conflicting` are not states either.** They are computed from the base revision against
 the enterprise repository at the moment someone asks, and storing them would mean a file that claims
@@ -76,11 +78,11 @@ PROPOSAL_STATE = "proposal-state"
 #: are visible.
 UNKNOWN_BASE = "unknown"
 
-#: The lifecycle. `draft` and `submitted` are live; `integrated` and `abandoned` are terminal and
+#: The lifecycle. `draft` and `submitted` are live; `integrated`, `abandoned` and `rejected` are terminal and
 #: immutable — a terminal record is kept rather than deleted, because it is the evidence that the
 #: proposal existed and how it ended. Which states are terminal is declared where the transition
 #: rule enforces it, not here: a constant nothing consults is a claim nothing checks.
-ProposalState = Literal["draft", "submitted", "integrated", "abandoned"]
+ProposalState = Literal["draft", "submitted", "integrated", "abandoned", "rejected"]
 
 STATES: tuple[str, ...] = get_args(ProposalState)
 
@@ -98,3 +100,12 @@ PENDING_STATES: frozenset[str] = frozenset({"draft", "submitted"})
 #: shape `global-artifact-id` had before `enterprise_reference.py`, and it drifted.
 DRAFT_STATE: Final[ProposalState] = "draft"
 SUBMITTED_STATE: Final[ProposalState] = "submitted"
+
+#: The terminal state a reviewer's decision moves a submitted change to.
+REJECTED_STATE: Final[ProposalState] = "rejected"
+
+#: What a rejected change records of the decision, beside its state: why, who decided, and when. Kept after the
+#: engagement's notice of the rejection goes, because the record is the change's terminal trace.
+REJECTION_REASON = "rejection-reason"
+REJECTED_BY = "rejected-by"
+REJECTED_AT = "rejected-at"

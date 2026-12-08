@@ -238,6 +238,7 @@ def _build_app(  # type: ignore[no-untyped-def]
     from src.infrastructure.rest.routers.candidate_picture import router as candidate_picture_router
     from src.infrastructure.rest.routers.candidate_target_state import router as candidate_target_state_router
     from src.infrastructure.rest.routers.candidates import router as candidates_router
+    from src.infrastructure.rest.routers.change_notices import router as change_notices_router
     from src.infrastructure.rest.routers.changes import router as changes_router
     from src.infrastructure.rest.routers.connections.router import router as connections_router
     from src.infrastructure.rest.routers.diagrams.router import router as diagrams_router
@@ -372,7 +373,7 @@ def _build_app(  # type: ignore[no-untyped-def]
     for router in (
         entities_router, entity_search_router, connections_router, diagram_types_router,
         diagrams_router, documents_router, document_titles_router, changes_router, groups_router, identifiers_router,
-        enterprise_reviews_router,
+        enterprise_reviews_router, change_notices_router,
         modules_router, promote_router,
         candidates_router, candidate_target_state_router, candidate_picture_router, stress_evaluation_router,
         exchange_router,

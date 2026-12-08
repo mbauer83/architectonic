@@ -28,12 +28,13 @@ from src.infrastructure.git.git_repository_state import (
     staged_content_paths,
     uncommitted_content_paths,
 )
+from src.infrastructure.git.working_branch_trailers import engagement_trailers
 from src.infrastructure.write.write_journal_file import keep_only, read_journal
 
 logger = logging.getLogger(__name__)
 
 
-def _commit_what_is_staged(repo: Path, message: str) -> tuple[int, str, str]:
+def _commit_what_is_staged(repo: Path, message: str, stated: Sequence[str] = ()) -> tuple[int, str, str]:
     """Commit what is staged, saying whose writes it carries; then forget the writes it carried.
 
     The records are those of the write journal whose files this commit holds (`carried_by`): a change
@@ -43,7 +44,7 @@ def _commit_what_is_staged(repo: Path, message: str) -> tuple[int, str, str]:
     """
     records = read_journal(repo)
     committed = staged_content_paths(repo) if records else frozenset()
-    rc, out, stderr = commit_with_identity(repo, message, work_trailers(carried_by(records, committed)))
+    rc, out, stderr = commit_with_identity(repo, message, [*stated, *work_trailers(carried_by(records, committed))])
     if rc == 0 and records:
         keep_only(repo, still_pending(records, committed, uncommitted_content_paths(repo)))
     return rc, out, stderr
@@ -56,7 +57,8 @@ def commit_enterprise_work(
     """Stage and commit all changes in the enterprise repo. Returns the new commit hash.
 
     Verifies the whole working tree first (it may hold manually edited files);
-    a failing tree rejects the save with no commit and no state change.
+    a failing tree rejects the save with no commit and no state change. On a working branch the commit names
+    the engagement whose work it carries (`engagement_trailers`), which is what a review says it is proposed by.
     """
     from src.infrastructure.write.save_commit_verification import assert_repository_verifies  # noqa: PLC0415
 
@@ -66,7 +68,7 @@ def commit_enterprise_work(
     rc, _, stderr = run_repo_git(enterprise_root, *STAGE_ALL_BUT_RUNTIME_STATE)
     if rc != 0:
         raise RuntimeError(f"Failed to stage enterprise changes: {stderr}")
-    rc, _, stderr = _commit_what_is_staged(enterprise_root, message)
+    rc, _, stderr = _commit_what_is_staged(enterprise_root, message, engagement_trailers(enterprise_root))
     if rc != 0:
         raise RuntimeError(f"Failed to commit enterprise changes: {stderr}")
     commit = current_commit(enterprise_root) or ""
