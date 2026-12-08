@@ -8,6 +8,10 @@ when. The giver, who knows, is not shown it.
 
 Joining a group that already holds a clearance clears the joiner as surely as giving the group the clearance
 does, and was not announced. It is now, through the same notice kind.
+
+`enterprise-maintainer` is held back from system administrators as the assurance store is (owner, 2026-12-08),
+so an administrator giving it to themselves widens their own reach in the same way, and is announced in the same
+way, by the same three acts. Old behaviour: no notice; administrators reached the review without the role.
 """
 
 from __future__ import annotations
@@ -17,7 +21,7 @@ from pathlib import Path
 import pytest
 
 from src.application.access.acting import acting_as
-from src.application.access.default_policies import clearance_role
+from src.application.access.default_policies import ENTERPRISE_MAINTAINER, clearance_role
 from src.application.access.grants import Grant
 from src.application.identity.accounts import add_member, create_group
 from src.application.identity.context import Identity
@@ -140,3 +144,78 @@ def test_joining_over_rest_is_shown_to_the_other_administrator_when_logging_in(t
     notices = served.log_in(served.client(), "otto").json()["notices"]
     assert [notice["kind"] for notice in notices] == ["self-clearance"]
     assert "by joining the group Analysts" in notices[0]["detail"]
+
+
+def _made_maintainer(identity: Identity, subject_kind: str, subject_id: str, *, by: str) -> None:
+    grant = Grant(subject_kind, subject_id, ENTERPRISE_MAINTAINER, GrantScope())  # type: ignore[arg-type]
+    assign_role(identity, grant, actor=by, now=NOW)
+
+
+class TestGivingOneselfTheEnterpriseMaintainerRole:
+    def test_giving_it_to_ones_own_account_is_announced(self, identity: Identity) -> None:
+        olga = account(identity, "olga", administrator=True, role=None)
+        otto = account(identity, "otto", administrator=True, role=None)
+
+        _made_maintainer(identity, "account", olga.id, by=olga.id)
+
+        [notice] = _told(identity, otto)
+        assert "Olga (olga)" in notice and ENTERPRISE_MAINTAINER in notice and "2027-01-15" in notice
+        assert "assurance store" not in notice
+        assert _told(identity, olga) == []
+
+    def test_giving_it_to_a_group_one_is_in_is_announced(self, identity: Identity) -> None:
+        olga = account(identity, "olga", administrator=True, role=None)
+        otto = account(identity, "otto", administrator=True, role=None)
+        reviewers = create_group(identity, name="Reviewers", scope="deployment")
+        add_member(identity, reviewers.id, olga.id, now=NOW)
+
+        _made_maintainer(identity, "group", reviewers.id, by=olga.id)
+
+        [notice] = _told(identity, otto)
+        assert ENTERPRISE_MAINTAINER in notice and "through the group Reviewers" in notice
+
+    def test_joining_a_group_that_holds_it_is_announced(self, identity: Identity) -> None:
+        olga = account(identity, "olga", administrator=True, role=None)
+        otto = account(identity, "otto", administrator=True, role=None)
+        reviewers = create_group(identity, name="Reviewers", scope="deployment")
+        _made_maintainer(identity, "group", reviewers.id, by=otto.id)
+
+        _joins(identity, reviewers.id, olga, by=olga)
+
+        [notice] = _told(identity, otto)
+        assert ENTERPRISE_MAINTAINER in notice and "by joining the group Reviewers" in notice
+        assert _told(identity, olga) == []
+
+    def test_joining_a_group_holding_it_and_a_clearance_announces_both(self, identity: Identity) -> None:
+        olga = account(identity, "olga", administrator=True, role=None)
+        otto = account(identity, "otto", administrator=True, role=None)
+        analysts = create_group(identity, name="Analysts", scope="deployment")
+        _made_maintainer(identity, "group", analysts.id, by=otto.id)
+        _cleared(identity, "group", analysts.id, by=otto.id)
+
+        _joins(identity, analysts.id, olga, by=olga)
+
+        told = _told(identity, otto)
+        assert len(told) == 2
+        assert any("TLP:AMBER" in notice for notice in told)
+        assert any(ENTERPRISE_MAINTAINER in notice for notice in told)
+
+    def test_giving_it_to_someone_else_is_not_announced(self, identity: Identity) -> None:
+        olga = account(identity, "olga", administrator=True, role=None)
+        otto = account(identity, "otto", administrator=True, role=None)
+        bo = account(identity, "bo", role=None)
+
+        _made_maintainer(identity, "account", bo.id, by=olga.id)
+
+        assert _told(identity, otto) == []
+
+    def test_the_other_administrator_is_shown_it_when_logging_in(self, tmp_path: Path) -> None:
+        served = serving_accounts(tmp_path)
+        olga = account(served.identity, "olga", administrator=True, role=None)
+        account(served.identity, "otto", administrator=True, role=None)
+        _made_maintainer(served.identity, "account", olga.id, by=olga.id)
+
+        notices = served.log_in(served.client(), "otto").json()["notices"]
+
+        assert [notice["kind"] for notice in notices] == ["self-clearance"]
+        assert ENTERPRISE_MAINTAINER in notices[0]["detail"]

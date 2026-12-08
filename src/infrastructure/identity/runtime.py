@@ -406,7 +406,8 @@ def single_user_access() -> AccessRuntime:
     """A backend without accounts, whatever the settings document says about the rest.
 
     The same engine and the same shipped policies decide here as where accounts are served: the one user is
-    a system administrator, and system administrators reach everything. Built once per process; it holds no state.
+    a system administrator who also holds the roles the reserved resources take (`implicit_facts`). Built once
+    per process; it holds no state.
     """
     return AccessRuntime(
         settings=auth_settings_from({}), networks=ClientNetworks.of(accepted=(), proxies=()), identity=None,

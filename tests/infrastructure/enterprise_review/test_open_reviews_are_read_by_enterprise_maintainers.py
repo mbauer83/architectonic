@@ -1,8 +1,8 @@
 """The open reviews are read over REST and MCP by an enterprise maintainer, where authority is held. [B162]
 
 The same operation on both surfaces, under the same role check: an enterprise maintainer reads it, an
-account holding only an ordinary role is refused, and a deployment that does not serve the enterprise
-repository in admin mode says it reviews nothing.
+account holding only an ordinary role is refused, as is a system administrator not given the role, and a
+deployment that does not serve the enterprise repository in admin mode says it reviews nothing.
 """
 
 from __future__ import annotations
@@ -21,15 +21,12 @@ from src.domain.identity.grant_scope import DEPLOYMENT_SCOPE
 from src.domain.identity.token_scope import TokenScope
 from src.infrastructure.mcp import mcp_artifact_server as mcp
 from src.infrastructure.rest.routers import state
-from tests.infrastructure.enterprise_review.test_an_open_review_shows_each_change_before_and_after import (
-    _reviewer_clone,
-)
-from tests.infrastructure.write.test_submitting_a_change_puts_it_in_front_of_a_reviewer import (
-    _record_a_change,
-    _submit,
-    workspace,  # noqa: F401 — the fixture, by name
-)
 from tests.support.access_fixtures import ENGAGEMENT, ServedAccounts, out_of_the_way_of_the_limits, serving_accounts
+from tests.support.change_submission_fixtures import (
+    record_a_change,
+    reviewer_clone,
+    submit,
+)
 from tests.support.git_workflow_fixtures import ENT_ENTITY_ID
 from tests.support.identity_fixtures import NOW, account
 from tests.support.tool_calls import called_as
@@ -38,14 +35,15 @@ _WORDING = "Wording the engagement proposes"
 
 
 @pytest.fixture
-def reviewing(workspace, tmp_path: Path) -> dict[str, Any]:  # noqa: F811
-    engagement, enterprise, repo = workspace
-    _submit(engagement, enterprise, repo, _record_a_change(engagement, repo, _WORDING))
-    reviewer = _reviewer_clone(enterprise, tmp_path)
+def reviewing(submission_workspace, tmp_path: Path) -> dict[str, Any]:
+    engagement, enterprise, repo = submission_workspace
+    submit(engagement, enterprise, repo, record_a_change(engagement, repo, _WORDING))
+    reviewer = reviewer_clone(enterprise, tmp_path)
     served = out_of_the_way_of_the_limits(serving_accounts(tmp_path / "accounts"))
     maintainer = account(served.identity, "mia", role=None)
     assign_role(served.identity, Grant("account", maintainer.id, ENTERPRISE_MAINTAINER, DEPLOYMENT_SCOPE),
                 actor="test", now=NOW)
+    account(served.identity, "sam", administrator=True, role=None)
     wendy = account(served.identity, "wendy", role=None)
     assign_role(served.identity, Grant("account", wendy.id, WRITER, DEPLOYMENT_SCOPE), actor="test", now=NOW)
     minted = mint_token(
@@ -77,6 +75,11 @@ def test_a_maintainer_reads_the_open_reviews_over_rest(reviewing: dict[str, Any]
 
 def test_an_ordinary_role_on_the_deployment_is_refused(reviewing: dict[str, Any]) -> None:
     assert _browser(reviewing["served"], "wendy").get("/api/reviews").status_code == 403
+
+
+def test_a_system_administrator_without_the_role_is_refused(reviewing: dict[str, Any]) -> None:
+    """Held back as from the assurance store: being an administrator is not write access to the enterprise."""
+    assert _browser(reviewing["served"], "sam").get("/api/reviews").status_code == 403
 
 
 def test_a_deployment_without_enterprise_authority_reviews_nothing(reviewing: dict[str, Any]) -> None:
