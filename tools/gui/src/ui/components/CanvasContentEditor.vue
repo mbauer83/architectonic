@@ -15,6 +15,7 @@ import { useOverlayHost } from '../composables/useOverlayHost'
 import { useCanvasRelation } from '../composables/useCanvasRelation'
 import { useCanvasNesting } from '../composables/useCanvasNesting'
 import { useCanvasCreate } from '../composables/useCanvasCreate'
+import { useCanvasDeletion } from '../composables/useCanvasDeletion'
 import CanvasElementForm from './CanvasElementForm.vue'
 import CanvasSelectionMenu from './CanvasSelectionMenu.vue'
 import CanvasLineMenu from './CanvasLineMenu.vue'
@@ -95,6 +96,7 @@ const adding = useCanvasCreate(
   props.editing, host, () => props.context, members, { mode, error, close, source, asked, position },
   (alias) => emit('select', alias),
 )
+const deletion = useCanvasDeletion(props.editing, members, { mode, close, settle })
 const typeCan = useDiagramTypeCapabilities(svc)
 const drawsAgain = computed(() => typeCan(props.context.diagram.diagram_type, 'draws_occurrences'))
 
@@ -118,15 +120,12 @@ function onElement(choice: string) {
     details.value = el.id
     close()
   }
-  else if (choice === 'delete') mode.value = 'delete'
+  else if (choice === 'delete') deletion.ask([el.alias])
   else if (choice === 'discard') void settle(props.editing.discardDraft(el.id))
   else if (choice === 'open') {
     window.open(router.resolve(entityDetailRoute(el.id)).href, '_blank', 'noopener')
     close()
-  } else if (choice === 'remove') {
-    props.editing.remove([source.value])
-    close(true)
-  }
+  } else if (choice === 'remove') deletion.remove([source.value])
 }
 /** The element whose details are being edited in the modal; null while none is. */
 const details = ref<string | null>(null)
@@ -250,6 +249,7 @@ const overlayHost = useOverlayHost()
           :editing="editing"
           :selection="several"
           :words="words"
+          @delete="deletion.ask(several)"
           @done="close(true)"
           @close="close(true)"
         />
@@ -318,12 +318,12 @@ const overlayHost = useOverlayHost()
           @failed="error = $event"
         />
         <CanvasDeleteConfirm
-          v-else-if="mode === 'delete' && selected"
-          :elements="[{ id: selected.id, name: selected.name }]"
+          v-else-if="mode === 'delete' && deletion.deleting.value.length"
+          :elements="deletion.deleting.value"
           :diagram-id="context.diagram.artifact_id"
           :words="words"
-          @confirm="apply({ op: 'model.element.delete', artifact_id: selected.id })"
-          @remove="onElement('remove')"
+          @confirm="deletion.confirm"
+          @remove="deletion.removeInstead"
           @cancel="close(true)"
         />
         <CanvasRelationForm

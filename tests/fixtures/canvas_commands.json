@@ -104,6 +104,11 @@
     {"command": "selection.remove",
      "diagram": {"operation": "diagram.compose", "request": {"carrier": "replace", "drop_entities": ["orders", "billing"]}},
      "candidate": {"operation": null}},
+    {"command": "selection.delete",
+     "diagram": {"operation": "model.element.delete", "request": {"carrier": "replace",
+       "given": {"add_entities": ["$new"], "fields": {"commands": [{"op": "model.element.create", "artifact_id": "$new", "artifact_type": "application-component", "name": "Ledger", "group": "uncategorized"}]}},
+       "drop_entities": ["$new"], "fields": {"commands": [{"op": "model.element.delete", "artifact_id": "$new"}]}}},
+     "candidate": {"operation": "change_set.remove_entity", "request": {"edits": [{"op": "remove_entity", "artifact_id": "$id:billing"}]}}},
     {"command": "box.rename",
      "diagram": {"operation": "diagram.compose", "request": {"carrier": "replace",
        "fields": {"authored_groupings": [

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * A multi-selection's menu (Q14): *Align ▸* — left edges, centres, right edges, top edges, middles,
- * bottom edges — and *Distribute ▸* — horizontally, vertically — then removing the selection. Align
+ * bottom edges — and *Distribute ▸* — horizontally, vertically — then removing the selection from the
+ * diagram, or deleting it from the model, which the editor asks about first (*delete*, B201). Align
  * needs two elements and Distribute three, the outer two staying; boxes move with their members, so
  * only elements are counted. Each command is one undoable step.
  */
@@ -21,7 +22,7 @@ import type { CanvasMenuItem } from './canvasMenu'
 import { STACKING_ITEMS, restackOf } from './canvasElementMenu'
 
 const props = defineProps<{ editing: DiagramEditing; selection: readonly string[]; words: CanvasWords }>()
-const emit = defineEmits<{ done: []; close: [] }>()
+const emit = defineEmits<{ done: []; close: []; delete: [] }>()
 
 const EDGES = ALIGN_EDGE_NAMES.map(([edge, name]) => [edge, capitalised(name)] as const)
 const AXES = DISTRIBUTE_AXIS_NAMES.map(([axis, name]) => [axis, capitalised(name)] as const)
@@ -83,6 +84,8 @@ const items = computed((): readonly CanvasMenuItem[] => {
         command: 'selection.remove' as const,
         divider: true }]
       : [],
+    { id: 'delete', label: props.words.deleteEntry, hint: props.words.deleteHint, command: 'selection.delete',
+      disabled: elements.value === 0 },
   ]
 })
 const choose = (id: string) => {
@@ -93,6 +96,7 @@ const choose = (id: string) => {
   } else if (id === 'back') page.value = 'top'
   else if (id === 'align' || id === 'distribute' || id === 'box') page.value = id
   else if (id === 'remove') remove()
+  else if (id === 'delete') emit('delete')
   else if (page.value === 'align') align(id as AlignEdge)
   else distribute(id as DistributeAxis)
 }
