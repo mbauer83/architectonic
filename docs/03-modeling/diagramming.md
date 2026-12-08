@@ -642,8 +642,9 @@ box. Turning the option back to `automatic` replaces the diagram's own boxes of 
 boxes you drew yourself stay. `artifact_edit_diagram` answers `boxes_written_down` and `boxes_replaced`, and a
 dry run answers them without writing.
 
-A box the diagram states that holds nothing is kept, though nothing is drawn for it; verification names it
-(`W388`).
+A saved diagram holds no empty box. A write that states groupings leaves out every box nothing settles in,
+with any layout that sized it, and names those boxes in its warnings. A file that still holds one, written
+before this rule or edited by hand, is named by verification (`W388`).
 
 ### Labelling one relation on one diagram
 

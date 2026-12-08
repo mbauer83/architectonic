@@ -33,6 +33,7 @@ from ._diagram_edge_labels import merged_edge_labels
 from ._diagram_group_move import commit_diagram_write
 from ._diagram_layout_write import identified_groupings, layout_for_write
 from ._diagram_structure import refused_for_structure
+from ._empty_boxes import drawn_as, without_empty_boxes
 from ._workspace_id_refusal import refused_for_workspace_ids
 from .boundary import modification_stamp
 from .coerce import as_optional_str_list, mapping_entries
@@ -361,6 +362,10 @@ def edit_diagram(
     )
 
     eff_diagram_conns_raw = eff_diagram_connections if isinstance(eff_diagram_connections, list) else None
+    if stated_groupings is not None:  # a saved diagram holds no empty box; one stored before is the verifier's
+        eff_authored_groupings, layout = without_empty_boxes(
+            stated_groupings, drawn_as(eff_entity_ids_used, clean_entities, bound.raw_bindings), verifier=verifier,
+            layout=layout, warnings=warnings)
     eff_layout = layout_for_write(
         stated=layout, stored=fm.get(LAYOUT_KEY), manual_layout=eff_manual_layout, verifier=verifier,
         diagram_type=diagram_type, warnings=warnings, entity_ids_used=eff_entity_ids_used,

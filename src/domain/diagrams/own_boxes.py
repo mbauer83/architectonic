@@ -8,7 +8,7 @@ A box an author drew is of neither kind and stays, with whatever it holds.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from src.domain.diagrams.authored_groupings import GROUPING_ID_KEY, GroupingRule, RuleKind, own_box_kind, rule_of
@@ -66,3 +66,20 @@ def without_own_boxes(
         return result
 
     return kept(groupings), tuple(gone)
+
+
+def without_groupings(groupings: Sequence[object], gone: Sequence[Mapping[str, object]]) -> list[dict[str, object]]:
+    """*groupings* with each entry of *gone* taken out — matched by its id, or by being the entry itself where it
+    has none yet — and its subgroups with it."""
+    ids = {entry.get(GROUPING_ID_KEY) for entry in gone if entry.get(GROUPING_ID_KEY)}
+
+    def kept(level: Sequence[object]) -> list[dict[str, object]]:
+        result: list[dict[str, object]] = []
+        for entry in level:
+            if not isinstance(entry, dict) or entry.get(GROUPING_ID_KEY) in ids or any(entry is one for one in gone):
+                continue
+            nested = entry.get(GROUPING_SUBGROUPS_KEY)
+            result.append({**entry, GROUPING_SUBGROUPS_KEY: kept(nested)} if isinstance(nested, list) else dict(entry))
+        return result
+
+    return kept(groupings)

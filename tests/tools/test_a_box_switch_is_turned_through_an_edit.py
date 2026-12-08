@@ -92,23 +92,55 @@ def test_an_edit_that_turns_no_switch_answers_no_boxes(diagram: tuple[Path, str,
     assert answer["boxes_written_down"] == [] and answer["boxes_replaced"] == []
 
 
-def test_an_own_box_whose_layer_left_is_kept_and_named_by_the_verifier(
+def test_an_own_box_an_edit_empties_is_left_out_of_the_saved_diagram_and_the_answer_says_so(
     diagram: tuple[Path, str, Path],
 ) -> None:
-    """B200 4.6: the own box is kept and reported (W388) — deleting the last own box is the author's. It is not
-    drawn: a grouping nothing settles in has drawn no box since 0.12.0, and released pictures keep that."""
+    """Owner, B200: a saved diagram never holds an empty box. The layer the box held left, so the box goes."""
     repo, artifact_id, path = diagram
     assert _edit(repo, artifact_id, rendering_options={"layer_boxes": "own"}, dry_run=False)["wrote"]
     stored = parse_frontmatter(path.read_text(encoding="utf-8"))
     application_only = [one for one in stored["entity-ids-used"] if one.startswith("APP@")]
 
-    assert _edit(repo, artifact_id, entity_ids=application_only, dry_run=False)["wrote"]
+    answer = _edit(repo, artifact_id, entity_ids=application_only, dry_run=False)
 
+    assert answer["wrote"], answer
+    assert [entry["label"] for entry in parse_frontmatter(path.read_text(encoding="utf-8"))["authored-groupings"]] == [
+        "Application",
+    ]
+    assert any("“Business”" in warning and "empty" in warning for warning in answer["warnings"]), answer["warnings"]
+
+
+def test_an_empty_box_stated_over_mcp_is_left_out_and_named(diagram: tuple[Path, str, Path]) -> None:
+    repo, artifact_id, path = diagram
+    stated = [
+        {"label": "Names nobody", "entity-ids": ["APP@1700000000.nobody.n"]},
+        {"label": "Strategy", "rule": {"domain": "strategy"}},
+        {"label": "Application", "rule": {"domain": "application"}},
+    ]
+
+    answer = _edit(repo, artifact_id, authored_groupings=stated, dry_run=False)
+
+    assert answer["wrote"], answer
+    labels = [entry["label"] for entry in parse_frontmatter(path.read_text(encoding="utf-8"))["authored-groupings"]]
+    assert labels == ["Application"]
+    (said,) = [warning for warning in answer["warnings"] if "empty" in warning]
+    assert "“Names nobody”" in said and "“Strategy”" in said
+
+
+def test_an_empty_box_a_file_holds_from_before_is_named_by_the_verifier(diagram: tuple[Path, str, Path]) -> None:
+    """W388 remains for content that predates the rule, or a hand edit."""
+    repo, _artifact_id, path = diagram
     text = path.read_text(encoding="utf-8")
-    assert [entry["label"] for entry in parse_frontmatter(text)["authored-groupings"]] == ["Business", "Application"]
+    path.write_text(text.replace(
+        "diagram-type: archimate-layered\n",
+        "diagram-type: archimate-layered\nauthored-groupings:\n- id: g-strat1\n  label: Strategy\n"
+        "  rule:\n    domain: strategy\n", 1,
+    ), encoding="utf-8")
+
     verified = asyncio.run(mcp.artifact_verify(path=str(path), repo_root=str(repo), repo_scope="engagement"))
+
     (issue,) = [issue for issue in verified["issues"] if issue["code"] == "W388"]
-    assert "“Business”" in issue["message"] and "Application" not in issue["message"]
+    assert "“Strategy”" in issue["message"]
 
 
 def test_the_rest_preview_answers_what_the_mcp_edit_writes(diagram: tuple[Path, str, Path]) -> None:

@@ -24,6 +24,7 @@ from src.infrastructure.write.artifact_write.single_write import as_the_writer_r
 from ._artifact_deduplication import extract_friendly_slug, repository_apart_from_this_write, validate_diagram_unique
 from ._diagram_layout_write import identified_groupings, layout_for_write
 from ._diagram_structure import refused_for_structure, with_starting_content
+from ._empty_boxes import drawn_as, without_empty_boxes
 from ._workspace_id_refusal import refused_for_workspace_ids
 from .boundary import assert_engagement_write_root
 from .diagram_body_drawing import DiagramElements, body_drawn_from_elements, body_from_supplied_puml
@@ -154,6 +155,10 @@ def create_diagram(
     viewpoint_fm = applied_viewpoint(viewpoint, artifact_id=effective_id, verifier=verifier)
 
     authored_groupings = identified_groupings(authored_groupings, diagram_id=effective_id)
+    if authored_groupings is not None:  # a saved diagram holds no empty box
+        authored_groupings, layout = without_empty_boxes(
+            authored_groupings, drawn_as(entity_ids_used, clean_entities, bound.raw_bindings), verifier=verifier,
+            layout=layout, warnings=warnings)
     stated_layout = layout_for_write(
         stated=layout, stored=None, manual_layout=False, verifier=verifier, diagram_type=diagram_type,
         warnings=warnings, entity_ids_used=entity_ids_used, connection_ids_used=connection_ids_used,

@@ -1,9 +1,9 @@
-"""W388 — a box the diagram states that holds nothing.
+"""W388 — a box the diagram states that holds nothing; and which boxes those are, which a write leaves out.
 
-A box is kept when what it held leaves it: an own layer or type box whose last member was removed, or whose
-layer left the diagram. Nothing is drawn for it, as nothing has been for a grouping nothing settles in; the
-author decides — delete it, refill it, or give its kind back to the renderer. A warning, because nothing
-about it stops the diagram being read; it says which box, so it can be found.
+A saved diagram holds no empty box: every write that states groupings leaves out those nothing settles in, and
+says which (`_empty_boxes`). Nothing is drawn for one either, as nothing has been for a grouping nothing
+settles in. A file can still hold one — written before this rule, or edited by hand — and the verifier names it
+as a warning, because nothing about it stops the diagram being read.
 """
 
 from __future__ import annotations
@@ -19,14 +19,14 @@ from src.domain.diagrams.authored_groupings import check_groupings
 from src.domain.diagrams.grouping_membership import place_in_groupings
 
 
-def check_boxes_hold_something(
-    fm: Mapping[str, object], registry: ArtifactRegistry, result: VerificationResult, loc: str, *,
-    domain_of_type: Callable[[str], str],
-) -> None:
-    """W388 for every grouping the diagram states that holds nothing, at any depth."""
+def boxes_holding_nothing(
+    fm: Mapping[str, object], registry: ArtifactRegistry, *, domain_of_type: Callable[[str], str],
+) -> list[Mapping[str, object]]:
+    """Every grouping *fm* states, at any depth, that nothing settles in: the declarations, in document order.
+    Empty where its groupings are not sound (E373 says what is wrong with them)."""
     groupings = fm.get("authored-groupings")
     if not isinstance(groupings, list) or not groupings or check_groupings(groupings):
-        return  # E373 says what is wrong with groupings that are not sound
+        return []
     stated = fm.get("entity-ids-used")
     entity_ids = [str(one) for one in stated] if isinstance(stated, list) else []
     instances = drawn_instances(entity_ids, fm.get("diagram-entities"), fm.get("bindings"))
@@ -36,7 +36,16 @@ def check_boxes_hold_something(
         named=lambda name: key if (key := canonical_entity_key(name)) in held else None,
         traits=drawing_traits(fm, registry, domain_of_type),
     )
-    empty = [str(placed.declaration.get("label", "")) for placed in placement.every_grouping() if placed.is_empty()]
+    return [placed.declaration for placed in placement.every_grouping() if placed.is_empty()]
+
+
+def check_boxes_hold_something(
+    fm: Mapping[str, object], registry: ArtifactRegistry, result: VerificationResult, loc: str, *,
+    domain_of_type: Callable[[str], str],
+) -> None:
+    """W388 for every grouping the diagram states that holds nothing: content from before a write left such a
+    box out (a write never stores one), or a hand edit."""
+    empty = [str(one.get("label", "")) for one in boxes_holding_nothing(fm, registry, domain_of_type=domain_of_type)]
     if empty:
         result.issues.append(Issue(
             Severity.WARNING, "W388",
