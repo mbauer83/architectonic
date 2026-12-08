@@ -45,10 +45,22 @@ def _resolve_standard_alias(alias: str, entity_ids: set[str]) -> str | None:
     return None
 
 
-def _stated_alias_of(registry: ArtifactRegistry, entity_id: str) -> str:
-    """The alias the entity's display block states, read by the block's one reader."""
+def _stated_aliases(registry: ArtifactRegistry) -> dict[str, str]:
+    """Each alias an entity's display block states, read by the block's one reader, to the entity as the
+    registry holds it now: an id the registry still lists under a spelling a rename replaced answers the
+    record under its new one, and the alias stands for that."""
+    stated: dict[str, str] = {}
+    for entity_id in sorted(registry.entity_ids()):
+        record = registry.get_entity(entity_id)
+        if record is not None and (alias := stated_display_alias(record.display_blocks)):
+            stated.setdefault(alias, record.artifact_id)
+    return stated
+
+
+def _stated_alias_of(registry: ArtifactRegistry, entity_id: str) -> tuple[str, str]:
+    """The alias a member's display block states, and the member as the registry holds it now."""
     record = registry.get_entity(entity_id)
-    return stated_display_alias(record.display_blocks) if record is not None else ""
+    return ("", entity_id) if record is None else (stated_display_alias(record.display_blocks), record.artifact_id)
 
 
 def _iter_typed_relations(
@@ -88,9 +100,7 @@ def _build_alias_lookup(
     alias_map: dict[str, str] = {}
     display_alias_to_entity_id: dict[str, str] = {}
 
-    for entity_id in registry.entity_ids():
-        if alias := _stated_alias_of(registry, entity_id):
-            display_alias_to_entity_id.setdefault(alias, entity_id)
+    display_alias_to_entity_id.update(_stated_aliases(registry))
 
     for eid in fm.get("entity-ids-used", []) if isinstance(fm.get("entity-ids-used"), list) else []:
         eid_str = str(eid)
@@ -101,8 +111,9 @@ def _build_alias_lookup(
         alias = display_alias_to_entity_id.get(_normalize_puml_alias(std_alias), "")
         if alias:
             alias_map[_normalize_puml_alias(std_alias)] = alias
-        if display_alias := _stated_alias_of(registry, eid_str):
-            alias_map[display_alias] = eid_str
+        display_alias, held_as = _stated_alias_of(registry, eid_str)
+        if display_alias:
+            alias_map[display_alias] = held_as
 
     # A further drawing of a member — an occurrence — is drawn under the alias its owner assigns,
     # and stands for the member it draws.
