@@ -103,3 +103,27 @@ def test_mcp_refuses_a_stale_digest_with_the_rest_code(reviewing: dict[str, Any]
     ))
 
     assert said["structuredContent"]["error"]["code"] == "review_moved", said
+
+
+def test_mcp_decisions_on_a_deployment_without_enterprise_authority_answer_not_configured(
+    reviewing: dict[str, Any],
+) -> None:
+    """Old behaviour: the write policy refused first, as `admin_mode_required`, where REST answers `not_configured`
+    naming the capability. Both decisions now refuse before anything is queued, with REST's code and details."""
+    from src.infrastructure.rest.routers import state  # noqa: PLC0415
+
+    review = _open_review(reviewing)
+    state.init_state(reviewing["repo"], reviewing["engagement"], reviewing["reviewer"], admin_mode=False)
+    served = reviewing["served"]
+    calls = {
+        "artifact_accept_changes": {"review_id": review["review_id"], "changes": _choice(review)},
+        "artifact_reject_changes": {"review_id": review["review_id"], "remainder": _choice(review), "reason": "No."},
+    }
+
+    for tool, arguments in calls.items():
+        said = json.loads(called_as(served, reviewing["mia"], mcp.mcp_write, tool, arguments, reviewing["engagement"]))
+        error = said["structuredContent"]["error"]
+        assert error["code"] == "not_configured", (tool, said)
+        assert error["details"]["capability"] == "enterprise-authority", (tool, said)
+    rest = browser(served, "mia").post(f"/api/reviews/{review['review_id']}/accept", json={"changes": _choice(review)})
+    assert rest.status_code == 409 and rest.json()["detail"]["details"] == error["details"]
