@@ -98,6 +98,7 @@ def test_the_file_holds_the_stored_attributes(rendered_model: RenderedModel) -> 
     assert ship["attributes"] == {"risk_score": "5", "team": "Dispatch"}
 
 
+@pytest.mark.verifies("REQ@1796731524.nf1tXf0")
 def test_reach_is_over_the_drawn_relations_only_and_the_file_says_so(rendered_model: RenderedModel) -> None:
     """XC10, XC11: a relation the model holds between two drawn elements, which the diagram does not draw."""
     added = mcp.artifact_add_connection(

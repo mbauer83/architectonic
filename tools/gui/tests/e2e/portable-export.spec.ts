@@ -9,6 +9,8 @@ import { test, expect } from './coverage-fixture'
  * policy lets no other script run.
  *
  * Asserted on invariants of a real export, never on what the diagram draws today.
+ *
+ * @verifies REQ@1796731524.nf1tXf0  export a diagram that reads without a backend
  */
 
 const PORTABLE = '/diagrams/ARC@1783185029.4Ayzz3.one-enterprise-repository-many-engagements'
