@@ -1,9 +1,9 @@
-"""The candidate architecture: an authored, named candidate change to the architecture.
+"""The candidate architecture: a named candidate change to the architecture.
 
 Content, where a change set is mechanism. A person or an agent writes one deliberately, as part of
-the work: it has a name a reader can tell from its siblings, a short description of its core idea, a
-rationale, the end states it answers
-and the requirements it satisfies, and a place in the work — drafted, offered, integrated, rejected
+the work, and who wrote it is not recorded on it: it has a name a reader can tell from its siblings,
+a short description of its core idea, a rationale, the end states it answers and the requirements it
+satisfies, and a place in the work — drafted, offered, integrated, rejected
 or superseded. An adaptation in a stress analysis is one.
 
 **It holds a change set; it is not one.** What it proposes is `changes`, the same operation value a
@@ -56,7 +56,7 @@ CandidateState: TypeAlias = Literal["draft", "candidate", "integrated", "rejecte
 #: The closed set, so a refusal lists the states rather than restating them as strings.
 CANDIDATE_STATES: tuple[CandidateState, ...] = get_args(CandidateState)
 
-#: The state a candidate is written in, and the only one whose operations are its author's to change.
+#: The state a candidate is written in, and the only one whose operations an edit may change.
 DRAFT: CandidateState = "draft"
 
 

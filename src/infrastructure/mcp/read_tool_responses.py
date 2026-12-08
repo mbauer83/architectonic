@@ -16,8 +16,17 @@ from collections.abc import Mapping
 from types import MappingProxyType
 
 from src.application.artifacts.keyword_search import SEARCH_PAGE_SIZE
-from src.application.response_contract import CATALOG, EXPORT, ITEM, PAGE, BudgetOverride, ResponseContract
+from src.application.response_contract import (
+    CATALOG,
+    EXPORT,
+    ITEM,
+    PAGE,
+    BudgetOverride,
+    PerRequestedItem,
+    ResponseContract,
+)
 from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, effective_limit
+from src.infrastructure.write.operation_registry import operation_registry
 
 #: How every page-class tool's description says it is continued, in one sentence.
 PAGE_HINT = (
@@ -75,6 +84,28 @@ VIEWPOINT_QUERY = ResponseContract("catalog", BudgetOverride(
     "pass smaller ones, or lower those settings."
 ))
 
+def _entities_named(entity_ids: object) -> int:
+    return len(entity_ids) if isinstance(entity_ids, list) else 0
+
+
+#: A scaffold declares each entity it is asked for, a row describing it, and every connection among them
+#: twice (as an arrow and as a row). The widest diagram of the self-model, 37 entities, answers ~34 KB as
+#: sent, under 1 KB an entity; a densely connected selection takes more, which the 2 KB allows.
+DIAGRAM_SCAFFOLD = ITEM.sized_by_the_request(PerRequestedItem(
+    2 * 1024,
+    "a scaffold states each entity named in entity_ids and the connections among them: ~1 KB an entity as sent",
+    lambda arguments: _entities_named(arguments.get("entity_ids")),
+))
+
+#: An operation's record states every item of the batch it ran as it was applied. A dry run deleting each
+#: diagram of the self-model, 61 items, answers ~38 KB as sent, about 0.6 KB an item; an item that was
+#: refused carries its reason, which the 2 KB allows.
+OPERATION_RECORD = ITEM.sized_by_the_request(PerRequestedItem(
+    2 * 1024,
+    "an operation's record states each item of the batch its caller submitted: ~0.6 KB an item as sent",
+    lambda arguments: operation_registry.item_count(str(arguments.get("operation_id") or "")),
+))
+
 READ_TOOL_RESPONSES: Mapping[str, ResponseContract] = MappingProxyType({
     # ── architecture repository ─────────────────────────────────────────────
     "artifact_query_stats": CATALOG,
@@ -86,7 +117,7 @@ READ_TOOL_RESPONSES: Mapping[str, ResponseContract] = MappingProxyType({
     "artifact_query_search_artifacts": PAGE.with_page_size(SEARCH_PAGE_SIZE),
     "artifact_query_find_connections_for": PAGE,
     "artifact_query_find_neighbors": ITEM,
-    "artifact_diagram_scaffold": ITEM,
+    "artifact_diagram_scaffold": DIAGRAM_SCAFFOLD,
     "artifact_query_datatype_types": PAGE,
     "artifact_query_viewpoint": VIEWPOINT_QUERY,
     "artifact_query_witness_chain": ITEM,
@@ -98,7 +129,7 @@ READ_TOOL_RESPONSES: Mapping[str, ResponseContract] = MappingProxyType({
     "artifact_list_changes": PAGE,
     "artifact_help": CATALOG,
     "artifact_authoring_guidance": AUTHORING_GUIDANCE,
-    "artifact_get_operation": ITEM,
+    "artifact_get_operation": OPERATION_RECORD,
     "scratchpad_list": PAGE,
     "scratchpad_read": ITEM,
     "candidate_list": PAGE,

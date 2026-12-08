@@ -33,6 +33,7 @@ import type {
   SearchResultSchema,
 } from './search'
 import type {
+  ConnectionRemovalSchema,
   SyncDiagramToModelResultSchema,
   VerificationIssueSchema,
   WriteResultSchema,
@@ -326,6 +327,12 @@ describe('write results', () => {
   it('decodes the mutation envelope that carries it', () => {
     expectTypeOf<SchemaType<typeof WriteResultSchema>>().toEqualTypeOf<
       Immutable<components['schemas']['WriteResultResponse']>
+    >()
+  })
+
+  it('decodes a relation deletion, whose body adds the diagrams it redraws', () => {
+    expectTypeOf<SchemaType<typeof ConnectionRemovalSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['ConnectionRemovalResponse']>
     >()
   })
 

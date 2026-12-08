@@ -3084,7 +3084,12 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Remove a connection */
+        /**
+         * Remove a connection
+         * @description Delete the relation from the model, and take it out of every diagram that draws it in the same
+         *     write. A dry run names those diagrams; a diagram laid out by hand that a re-sync keeps drawing it
+         *     refuses the deletion, naming it.
+         */
         delete: operations["connections_delete_connection"];
         options?: never;
         head?: never;
@@ -9665,6 +9670,28 @@ export interface components {
             next_cursor: string | null;
             /** Total */
             total: number;
+        };
+        /**
+         * ConnectionRemovalResponse
+         * @description The mutation envelope, and the diagrams that draw the relation and are redrawn without it.
+         */
+        ConnectionRemovalResponse: {
+            /** Artifact Id */
+            artifact_id: string;
+            /** Content */
+            content: string | null;
+            /**
+             * Path
+             * @description POSIX path relative to the repository that contains the artifact.
+             */
+            path: string;
+            /** Redrawn Diagrams */
+            redrawn_diagrams: components["schemas"]["RedrawnDiagramResponse"][];
+            verification: components["schemas"]["WriteVerificationResponse"] | null;
+            /** Warnings */
+            warnings: string[];
+            /** Wrote */
+            wrote: boolean;
         };
         /**
          * ConnectionsAmongRequest
@@ -18303,6 +18330,16 @@ export interface components {
             link: string;
             /** Password */
             password: string;
+        };
+        /**
+         * RedrawnDiagramResponse
+         * @description A diagram the deletion takes the relation out of.
+         */
+        RedrawnDiagramResponse: {
+            /** Artifact Id */
+            artifact_id: string;
+            /** Name */
+            name: string;
         };
         /**
          * ReferenceSearchHit
@@ -31896,13 +31933,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Dry-run plan; nothing was removed */
+            /** @description Dry-run plan, nothing removed, naming the diagrams the deletion would redraw; or a committed deletion that redrew diagrams or carries warnings, naming them */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WriteResultResponse"];
+                    "application/json": components["schemas"]["ConnectionRemovalResponse"];
                 };
             };
             /** @description Successful Response */

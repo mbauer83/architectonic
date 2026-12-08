@@ -53,6 +53,16 @@ export const WriteResultSchema = Schema.Struct({
 export type WriteResult = typeof WriteResultSchema.Type
 
 /**
+ * Deleting a relation from the model takes it out of every diagram that draws it, in the same write; the
+ * answer names those diagrams — what a dry run would redraw, or what a committed deletion redrew.
+ */
+export const ConnectionRemovalSchema = Schema.Struct({
+  ...WriteResultSchema.fields,
+  redrawn_diagrams: Schema.Array(Schema.Struct({ artifact_id: Schema.String, name: Schema.String })),
+})
+export type ConnectionRemoval = typeof ConnectionRemovalSchema.Type
+
+/**
  * `deleted_diagram` is the sync's promise that it left the file alone — always `false`, because a
  * refresh never deletes, and reported so the guarantee is checkable rather than assumed. The handler
  * built its body without it, so the decoder had no reason to declare it either.

@@ -101,13 +101,17 @@ def test_creation_records_the_components_of_the_scope(drawn: _Drawn) -> None:
 
 
 def test_a_sync_stops_recording_an_entity_the_scope_no_longer_holds(drawn: _Drawn) -> None:
+    """Deleting the relations takes them out of the diagram in the same write (B201); the element stays
+    drawn, as an element that loses its last relation does, until a sync re-projects the scope."""
     drawn.take_the_queue_out_of_the_scope()
+    assert not drawn.frontmatter().get("connection-ids-used")
+    assert drawn.queue in drawn.frontmatter()["entity-ids-used"]
 
     synced = drawn.sync()
 
     assert synced["wrote"], synced
     assert synced["removed_entity_ids"] == [drawn.queue], synced
-    assert len(synced["removed_connection_ids"]) == 1, synced
+    assert synced["removed_connection_ids"] == [], synced
     assert '"Queue"' not in drawn.body()
     recorded = drawn.frontmatter()
     assert set(recorded["entity-ids-used"]) == {drawn.backend, drawn.pool}

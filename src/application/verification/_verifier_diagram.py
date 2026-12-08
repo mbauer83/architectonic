@@ -197,7 +197,10 @@ def verify_diagram(
     else:
         result.issues.append(_no_registry_issue(loc))
 
-    check_puml_structure(content, fm, result, loc, diagram_type_catalog=ctx.catalogs.diagram_types)
+    check_puml_structure(
+        content, fm, result, loc, diagram_type_catalog=ctx.catalogs.diagram_types,
+        display_alias_of=_display_alias_in(ctx.registry),
+    )
     check_puml_alias_declarations(content, fm, result, loc, diagram_type_catalog=ctx.catalogs.diagram_types)
     check_edge_label_overrides(content, fm, result, loc)
     check_groupings_are_identified(fm, result, loc)
@@ -248,3 +251,10 @@ def verify_matrix_diagram(
     # model moved under `projects/<slug>/`. Same fact, same code, a second kind of file.
     check_internal_links(content, path, result, loc)
     return result
+
+
+def _display_alias_in(registry: ArtifactRegistry | None) -> Callable[[str], str | None]:
+    """An entity's display alias as the model records it; none where there is no model to ask."""
+    if registry is None:
+        return lambda _entity_id: None
+    return lambda entity_id: (entity.display_alias if (entity := registry.get_entity(entity_id)) else None)

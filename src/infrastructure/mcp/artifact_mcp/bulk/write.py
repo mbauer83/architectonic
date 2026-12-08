@@ -14,6 +14,7 @@ from src.infrastructure.write.artifact_write.batch_transaction import (
     create_staging_repo,
     staged_write_guard,
 )
+from src.infrastructure.write.artifact_write.diagram_reconcile import reconcile_diagrams
 from src.infrastructure.write.operation_registry import operation_registry
 
 from .common import (
@@ -25,7 +26,7 @@ from .common import (
     unexecuted_batch_verification,
     unknown_item_fields,
 )
-from .diagram_refs import auto_sync_diagrams, collect_bulk_write_auto_sync_diagram_ids
+from .diagram_refs import collect_bulk_write_auto_sync_diagram_ids
 from .document_apply import apply_create_documents
 from .staged_state import staged_registry, staged_store
 from .write_apply import (
@@ -86,7 +87,9 @@ def write_batch(
     detail: BulkWriteDetail = "summary",
 ) -> dict[str, object]:
     """Stage *items*, verify the repository as a whole, and commit all of them or none."""
-    operation, reused_result = operation_registry.begin(tool_name=tool_name, idempotency_key=idempotency_key)
+    operation, reused_result = operation_registry.begin(
+        tool_name=tool_name, idempotency_key=idempotency_key, item_count=len(items),
+    )
 
     # `detail` shapes the reply and nothing else, so a replayed batch is re-shaped rather than
     # re-run: an idempotency key names one logical batch, not one level of detail.
@@ -299,7 +302,7 @@ def _sync_verify_and_commit(
             ),
         )
 
-        auto_sync_diagrams(
+        reconcile_diagrams(
             repo_root=staged_root,
             verifier=build_artifact_verifier(
                 staged_registry(

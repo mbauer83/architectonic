@@ -22,6 +22,8 @@ class OperationRecord:
     ended_at: float | None = None
     result: Any = None
     error: str | None = None
+    #: How many items the batch was submitted with: what a read of this record is sized by.
+    item_count: int = 0
 
     def snapshot(self) -> dict[str, Any]:
         return {
@@ -62,7 +64,9 @@ class OperationRegistry:
         for listener in listeners:
             listener(snapshot)
 
-    def begin(self, *, tool_name: str, idempotency_key: str | None) -> tuple[OperationRecord, Any | None]:
+    def begin(
+        self, *, tool_name: str, idempotency_key: str | None, item_count: int,
+    ) -> tuple[OperationRecord, Any | None]:
         with self._lock:
             if idempotency_key:
                 existing_id = self._completed_by_key.get((tool_name, idempotency_key))
@@ -79,6 +83,7 @@ class OperationRegistry:
                 phase="preflight",
                 enqueued_at=now,
                 started_at=now,
+                item_count=item_count,
             )
             self._by_operation_id[record.operation_id] = record
             snapshot = record.snapshot()
@@ -117,6 +122,12 @@ class OperationRegistry:
             record.error = error
             snapshot = record.snapshot()
         self._notify(snapshot)
+
+    def item_count(self, operation_id: str) -> int:
+        """How many items the batch an operation runs was submitted with; none for an unknown operation."""
+        with self._lock:
+            record = self._by_operation_id.get(operation_id)
+            return 0 if record is None else record.item_count
 
     def get(self, operation_id: str) -> dict[str, Any] | None:
         with self._lock:

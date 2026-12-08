@@ -23,6 +23,11 @@ from src.infrastructure.rest.routers._openapi import (
 )
 from src.infrastructure.rest.routers.connections.neighbor_routes import register_neighbor_routes
 from src.infrastructure.rest.routers.connections.read_routes import register_connection_read_routes
+from src.infrastructure.rest.routers.connections.removal_answer import (
+    CONNECTION_REMOVAL_WITH_RESULT,
+    ConnectionRemovalResponse,
+    connection_removal_answer,
+)
 
 # Accepted multiplicity formats: n  |  n..m  |  n..*  |  *
 
@@ -78,7 +83,7 @@ _DETAIL_RESPONSES: dict[int | str, Any] = {**WRITE_RESPONSES, **READ_RESPONSES}
 
 _DELETE_RESPONSES: dict[int | str, Any] = {
     **_DETAIL_RESPONSES,
-    200: {"model": WriteResultResponse, "description": "Dry-run plan; nothing was removed"},
+    200: {"model": ConnectionRemovalResponse, "description": CONNECTION_REMOVAL_WITH_RESULT},
 }
 
 
@@ -323,9 +328,12 @@ def remove_connection(
     connection_id: str, response: Response, dry_run: bool = True,
     catalogs: RuntimeCatalogs = Depends(runtime_catalogs_dependency),
 ) -> dict[str, Any] | None:
+    """Delete the relation from the model, and take it out of every diagram that draws it in the same
+    write. A dry run names those diagrams; a diagram laid out by hand that a re-sync keeps drawing it
+    refuses the deletion, naming it."""
     key = _endpoints_of(connection_id)
     repo_root, registry, verifier = s.get_write_deps(catalogs)
-    from src.infrastructure.write.artifact_write.connection_edit import remove_connection as _remove
+    from src.infrastructure.write.artifact_write import delete_connection_from_the_model as _remove
 
     try:
         result = s.authorized_write(
@@ -342,12 +350,7 @@ def remove_connection(
         )
     except ValueError as e:
         raise HTTPException(400, str(e))
-    # A committed removal has nothing to report; a dry run has its plan, which needs a status that
-    # permits a body.
-    if dry_run:
-        response.status_code = status.HTTP_200_OK
-        return s.write_result_to_dict(result)
-    return None
+    return connection_removal_answer(result, response, dry_run=dry_run)
 
 
 # ── Broken-reference cleanup ──────────────────────────────────────────────────
