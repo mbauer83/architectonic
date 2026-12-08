@@ -10,6 +10,7 @@ the module asked for as `__main__`, so no code path a deployment runs reads a fi
 
 from __future__ import annotations
 
+import argparse
 import runpy
 import sys
 from pathlib import Path
@@ -29,13 +30,22 @@ def at_the_instant(instant: str | None) -> list[str]:
     return [] if instant is None else [LAUNCHER, instant]
 
 
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog=LAUNCHER, description="Run a module of the product with its clock pinned to one instant."
+    )
+    parser.add_argument("instant", help="the instant, as YYYY-MM-DDTHH:MM:SSZ")
+    parser.add_argument("module", help="the module to run as __main__, e.g. src.infrastructure.backend.arch_backend")
+    parser.add_argument("arguments", nargs=argparse.REMAINDER, help="passed to the module unchanged")
+    return parser
+
+
 def main(argv: list[str]) -> None:
-    """Pin the clock to `argv[0]` (a `YYYY-MM-DDTHH:MM:SSZ` stamp) and run the module `argv[1]` with the rest."""
-    if len(argv) < 2:
-        raise SystemExit("usage: at_a_fixed_instant <YYYY-MM-DDTHH:MM:SSZ> <module> [argument …]")
-    instant, module, *arguments = argv
-    set_now_override(instant)
-    sys.argv = [module, *arguments]
+    """Pin the clock to the instant and run the module with the arguments that follow it."""
+    parsed = _parser().parse_args(argv)
+    set_now_override(parsed.instant)
+    module = parsed.module
+    sys.argv = [module, *parsed.arguments]
     runpy.run_module(module, run_name="__main__", alter_sys=True)
 
 
