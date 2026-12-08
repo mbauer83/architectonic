@@ -90,7 +90,8 @@ const sentence = (one: ConnectionRecord) =>
           class="cp-note"
           data-testid="delete-relations-holding"
         >
-          Save cannot delete it while these relations point at it; delete them first:
+          {{ several ? 'Save cannot delete one while these relations point at it; delete them first:'
+            : 'Save cannot delete it while these relations point at it; delete them first:' }}
         </p>
         <ul class="cp-list">
           <li
@@ -107,7 +108,8 @@ const sentence = (one: ConnectionRecord) =>
         class="cp-note"
         data-testid="delete-diagrams-holding"
       >
-        Save cannot delete it while other diagrams draw it; remove it from them first:
+        {{ several ? 'Save cannot delete one while another diagram draws it; remove it from them first:'
+          : 'Save cannot delete it while other diagrams draw it; remove it from them first:' }}
       </p>
       <ul class="cp-list">
         <li

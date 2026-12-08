@@ -32,7 +32,7 @@ const ready = computed(() => preview.data.value !== null && refusal.value === nu
 </script>
 
 <template>
-  <div class="cp-form">
+  <div class="cp-form line-delete">
     <h3 class="cp-title">
       Delete {{ relation.sentence }} from the model at Save?
     </h3>
@@ -100,3 +100,8 @@ const ready = computed(() => preview.data.value !== null && refusal.value === nu
     </div>
   </div>
 </template>
+
+<style scoped>
+/* Opened from the line's menu, whose surface fits a menu: held to the width a confirmation has (`canvas-pop--dialog`). */
+.line-delete { width: 480px; max-width: 100%; }
+</style>
