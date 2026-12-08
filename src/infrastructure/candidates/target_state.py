@@ -35,7 +35,6 @@ from src.application.change_sets.target_withdraw import withdrawal_of
 from src.domain.modules.module_types import ConnectionTypeName, EntityTypeName
 from src.domain.ontology_representation.target_state_relations import TargetStateRelations
 from src.infrastructure.app_bootstrap import get_module_registry
-from src.infrastructure.artifact_index import notify_paths_changed
 from src.infrastructure.candidates.apply import Written, write_operations
 from src.infrastructure.candidates.repository import CandidateConflict
 from src.infrastructure.candidates.service import CandidateService, minted_entity_id
@@ -66,7 +65,6 @@ def apply_as_target_state(service: CandidateService, ref: str, *, dry_run: bool)
     if not written.committed:
         service.store.save(candidate, record_revision(to_mapping(recorded)), applied=True)
         raise CandidateConflict(written.refusal or "The write path did not commit the target state.")
-    notify_paths_changed([service.store.path(candidate.id)])
     return answer | {"applied": True, "operation_id": written.operation_id}
 
 
@@ -162,7 +160,6 @@ def _released(service: CandidateService, withdrawn: CandidateArchitecture) -> bo
             )
         except CandidateConflict:
             continue
-        notify_paths_changed([service.store.path(withdrawn.id)])
         return True
     return False
 
@@ -241,6 +238,5 @@ def _integrated(service: CandidateService, moved: CandidateArchitecture) -> bool
             )
         except CandidateConflict:
             continue
-        notify_paths_changed([service.store.path(moved.id)])
         return True
     return False

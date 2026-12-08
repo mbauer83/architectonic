@@ -74,7 +74,7 @@ class ArtifactIndex(_ReverseReferenceQueries, _ScratchpadNoteQueries, _IconQueri
         self._ready = threading.Event()
         self._generation = 0
         self._etag = build_read_model_etag(self._scope_key, 0)
-        self._reference_generation = self._scratchpad_generation = 0
+        self._reference_generation = self._scratchpad_generation = self._candidate_generation = 0
         self._mem = _MemStore()
         name_hash = hashlib.blake2b(service_key(mounts).encode("utf-8"), digest_size=10).hexdigest()
         self._db = _SqliteStore(name_hash, self._mem, self.scope_for_path)
@@ -184,24 +184,32 @@ class ArtifactIndex(_ReverseReferenceQueries, _ScratchpadNoteQueries, _IconQueri
             references_before = self._mem.scratchpad_references_as_listed()
             for kind, path, data in parsed:
                 CHANGE_APPLIERS[kind](self, path, data)
-            # The generation is the *model's* read-model validator, and a scratchpad is not model
-            # content: it is not listed by `list_artifacts`, it ranks below everything in search, and
-            # its own routes are `no-cache` precisely because it changes independently of the model.
-            # A canvas saves about once a second while someone is thinking, so bumping here would
-            # invalidate every model ETag in the product at that rate, for a change almost no model
-            # reader can observe. The two kinds that do each have a counter of their own
-            # (`ReadDependence`): every scratchpad change, and one that alters a reference list.
-            if any(artifact_kind(kind).moves_model_generation for kind, _path, _data in parsed):
+            # The generation is the *model's* read-model validator, and neither a scratchpad nor a
+            # candidate architecture is model content: a scratchpad is not listed by `list_artifacts`,
+            # it ranks below everything in search, and its own routes are `no-cache` precisely because
+            # it changes independently of the model. A canvas saves about once a second while someone
+            # is thinking, so bumping here would invalidate every model ETag in the product at that
+            # rate, for a change almost no model reader can observe. The reads that do observe these
+            # kinds have counters of their own (`ReadDependence`): every scratchpad change, every
+            # candidate change, and one that alters a reference list.
+            kinds = {kind for kind, _path, _data in parsed}
+            if any(artifact_kind(kind).moves_model_generation for kind in kinds):
                 self._bump_generation()
-            else:
+            if "scratchpad" in kinds:
                 self._scratchpad_generation += 1
+            if "candidate-architecture" in kinds:
+                self._candidate_generation += 1
             if self._mem.scratchpad_references_as_listed() != references_before:
                 self._reference_generation += 1
         return self.read_model_version()
 
     def read_model_version(self) -> ReadModelVersion:
         self._ensure_loaded()
-        beside = {"references": self._reference_generation, "scratchpads": self._scratchpad_generation}
+        beside = {
+            "references": self._reference_generation,
+            "scratchpads": self._scratchpad_generation,
+            "candidates": self._candidate_generation,
+        }
         return read_model_version_at(self._scope_key, self._generation, **beside)
 
     def generation(self) -> int:

@@ -104,8 +104,9 @@ def register_connection_read_routes(router: APIRouter) -> None:
         )] = None,
         artifact_type: Annotated[list[str] | None, Query(
             description=(
-                "Match entities and documents with these types (a document's type is its doc_type). "
-                "A candidate architecture has no type, so naming one leaves candidates out."
+                "Match entities, diagrams and documents with these types (a document's type is its "
+                "doc_type), as the artifact listing does. Scratchpads, their notes and candidate "
+                "architectures have no type, so naming one leaves them out."
             ),
         )] = None,
         include_record_types: Annotated[list[SearchableKind] | None, Query(

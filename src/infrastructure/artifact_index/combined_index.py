@@ -76,5 +76,7 @@ class CombinedArtifactView(
             generation=eng.generation + ent.generation,
             etag=f"{eng.etag}:{ent.etag}",
             references_etag=f"{eng.references_etag}:{ent.references_etag}",
-            scratchpads_etag=f"{eng.scratchpads_etag}:{ent.scratchpads_etag}",
+            scratchpads_and_candidates_etag=(
+                f"{eng.scratchpads_and_candidates_etag}:{ent.scratchpads_and_candidates_etag}"
+            ),
         )
