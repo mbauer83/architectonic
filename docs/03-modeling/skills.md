@@ -2,16 +2,58 @@
 
 A skill is a folder of instructions an AI agent loads when a task matches the skill's description:
 how to look something up in the model, how to carry a change from code back into it, how to run an
-assurance method. The repository ships its skills in `skills/`, one folder each. A skill names the
-MCP tools it uses, so it assumes the servers of [Interfaces & MCP](interfaces-and-mcp.md) are
-connected.
+assurance method. The product's skills are in `skills/`, one folder each. A skill names the MCP
+tools it uses, so it assumes the servers of [Interfaces & MCP](interfaces-and-mcp.md) are connected.
+Only a skill's description is read when a session starts; the rest is read when a task calls for it.
+
+&nbsp;
+
+## Which skill for which work
+
+The skills follow the flow of [how the product fits into a team's work](../media/how-it-fits.svg):
+reading in the middle, planning on the left, building, running and assuring on the right.
+
+**Asking and checking, in any role.** `architectonic-orient` is the entry. It answers questions from
+the model in the asker's terms: what something is and why, what depends on it, whether requirements
+are met, what changed, which engagement this is and what you may do. It needs only the read mount,
+it explains how a change reaches the model and the enterprise when asked, and it names the skill
+for any other work.
+
+**Planning, modelling and deciding.** `architecture-modelling` authors entities, relations,
+documents and diagrams in an engagement, from a sketch to verified content. `reverse-architecture`
+brings infrastructure as code into the model and keeps it in line when the infrastructure changes.
+
+**Building and running the system.** `architecture-for-implementers` is for coding agents. Before a
+change it identifies the model elements the change touches, from the task's own references, the
+files the model cites and what the code names, and says how sure it is. It collects what constrains
+them, the decisions that apply and the guidelines and standards the model holds, and applies those
+guidelines while writing the code. Afterwards it judges where the build departs from the model and
+feeds that back by the route that fits.
+
+**Assuring.** `assurance` reads and writes the confidential assurance store: hazard analysis (STPA),
+incident investigation (CAST), failure modes (FMEA), risk and compliance, and the assurance case in
+GSN, each method in a reference of its own. `security-signals` brings SBOMs and advisories in from
+an agent or a build pipeline and answers which elements a vulnerability affects, and records that a
+finding does not apply. Both need the assurance mounts and a clearance.
+
+Every skill that makes or explains a change carries the same `references/change-routes.md`: saving
+in an engagement, a change proposed to enterprise content, promotion and review, what "released" and
+"archived" mean for each kind of artifact, and what someone without a write role does.
 
 &nbsp;
 
 ## Installing them
 
-Claude Code reads skills from `.claude/skills/` in the project an agent works in, and from
-`~/.claude/skills/` for every project. Copy or link the folders you want there:
+**From the deployment, over MCP.** The read mounts serve the skills by the MCP skills extension
+(`io.modelcontextprotocol/skills`, in Beta): `/mcp/read` serves the architecture skills and
+`/mcp/assurance-read` the two that use the assurance tools. A client that supports the extension
+lists them, shows each for approval and reads its files as resources (`skill://<skill>/<file>`), each
+checked against the digest the listing states. The skills are the ones the deployment's version
+ships, so they match its tools. Reading them takes the same access as the mount's tools.
+
+**As files.** Claude Code reads skills from `.claude/skills/` in the project an agent works in, and
+from `~/.claude/skills/` for every project. Copy the folders you want there from a checkout or a
+release of the version your deployment runs:
 
 ```bash
 mkdir -p .claude/skills
@@ -19,43 +61,20 @@ cp -r /path/to/architectonic/skills/architectonic-orient .claude/skills/
 cp -r /path/to/architectonic/skills/architecture-for-implementers .claude/skills/
 ```
 
-Other clients that read the same skill format take the same folders in their own skills directory.
-Only the description of each installed skill is read at the start of a session; the rest is read
-when a task calls for it.
+Each folder is complete on its own; `skills/_shared/` holds the source of the files several skills
+carry and need not be copied. Other clients that read the same skill format take the same folders
+in their own skills directory.
 
-&nbsp;
-
-## Which skill for which work
-
-**Looking things up, in any role.** `architectonic-orient` is the entry. It answers questions from
-the model in the asker's terms: what something is and why, what depends on it, whether requirements
-are met, what changed. It needs only the read mount, and it routes other work to the skills below.
-
-**Building and running the system.** `architecture-for-implementers` is for coding agents. Before a
-change it identifies the model elements the change touches, from the task's own references, the
-files the model cites and what the code names, and says how sure it is. It collects what constrains
-them, the decisions that apply and the guidelines and standards the model holds, and applies those
-guidelines while writing the code. Afterwards it judges where the build departs from the model and feeds that
-back: an engagement save, a recorded change to enterprise content, a candidate architecture for the
-architect, or a written finding for the element's owner.
-
-**Planning, modelling and deciding.** `architecture-modelling` authors entities, relations,
-diagrams and documents in an engagement; `reverse-architecture` brings infrastructure as code into
-the model.
-
-**Assuring.** `stpa-analysis`, `cast-investigation`, `grc-management` and `assurance-case` carry the
-assurance methods. They need the assurance mounts and a clearance.
-
-**Working on this repository.** The skills for contributors, which scaffold a diagram type or an
-ontology module and author or run a usability scenario, live in `skills-contrib/`. They name paths
-of a source checkout, so they are not listed here and no deployment serves them.
+**For contributors.** The skills for work on this source tree, which scaffold a diagram type or an
+ontology module and write or run a usability scenario, are in `skills-contrib/`. They name paths of a
+source checkout, so they are not listed here and no deployment serves them.
 
 &nbsp;
 
 ## The skills
 
 The table states each skill's own name and description, which is what an agent's host reads to
-decide whether to load it. It is generated from the skills by
+decide whether to load it, and the mount that serves it. It is generated from the skills by
 `uv run tools/docs/generate_mcp_docs.py`.
 
 <!-- mcp-tools:begin skills -->

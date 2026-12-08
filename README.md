@@ -282,8 +282,9 @@ The agent can then `artifact_query_search_artifacts`, walk the graph with
 
 The skills in `skills/` teach an agent how to use those tools: `architectonic-orient` for looking
 things up in any role, `architecture-for-implementers` for coding against the model and feeding
-differences back. See [Agent skills](docs/03-modeling/skills.md) for the rest and how to install
-them.
+differences back, and skills for modelling, infrastructure as code, assurance and security signals.
+The read mounts serve them to clients that support MCP skills; see
+[Agent skills](docs/03-modeling/skills.md) for the set and how to install them.
 
 ### Optional extras
 
@@ -337,7 +338,6 @@ Under consideration:
 - [ ] Proposing changes to promoted content from an engagement deployment. Promotion currently runs
       one direction, once, per artifact: afterwards the enterprise copy is the authority and a local
       deployment can no longer propose anything about it.
-- [ ] Rework of the packaged agent skills.
 - [ ] Broader persona and scenario usability coverage. Modelling, decision support,
       implementation guidance, the assurance methods, and mixed-channel situations in
       which a person and a delegated agent work the same problem from different surfaces
