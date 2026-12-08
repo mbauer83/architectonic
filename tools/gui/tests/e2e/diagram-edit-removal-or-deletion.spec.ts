@@ -66,8 +66,18 @@ test.beforeAll(async ({ request }) => {
   other = await diagram(request, OTHER_NAME, [alpha, beta], [serving])
 })
 
+/**
+ * Everything made here goes, the elements as well as the diagrams: they are ungrouped, and an element left
+ * behind is one more in "Uncategorized" for every spec that runs after this one over the same repository.
+ * In the order made, so each element's relations leave with the element that owns them before the next is
+ * asked; each deletion is asked until the index has caught up with the one before it.
+ */
 test.afterAll(async ({ request }) => {
   for (const id of made.diagrams) await request.delete(`/api/diagrams/${encodeURIComponent(id)}?dry_run=false`)
+  for (const id of made.elements) {
+    await expect.poll(async () => (await request.delete(`/api/entities/${encodeURIComponent(id)}?dry_run=false`)).ok(),
+      { timeout: 30_000 }).toBe(true)
+  }
 })
 
 const open = async (page: Page): Promise<Locator> => {

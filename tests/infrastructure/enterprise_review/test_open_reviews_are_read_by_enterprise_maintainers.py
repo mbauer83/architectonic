@@ -89,6 +89,11 @@ def test_a_deployment_without_enterprise_authority_reviews_nothing(reviewing: di
 
     assert answer.status_code == 409, answer.text
     assert "authority over the enterprise repository" in answer.text
+    # A statement about the deployment, not the request: `not_configured`, as every route this deployment
+    # does not serve answers, so a walk reads it as not served here rather than as a broken read.
+    detail = answer.json()["detail"]
+    assert detail["code"] == "not_configured", detail
+    assert detail["details"]["capability"] == "enterprise-authority", detail
 
 
 def test_mcp_answers_the_maintainer_as_rest_does(reviewing: dict[str, Any]) -> None:

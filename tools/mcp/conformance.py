@@ -188,6 +188,12 @@ UNEXERCISED: Mapping[str, str] = {
     "analysis_incidence": _NEEDS_AN_ANALYSIS,
     "analysis_progress": _NEEDS_AN_ANALYSIS,
     "analysis_test_set": _NEEDS_AN_ANALYSIS,
+    "artifact_list_reviews": (
+        "answered only on the deployment that serves the enterprise repository in admin mode, to an enterprise "
+        "maintainer; the fixture backend serves an engagement, where it refuses as not configured. "
+        "test_open_reviews_are_read_by_enterprise_maintainers calls it through both transports on such a "
+        "deployment."
+    ),
     "assurance_vulnerability_impact": (
         "needs a canonical vulnerability id that exists in the store, which only an ingested signal "
         "snapshot supplies — and ingesting one is a write. Comes with the fixture store."

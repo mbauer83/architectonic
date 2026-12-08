@@ -18,6 +18,8 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
+import pytest
+
 from src.application.verification.artifact_verifier_rules import check_puml_structure
 from src.application.verification.artifact_verifier_types import VerificationResult
 
@@ -103,3 +105,49 @@ def test_an_entity_the_model_does_not_hold_is_left_to_the_reference_rules() -> N
     )
 
     assert [issue for issue in result.issues if issue.code == "E309"] == []
+
+
+#: Every way the owning reader (`puml_alias_declarations`) lets a body declare an alias, stated over what
+#: PlantUML permits after it rather than over what a renderer emits today: a junction's coloured circle,
+#: the compound colour a reading lens writes, a stereotype, a block opener, a label holding the word "as",
+#: a sprite before the name, a hyphen in the alias, and the macro form that puts the alias first.
+_DECLARATION_FORMS = {
+    "junction": 'circle " " as {alias} #252327',
+    "compound colour": 'rectangle "Drawn" <<function>> as {alias} #back:E6F3FF;line:000000;text:000000',
+    "stereotype after the alias": 'rectangle "Drawn" as {alias} <<Note>>',
+    "block opener": 'rectangle "Drawn" as {alias} #E6F3FF {{\n}}',
+    "label holding the word as": 'rectangle "Drawn as Drawn" as {alias}',
+    "sprite before the name": 'rectangle "<$archimate_goal{{scale=1.2}}> Drawn" as {alias}',
+    "macro": 'Container({alias}, "Drawn", "Python")',
+}
+
+
+@pytest.mark.parametrize("form", sorted(_DECLARATION_FORMS))
+@pytest.mark.parametrize("alias", ["APP_AaaAaa", "APP_Aaa-Aa"])
+def test_a_recorded_entity_declared_in_any_permitted_form_is_drawn(form: str, alias: str) -> None:
+    """The round trip: the alias the record states, declared in a body as the syntax permits, is seen
+    as drawn. A reading that anchored the alias to the line's end lost every decorated form here."""
+    path = Path("repo/diagram-catalog/diagrams/CC@1000000009.DdDdDd.containers.puml")
+    declaration = _DECLARATION_FORMS[form].format(alias=alias)
+    content = f"""---
+artifact-id: CC@1000000009.DdDdDd.containers
+artifact-type: diagram
+name: Containers
+diagram-type: archimate-application
+entity-ids-used:
+- {DRAWN}
+---
+@startuml
+title Containers
+{declaration}
+@enduml
+"""
+    from src.domain.repository.frontmatter import parse_frontmatter  # noqa: PLC0415
+
+    result = VerificationResult(path=path, file_type="diagram")
+    check_puml_structure(
+        content, parse_frontmatter(content), result, str(path), diagram_type_catalog=_diagram_types(),
+        display_alias_of={DRAWN: alias}.get,
+    )
+
+    assert [issue.message for issue in result.issues if issue.code == "E309"] == []
