@@ -22,6 +22,7 @@ from src.domain.diagrams.portable_reading import (
     PortableElement,
     PortableReading,
     PortableRelation,
+    PortableStamp,
     exported_attributes,
 )
 from src.domain.ontology_representation.artifact_types import DiagramRecord, EntityRecord
@@ -43,7 +44,7 @@ def portable_reading(
     statement: PortableContents | None,
     diagram_entities: Mapping[str, object],
     classification: str | None,
-    exported_at: str,
+    stamp: PortableStamp,
 ) -> PortableReading:
     """What the portable file of *record*, whose body is *puml*, holds beside its picture.
 
@@ -71,7 +72,7 @@ def portable_reading(
         diagram_name=record.name,
         diagram_type=record.diagram_type,
         classification=classification,
-        exported_at=exported_at,
+        stamp=stamp,
         elements=parts.elements,
         relations=parts.relations,
         diagram_entities=parts.diagram_entities,

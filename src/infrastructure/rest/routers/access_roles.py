@@ -215,7 +215,8 @@ def list_decisions(  # noqa: PLR0913 - one parameter for each thing the log is n
     return {
         "items": [
             {
-                "at": entry.at, "principal_id": entry.principal_id, "token_id": entry.token_id,
+                "entry_id": entry.entry_id, "at": entry.at, "principal_id": entry.principal_id,
+                "token_id": entry.token_id,
                 "principal_login": logins[entry.principal_id],
                 "token_name": tokens[entry.token_id] if entry.token_id is not None else None,
                 "operation_id": entry.operation_id, "action": entry.action, "resource": entry.resource,

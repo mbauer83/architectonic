@@ -200,6 +200,11 @@ assurance:
   neighbors_max_nodes: 150             # node budget per traversal response (hard clamp 1000)
   neighbors_max_edges: 300             # edge budget per traversal response (hard clamp 2000)
   neighbors_time_budget_seconds: 2.0   # wall-clock budget; exceeding it aborts the whole request
+
+exchange:
+  max_document_bytes: 10000000         # largest model-exchange document an import reads
+  portable_file_names_exporter: true   # the foot of a portable diagram file names the account that
+                                       # exported it, by display name; false leaves the name out
 ```
 
 These apply globally and are read at startup; they are not configurable via
@@ -211,6 +216,8 @@ sessions, tokens and the networks requests are accepted from — has a page of i
 bounds are covered in full in [Viewpoints — schema
 reference](viewpoints-schema.md#execution-result--bounds); `guidance.default_source` in
 [Authoring guidance](../05-extensibility/guidance.md#importing).
+`exchange.portable_file_names_exporter` applies only where accounts are served; see
+[the export stamp](access-configuration.md#the-export-stamp-on-a-portable-file).
 `storage.read_model.semantic_search` adds a second retriever to search, fusing its ranking with
 the term-based one rather than appending to it — see [Search](../03-modeling/views-and-exploration.md#search).
 The asset it needs is acquired once per machine and is not shipped in the image; a deployment

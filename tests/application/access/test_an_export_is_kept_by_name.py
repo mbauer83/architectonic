@@ -32,9 +32,10 @@ def test_the_export_is_a_recorded_read() -> None:
 def test_an_allowed_export_is_kept_in_full(tmp_path: Path) -> None:
     log = SqliteDecisionLog(tmp_path / "decisions.sqlite3")
 
-    log_decision(log, LOCAL_USER, _EXPORT, _resource, Permitted(("reads",)), engagement="ENG-A", now=1_000)
+    kept = log_decision(log, LOCAL_USER, _EXPORT, _resource, Permitted(("reads",)), engagement="ENG-A", now=1_000)
 
     [entry] = log.decisions().items
+    assert kept is not None and entry.entry_id == kept, "the file names the entry the log lists"
     assert (entry.operation_id, entry.outcome, entry.principal_id, entry.at) == (
         "diagrams_export_portable_diagram", "allow", LOCAL_USER.id, 1_000,
     )
@@ -52,7 +53,8 @@ def test_a_refused_export_is_kept_as_every_refusal_is(tmp_path: Path) -> None:
 def test_an_ordinary_read_is_still_counted_not_listed(tmp_path: Path) -> None:
     log = SqliteDecisionLog(tmp_path / "decisions.sqlite3")
 
-    log_decision(log, LOCAL_USER, _SVG, _resource, Permitted(("reads",)), engagement="ENG-A", now=1_000)
+    kept = log_decision(log, LOCAL_USER, _SVG, _resource, Permitted(("reads",)), engagement="ENG-A", now=1_000)
 
+    assert kept is None
     assert not log.decisions().items
     assert [count.count for count in log.read_counts(since_day=0).items] == [1]

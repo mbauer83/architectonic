@@ -3793,6 +3793,11 @@ export interface paths {
          *     draws, the relations it draws, and the reader: select an element and see what it reaches along those
          *     relations. The file carries its own content security policy; it fetches nothing.
          *
+         *     The file's foot and metadata say when it was made, from which repository and by which version of the
+         *     product, and its metadata names the decision-log entry recording the export. Where accounts are served and
+         *     the deployment names exporters (`exchange.portable_file_names_exporter`), the foot names the exporter by
+         *     display name.
+         *
          *     Refused for a diagram type the allow-list does not name (ArchiMate and C4 views, sequence, activity and
          *     data-type diagrams are exported), and for a diagram stating a classification the reader may not take out.
          */
@@ -10652,6 +10657,8 @@ export interface components {
             at: number;
             /** Determining */
             determining: string[];
+            /** Entry Id */
+            entry_id: string;
             /** Operation Id */
             operation_id: string;
             /**

@@ -14,7 +14,7 @@ const held = (kind: string, id: string): string => `SEQ@1.x.flow#${kind}/${id}`
 
 const data = JSON.stringify({
   diagram_id: 'SEQ@1.x.flow', diagram_name: 'Flow', diagram_type: 'sequence', classification: null,
-  exported_at: '2026-12-09T10:00:00Z',
+  stamp: { exported_at: '2026-12-09T10:00:00Z', source: 'ENG', product_version: '0.14.0', exported_by: null, decision_entry: null },
   elements: [
     { artifact_id: held('lifeline', 'a'), name: 'Caller', artifact_type: 'lifeline', summary: '', attributes: {}, display_alias: 'a' },
     { artifact_id: held('lifeline', 'b'), name: 'Service', artifact_type: 'lifeline', summary: '', attributes: {}, display_alias: 'b' },

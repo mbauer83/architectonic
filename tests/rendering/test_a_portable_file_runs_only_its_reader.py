@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from src.domain.diagrams.portable_reading import DRAWN_RELATIONS_ONLY, PortableElement, PortableReading
+from src.domain.diagrams.portable_reading import DRAWN_RELATIONS_ONLY, PortableElement, PortableReading, PortableStamp
 from src.infrastructure.picture_reading.portable_file import (
     ReaderBundle,
     ReaderNotBuilt,
@@ -80,10 +80,16 @@ def test_a_drawn_picture_keeps_everything_its_elements_are_found_by(rendered_mod
     assert "data:image/png;base64," in markup, "the broker's icon is kept, re-encoded, inside the file"
 
 
+STAMP = PortableStamp(
+    exported_at="2026-12-08T10:00:00Z", source="ENG-A", product_version="0.14.0", exported_by=None,
+    decision_entry=None,
+)
+
+
 def _reading(name: str = "Order System", classification: str | None = None) -> PortableReading:
     return PortableReading(
         diagram_id="ARC@1.x.view", diagram_name=name, diagram_type="archimate-layered",
-        classification=classification, exported_at="2026-12-08T10:00:00Z",
+        classification=classification, stamp=STAMP,
         elements=(PortableElement(
             artifact_id="APP@1.a.orders", name=name, artifact_type="application-component",
             summary=name, attributes={"owner": name}, display_alias="APP_a",
@@ -150,7 +156,8 @@ def test_the_policy_runs_the_bundled_reader_by_its_hash_and_fetches_nothing() ->
 def test_the_file_states_its_terms() -> None:
     document = portable_file(_reading(classification="TLP:GREEN"), "<svg/>", _BUNDLE)
 
-    assert re.search(r"Exported 2026-12-08T10:00:00Z from diagram ARC@1\.x\.view", document)
+    assert re.search(r"From diagram ARC@1\.x\.view", document)
+    assert "Exported 2026-12-08T10:00:00Z from ENG-A, version 0.14.0." in document
     assert DRAWN_RELATIONS_ONLY in document
     assert '<p class="pr-marking">TLP:GREEN</p>' in document
 

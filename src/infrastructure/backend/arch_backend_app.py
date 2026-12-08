@@ -26,6 +26,7 @@ from src.infrastructure.mcp.artifact_mcp import auto_start_default_watcher
 from src.infrastructure.mcp.mcp_artifact_server import mcp_read, mcp_write
 from src.infrastructure.mcp.mcp_assurance_server import mcp_assurance_read, mcp_assurance_write
 from src.infrastructure.mcp.streamable_http_mount import mounted
+from src.infrastructure.product_version import product_version
 from src.infrastructure.rest.routers import _served
 
 logger = logging.getLogger(__name__)
@@ -207,22 +208,6 @@ async def _on_repo_changed(repo_path: Path) -> None:
     )
 
 
-def _document_version() -> str:
-    """The OpenAPI document's version, read from package metadata.
-
-    Read rather than declared: the two were maintained separately and had already diverged — the
-    document claimed 0.3.0 against a 0.1.0 package — so a client that pinned the document version
-    was pinning a number nothing produced.
-    """
-    from importlib.metadata import PackageNotFoundError  # noqa: PLC0415
-    from importlib.metadata import version as package_version  # noqa: PLC0415
-
-    try:
-        return package_version("architectonic")
-    except PackageNotFoundError:
-        return "0.0.0+unknown"
-
-
 def _build_app(  # type: ignore[no-untyped-def]
     credentials: "GitCredentials | None" = None, *, access: "AccessRuntime | None" = None,
 ):
@@ -322,7 +307,7 @@ def _build_app(  # type: ignore[no-untyped-def]
 
     app = FastAPI(
         title="Architecture Repository Backend",
-        version=_document_version(),
+        version=product_version(),
         lifespan=lifespan,
         generate_unique_id_function=manifest_operation_id,
         responses=APP_RESPONSES,

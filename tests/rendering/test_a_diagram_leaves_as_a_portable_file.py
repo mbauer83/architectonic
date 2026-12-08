@@ -19,7 +19,7 @@ from fastapi.testclient import TestClient
 from src.application.artifacts.repository import ArtifactRepository
 from src.application.artifacts.schema import SCHEMATA_DIR, clear_schema_cache
 from src.application.artifacts.visibility import UNRESTRICTED, Readable, VisibilityScope, reading_with
-from src.domain.diagrams.portable_reading import DRAWN_RELATIONS_ONLY
+from src.domain.diagrams.portable_reading import DRAWN_RELATIONS_ONLY, PortableStamp
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.mcp import mcp_artifact_server as mcp
@@ -178,7 +178,8 @@ def test_an_element_the_reader_may_not_read_carries_no_facts(rendered_model: Ren
         with reading_with(lambda: withheld):
                 reading = portable_reading(
                 picture_sources(process_runtime_catalogs()), record, scene.path.read_text(encoding="utf-8"),
-                statement=None, diagram_entities={}, classification=None, exported_at="2026-12-08T00:00:00Z",
+                statement=None, diagram_entities={}, classification=None,
+                stamp=PortableStamp("2026-12-08T00:00:00Z", "ENG-PIC", "0.14.0", None, None),
             )
 
     carried = {element.artifact_id for element in reading.elements}

@@ -30,7 +30,7 @@ from src.application.access.authorization import (
     decide,
 )
 from src.application.access.clearance import AssuranceReach, naming_a_missing_clearance
-from src.application.access.decision_log import DecisionLog, log_decision
+from src.application.access.decision_log import Decided, DecisionLog, log_decision
 from src.application.access.grants import current_grants
 from src.application.access.principal_facts import facts_at, implicit_facts
 from src.application.access.reader_visibility import NO_SPACES, SHARED_KIND, SpaceContent, visibility_of
@@ -377,13 +377,27 @@ class AccessRuntime:
     ) -> Decision:
         """Whether `principal` may perform `operation` here: the one decision routes and tools ask for
         before acting. Recorded in the decision log where there is one."""
+        return self.decided(principal, operation, resource).decision
+
+    def decided(
+        self, principal: Principal, operation: Operation, resource: Callable[[], ResourceReference],
+    ) -> Decided:
+        """`decide`, with the id of the log entry keeping it where one is kept in full."""
         decision = self.would_permit(principal, operation, resource)
-        if self.decision_log is not None:
-            log_decision(
-                self.decision_log, principal, operation, resource, decision, engagement=self.engagement,
-                now=epoch_seconds(),
-            )
-        return decision
+        entry = log_decision(
+            self.decision_log, principal, operation, resource, decision, engagement=self.engagement,
+            now=epoch_seconds(),
+        ) if self.decision_log is not None else None
+        return Decided(decision, entry)
+
+    def display_name_of(self, principal: Principal) -> str | None:
+        """The display name of `principal`'s account, on one line; None without accounts, for the service, and
+        for an account that states none. Never its login, address or id."""
+        if self.identity is None or isinstance(principal.credential, ImplicitCredential):
+            return None
+        with self.identity.store.reading() as view:
+            account = view.account(principal.id)
+        return _one_line(account.display_name) if account is not None and account.display_name else None
 
 
 #: The refusals of an operation on the engagement as a whole that are decided again for each of its spaces:

@@ -13,7 +13,7 @@ body { margin: 0; font: 14px/1.45 system-ui, sans-serif; color: var(--text); bac
   border: 1px solid var(--border-strong); background: var(--surface);
 }
 .pr-terms { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
-.pr-main { display: flex; height: calc(100vh - 92px); }
+.pr-main { display: flex; height: calc(100vh - 120px); }
 .pr-picture { flex: 1; overflow: auto; background: var(--paper); }
 .pr-picture:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .pr-picture svg { display: block; max-width: none; }
@@ -23,6 +23,9 @@ body { margin: 0; font: 14px/1.45 system-ui, sans-serif; color: var(--text); bac
 }
 .pr-panel {
   width: 320px; overflow: auto; padding: 12px 16px; border-left: 1px solid var(--border); background: var(--surface);
+}
+.pr-stamp {
+  padding: 6px 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; background: var(--surface);
 }
 .pr-element h2 { margin: 0; font-size: 16px; }
 .pr-type { margin: 0; color: var(--muted); font-size: 12px; }

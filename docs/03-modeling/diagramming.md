@@ -472,6 +472,10 @@ flow** runs the direction along the lit lines, and the keys are the same (`Enter
   rebuilt for the file, so it carries no diagram source, comments or links.
 - **Every export is recorded.** Where accounts are served, each export is kept by name in the
   decision log, like a change. A single-user installation keeps no decision log.
+- **The file is stamped.** Its foot says when it was exported (UTC), from which repository and with
+  which version of the product, and, where accounts are served, by whom. Its metadata names the
+  decision-log entry that records the export. See
+  [the export stamp](../reference/access-configuration.md#the-export-stamp-on-a-portable-file).
 
 The same file is available at `GET /api/diagrams/{id}/portable` and from the command line with
 `arch-exchange portable-diagram` (see [CLI and backend](../reference/cli-and-backend.md#portable-diagram-files)).

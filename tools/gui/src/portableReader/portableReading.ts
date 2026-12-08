@@ -34,7 +34,6 @@ export interface PortableReading {
   readonly diagram_name: string
   readonly diagram_type: string
   readonly classification: string | null
-  readonly exported_at: string
   readonly elements: readonly PortableElement[]
   readonly relations: readonly PortableRelation[]
   readonly diagram_entities: Readonly<Record<string, unknown>>
@@ -70,7 +69,6 @@ export const portableReadingFrom = (json: string): PortableReading => {
     diagram_name: text(data.diagram_name),
     diagram_type: text(data.diagram_type),
     classification: text(data.classification) || null,
-    exported_at: text(data.exported_at),
     elements: rows(data.elements).flatMap(elementOf),
     relations: rows(data.relations).flatMap(relationOf),
     diagram_entities: isRaw(data.diagram_entities) ? data.diagram_entities : {},

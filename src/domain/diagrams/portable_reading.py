@@ -107,6 +107,30 @@ class PortableRelation:
 
 
 @dataclass(frozen=True, slots=True)
+class PortableStamp:
+    """When, where from and by which product a portable file was made, and where that is on record.
+
+    Shown at the foot of the file and stated again in its metadata. The exporter is named by display name
+    only, never by login, address or id, and only where the deployment names exporters and has accounts.
+    """
+
+    #: UTC ISO-8601.
+    exported_at: str
+    #: The repository the diagram was exported from, by the name the deployment serves it under.
+    source: str
+    product_version: str
+    exported_by: str | None
+    #: The decision-log entry recording the export; None where no log keeps one (a single-user installation).
+    decision_entry: str | None
+
+
+def stamp_line(stamp: PortableStamp) -> str:
+    """The stamp as the foot of the file reads it."""
+    by = f"by {stamp.exported_by}, " if stamp.exported_by else ""
+    return f"Exported {by}{stamp.exported_at} from {stamp.source}, version {stamp.product_version}."
+
+
+@dataclass(frozen=True, slots=True)
 class PortableReading:
     """Everything a portable file holds beside its picture."""
 
@@ -115,8 +139,8 @@ class PortableReading:
     diagram_type: str
     #: The classification the diagram states, shown as its handling marking; None where it states none.
     classification: str | None
-    #: When the file was made, UTC ISO-8601.
-    exported_at: str
+    #: When, where from and by which product the file was made.
+    stamp: PortableStamp
     elements: tuple[PortableElement, ...]
     relations: tuple[PortableRelation, ...]
     #: The diagram's own statement of what it draws, as the picture's mapping reads it.

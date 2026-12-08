@@ -7,7 +7,8 @@ stored body might have smuggled past the picture's rebuilding would still not ru
 
 What the file holds beside the picture is JSON in a `<script type="application/json">`, which no browser
 executes. Stored text cannot end that element: `<`, `>` and `&` are written as JSON escapes, so a name
-spelled `</script>` stays a name. Every piece of text the head shows is HTML-escaped.
+spelled `</script>` stays a name. Every piece of text the head and the foot show is HTML-escaped, and so is
+every value of the metadata: an exporter's display name and a repository's name are text someone typed.
 
 The reader is the GUI's own (`tools/gui/src/portableReader/`), built as a second entry without Vue; this
 module does not know what it does, only that it is a script and a stylesheet.
@@ -22,8 +23,11 @@ from dataclasses import asdict, dataclass
 from html import escape
 from pathlib import Path
 
-from src.domain.diagrams.portable_reading import DRAWN_RELATIONS_ONLY, PortableReading
+from src.domain.diagrams.portable_reading import DRAWN_RELATIONS_ONLY, PortableReading, PortableStamp, stamp_line
 from src.infrastructure.backend.gui_dist import gui_dist
+
+#: What the file's own metadata names are prefixed with.
+_META_PREFIX = "architectonic:"
 
 #: Where the GUI build writes the reader, under its `dist`.
 READER_DIRECTORY = "portable-reader"
@@ -86,17 +90,33 @@ def portable_file(reading: PortableReading, picture: str, bundle: ReaderBundle) 
         f'<meta http-equiv="Content-Security-Policy" content="{escape(content_policy(bundle))}">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '<meta name="referrer" content="no-referrer">'
+        f"{stamp_metadata(reading.stamp)}"
         f"<title>{title}</title>"
         f"<style>{bundle.style}</style>"
         "</head><body>"
         f'<header class="pr-head">{marking}<h1>{title}</h1>'
-        f'<p class="pr-terms">Exported {escape(reading.exported_at)} from diagram {escape(reading.diagram_id)}. '
+        f'<p class="pr-terms">From diagram {escape(reading.diagram_id)}. '
         f"{escape(DRAWN_RELATIONS_ONLY)}</p></header>"
         f'<main class="pr-main"><div class="pr-picture svg-wrap" id="pr-picture" tabindex="0">{picture}</div>'
         '<aside class="pr-panel" id="pr-panel" aria-live="polite"></aside></main>'
+        f'<footer class="pr-stamp">{escape(stamp_line(reading.stamp))}</footer>'
         f'<script type="application/json" id="pr-data">{reading_json(reading)}</script>'
         f"<script>{bundle.script}</script>"
         "</body></html>\n"
+    )
+
+
+def stamp_metadata(stamp: PortableStamp) -> str:
+    """The stamp as the file's metadata states it: what its foot shows, and the decision-log entry."""
+    stated = (
+        ("exported-at", stamp.exported_at),
+        ("exported-from", stamp.source),
+        ("product-version", stamp.product_version),
+        ("exported-by", stamp.exported_by),
+        ("decision-log-entry", stamp.decision_entry),
+    )
+    return "".join(
+        f'<meta name="{_META_PREFIX}{name}" content="{escape(value)}">' for name, value in stated if value
     )
 
 

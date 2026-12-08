@@ -22,6 +22,8 @@ from src.infrastructure.identity.runtime import AccessRuntime, single_user_acces
 from src.infrastructure.rest.contracts.errors import ApiError, NotConfiguredDetails
 
 _ACCESS_STATE_KEY = "access_runtime"
+#: Where a request keeps the id of the decision-log entry its enforcement made, for the handler to name.
+_DECISION_ENTRY_KEY = "decision_entry_id"
 
 
 def module_registry_dependency(request: Request) -> ModuleRegistry:
@@ -53,6 +55,17 @@ def principal_of(request: Request) -> Principal | None:
     """Who the authentication layer admitted this request as; None on a public operation reached by nobody."""
     principal: Principal | None = getattr(request.state, PRINCIPAL_KEY, None)
     return principal
+
+
+def keep_decision_entry(request: Request, entry_id: str | None) -> None:
+    """Keep the id of the log entry recording this request's decision, for its handler."""
+    setattr(request.state, _DECISION_ENTRY_KEY, entry_id)
+
+
+def decision_entry_of(request: Request) -> str | None:
+    """The id of the log entry recording this request's decision; None where none was kept in full."""
+    entry: str | None = getattr(request.state, _DECISION_ENTRY_KEY, None)
+    return entry
 
 
 def client_address_of(request: Request) -> str | None:

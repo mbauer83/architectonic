@@ -81,9 +81,10 @@ class SqliteDecisionLog:
         for statement in _TABLES:
             self._db.execute(statement)
 
-    def record(self, decision: RecordedDecision) -> None:
+    def record(self, decision: RecordedDecision) -> str:
+        """Keep `decision`; its entry is named by the row's sequence, which orders the log within a second."""
         with self._lock:
-            self._db.execute(
+            written = self._db.execute(
                 "INSERT INTO decisions (at, principal_id, token_id, operation_id, action, resource, outcome, reason, "
                 "determining) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
@@ -91,6 +92,7 @@ class SqliteDecisionLog:
                     decision.resource, decision.outcome, decision.reason, json.dumps(list(decision.determining)),
                 ),
             )
+        return str(written.lastrowid)
 
     def count_read(self, *, day: int, principal_id: str, resource: str) -> None:
         with self._lock:
@@ -127,6 +129,7 @@ class SqliteDecisionLog:
                     at=row["at"], principal_id=row["principal_id"], token_id=row["token_id"],
                     operation_id=row["operation_id"], action=row["action"], resource=row["resource"],
                     outcome=row["outcome"], reason=row["reason"], determining=tuple(json.loads(row["determining"])),
+                    entry_id=str(row["sequence"]),
                 )
                 for row in page
             ),

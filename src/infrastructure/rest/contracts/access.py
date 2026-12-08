@@ -310,6 +310,8 @@ class AccountGrantsResponse(Closed):
 class DecisionResponse(Closed):
     """One recorded decision: a write, an administration, or a refusal of anything."""
 
+    #: How the log names the entry; a portable file carries the id of the entry recording its export.
+    entry_id: str
     at: int
     principal_id: str
     token_id: str | None

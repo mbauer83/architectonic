@@ -12,7 +12,7 @@ const HOSTILE = '</script><img src=x onerror=alert(1)>'
 
 const data = JSON.stringify({
   diagram_id: 'ARC@1.x.view', diagram_name: HOSTILE, diagram_type: 'archimate-layered', classification: null,
-  exported_at: '2026-12-08T10:00:00Z',
+  stamp: { exported_at: '2026-12-08T10:00:00Z', source: 'ENG', product_version: '0.14.0', exported_by: null, decision_entry: null },
   elements: [
     { artifact_id: 'APP@1.a', name: HOSTILE, artifact_type: 'application-component', summary: 's', attributes: { a: '1', n: 2 }, display_alias: 'APP_a' },
     { name: 'no id, so not an element' },
