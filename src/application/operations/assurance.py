@@ -45,6 +45,9 @@ OPERATIONS = (
     named_tool("assurance_delete_group", "write", r.store_item("group", "group_id"), irreversible=True, cost="light"),
     Operation("assurance_search_nodes", "read", r.store, cost="light"),
     Operation("assurance_read_guidance", "read", r.deployment, "assurance_guidance", cost="light"),
+    # The agent skills the assurance read mount serves: method text, like the guidance, and reached as the
+    # assurance tools are — a token needs the assurance scope (skills/list, skills/get, resources/read).
+    Operation("assurance_read_skills", "read", r.deployment, cost="light"),
     Operation("assurance_list_diagrams", "read", r.store, cost="light"),
     # Whether the store is there, open, and whether the caller is cleared — no content: read by everyone
     # signed in, so a client can say "ask for clearance" rather than meet a refusal (owner, 2026-12-01).

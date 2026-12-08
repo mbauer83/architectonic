@@ -58,3 +58,12 @@ def test_the_product_and_contributor_skills_are_apart() -> None:
     contributed = {skill.name for skill in read_skills(CONTRIBUTOR_SKILLS)}
 
     assert served and contributed and not served & contributed
+
+
+def test_the_image_carries_the_served_skills_and_not_the_contributor_skills() -> None:
+    """The read mounts serve `skills/` from the source tree's root, which is `/app` in the image."""
+    dockerfile = (SERVED_SKILLS.parent / "Dockerfile").read_text(encoding="utf-8")
+    runtime = dockerfile.split("AS runtime", 1)[1]
+
+    assert f"COPY {SERVED_SKILLS.name}/ /app/{SERVED_SKILLS.name}/" in runtime
+    assert f"COPY {CONTRIBUTOR_SKILLS.name}/" not in dockerfile

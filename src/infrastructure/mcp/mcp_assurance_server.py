@@ -15,6 +15,7 @@ from src.infrastructure.mcp.assurance_mcp.read_tools import register_read_tools
 from src.infrastructure.mcp.assurance_mcp.write_tools import register_write_tools
 from src.infrastructure.mcp.call_tool_normalizer import install_call_tool_normalizer
 from src.infrastructure.mcp.operation_server import OperationServer
+from src.infrastructure.mcp.skills_extension import Skills, names_an_assurance_tool
 from src.infrastructure.mcp.streamable_http_mount import log_level
 
 _READ_INSTRUCTIONS = (
@@ -32,6 +33,8 @@ mcp_assurance_read = OperationServer(
     name="arch_assurance_read",
     instructions=_READ_INSTRUCTIONS,
     log_level=log_level(),  # type: ignore[arg-type]
+    extensions=[Skills(names_an_assurance_tool)],
+    resource_operation="assurance_read_skills",
 )
 
 mcp_assurance_write = OperationServer(
