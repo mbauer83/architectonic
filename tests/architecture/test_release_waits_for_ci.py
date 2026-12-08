@@ -77,3 +77,10 @@ def test_ci_runs_on_the_tag_unless_main_ci_passed_and_publish_needs_one_of_the_t
     assert "!cancelled()" in condition
     assert "needs.main-ci-verdict.outputs.passed == 'true'" in condition
     assert "needs.ci.result == 'success'" in condition
+
+
+def test_deployment_packages_wait_for_the_gated_release() -> None:
+    jobs = _workflow("release.yml")["jobs"]
+    deployment = jobs["publish-deployment"]
+    assert deployment["needs"] == "publish"
+    assert deployment["env"]["VERSION"] == "${{ needs.publish.outputs.version }}"
