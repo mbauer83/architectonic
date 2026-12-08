@@ -184,3 +184,15 @@ def git_reset(proposer: Path) -> None:
 
     git(proposer, "checkout", "-q", "main")
     git(proposer, "reset", "-q", "--hard", "origin/main")
+
+
+def test_an_added_artifact_is_shown_by_the_fields_it_fills(remote: tuple[Path, Path]) -> None:
+    """A field the added artifact leaves empty is no change: `main` says nothing there and neither does it."""
+    proposer, reviewer = remote
+    push_review_branch(proposer, dict([entity_file(ADDED_A, "Added Alpha")]))
+
+    (unit,) = _read(reviewer).units
+    shown = {field.field: field.after for field in unit.fields}
+
+    assert shown["name"] == "Added Alpha"
+    assert all(after not in (None, "") for after in shown.values()), shown

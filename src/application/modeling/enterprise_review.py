@@ -4,7 +4,9 @@ A review branch changes artifacts of the enterprise repository. What a reviewer 
 the proposer was shown of their change (`change_overview`): the artifact by its name, and per field what
 upstream says now beside what the branch would make it say, compared through `comparable`, the one
 normalisation the change lifecycle decides "differs" by. A field with no single line to show is named,
-with no value invented for it; a diagram, whose fields are nested documents, is named as changed.
+with no value invented for it; a diagram, whose fields are nested documents, is named as changed. A field
+neither side says anything in — absent on one, empty on the other — is no change: an added artifact is
+shown by what it says, not by every field it could have filled.
 """
 
 from __future__ import annotations
@@ -44,8 +46,14 @@ def _fields(before: Mapping[str, Any], after: Mapping[str, Any]) -> tuple[FieldC
     return tuple(
         FieldChange(field, _as_text(before.get(field)), _as_text(after.get(field)))
         for field in sorted({*before, *after})
-        if comparable(before.get(field)) != comparable(after.get(field))
+        if _said(before.get(field)) != _said(after.get(field))
     )
+
+
+def _said(value: Any) -> Any:
+    """What a field says, for comparison: None where it is absent or empty, so the two read as one."""
+    normal = comparable(value)
+    return None if normal in ("", ()) else normal
 
 
 def _as_text(value: Any) -> str | None:
