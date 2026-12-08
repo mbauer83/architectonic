@@ -34,7 +34,7 @@ const settle = async () => {
 const mount = async (service: object) => {
   host = document.createElement('div')
   document.body.appendChild(host)
-  const modal = ref<InstanceType<typeof ConnectionRemoveModal> | null>(null)
+  const modal = ref<{ requestRemove: (c: ConnectionRowView) => void } | null>(null)
   app = createApp({ render: () => h(ConnectionRemoveModal, { ref: modal }) })
   app.provide(modelServiceKey, {
     removeConnection: (id: string) => { calls.push(`remove ${id}`); return Effect.void },
