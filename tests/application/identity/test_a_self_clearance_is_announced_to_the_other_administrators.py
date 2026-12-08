@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 
 from src.application.access.acting import acting_as
-from src.application.access.default_policies import ENTERPRISE_MAINTAINER, clearance_role
+from src.application.access.default_policies import ASSURANCE_WRITER, ENTERPRISE_MAINTAINER, clearance_role
 from src.application.access.grants import Grant
 from src.application.identity.accounts import add_member, create_group
 from src.application.identity.context import Identity
@@ -219,3 +219,66 @@ class TestGivingOneselfTheEnterpriseMaintainerRole:
 
         assert [notice["kind"] for notice in notices] == ["self-clearance"]
         assert ENTERPRISE_MAINTAINER in notices[0]["detail"]
+
+
+def _made_assurance_writer(identity: Identity, subject_kind: str, subject_id: str, *, by: str) -> None:
+    grant = Grant(subject_kind, subject_id, ASSURANCE_WRITER, GrantScope())  # type: ignore[arg-type]
+    assign_role(identity, grant, actor=by, now=NOW)
+
+
+class TestGivingOneselfTheAssuranceWriterRole:
+    """`assurance-writer` writes the assurance store, which no system administrator reaches by being one (owner,
+    2026-12-09: announce it). Old behaviour: giving it to oneself, by any of the three acts, told no one."""
+
+    def test_giving_it_to_ones_own_account_is_announced(self, identity: Identity) -> None:
+        olga = account(identity, "olga", administrator=True, role=None)
+        otto = account(identity, "otto", administrator=True, role=None)
+
+        _made_assurance_writer(identity, "account", olga.id, by=olga.id)
+
+        [notice] = _told(identity, otto)
+        assert "Olga (olga)" in notice and ASSURANCE_WRITER in notice and "2027-01-15" in notice
+        assert _told(identity, olga) == []
+
+    def test_giving_it_to_a_group_one_is_in_is_announced(self, identity: Identity) -> None:
+        olga = account(identity, "olga", administrator=True, role=None)
+        otto = account(identity, "otto", administrator=True, role=None)
+        writers = create_group(identity, name="Writers", scope="deployment")
+        add_member(identity, writers.id, olga.id, now=NOW)
+
+        _made_assurance_writer(identity, "group", writers.id, by=olga.id)
+
+        [notice] = _told(identity, otto)
+        assert ASSURANCE_WRITER in notice and "through the group Writers" in notice
+
+    def test_joining_a_group_that_holds_it_is_announced(self, identity: Identity) -> None:
+        olga = account(identity, "olga", administrator=True, role=None)
+        otto = account(identity, "otto", administrator=True, role=None)
+        writers = create_group(identity, name="Writers", scope="deployment")
+        _made_assurance_writer(identity, "group", writers.id, by=otto.id)
+
+        _joins(identity, writers.id, olga, by=olga)
+
+        [notice] = _told(identity, otto)
+        assert ASSURANCE_WRITER in notice and "by joining the group Writers" in notice
+        assert _told(identity, olga) == []
+
+    def test_giving_it_to_someone_else_is_not_announced(self, identity: Identity) -> None:
+        olga = account(identity, "olga", administrator=True, role=None)
+        otto = account(identity, "otto", administrator=True, role=None)
+        bo = account(identity, "bo", role=None)
+
+        _made_assurance_writer(identity, "account", bo.id, by=olga.id)
+
+        assert _told(identity, otto) == []
+
+    def test_the_other_administrator_is_shown_it_when_logging_in(self, tmp_path: Path) -> None:
+        served = serving_accounts(tmp_path)
+        olga = account(served.identity, "olga", administrator=True, role=None)
+        account(served.identity, "otto", administrator=True, role=None)
+        _made_assurance_writer(served.identity, "account", olga.id, by=olga.id)
+
+        notices = served.log_in(served.client(), "otto").json()["notices"]
+
+        assert [notice["kind"] for notice in notices] == ["self-clearance"]
+        assert ASSURANCE_WRITER in notices[0]["detail"]
