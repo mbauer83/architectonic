@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from src.application.candidate_repository import CandidateRepository
+from src.application.derivation.refresher_reach import refuse_a_derivation_naming_what_the_writer_does_not_read
 from src.application.derivation.stored_parameters import derivations_as_stored
 from src.application.modeling.artifact_write import format_diagram_puml
 from src.application.modeling.artifact_write_layout import ensure_puml_layout, rebuild_puml_layout
@@ -21,6 +22,7 @@ from src.domain.diagrams.diagram_type_field import diagram_type_of
 from src.domain.diagrams.layout.layout_block import LAYOUT_KEY
 from src.domain.diagrams.rendering_options import RenderingOption, options_as_stored, stated_options
 from src.domain.purpose_lines import read_purpose_lines
+from src.domain.viewpoints.view_derivations import selected_ids
 from src.infrastructure.write.artifact_write.named_diagram import diagram_a_write_names
 from src.infrastructure.write.artifact_write.single_write import (
     as_the_writer_reads,
@@ -161,6 +163,10 @@ def edit_diagram(
     # the file's own recorded id now so nothing downstream (frontmatter, group-move filename,
     # WriteResult) writes the short form back out as if it were the real artifact id.
     artifact_id = str(fm.get("artifact-id", artifact_id))
+    if view_derivations is not None and named_in is not None:
+        refuse_a_derivation_naming_what_the_writer_does_not_read(
+            view_derivations, seen=named_in, already=selected_ids(fm),
+        )
 
     eff_name = name if name is not None else str(fm.get("name", ""))
     eff_version = version if version is not None else str(fm.get("version", "0.1.0"))
