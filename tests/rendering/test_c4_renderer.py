@@ -3,8 +3,28 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Literal
 
-from src.diagram_types.c4.renderer import C4PumlRenderer
+import pytest
+
+from src.diagram_types.c4._c4_types import _alias_for
+from src.diagram_types.c4.renderer import C4PumlRenderer, alias_for_c4_item
 from src.domain.ontology_representation.artifact_types import ConnectionRecord
+
+
+@pytest.mark.parametrize(("item_type", "prefix"), [
+    ("person", "P"),
+    ("software-system", "SS"),
+    ("container", "C"),
+    ("component", "C"),
+    ("node", "N"),
+    ("group", "G"),
+    ("deployment-node", "DN"),
+    ("deployment_node", "DN"),
+    ("", "C"),
+])
+def test_c4_item_aliases_use_the_element_type_prefix(item_type: str, prefix: str) -> None:
+    expected_alias = f"{prefix}_item_1_2"
+    assert _alias_for(item_type, "item-1", 2) == expected_alias
+    assert alias_for_c4_item(item_type, "item-1", 2) == expected_alias
 
 
 class _FakeQuery:

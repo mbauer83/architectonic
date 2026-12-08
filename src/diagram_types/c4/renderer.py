@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from src.diagram_types.c4._c4_types import c4_item_prefix
 from src.diagram_types.c4._projection_vocabulary import GROUP_TYPE, NODE_TYPE
 from src.diagram_types.c4._rendering_options import (
     DIRECTION,
@@ -370,8 +371,7 @@ class C4PumlRenderer:
 
 def alias_for_c4_item(item_type: str, local_id: str, index: int) -> str:
     normalized = re.sub(r"[^A-Za-z0-9_]", "_", local_id)
-    prefix = "".join(part[:1].upper() for part in item_type.replace("-", "_").split("_")) or "C"
-    return f"{prefix}_{normalized}_{index}"
+    return f"{c4_item_prefix(item_type)}_{normalized}_{index}"
 
 
 def _render_item_body(item: _ResolvedItem, *, show_descriptions: bool = False) -> str:
