@@ -22,6 +22,12 @@ export type DiagramComposition = {
   rendering_options?: Readonly<Record<string, string>>
 }
 
+/** A composition previewed as the write it stands for draws it: the options that write changes from. */
+export type DiagramPreview = DiagramComposition & {
+  /** A stored diagram's rendering options, for a preview of an edit to it; absent, a new diagram's defaults. */
+  switches_from?: Readonly<Record<string, string>>
+}
+
 /**
  * Moving instances into one of the diagram's own boxes (`nest`, by grouping id) or out of the box they
  * are in (`unnest`), as the arrange route spells them; the server compiles them (`grouping_intents.py`).

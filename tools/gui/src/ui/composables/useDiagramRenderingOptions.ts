@@ -46,5 +46,8 @@ export function useDiagramRenderingOptions(
   const forWrite = (): Record<string, string> =>
     Object.fromEntries(offered.value.map((option) => [option.name, valueOf(option)]))
 
-  return { offered, valueOf, seed, choose, forWrite }
+  /** The values the diagram stored when it was read: what a preview of an edit to it switches from. */
+  const storedValues = (): Record<string, string> => ({ ...stored })
+
+  return { offered, valueOf, seed, choose, forWrite, storedValues }
 }

@@ -387,6 +387,10 @@ watch(diagramType, () => {
         <DiagramRenderingOptions
           :options="drawing.offered.value"
           :value-of="drawing.valueOf"
+          :arrange="{
+            automatic: true,
+            reason: 'A new diagram is arranged automatically. Arrange it on its canvas once it is created.',
+          }"
           @choose="(optionName, value) => { drawing.choose(optionName, value); previewClean = false }"
         />
 
