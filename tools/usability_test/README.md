@@ -8,10 +8,10 @@ material** — what each field means and what makes a good one.
 
 The *method* lives with the skills that use it:
 
-- `skills/usability-scenario-run/` — executing and evaluating a run: `SKILL.md` for the
+- `skills-contrib/usability-scenario-run/` — executing and evaluating a run: `SKILL.md` for the
   setup and the mistakes that invalidate one, `method.md` for the full staged method,
   `harness-setup.md` for the role-to-model matrix and the Claude Code and Codex harnesses.
-- `skills/usability-scenario-authoring/` — writing or revising a scenario, a persona or a
+- `skills-contrib/usability-scenario-authoring/` — writing or revising a scenario, a persona or a
   vocabulary, against the specification below.
 
 ## The catalog

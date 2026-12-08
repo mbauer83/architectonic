@@ -376,7 +376,7 @@ was built. What it produces is a findings list scored on severity, how often the
 arises, and whether the product would even let you notice the problem. The material is data
 (`tools/usability_test/`: [personas](tools/usability_test/personas.yaml),
 [scenarios](tools/usability_test/scenarios/), controlled vocabularies); the method is a skill
-(`skills/usability-scenario-run/`).
+(`skills-contrib/usability-scenario-run/`).
 
 **What this is and is not.** It is a repeatable way to catch the obstructions that a project at
 this stage can otherwise only find by accident: the question a surface cannot answer, the affordance
