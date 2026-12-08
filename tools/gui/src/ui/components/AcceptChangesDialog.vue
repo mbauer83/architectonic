@@ -6,12 +6,16 @@
  */
 import { computed, onMounted, ref } from 'vue'
 import ConfirmDialog from './ConfirmDialog.vue'
-import type { AcceptOutcome, Review } from '../../domain/schemas/reviews'
+import type { AcceptOutcome, DecidedChangeSummary, Review } from '../../domain/schemas/reviews'
+import { keyOf } from '../../domain/reviewSelection'
 import { changesCount, refusalOf } from '../views/ReviewView.helpers'
 
 const props = defineProps<{
   review: Review
   opened: ReadonlySet<string>
+  /** What the page selected because something chosen needs it. The page sends the whole selection, so the
+   *  server sees every change as chosen; which were included is the page's to say. */
+  includedKeys: ReadonlySet<string>
   accept: (note: string, dryRun: boolean) => Promise<AcceptOutcome>
 }>()
 const emit = defineEmits<{ done: [], cancel: [], reload: [] }>()
@@ -20,9 +24,10 @@ const preview = ref<AcceptOutcome | null>(null)
 const refusal = ref<{ message: string; concerns: readonly string[] } | null>(null)
 const note = ref('')
 const busy = ref(true)
-const chosen = computed(() => preview.value?.accepted.filter((one) => !one.included) ?? [])
-const included = computed(() => preview.value?.accepted.filter((one) => one.included) ?? [])
-const unopened = (one: { kind: string; artifact_id: string }) => !props.opened.has(`${one.kind}\u0000${one.artifact_id}`)
+const isIncluded = (one: DecidedChangeSummary) => one.included || props.includedKeys.has(keyOf(one))
+const chosen = computed(() => preview.value?.accepted.filter((one) => !isIncluded(one)) ?? [])
+const included = computed(() => preview.value?.accepted.filter(isIncluded) ?? [])
+const unopened = (one: DecidedChangeSummary) => !props.opened.has(keyOf(one))
 const count = computed(() => preview.value?.accepted.length ?? 0)
 const proposer = computed(() => props.review.engagement || props.review.branch)
 

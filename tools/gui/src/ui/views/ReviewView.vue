@@ -77,6 +77,7 @@ onMounted(() => { void page.load() })
       <p
         class="review-page__status"
         role="status"
+        data-testid="review-status"
         aria-live="polite"
       >
         {{ status }}<template v-if="decided">
@@ -142,6 +143,7 @@ onMounted(() => { void page.load() })
       v-if="accepting && review"
       :review="review"
       :opened="opened"
+      :included-keys="selection.included"
       :accept="page.accept"
       @done="accepting = false"
       @cancel="accepting = false"

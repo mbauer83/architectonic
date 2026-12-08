@@ -33,6 +33,8 @@ const notSelectable = computed(() => props.changes.filter((change) => change.sta
 const isSelected = (change: ReviewedChange) =>
   props.selection.chosen.has(keyOf(change)) || props.selection.included.has(keyOf(change))
 const isIncluded = (change: ReviewedChange) => props.selection.included.has(keyOf(change))
+/** Open or moved under: the reason it cannot be accepted is worth saying. A decided change says its standing. */
+const isUndecided = (change: ReviewedChange) => change.standing === 'open' || change.standing === 'moved_upstream'
 
 const move = async (by: number): Promise<void> => {
   const at = ordered.value.findIndex((change) => keyOf(change) === props.focused)
@@ -122,6 +124,10 @@ const onKey = (event: KeyboardEvent, change: ReviewedChange): void => {
             :aria-label="`Select ${change.name}`"
             @click.stop="emit('toggle', change)"
           >
+          <span
+            v-else
+            aria-hidden="true"
+          />
           <span class="review-row__name">{{ change.name }}</span>
           <span class="review-row__kind">{{ kindLabel(change) }}</span>
           <span
@@ -129,7 +135,7 @@ const onKey = (event: KeyboardEvent, change: ReviewedChange): void => {
             class="review-row__standing"
           >
             <template v-if="isIncluded(change)">included: needed by {{ includedBecause(changes, selection, change).join(', ') }}</template>
-            <template v-else-if="blockedReason(change)">{{ blockedReason(change) }}</template>
+            <template v-else-if="isUndecided(change) && blockedReason(change)">{{ blockedReason(change) }}</template>
             <template v-else>{{ STANDING_WORDS[change.standing] }}</template>
             <template v-if="change.moves_with.length > 0"> · moves together with {{ change.moves_with.length }}</template>
             <template v-if="isSelected(change) && !opened.has(keyOf(change))"> · not yet opened</template>
