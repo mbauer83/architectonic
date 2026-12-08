@@ -71,7 +71,7 @@ def register_node_write_tools(server: MCPServer) -> None:
             node_role=node_role, analysis_id=analysis_id,
             content_text=content_text, attributes=attributes,
         ))
-        return _envelope(result, ctx)
+        return _envelope(result, ctx, named_by={"analysis_id": analysis_id})
 
     @server.tool(
         name="assurance_add_edge",
@@ -101,7 +101,7 @@ def register_node_write_tools(server: MCPServer) -> None:
             conn_type=conn_type, attributes=attributes,
             legal_connection_types=legal_connection_types,
         ))
-        return _envelope(result, ctx)
+        return _envelope(result, ctx, named_by={"source_id": source_id, "target_id": target_id})
 
     @server.tool(
         name="assurance_edit_node",
@@ -140,7 +140,7 @@ def register_node_write_tools(server: MCPServer) -> None:
             binding_status=binding_status,
             node_role=node_role, content_text=content_text, attributes=attributes,
         ))
-        return _envelope(result, ctx)
+        return _envelope(result, ctx, named_by={"node_id": node_id})
 
     @server.tool(
         name="assurance_delete_node",
@@ -152,7 +152,7 @@ def register_node_write_tools(server: MCPServer) -> None:
     )
     def assurance_delete_node(node_id: str) -> dict[str, object]:
         result = run_write(lambda: mutations.delete_node(ctx.store, ctx.archive, node_id=node_id))
-        return _envelope(result, ctx)
+        return _envelope(result, ctx, named_by={"node_id": node_id})
 
     @server.tool(
         name="assurance_delete_edge",
@@ -165,4 +165,4 @@ def register_node_write_tools(server: MCPServer) -> None:
     )
     def assurance_delete_edge(edge_id: str) -> dict[str, object]:
         result = run_write(lambda: mutations.delete_edge(ctx.store, ctx.archive, edge_id=edge_id))
-        return _envelope(result, ctx)
+        return _envelope(result, ctx, named_by={"edge_id": edge_id})
