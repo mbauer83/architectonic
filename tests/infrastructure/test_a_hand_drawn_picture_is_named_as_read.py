@@ -80,13 +80,22 @@ ROL_udXPfB__3 -- BOB_so7gfN__2
 @dataclass(frozen=True)
 class _Entity:
     name: str
+    #: The alias the record's display block states, under which the renderer declares the element.
+    display_alias: str
+
+
+_RECORDS = {
+    "ACT@1712870400.Nn7Oo7": _Entity("Architect", "ACT_Nn7Oo7"),
+    "BOB@1712870400.so7gfN": _Entity("Engagement Repository", "BOB_so7gfN"),
+    "ROL@1776633082.udXPfB": _Entity("AI Agent", "ROL_udXPfB"),
+}
 
 
 class _Repo:
-    """Answers the model's names; only an element a declaration does not label is asked for."""
+    """Answers the model's records: the alias each is drawn under, and the name an unlabelled one is read by."""
 
     def get_entity(self, artifact_id: str) -> _Entity | None:
-        return {"ROL@1776633082.udXPfB": _Entity("AI Agent")}.get(artifact_id)
+        return _RECORDS.get(artifact_id)
 
 
 def _named() -> HandWrittenBody:
