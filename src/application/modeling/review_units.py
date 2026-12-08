@@ -36,6 +36,11 @@ def change_kind(text: str) -> ChangeKind | None:
     return next((kind for kind in get_args(ChangeKind) if kind == text), None)
 
 
+def change_status(text: str) -> ChangeStatus | None:
+    """What `text` says a branch does to an artifact, or None where it says none of the three."""
+    return next((status for status in get_args(ChangeStatus) if status == text), None)
+
+
 @dataclass(frozen=True, slots=True, order=True)
 class ChangeKey:
     """Which change: its kind and the id the index records it under (a path, for a repository file).
@@ -48,12 +53,14 @@ class ChangeKey:
 
 @dataclass(frozen=True, slots=True)
 class DecidedChange:
-    """One change a recorded decision names, at the digest it was decided at, and the paths it occupies on the
-    branch: what the proposing deployment compares to know whether what it holds is what was decided."""
+    """One change a recorded decision names, at the digest it was decided at, what the branch did to the
+    artifact, and the paths it occupies on the branch: what the proposing deployment compares to know whether
+    what it holds is what was decided. A review whose branch is gone is read from these."""
 
     key: ChangeKey
     digest: str
     name: str
+    status: ChangeStatus
     paths: tuple[str, ...] = ()
 
 
@@ -139,4 +146,4 @@ def verdicts_of(records: tuple[DecisionRecord, ...]) -> dict[ChangeKey, dict[str
 
 def decided_change(unit: ReviewUnit) -> DecidedChange:
     """A change as a decision about it names it."""
-    return DecidedChange(unit.key, unit.digest, unit.name, unit.paths)
+    return DecidedChange(unit.key, unit.digest, unit.name, unit.status, unit.paths)

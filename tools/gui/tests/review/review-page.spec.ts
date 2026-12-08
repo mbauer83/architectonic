@@ -31,6 +31,10 @@ test('a maintainer accepts a consistent part of a review and rejects the rest', 
   await expect(row).toContainText('4 open')
   await row.getByRole('link', { name: 'Review →' }).click()
 
+  // An added requirement is shown by the fields it fills, not by every field it could have.
+  await expect(page.getByTestId('review-detail')).toContainText('Proposed by an engagement for review.')
+  await expect(page.getByTestId('review-detail')).not.toContainText('not shown here')
+
   const relation = page.getByTestId('review-change').filter({ hasText: `${gateway} → ${ledger}` })
   await relation.getByRole('checkbox').click()
   const included = page.getByTestId('review-change').filter({ hasText: 'included: needed by' })
@@ -53,5 +57,16 @@ test('a maintainer accepts a consistent part of a review and rejects the rest', 
   await page.getByTestId('reject-reason').fill('The vault is modelled in another engagement.')
   await reject.getByRole('button', { name: 'Reject 1 change' }).click()
   await expect(page.getByText('Every change in this set has been decided.')).toBeVisible()
+  const decided = async (): Promise<void> => {
+    await expect(page.getByTestId('review-counts')).toHaveText('0 open · 3 accepted · 1 rejected')
+    await expect(page.getByTestId('review-history').getByRole('listitem')).toHaveCount(2)
+    await expect(page.getByTestId('review-history')).toContainText('The vault is modelled in another engagement.')
+  }
+  await decided()
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/review-decided.png`, fullPage: true })
+
+  // The branch went with the last decision; the review is still read by its id, from its decisions.
+  await page.reload()
+  await decided()
+  await expect(page.getByTestId('review-reject')).toHaveCount(0)
 })

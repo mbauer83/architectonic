@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from functools import cached_property
 
 from src.application.modeling.review_graph import ReviewGraph
-from src.application.modeling.review_units import ChangeKey, DecisionRecord, ReviewUnit, Standing
+from src.application.modeling.review_units import ChangeKey, DecidedChange, DecisionRecord, ReviewUnit, Standing
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,6 +46,27 @@ class ReviewRead:
     def has_open(self) -> bool:
         """Whether anything on the branch is left to decide: what keeps a review in the list."""
         return bool(self.graph.open_keys())
+
+
+def decided_units(decisions: tuple[DecisionRecord, ...]) -> tuple[ReviewUnit, ...]:
+    """The changes of a review whose branch is gone, as its decisions name them: each at its latest decision.
+
+    The branch held the two sides the fields and the needs were read from, so a change read from its record
+    says neither: what it was, what the branch did to it, and how it was decided."""
+    latest = {
+        change.key: _decided_unit(change, record)
+        for record in sorted(decisions, key=lambda record: (record.decided_at, record.decision_id))
+        for change in record.changes
+    }
+    return tuple(sorted(latest.values(), key=lambda unit: (unit.name.lower(), unit.key)))
+
+
+def _decided_unit(change: DecidedChange, record: DecisionRecord) -> ReviewUnit:
+    return ReviewUnit(
+        key=change.key, name=change.name, status=change.status,
+        standing="accepted" if record.verdict == "accept" else "rejected", digest=change.digest, fields=(),
+        needs=frozenset(), paths=change.paths,
+    )
 
 
 def review_position(review: ReviewRead) -> tuple[str, str]:

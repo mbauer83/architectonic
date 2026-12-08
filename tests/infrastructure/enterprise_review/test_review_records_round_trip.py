@@ -10,6 +10,7 @@ from __future__ import annotations
 from hypothesis import given
 from hypothesis import strategies as st
 
+from src.application.modeling.enterprise_review import ChangeStatus
 from src.application.modeling.review_units import ChangeKey, DecidedChange, DecisionRecord
 from src.infrastructure.enterprise_review.decision_records import read, written
 from src.infrastructure.git.commit_trailers import (
@@ -40,9 +41,10 @@ def test_a_message_without_a_trailer_block_gives_nothing() -> None:
 @given(
     reason=st.text(max_size=300), engagement=_ONE_LINE, decided_by=_ONE_LINE,
     names=st.lists(st.text(max_size=40), min_size=1, max_size=4), verdict=st.sampled_from(["accept", "reject"]),
+    status=st.sampled_from(["added", "changed", "removed"]),
 )
 def test_a_decision_record_reads_back_what_was_written(
-    reason: str, engagement: str, decided_by: str, names: list[str], verdict: str,
+    reason: str, engagement: str, decided_by: str, names: list[str], verdict: str, status: ChangeStatus,
 ) -> None:
     record = DecisionRecord(
         decision_id="20261208T112044Z-8c21", review_id="20261208-091402", tip="7be01d4", engagement=engagement,
@@ -50,7 +52,7 @@ def test_a_decision_record_reads_back_what_was_written(
         decided_at="2026-12-08T11:20:44Z",
         changes=tuple(
             DecidedChange(
-                ChangeKey("relation", f"REQ@1.A---REQ@{n}.B@@archimate-association"), f"d{n}", name,
+                ChangeKey("relation", f"REQ@1.A---REQ@{n}.B@@archimate-association"), f"d{n}", name, status,
                 (f"model/{name}.outgoing.md",),
             )
             for n, name in enumerate(names)

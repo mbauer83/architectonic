@@ -26,7 +26,13 @@ from typing import Any
 
 import yaml
 
-from src.application.modeling.review_units import ChangeKey, DecidedChange, DecisionRecord, change_kind
+from src.application.modeling.review_units import (
+    ChangeKey,
+    DecidedChange,
+    DecisionRecord,
+    change_kind,
+    change_status,
+)
 from src.domain.yaml_documents import parse_yaml
 from src.infrastructure.git._git_command import ask_origin, commit_with_identity, push_to_origin, run_repo_git
 from src.infrastructure.git.git_repository_state import commit_of
@@ -63,7 +69,7 @@ def written(record: DecisionRecord) -> str:
         **({"commit": record.commit} if record.commit else {}),
         "changes": [
             {"kind": change.key.kind, "artifact_id": change.key.artifact_id, "name": change.name,
-             "digest": change.digest, "paths": list(change.paths)}
+             "status": change.status, "digest": change.digest, "paths": list(change.paths)}
             for change in record.changes
         ],
     }
@@ -80,11 +86,13 @@ def read(text: str) -> DecisionRecord | None:
     raw_changes = document.get("changes")
     changes = tuple(
         DecidedChange(
-            ChangeKey(kind, str(one["artifact_id"])), str(one.get("digest", "")), str(one.get("name", "")),
+            ChangeKey(kind, str(one["artifact_id"])), str(one.get("digest", "")), str(one.get("name", "")), status,
             tuple(str(path) for path in paths) if isinstance(paths := one.get("paths"), list) else (),
         )
         for one in (raw_changes if isinstance(raw_changes, list) else ())
-        if isinstance(one, Mapping) and "artifact_id" in one and (kind := change_kind(str(one.get("kind")))) is not None
+        if isinstance(one, Mapping) and "artifact_id" in one
+        and (kind := change_kind(str(one.get("kind")))) is not None
+        and (status := change_status(str(one.get("status")))) is not None
     )
     return DecisionRecord(
         decision_id=str(document.get("decision", "")), review_id=str(document.get("review", "")),

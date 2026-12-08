@@ -22,7 +22,7 @@ def _decision(decision_id: str, decided_at: datetime) -> DecisionRecord:
     return DecisionRecord(
         decision_id=decision_id, review_id="20261208-091402", tip="7be01d4", engagement="ENG-PAYMENTS",
         verdict="reject", decided_by="r.hahn", decided_at=decided_at.strftime("%Y-%m-%dT%H:%M:%S.000Z"),
-        changes=(DecidedChange(ChangeKey("entity", "REQ@1.A.a"), "d", "A", ("model/a.md",)),), reason="No.",
+        changes=(DecidedChange(ChangeKey("entity", "REQ@1.A.a"), "d", "A", "added", ("model/a.md",)),), reason="No.",
     )
 
 

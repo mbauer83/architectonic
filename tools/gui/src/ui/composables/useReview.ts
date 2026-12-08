@@ -105,15 +105,12 @@ export function useReview(repo: ReviewRepository, reviewId: () => string) {
     return outcome
   }
 
+  /** A review decided to the end is read again like any other: its branch is gone, its decisions are kept. */
   const reject = async (reason: string): Promise<void> => {
     const outcome = await Effect.runPromise(repo.rejectChanges(reviewId(), remainderOf(changes.value), reason))
     selection.value = EMPTY_SELECTION
-    status.value = `${changesCount(outcome.rejected.length)} rejected.`
-    if (outcome.closed) {
-      review.value = review.value ? { ...review.value, changes: review.value.changes.map(markRejected(outcome.rejected)) } : null
-      return
-    }
     await load()
+    status.value = `${changesCount(outcome.rejected.length)} rejected.`
   }
 
   return {
@@ -121,10 +118,5 @@ export function useReview(repo: ReviewRepository, reviewId: () => string) {
     load, focus, toggle, toggleAll, undo, accept, reject,
   }
 }
-
-const markRejected = (rejected: readonly { kind: string; artifact_id: string }[]) => (change: ReviewedChange): ReviewedChange =>
-  rejected.some((one) => one.kind === change.kind && one.artifact_id === change.artifact_id)
-    ? { ...change, standing: 'rejected' }
-    : change
 
 export type ReviewPage = ReturnType<typeof useReview>

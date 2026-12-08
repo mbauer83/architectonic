@@ -3,25 +3,28 @@
 A review is a working branch on the enterprise remote (`open_review_branches`), addressed by its id: the
 branch name without the working-branch prefix. Each is read on three sides (`review_reading`), with the
 decisions already recorded for it, and who proposed it is what its commits' trailers say.
+
+A review whose branch is gone — deleted at the decision that left nothing open on it — is still read by its
+id for as long as its decisions are kept: from the records, which name each change and how it was decided.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from src.application.modeling.review_read import ReviewOrigin, ReviewRead
+from src.application.modeling.review_read import ReviewOrigin, ReviewRead, decided_units
 from src.application.modeling.review_units import DecisionRecord, verdicts_of
 from src.infrastructure.enterprise_review.decision_records import recorded_decisions
 from src.infrastructure.enterprise_review.review_reading import review_sides, review_units
 from src.infrastructure.git._git_command import run_repo_git
 from src.infrastructure.git.commit_trailers import ENGAGEMENT_TRAILER, REQUESTED_BY_TRAILER, trailer_values
 from src.infrastructure.git.enterprise_branch_lifecycle import WORKING_BRANCH_PREFIX
-from src.infrastructure.git.git_repository_state import UPSTREAM_REF, commit_of
+from src.infrastructure.git.git_repository_state import UPSTREAM_REF, commit_of, merge_base
 from src.infrastructure.git.review_branches import ReviewBranch, open_review_branches
 
 
 class NoSuchReview(LookupError):
-    """No open review has the id asked for."""
+    """No review, open or decided, has the id asked for."""
 
 
 def review_id_of(branch: str) -> str:
@@ -37,14 +40,36 @@ def read_reviews(enterprise_root: Path) -> tuple[ReviewRead, ...]:
 
 
 def read_review(enterprise_root: Path, review_id: str) -> ReviewRead:
-    """The review `review_id` names, or `NoSuchReview`."""
+    """The review `review_id` names — open, or decided and its branch gone — or `NoSuchReview`."""
     branch = next(
         (one for one in open_review_branches(enterprise_root) if review_id_of(one.name) == review_id), None,
     )
-    read = _read(enterprise_root, branch, recorded_decisions(enterprise_root)) if branch is not None else None
+    recorded = recorded_decisions(enterprise_root)
+    read = (
+        _read(enterprise_root, branch, recorded) if branch is not None
+        else _read_decided(enterprise_root, review_id, recorded)
+    )
     if read is None:
-        raise NoSuchReview(f"No open review is called '{review_id}'.")
+        raise NoSuchReview(f"No review is called '{review_id}'.")
     return read
+
+
+def _read_decided(enterprise_root: Path, review_id: str, decisions: tuple[DecisionRecord, ...]) -> ReviewRead | None:
+    """A review with no open branch, from the decisions recorded for it; None where none were.
+
+    Who proposed it is said only while this checkout still holds the commits of the branch it decided."""
+    own = tuple(record for record in decisions if record.review_id == review_id)
+    upstream = commit_of(enterprise_root, UPSTREAM_REF)
+    if not own or upstream is None:
+        return None
+    tip = own[-1].tip
+    base = merge_base(enterprise_root, upstream, tip) or ""
+    said = _origin(enterprise_root, base, tip) if base else ReviewOrigin()
+    origin = ReviewOrigin(said.engagement or own[-1].engagement, said.submitted_by, said.submitted_at)
+    return ReviewRead(
+        review_id=review_id, branch=f"{WORKING_BRANCH_PREFIX}{review_id}", tip=tip, main=upstream, base=base,
+        origin=origin, units=decided_units(own), decisions=own,
+    )
 
 
 def _read(enterprise_root: Path, branch: ReviewBranch, decisions: tuple[DecisionRecord, ...]) -> ReviewRead | None:

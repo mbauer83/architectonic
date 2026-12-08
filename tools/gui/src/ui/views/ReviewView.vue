@@ -59,12 +59,16 @@ onMounted(() => { void page.load() })
       <header class="review-page__head">
         <h1>{{ originLine(review) }}</h1>
         <span class="review-page__branch">{{ review.branch }}</span>
-        <p class="review-page__counts">
+        <p
+          class="review-page__counts"
+          data-testid="review-counts"
+        >
           {{ countsLine(review) }}
         </p>
         <ul
           v-if="review.decisions.length > 0"
           class="review-page__history"
+          data-testid="review-history"
         >
           <li
             v-for="decision in review.decisions"

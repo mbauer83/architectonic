@@ -14,7 +14,7 @@ from src.application.modeling.review_units import ChangeKey
 from src.infrastructure.enterprise_review.decision_records import recorded_decisions
 from src.infrastructure.enterprise_review.review_accept import ChosenChange, accept_changes
 from src.infrastructure.enterprise_review.review_reject import reject_changes
-from src.infrastructure.enterprise_review.reviews import read_review
+from src.infrastructure.enterprise_review.reviews import NoSuchReview, read_review
 from tests.support.git_workflow_fixtures import ENT_ENTITY_ID, git, valid_entity_md
 from tests.support.review_branch_fixtures import (
     ADDED_A,
@@ -121,3 +121,32 @@ def test_a_change_pushed_after_a_rejection_that_needs_a_rejected_one_cannot_be_a
 
     assert pushed_later.key.artifact_id.startswith("REQ@1000000702")
     assert review.graph.blocked_by(pushed_later.key) == "needs Added Alpha, which cannot be accepted"
+
+
+def test_a_review_decided_to_the_end_is_still_read_by_its_decisions(remote) -> None:
+    """The branch is gone at the last decision; the review reads from its records, every change with how it
+    was decided, and nothing on it can be decided again."""
+    proposer, reviewer, _enterprise = remote
+    push_review_branch(proposer, dict([entity_file(ADDED_A, "Added Alpha"), entity_file(ADDED_B, "Added Beta")]))
+    accept_changes(reviewer, REVIEW_ID, [o for o in _open(reviewer) if o.key.artifact_id == ADDED_B],
+                   include_needed=False, note="", dry_run=False)
+    assert reject_changes(reviewer, REVIEW_ID, _open(reviewer), reason="Not now.").closed
+
+    review = read_review(reviewer, REVIEW_ID)
+
+    assert {(u.key.artifact_id, u.status, u.standing) for u in review.units} == {
+        (ADDED_A, "added", "rejected"), (ADDED_B, "added", "accepted"),
+    }
+    assert [record.verdict for record in review.decisions] == ["accept", "reject"]
+    assert not review.has_open() and review.origin.engagement == "ENG-PAYMENTS"
+    with pytest.raises(ReviewRefused) as refused:
+        reject_changes(reviewer, REVIEW_ID, [], reason="Again.")
+    assert refused.value.code == "not_open"
+    assert len(recorded_decisions(reviewer)) == 2
+
+
+def test_a_review_nobody_decided_and_whose_branch_is_gone_is_not_read(remote) -> None:
+    _proposer, reviewer, _enterprise = remote
+
+    with pytest.raises(NoSuchReview):
+        read_review(reviewer, REVIEW_ID)

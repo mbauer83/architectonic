@@ -20,6 +20,13 @@ const named = (keys: readonly ChangeKey[]) => keys
 const needs = computed(() => named(props.change.needs))
 const neededBy = computed(() => named(props.change.needed_by))
 const decision = computed(() => decisionOf(props.review, props.change))
+/** How the change was decided, as one sentence: who, when, the commit of an acceptance, the reason of a rejection. */
+const decidedLine = computed(() => {
+  const made = decision.value
+  if (!made) return ''
+  const who = `${made.verdict === 'accept' ? 'Accepted' : 'Rejected'} by ${made.decided_by} on ${made.decided_at.slice(0, 10)}`
+  return `${who}${made.commit ? ` (${made.commit.slice(0, 7)})` : ''}${made.reason ? `: “${made.reason}”` : ''}`
+})
 const toggle = (field: string) => {
   const next = new Set(expanded.value)
   if (!next.delete(field)) next.add(field)
@@ -40,15 +47,10 @@ const toggle = (field: string) => {
       <span class="review-detail__kind">{{ kindLabel(change) }} · {{ STANDING_WORDS[change.standing] }}</span>
     </header>
     <p
-      v-if="decision"
+      v-if="decidedLine"
       class="review-detail__decided"
     >
-      {{ decision.verdict === 'accept' ? 'Accepted' : 'Rejected' }} by {{ decision.decided_by }} on
-      {{ decision.decided_at.slice(0, 10) }}<template v-if="decision.commit">
-        ({{ decision.commit.slice(0, 7) }})
-      </template><template v-if="decision.reason">
-        : “{{ decision.reason }}”
-      </template>
+      {{ decidedLine }}
     </p>
     <dl
       v-if="change.fields.length > 0"
@@ -78,7 +80,7 @@ const toggle = (field: string) => {
       </template>
     </dl>
     <p
-      v-else
+      v-else-if="change.standing === 'open' || change.standing === 'moved_upstream'"
       class="review-detail__note"
     >
       {{ change.kind === 'relation' ? 'A relation, as its source’s relations file states it.'

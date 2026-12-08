@@ -54,6 +54,8 @@ def reject_changes(
         units = review.graph.units
         open_now = {key: units[key].digest for key in review.graph.open_keys()}
         _refuse_another_remainder(seen, open_now)
+        if not open_now:
+            raise ReviewRefused("not_open", "Nothing on this review is open; there is nothing to reject.")
         moment, stamp = decided_now(now)
         attribution = acting_attribution()
         record = DecisionRecord(
