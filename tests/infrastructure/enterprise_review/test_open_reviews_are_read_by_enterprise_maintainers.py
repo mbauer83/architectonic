@@ -102,3 +102,22 @@ def test_mcp_answers_the_maintainer_as_rest_does(reviewing: dict[str, Any]) -> N
 
     assert json.loads(said)["isError"] is False, said
     assert ENT_ENTITY_ID in said and _WORDING in said
+
+
+def test_mcp_answers_a_deployment_without_enterprise_authority_as_rest_does(reviewing: dict[str, Any]) -> None:
+    """Old behaviour: the tool raised, and the caller read a tool failure with no code and no capability where
+    REST answers `not_configured` naming it. Now the refusal travels in band with the same code and details."""
+    state.init_state(reviewing["repo"], reviewing["engagement"], reviewing["reviewer"], admin_mode=False)
+    served = reviewing["served"]
+
+    said = json.loads(
+        called_as(served, reviewing["mia"], mcp.mcp_read, "artifact_list_reviews", {}, reviewing["engagement"]),
+    )
+
+    error = said["structuredContent"]["error"]
+    assert error["code"] == "not_configured", said
+    assert error["details"]["capability"] == "enterprise-authority", said
+    assert error["details"]["remedy"], said
+    assert "authority over the enterprise repository" in error["message"], said
+    rest = _browser(served, "mia").get("/api/reviews").json()["detail"]
+    assert rest["details"] == error["details"], (rest, error)

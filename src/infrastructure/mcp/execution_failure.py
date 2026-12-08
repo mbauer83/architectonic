@@ -23,7 +23,7 @@ from typing import NotRequired, TypedDict
 from src.application.viewpoints.parameter_binding import ViewpointParameterError
 from src.domain.viewpoints.viewpoint_binding_evaluation import BindingCardinalityError
 from src.infrastructure.git.credential_refusal import GitCredentialsRequired
-from src.infrastructure.mcp.refusal_details import RefusalDetails
+from src.infrastructure.mcp.refusal_details import NotConfiguredDetails, RefusalDetails
 from src.infrastructure.rest.contracts.errors import ErrorCode
 from src.infrastructure.rest.routers._served import without_server_locations
 
@@ -98,6 +98,12 @@ def traversal_budget_exceeded(message: str, *, path: str = "query") -> dict[str,
     and which bound was reached first is not a distinction they act on differently.
     """
     return _error("traversal_time_budget_exceeded", path, message)
+
+
+def not_configured(capability: str, remedy: str, message: str) -> dict[str, object]:
+    """The deployment lacks what the tool needs: a statement about the server, not the call, answered as REST
+    answers it, with the capability and the operator's remedy."""
+    return failure("not_configured", "deployment", message, NotConfiguredDetails(capability=capability, remedy=remedy))
 
 
 def git_credentials_refusal(exc: GitCredentialsRequired) -> str:

@@ -35,8 +35,7 @@ def list_reviews(page: PageQuery) -> dict[str, Any]:
     except NoEnterpriseAuthority as elsewhere:
         # A statement about this deployment, which nothing in the request can change: `not_configured`.
         raise ApiError(409, "not_configured", str(elsewhere), NotConfiguredDetails(
-            capability="enterprise-authority",
-            remedy="Read the reviews on the deployment that serves the enterprise repository in admin mode.",
+            capability=elsewhere.capability, remedy=elsewhere.remedy,
         )) from elsewhere
     cut = page_after(open_reviews(root), key=review_position, limit=page.limit, cursor=page.cursor)
     return {**page_body(cut), "items": [review_row(review) for review in cut.items]}
