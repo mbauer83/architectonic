@@ -1,11 +1,10 @@
-import type { DiagramConnection, DiagramContextEntity } from '../../domain'
 import {
   buildAliasToId,
   buildConnectionAliasMap,
   resolveConnection,
-} from '../views/DiagramDetailView.helpers'
+} from './diagramAliases'
 import { occurrenceItems } from './diagramOccurrences'
-import type { DiagramElementMap, DiagramMapContext } from './diagramViewerExtensions'
+import type { DiagramElementMap, DiagramMapContext, MappedConnection, MappedEntity } from './diagramViewerExtensions'
 
 const pushInto = (map: Map<string, Element[]>, key: string, el: Element): void => {
   const list = map.get(key)
@@ -32,7 +31,7 @@ const resolveNodeAlias = (g: SVGGElement, aliasToId: ReadonlyMap<string, string>
 
 const mapNodes = (
   svgRoot: SVGSVGElement,
-  entities: ReadonlyArray<DiagramContextEntity>,
+  entities: ReadonlyArray<MappedEntity>,
   diagramEntities?: Record<string, unknown>,
   supplementaryAliases?: ReadonlyMap<string, string>,
 ): { nodes: Map<string, Element[]>; svgNodeIdToAlias: Map<string, string> } => {
@@ -60,7 +59,7 @@ const mapNodes = (
 /** Adds each further occurrence's alias; returns, per occurrence alias, the entity's own alias. */
 const addOccurrenceAliases = (
   aliasToId: Map<string, string>,
-  entities: ReadonlyArray<DiagramContextEntity>,
+  entities: ReadonlyArray<MappedEntity>,
   diagramEntities?: Record<string, unknown>,
 ): Map<string, string> => {
   const baseOf = new Map<string, string>()
@@ -81,12 +80,12 @@ const addOccurrenceAliases = (
 
 const mapEdges = (
   svgRoot: SVGSVGElement,
-  connections: ReadonlyArray<DiagramConnection>,
+  connections: ReadonlyArray<MappedConnection>,
   svgNodeIdToAlias: ReadonlyMap<string, string>,
 ): Map<string, Element[]> => {
   const edges = new Map<string, Element[]>()
   const seenGroups = new Set<SVGGElement>()
-  const addEdgeGroup = (g: SVGGElement, conn: DiagramConnection): void => {
+  const addEdgeGroup = (g: SVGGElement, conn: MappedConnection): void => {
     if (seenGroups.has(g)) return
     seenGroups.add(g)
     pushInto(edges, conn.artifact_id, g)

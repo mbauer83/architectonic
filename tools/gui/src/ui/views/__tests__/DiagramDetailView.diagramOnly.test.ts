@@ -12,7 +12,8 @@
 import { describe, it, expect } from 'vitest'
 import { Schema } from 'effect'
 import { DiagramContextEntitySchema, EntityDetailSchema } from '../../../domain/schemas'
-import { buildAliasToId, isDiagramOnly } from '../DiagramDetailView.helpers'
+import { isDiagramOnly } from '../DiagramDetailView.helpers'
+import { buildAliasToId } from '../../lib/diagramAliases'
 import type { DiagramContextEntity } from '../../../domain'
 
 // ── 1. Schema decoding ───────────────────────────────────────────────────────

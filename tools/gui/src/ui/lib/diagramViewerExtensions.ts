@@ -29,10 +29,16 @@ export interface ViewerSubPartContext {
   onSelect: (detail: unknown, elements?: Element[]) => void
 }
 
-/** Inputs a `mapElements` implementation needs to resolve SVG elements to model artifacts. */
+/** What a map reads of a drawn element: its id and type, and the alias the picture names it by. */
+export type MappedEntity = Pick<DiagramContextEntity, 'artifact_id' | 'artifact_type' | 'display_alias'>
+
+/** What a map reads of a drawn relation: its id and the aliases of its two ends. */
+export type MappedConnection = Pick<DiagramConnection, 'artifact_id' | 'source_alias' | 'target_alias'>
+
+/** Inputs a `MapElements` implementation needs to resolve SVG elements to model artifacts. */
 export interface DiagramMapContext {
-  entities: ReadonlyArray<DiagramContextEntity>
-  connections: ReadonlyArray<DiagramConnection>
+  entities: ReadonlyArray<MappedEntity>
+  connections: ReadonlyArray<MappedConnection>
   /**
    * Raw `diagram-entities` frontmatter, for types whose renderer gives no per-element SVG
    * anchor and must instead match DOM order against the authored array order (e.g. sequence
@@ -72,13 +78,6 @@ export interface DiagramViewerExtension {
    * persists. Omitted by types that add nothing to the generic panel.
    */
   entityDetailSection?: Component
-  /**
-   * Map this diagram type's rendered SVG to artifact ids. Optional — types whose SVG follows
-   * graphviz/PlantUML's default id/attribute conventions omit it; the generic viewer then falls
-   * back to `graphvizMapElements`, which becomes the default implementation of this contract
-   * rather than special-cased logic inside the view.
-   */
-  mapElements?: (svgRoot: SVGSVGElement, ctx: DiagramMapContext) => DiagramElementMap
   /** The anchors that open another stored diagram; the view makes each an ordinary in-app link (SQ-ref1). */
   linkedDiagrams?: (svgRoot: SVGSVGElement) => readonly DiagramLinkAnchor[]
 }
@@ -93,17 +92,29 @@ export const lookupViewerExtension = (
   diagramType: string | null | undefined,
 ): DiagramViewerExtension | undefined => (diagramType ? registry.get(diagramType) : undefined)
 
+/** Maps a rendered diagram's SVG to the artifacts it draws. */
+export type MapElements = (svgRoot: SVGSVGElement, ctx: DiagramMapContext) => DiagramElementMap
+
 /**
- * Resolve the element map for a diagram: the registered extension's `mapElements` if it
- * declares one, otherwise the graphviz/PlantUML default matcher.
+ * The element maps diagram types declare, apart from the viewer extensions: a map is all a page needs to
+ * read a picture, and a page without Vue — a portable file's reader — reads pictures too. Types whose SVG
+ * follows graphviz/PlantUML's default id/attribute conventions declare none; `graphvizMapElements` is then
+ * the default implementation of this contract rather than special-cased logic inside a view.
  */
+const elementMaps = new Map<string, MapElements>()
+
+export const registerElementMap = (diagramType: string, map: MapElements): void => {
+  elementMaps.set(diagramType, map)
+}
+
+/** The element map of a picture of *diagramType*: its type's own where it declares one, else the default. */
 export const resolveElementMap = (
   diagramType: string | null | undefined,
   svgRoot: SVGSVGElement,
   ctx: DiagramMapContext,
 ): DiagramElementMap => {
-  const ext = lookupViewerExtension(diagramType)
-  return ext?.mapElements ? ext.mapElements(svgRoot, ctx) : graphvizMapElements(svgRoot, ctx)
+  const declared = diagramType ? elementMaps.get(diagramType) : undefined
+  return declared ? declared(svgRoot, ctx) : graphvizMapElements(svgRoot, ctx)
 }
 
 const SENTINEL = 'arch://'
@@ -119,7 +130,7 @@ export const sentinelTarget = (anchor: Element): string | null => {
 }
 
 /**
- * Some `mapElements` implementations (e.g. activity's sentinel `[[arch://…]]` links) return a
+ * Some `MapElements` implementations (e.g. activity's sentinel `[[arch://…]]` links) return a
  * real `<a>` as the selectable representative. Once the viewer has read its `href` to build the
  * map and attached its own click listener, the anchor's native navigation must be disarmed —
  * `preventDefault` alone only covers a plain left-click; a middle-click/new-tab or drag-to-bookmark

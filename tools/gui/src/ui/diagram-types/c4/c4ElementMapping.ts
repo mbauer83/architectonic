@@ -1,5 +1,5 @@
 import { graphvizMapElements } from '../../lib/graphvizElementMapping'
-import type { DiagramElementMap, DiagramMapContext } from '../../lib/diagramViewerExtensions'
+import { registerElementMap, type DiagramElementMap, type DiagramMapContext } from '../../lib/diagramViewerExtensions'
 
 /**
  * Mapping a rendered C4 diagram's SVG back to model entities.
@@ -57,3 +57,11 @@ export const c4AliasesFrom = (
 
 export const c4MapElements = (svgRoot: SVGSVGElement, ctx: DiagramMapContext): DiagramElementMap =>
   graphvizMapElements(svgRoot, ctx, c4AliasesFrom(ctx.diagramEntities))
+
+/** The C4 views whose renderer names each element after its local id; the others follow PlantUML's names. */
+const C4_LOCALLY_NAMED_TYPES = ['c4-system-context', 'c4-container', 'c4-component'] as const
+
+/** Declare the C4 element maps: for the diagram page and for a portable file's reader alike. */
+export const registerC4ElementMaps = (): void => {
+  for (const diagramType of C4_LOCALLY_NAMED_TYPES) registerElementMap(diagramType, c4MapElements)
+}

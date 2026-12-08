@@ -1,11 +1,13 @@
 /**
- * Contract tests for `resolveElementMap`: a registered extension's `mapElements` wins when
- * present; otherwise the generic viewer falls back to the graphviz/PlantUML default matcher
- * (WU-A4's `DiagramViewerExtension.mapElements`, decision D-3). No jsdom/happy-dom in this
- * project (see `svgHitAreas.test.ts`) — a minimal fake element stands in for the SVG root.
+ * Contract tests for `resolveElementMap`: a diagram type's declared element map wins when present;
+ * otherwise a page falls back to the graphviz/PlantUML default matcher (decision D-3). The maps are
+ * declared apart from the viewer extensions, so a page without Vue reads pictures by the same maps.
+ * No jsdom/happy-dom in this project (see `svgHitAreas.test.ts`) — a minimal fake element stands in
+ * for the SVG root.
  */
 import { describe, it, expect } from 'vitest'
 import {
+  registerElementMap,
   registerViewerExtension,
   resolveElementMap,
   type DiagramElementMap,
@@ -54,16 +56,12 @@ const untouchableSvgRoot = () => new Proxy({}, {
 }) as unknown as SVGSVGElement
 
 describe('resolveElementMap', () => {
-  it('uses the registered extension\'s mapElements when present, without touching the SVG itself', () => {
+  it('uses the type\'s declared element map when present, without touching the SVG itself', () => {
     const stubResult: DiagramElementMap = {
       nodes: new Map([['ENT@1', []]]),
       edges: new Map(),
     }
-    registerViewerExtension('contract-test-with-map', {
-      attachNodeSubParts: () => {},
-      detailComponent: {} as never,
-      mapElements: () => stubResult,
-    })
+    registerElementMap('contract-test-with-map', () => stubResult)
 
     const result = resolveElementMap('contract-test-with-map', untouchableSvgRoot(), {
       entities: [],
@@ -72,7 +70,7 @@ describe('resolveElementMap', () => {
     expect(result).toBe(stubResult)
   })
 
-  it('falls back to the graphviz default when the extension declares no mapElements', () => {
+  it('falls back to the graphviz default for a type with a viewer extension and no element map', () => {
     registerViewerExtension('contract-test-without-map', {
       attachNodeSubParts: () => {},
       detailComponent: {} as never,
