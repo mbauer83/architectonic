@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.infrastructure.enterprise_review.open_reviews import open_reviews
+from src.infrastructure.enterprise_review.reviews import read_reviews as open_reviews
 from tests.support.change_submission_fixtures import (
     main_moves_on,
     record_a_change,
@@ -32,8 +32,8 @@ def test_a_submitted_change_is_open_for_review_with_both_sides(submission_worksp
     reviews = open_reviews(reviewer_clone(enterprise, tmp_path))
 
     assert len(reviews) == 1
-    (change,) = reviews[0].changes
-    assert (change.artifact_id, change.kind, change.status) == (ENT_ENTITY_ID, "entity", "changed")
+    (change,) = reviews[0].units
+    assert (change.key.artifact_id, change.key.kind, change.status) == (ENT_ENTITY_ID, "entity", "changed")
     summary = {field.field: field for field in change.fields}["summary"]
     assert summary.after == _WORDING and summary.before != _WORDING
 
@@ -64,7 +64,7 @@ def test_what_main_gained_after_the_fork_is_not_shown_as_removed(submission_work
 
     (review,) = open_reviews(reviewer)
 
-    assert [(change.artifact_id, change.status) for change in review.changes] == [(ENT_ENTITY_ID, "changed")]
+    assert [(change.key.artifact_id, change.status) for change in review.units] == [(ENT_ENTITY_ID, "changed")]
 
 
 def test_a_branch_merged_on_the_host_after_main_moved_is_not_open(submission_workspace, tmp_path: Path) -> None:

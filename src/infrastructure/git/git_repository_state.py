@@ -166,6 +166,26 @@ def content_changed_against_upstream(repo: Path, ref: str) -> tuple[str, ...] | 
     return tuple(sorted(since_fork & against_upstream))
 
 
+def content_changed_since_fork(repo: Path, ref: str) -> tuple[str, ...] | None:
+    """The content paths `ref` changed since it left `origin/main`, whatever `origin/main` says of them now;
+    None where it cannot be told. What a review reads each side of: whether upstream already holds a path,
+    or changed it after the fork, is the review's standing to decide."""
+    since_fork = _content_paths_differing(repo, f"{UPSTREAM_REF}...{ref}")
+    return None if since_fork is None else tuple(sorted(since_fork))
+
+
+def commit_of(repo: Path, ref: str) -> str | None:
+    """The commit `ref` names in `repo`, or None where it names none."""
+    rc, out, _ = run_repo_git(repo, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}")
+    return out if rc == 0 and out else None
+
+
+def merge_base(repo: Path, one: str, other: str) -> str | None:
+    """The commit `one` and `other` last shared: where a branch forked from the line it is compared with."""
+    rc, out, _ = run_repo_git(repo, "merge-base", one, other)
+    return out if rc == 0 and out else None
+
+
 def _content_paths_differing(repo: Path, *revisions: str) -> frozenset[str] | None:
     """The content paths that differ between `revisions`, as `git diff` reads them; None on failure.
 

@@ -26,10 +26,8 @@ from src.infrastructure.mcp.artifact_mcp.candidate_tools import (
 from src.infrastructure.mcp.artifact_mcp.change_tools import (  # noqa: F401
     artifact_discard_change,
     artifact_list_changes,
-    artifact_list_reviews,
     register_change_read_tools,
     register_change_write_tools,
-    register_review_read_tools,
 )
 from src.infrastructure.mcp.artifact_mcp.delete_tools import (  # noqa: F401
     artifact_delete_diagram,
@@ -42,6 +40,11 @@ from src.infrastructure.mcp.artifact_mcp.edit_tools import (  # noqa: F401
     artifact_edit_entity,
 )
 from src.infrastructure.mcp.artifact_mcp.layout_tools import register_layout_read_tools, register_layout_tools
+from src.infrastructure.mcp.artifact_mcp.review_tools import (  # noqa: F401
+    artifact_list_reviews,
+    artifact_read_review,
+    register_review_read_tools,
+)
 from src.infrastructure.mcp.artifact_mcp.scratchpad_tools import (
     register_scratchpad_read_tools,
     register_scratchpad_write_tools,

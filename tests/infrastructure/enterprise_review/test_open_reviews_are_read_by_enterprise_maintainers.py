@@ -121,3 +121,38 @@ def test_mcp_answers_a_deployment_without_enterprise_authority_as_rest_does(revi
     assert "authority over the enterprise repository" in error["message"], said
     rest = _browser(served, "mia").get("/api/reviews").json()["detail"]
     assert rest["details"] == error["details"], (rest, error)
+
+
+def test_a_maintainer_reads_one_review_with_its_standings_and_needs(reviewing: dict[str, Any]) -> None:
+    browser = _browser(reviewing["served"], "mia")
+    (listed,) = browser.get("/api/reviews").json()["items"]
+
+    answer = browser.get(f"/api/reviews/{listed['review_id']}")
+
+    assert answer.status_code == 200, answer.text
+    (change,) = answer.json()["changes"]
+    assert (change["artifact_id"], change["standing"], change["needs"]) == (ENT_ENTITY_ID, "open", [])
+    assert listed["counts"]["open"] == 1
+
+
+def test_a_review_no_branch_holds_is_not_found(reviewing: dict[str, Any]) -> None:
+    assert _browser(reviewing["served"], "mia").get("/api/reviews/no-such-review").status_code == 404
+
+
+def test_one_review_is_refused_to_an_ordinary_role(reviewing: dict[str, Any]) -> None:
+    review_id = _browser(reviewing["served"], "mia").get("/api/reviews").json()["items"][0]["review_id"]
+
+    assert _browser(reviewing["served"], "wendy").get(f"/api/reviews/{review_id}").status_code == 403
+
+
+def test_mcp_reads_one_review_as_rest_does(reviewing: dict[str, Any]) -> None:
+    served = reviewing["served"]
+    rest = _browser(served, "mia").get("/api/reviews").json()["items"][0]
+
+    said = json.loads(called_as(
+        served, reviewing["mia"], mcp.mcp_read, "artifact_read_review", {"review_id": rest["review_id"]},
+        reviewing["engagement"],
+    ))
+
+    assert said["isError"] is False, said
+    assert said["structuredContent"]["changes"][0]["digest"] == rest["changes"][0]["digest"]

@@ -174,6 +174,7 @@ export const OPERATION_SUMMARIES: Readonly<Record<string, string>> = {
   "changes_discard_change": "Discard a local change",
   "changes_list_changes": "List local changes to enterprise artifacts",
   "changes_list_reviews": "List the open reviews of the enterprise repository",
+  "changes_read_review": "Read one review of the enterprise repository",
   "changes_rebase_change": "Bring a local change onto the enterprise artifact as it stands",
   "changes_submit_changes": "Submit local changes for review upstream",
   "connections_cleanup_broken_references": "Remove connections whose target no longer exists",

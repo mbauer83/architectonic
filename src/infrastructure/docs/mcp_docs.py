@@ -134,7 +134,7 @@ _ARCH_WRITE_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     # promoted away is recorded as a change and travels back the same road.
     ("Local changes", ("artifact_list_changes", "artifact_rebase_change", "artifact_submit_changes",
                        "artifact_discard_change")),
-    ("Enterprise review", ("artifact_list_reviews",)),
+    ("Enterprise review", ("artifact_list_reviews", "artifact_read_review")),
     (
         "Guidance & ops",
         ("artifact_authoring_guidance", "artifact_help", "artifact_get_operation", "artifact_admin_reindex"),

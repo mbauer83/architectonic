@@ -4756,9 +4756,30 @@ export interface paths {
         };
         /**
          * List the open reviews of the enterprise repository
-         * @description One page of the open review branches, as last fetched, each with what it changes against upstream.
+         * @description One page of the reviews with anything left to decide, as last fetched, oldest submission first.
          */
         get: operations["changes_list_reviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reviews/{review_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one review of the enterprise repository
+         * @description One review read where it forked, at its tip and against `main` now: each change with its standing, what
+         *     it needs and what needs it, and every decision recorded on it.
+         */
+        get: operations["changes_read_review"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9262,6 +9283,19 @@ export interface components {
             state: "abandoned";
         };
         /**
+         * ChangeKeyResponse
+         * @description Which change: its kind and the id the index records it under (a path, for a repository file).
+         */
+        ChangeKeyResponse: {
+            /** Artifact Id */
+            artifact_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "entity" | "relation" | "document" | "diagram" | "icon" | "file";
+        };
+        /**
          * ChangeListResponse
          * @description One page of the live changes, ordered by the artifact each one changes.
          */
@@ -10639,6 +10673,23 @@ export interface components {
             engagement: string;
             /** Since */
             since: number;
+        };
+        /**
+         * DecidedChangeResponse
+         * @description One change a decision names, at the digest it decided.
+         */
+        DecidedChangeResponse: {
+            /** Artifact Id */
+            artifact_id: string;
+            /** Digest */
+            digest: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "entity" | "relation" | "document" | "diagram" | "icon" | "file";
+            /** Name */
+            name: string;
         };
         /**
          * DecisionPageResponse
@@ -17054,7 +17105,7 @@ export interface components {
         };
         /**
          * OpenReviewListResponse
-         * @description One page of the open reviews, by branch.
+         * @description One page of the reviews with anything left to decide, oldest submission first.
          */
         OpenReviewListResponse: {
             /** Items */
@@ -17066,13 +17117,26 @@ export interface components {
         };
         /**
          * OpenReviewSummary
-         * @description One open review branch on the enterprise remote, as last fetched, and what it changes.
+         * @description One open review on the enterprise remote, as last fetched, and what it changes.
          */
         OpenReviewSummary: {
             /** Branch */
             branch: string;
             /** Changes */
             changes: components["schemas"]["ReviewedChangeSummary"][];
+            counts: components["schemas"]["StandingCounts"];
+            /** Engagement */
+            engagement: string;
+            /** Kinds */
+            kinds: {
+                [key: string]: number;
+            };
+            /** Review Id */
+            review_id: string;
+            /** Submitted At */
+            submitted_at: string;
+            /** Submitted By */
+            submitted_by: string;
             /** Tip */
             tip: string;
         };
@@ -18901,21 +18965,88 @@ export interface components {
             keys?: string[] | null;
         };
         /**
-         * ReviewedChangeSummary
-         * @description One artifact a review branch adds, changes or removes, by its name.
+         * ReviewDecisionResponse
+         * @description One decision recorded on a review.
          */
-        ReviewedChangeSummary: {
+        ReviewDecisionResponse: {
+            /** Changes */
+            changes: components["schemas"]["DecidedChangeResponse"][];
+            /** Commit */
+            commit: string | null;
+            /** Decided At */
+            decided_at: string;
+            /** Decided By */
+            decided_by: string;
+            /** Decision Id */
+            decision_id: string;
+            /** Reason */
+            reason: string | null;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "accept" | "reject";
+        };
+        /**
+         * ReviewedChange
+         * @description One change, with the changes it needs, those that need it, and those it moves together with.
+         */
+        ReviewedChange: {
             /** Artifact Id */
             artifact_id: string;
+            /** Blocked By */
+            blocked_by: string | null;
+            /** Digest */
+            digest: string;
             /** Fields */
             fields: components["schemas"]["ReviewedField"][];
             /**
              * Kind
              * @enum {string}
              */
-            kind: "entity" | "document" | "diagram";
+            kind: "entity" | "relation" | "document" | "diagram" | "icon" | "file";
+            /** Moves With */
+            moves_with: components["schemas"]["ChangeKeyResponse"][];
             /** Name */
             name: string;
+            /** Needed By */
+            needed_by: components["schemas"]["ChangeKeyResponse"][];
+            /** Needs */
+            needs: components["schemas"]["ChangeKeyResponse"][];
+            /**
+             * Standing
+             * @enum {string}
+             */
+            standing: "open" | "upstream" | "moved_upstream" | "accepted" | "rejected";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "added" | "changed" | "removed";
+        };
+        /**
+         * ReviewedChangeSummary
+         * @description One change a review branch makes since it forked, by its name, with where it stands.
+         */
+        ReviewedChangeSummary: {
+            /** Artifact Id */
+            artifact_id: string;
+            /** Digest */
+            digest: string;
+            /** Fields */
+            fields: components["schemas"]["ReviewedField"][];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "entity" | "relation" | "document" | "diagram" | "icon" | "file";
+            /** Name */
+            name: string;
+            /**
+             * Standing
+             * @enum {string}
+             */
+            standing: "open" | "upstream" | "moved_upstream" | "accepted" | "rejected";
             /**
              * Status
              * @enum {string}
@@ -18933,6 +19064,37 @@ export interface components {
             before: string | null;
             /** Field */
             field: string;
+        };
+        /**
+         * ReviewResponse
+         * @description One review read on three sides: where it forked, its tip, and `main` now.
+         */
+        ReviewResponse: {
+            /** Base */
+            base: string;
+            /** Branch */
+            branch: string;
+            /** Changes */
+            changes: components["schemas"]["ReviewedChange"][];
+            counts: components["schemas"]["StandingCounts"];
+            /** Decisions */
+            decisions: components["schemas"]["ReviewDecisionResponse"][];
+            /** Engagement */
+            engagement: string;
+            /** Kinds */
+            kinds: {
+                [key: string]: number;
+            };
+            /** Main */
+            main: string;
+            /** Review Id */
+            review_id: string;
+            /** Submitted At */
+            submitted_at: string;
+            /** Submitted By */
+            submitted_by: string;
+            /** Tip */
+            tip: string;
         };
         /** RolePageResponse */
         RolePageResponse: {
@@ -19906,6 +20068,22 @@ export interface components {
             based_on?: number;
             /** Value */
             value?: number;
+        };
+        /**
+         * StandingCounts
+         * @description How many of a review's changes stand where.
+         */
+        StandingCounts: {
+            /** Accepted */
+            accepted: number;
+            /** Moved Upstream */
+            moved_upstream: number;
+            /** Open */
+            open: number;
+            /** Rejected */
+            rejected: number;
+            /** Upstream */
+            upstream: number;
         };
         /** Straighten */
         Straighten: {
@@ -39029,6 +39207,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OpenReviewListResponse"];
+                };
+            };
+            /** @description Artifact not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment holds no authority over the enterprise repository */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `rate_limited`: where accounts are served, the caller — or, before sign-in, its client address or every address together — is over a limit of the `limits:` settings for this operation; `Retry-After` and the details say when to ask again */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before asking again */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    changes_read_review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                review_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewResponse"];
                 };
             };
             /** @description Artifact not found */

@@ -248,4 +248,5 @@ OPERATIONS = (
     Operation("changes_submit_changes", "write", r.repository(tier="both"), "artifact_submit_changes", cost="heavy"),
     # What engagements propose to the enterprise repository, read and decided where authority over it is held.
     Operation("changes_list_reviews", "read", r.enterprise_review, "artifact_list_reviews", cost="heavy"),
+    Operation("changes_read_review", "read", r.enterprise_review, "artifact_read_review", cost="heavy"),
 )
