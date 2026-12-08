@@ -150,7 +150,8 @@ onMounted(load)
           v-for="analysis in analyses"
           :key="analysis.analysis_id"
         >
-          <strong>{{ analysis.name }}</strong> <span class="muted">· {{ analysis.method }} · {{ canonicalTlp(analysis.tlp) }}</span>
+          <strong>{{ analysis.name }}</strong>
+          <span class="muted">· {{ analysis.method }} · {{ canonicalTlp(analysis.tlp) }}</span>
         </li>
       </ul>
       <label class="field">

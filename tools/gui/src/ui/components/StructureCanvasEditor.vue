@@ -247,7 +247,10 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
           <div
             v-if="pictureSvg"
             class="svg-wrap"
-            :class="{ zoomed: zoom.width.value !== null, marked: session.findings.value.some((one) => one.severity !== 'error') }"
+            :class="{
+               zoomed: zoom.width.value !== null,
+               marked: session.findings.value.some((one) => one.severity !== 'error'),
+             }"
             :style="zoom.width.value ? { width: zoom.width.value } : undefined"
             v-html="pictureSvg"
           />

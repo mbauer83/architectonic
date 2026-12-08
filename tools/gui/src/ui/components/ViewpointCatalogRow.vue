@@ -40,7 +40,8 @@ const emit = defineEmits<{
           v-if="def.role === 'diagram-scope'"
           class="diagram-scope"
           data-testid="diagram-scope-mark"
-          title="Sound as the scope of an authored diagram of its kind. Executed, it returns every element of those types: it is not an answer to a question."
+          :title="'Sound as the scope of an authored diagram of its kind. '
+             + 'Executed, it returns every element of those types: it is not an answer to a question.'"
         >diagram scope</span>
         <span
           v-if="definitionNeedsInput(def)"
@@ -150,7 +151,11 @@ td {
 .def-slug { font-weight: 400; color: var(--faint); font-size: 12px; }
 .rep-badge { color: var(--indigo); margin-right: 2px; }
 .needs-input { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; background: var(--warn-soft); color: var(--warn-text); border-radius: 99px; padding: 1px 7px; margin-left: 6px; vertical-align: middle; }
-.diagram-scope { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; background: var(--soft); color: var(--muted); border-radius: 99px; padding: 1px 7px; margin-left: 6px; vertical-align: middle; white-space: nowrap; }
+.diagram-scope {
+  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; background: var(--soft);
+  color: var(--muted); border-radius: 99px; padding: 1px 7px; margin-left: 6px; vertical-align: middle;
+  white-space: nowrap;
+}
 .broken-refs {
   font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
   background: var(--danger-soft); color: var(--danger-strong); border-radius: 99px; padding: 1px 7px;
