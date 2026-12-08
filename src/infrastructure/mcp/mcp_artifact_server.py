@@ -40,10 +40,19 @@ from src.infrastructure.mcp.artifact_mcp.edit_tools import (  # noqa: F401
     artifact_edit_entity,
 )
 from src.infrastructure.mcp.artifact_mcp.layout_tools import register_layout_read_tools, register_layout_tools
+from src.infrastructure.mcp.artifact_mcp.notice_tools import (  # noqa: F401
+    artifact_clear_change_notice,
+    artifact_list_change_notices,
+    register_notice_read_tools,
+    register_notice_write_tools,
+)
 from src.infrastructure.mcp.artifact_mcp.review_tools import (  # noqa: F401
+    artifact_accept_changes,
     artifact_list_reviews,
     artifact_read_review,
+    artifact_reject_changes,
     register_review_read_tools,
+    register_review_write_tools,
 )
 from src.infrastructure.mcp.artifact_mcp.scratchpad_tools import (
     register_scratchpad_read_tools,
@@ -102,6 +111,7 @@ register_verify_tools(mcp_read)
 register_scratchpad_read_tools(mcp_read)
 register_change_read_tools(mcp_read)
 register_review_read_tools(mcp_read)
+register_notice_read_tools(mcp_read)
 register_candidate_read_tools(mcp_read)
 register_layout_read_tools(mcp_read)
 register_guidance(mcp_read)
@@ -119,6 +129,8 @@ register_edit_tools(mcp_write)
 register_layout_tools(mcp_write)
 register_scratchpad_write_tools(mcp_write)
 register_change_write_tools(mcp_write)
+register_review_write_tools(mcp_write)
+register_notice_write_tools(mcp_write)
 register_candidate_write_tools(mcp_write)
 
 _sync_ops.register(mcp_write)

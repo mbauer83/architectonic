@@ -173,6 +173,15 @@ def _condition(proposals: tuple[PendingProposal, ...], current: str | None) -> C
     return "current" if all(base == current for base in known) else "stale"
 
 
+def proposal_target(record: EntityRecord) -> str | None:
+    """The enterprise artifact a change of any state is against, from its recorded edit; None where unreadable."""
+    edit = record.extra.get(RECORDED_EDIT)
+    try:
+        return from_mapping(edit).artifact_id if isinstance(edit, Mapping) else None
+    except (UnproposableEdit, KeyError, TypeError, ValueError):
+        return None
+
+
 def _decode(record: EntityRecord) -> PendingProposal | None:
     reference = record.extra.get(PROPOSES_CHANGE_TO)
     if not isinstance(reference, str) or not reference.strip():

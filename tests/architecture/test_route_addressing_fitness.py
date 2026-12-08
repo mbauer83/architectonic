@@ -39,10 +39,14 @@ def document() -> dict[str, Any]:
 #: Declared rather than inferred: a heuristic "is this word a verb" would either miss
 #: ``cleanup-broken-refs`` or reject ``members``.
 _ACTION_SEGMENTS: dict[str, frozenset[str]] = {
+    # Accepts a consistent selection of a review's changes into the enterprise repository's main.
+    "accept": frozenset({"POST"}),
     "allocate": frozenset({"POST"}),
     "among": frozenset({"POST"}),
     # Writes a candidate's operations onto the model in one transaction.
     "apply": frozenset({"POST"}),
+    # Rejects everything left open on a review, with a reason.
+    "reject": frozenset({"POST"}),
     # Writes a candidate into the model as a target state beside the baseline, which it leaves as it is.
     "apply-as-target-state": frozenset({"POST"}),
     "archive": frozenset({"POST"}),

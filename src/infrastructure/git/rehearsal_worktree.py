@@ -65,15 +65,19 @@ class Rehearsal:
 
 
 @contextmanager
-def rehearsal_worktree(repo: Path, *, start_point: str) -> Iterator[Rehearsal]:
+def rehearsal_worktree(repo: Path, *, start_point: str, leaf: str = "worktree") -> Iterator[Rehearsal]:
     """A worktree at `start_point`, removed however the block exits.
+
+    `leaf` names the worktree's own directory. A repository's tier is inferred from where it sits
+    (`infer_repo_scope`), so a worktree that must be written and verified as the enterprise repository is
+    one whose directory says so.
 
     Detached on purpose: a worktree that checked out a *branch* would lock it, and the branch a
     rehearsal is about is the one the enterprise checkout has. Two worktrees cannot hold the same
     branch, so attempting the rebase would refuse before it began.
     """
     parent = Path(tempfile.mkdtemp(prefix=REHEARSAL_PREFIX))
-    path = parent / "worktree"
+    path = parent / leaf
     rc, _, stderr = run_repo_git(repo, "worktree", "add", "--detach", str(path), start_point)
     if rc != 0:
         shutil.rmtree(parent, ignore_errors=True)

@@ -199,6 +199,20 @@ UNEXERCISED: Mapping[str, str] = {
         "maintainer, for a review its remote holds; the fixture backend serves an engagement, where it refuses as "
         "not configured. test_open_reviews_are_read_by_enterprise_maintainers calls it through both transports."
     ),
+    "artifact_accept_changes": (
+        "decides a review on the deployment that serves the enterprise repository in admin mode, pushing to its "
+        "main; the fixture backend serves an engagement. test_reviews_are_decided_by_enterprise_maintainers and "
+        "test_accepting_a_consistent_subset call it against a local bare remote."
+    ),
+    "artifact_reject_changes": (
+        "decides a review on the deployment that serves the enterprise repository in admin mode; the fixture "
+        "backend serves an engagement. test_reviews_are_decided_by_enterprise_maintainers calls it through MCP."
+    ),
+    "artifact_clear_change_notice": (
+        "dismisses a notice that exists only once a reviewer has rejected this engagement's work on another "
+        "deployment; the fixture backend has no such decision. test_the_proposer_is_shown_its_rejections "
+        "dismisses one over REST."
+    ),
     "assurance_vulnerability_impact": (
         "needs a canonical vulnerability id that exists in the store, which only an ingested signal "
         "snapshot supplies — and ingesting one is a write. Comes with the fixture store."

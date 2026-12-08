@@ -18,8 +18,9 @@ client has least context and most need of structure.
 
 from __future__ import annotations
 
-from typing import Literal, TypeAlias
+from typing import Literal, TypeAlias, get_args
 
+from src.application.modeling.review_refusal import ReviewRefusalCode
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
 #: Every code this surface may return. Closed: a new failure mode is a new member here plus a
@@ -104,6 +105,9 @@ ErrorCode: TypeAlias = Literal[
     # A space was to hold content groups another space holds already. It names each and the space
     # holding it, as data: the page shows where a group is before offering to move it.
     "space_member_placed",
+    # A decision on a review of the enterprise repository that was not made, naming the changes it concerns.
+    "review_moved", "not_open", "main_moved", "needs_missing",
+    "needs_rejected", "does_not_verify", "reason_required", "remainder_mismatch",
 ]
 
 
@@ -375,6 +379,20 @@ class ViewpointReferencedDetails(_Details):
     referencers: list[ViewpointReferencerRef]
 
 
+class ReviewConcernResponse(Closed):
+    """One change a refused review decision concerns (kind and id null: none in particular), and what is said."""
+
+    kind: str | None
+    artifact_id: str | None
+    said: str
+
+
+class ReviewRefusalDetails(_Details):
+    """The refusals of a review decision: the changes concerned, each with what is said of it."""
+
+    concerns: list[ReviewConcernResponse]
+
+
 #: Code → the DTO its ``details`` carries, or ``None`` where the code needs none.
 #: Read as a discriminated union keyed by ``code``; a code absent from this mapping cannot be
 #: returned, because ``ApiError`` validates against it.
@@ -421,6 +439,7 @@ ERROR_DETAIL_TYPES: dict[str, type[_Details] | None] = {
     "rate_limited": RateLimitedDetails,
     "git_credentials_required": GitCredentialsRequiredDetails,
     "space_member_placed": SpaceMemberPlacedDetails,
+    **dict.fromkeys(get_args(ReviewRefusalCode), ReviewRefusalDetails),
 }
 
 #: The union a code's ``details`` can be. Named and exported, because ``ApiError`` and the
@@ -449,6 +468,7 @@ ErrorDetails: TypeAlias = (
     | RateLimitedDetails
     | GitCredentialsRequiredDetails
     | SpaceMemberPlacedDetails
+    | ReviewRefusalDetails
 )
 
 

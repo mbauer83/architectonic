@@ -8,59 +8,14 @@ deployment that does not serve the enterprise repository in admin mode says it r
 from __future__ import annotations
 
 import json
-from pathlib import Path
 from typing import Any
 
-import pytest
-
-from src.application.access.default_policies import ENTERPRISE_MAINTAINER, WRITER
-from src.application.access.grants import Grant
-from src.application.identity.roles import assign_role
-from src.application.identity.tokens import mint_token, principal_of_token
-from src.domain.identity.grant_scope import DEPLOYMENT_SCOPE
-from src.domain.identity.token_scope import TokenScope
 from src.infrastructure.mcp import mcp_artifact_server as mcp
 from src.infrastructure.rest.routers import state
-from tests.support.access_fixtures import ENGAGEMENT, ServedAccounts, out_of_the_way_of_the_limits, serving_accounts
-from tests.support.change_submission_fixtures import (
-    record_a_change,
-    reviewer_clone,
-    submit,
-)
 from tests.support.git_workflow_fixtures import ENT_ENTITY_ID
-from tests.support.identity_fixtures import NOW, account
+from tests.support.review_access_fixtures import WORDING as _WORDING
+from tests.support.review_access_fixtures import browser as _browser
 from tests.support.tool_calls import called_as
-
-_WORDING = "Wording the engagement proposes"
-
-
-@pytest.fixture
-def reviewing(submission_workspace, tmp_path: Path) -> dict[str, Any]:
-    engagement, enterprise, repo = submission_workspace
-    submit(engagement, enterprise, repo, record_a_change(engagement, repo, _WORDING))
-    reviewer = reviewer_clone(enterprise, tmp_path)
-    served = out_of_the_way_of_the_limits(serving_accounts(tmp_path / "accounts"))
-    maintainer = account(served.identity, "mia", role=None)
-    assign_role(served.identity, Grant("account", maintainer.id, ENTERPRISE_MAINTAINER, DEPLOYMENT_SCOPE),
-                actor="test", now=NOW)
-    account(served.identity, "sam", administrator=True, role=None)
-    wendy = account(served.identity, "wendy", role=None)
-    assign_role(served.identity, Grant("account", wendy.id, WRITER, DEPLOYMENT_SCOPE), actor="test", now=NOW)
-    minted = mint_token(
-        served.identity, maintainer.id, name="agent",
-        scope=TokenScope(engagements=frozenset({ENGAGEMENT}), write=False), now=NOW,
-    )
-    state.init_state(repo, engagement, reviewer, admin_mode=True)
-    return {
-        "served": served, "engagement": engagement, "repo": repo, "reviewer": reviewer,
-        "mia": principal_of_token(served.identity, minted.text, source=None, now=NOW),
-    }
-
-
-def _browser(served: ServedAccounts, login: str) -> Any:
-    browser = served.client()
-    assert served.log_in(browser, login).status_code == 200
-    return browser
 
 
 def test_a_maintainer_reads_the_open_reviews_over_rest(reviewing: dict[str, Any]) -> None:

@@ -43,6 +43,7 @@ looking entirely normal. See
 | `artifact_authoring_guidance` | Read-only | Return authoring guidance before creating entities or diagrams. |
 | `artifact_diagram_scaffold` | Read-only | Generate a ready-to-edit @startuml…@enduml scaffold from a list of entity IDs. |
 | `artifact_help` | Read-only | Return the full catalog of artifact types, entity types (by domain), connection types (by language), diagram types (with accepted domains), and the entity types a diagram's or viewpoint's stakeholders / concerns may reference. |
+| `artifact_list_change_notices` | Read-only | List the rejections of this engagement's proposed work it is still shown: one notice per rejection a reviewer of the enterprise repository made, with who decided, when, the reason, and each artifact named (rejected_as 'change' for a recorded change, 'promotion' for a promoted artifact). |
 | `artifact_list_changes` | Read-only | List the local changes this repository is holding: edits to artifacts promoted to the enterprise repository, which cannot be written here and are recorded as local changes instead. |
 | `artifact_list_reviews` | Read-only | List the reviews of the enterprise repository with anything left to decide: each working branch an engagement published, as last fetched, oldest submission first, with who proposed it, how many of its changes stand where (open, moved_upstream, accepted, rejected, upstream), and per change what main says beside what the branch would make it say. |
 | `artifact_query_caller_access` | Read-only | Read who this MCP call acts as, the engagement it addresses, the engagements it can read, its direct and group role assignments, and its effective read and write permissions. |
@@ -125,6 +126,9 @@ looking entirely normal. See
 | Local changes | `artifact_rebase_change` | Write | Bring a local change onto the enterprise artifact as it stands now, naming it by its own artifact_id (from artifact_list_changes). |
 | Local changes | `artifact_submit_changes` | Write | Submit local changes for review upstream, naming them by their own artifact_ids (from artifact_list_changes) in the order they are to be replayed. |
 | Local changes | `artifact_discard_change` | Destructive | Take back a local change, naming it by its own artifact_id (from artifact_list_changes) — an artifact may carry more than one. |
+| Local changes | `artifact_clear_change_notice` | Write | Dismiss a notice of a rejection for this engagement (not only for the caller), answering it as it was. |
+| Enterprise review | `artifact_accept_changes` | Write | Accept changes of an enterprise review into the enterprise repository's main: one new commit, verified as every enterprise save is, pushed without force, and recorded as a decision. |
+| Enterprise review | `artifact_reject_changes` | Write | Reject everything left open on an enterprise review, with a reason the proposing engagement is shown. |
 | Guidance & ops | `artifact_authoring_guidance` | Read-only | Return authoring guidance before creating entities or diagrams. |
 | Guidance & ops | `artifact_help` | Read-only | Return the full catalog of artifact types, entity types (by domain), connection types (by language), diagram types (with accepted domains), and the entity types a diagram's or viewpoint's stakeholders / concerns may reference. |
 | Guidance & ops | `artifact_get_operation` | Read-only | Return the latest recorded status, phase, timestamps, error, and final result for a prior bulk operation by operation_id. |

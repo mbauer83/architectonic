@@ -49,7 +49,10 @@ def test_a_decision_record_reads_back_what_was_written(
         verdict="accept" if verdict == "accept" else "reject", decided_by=decided_by,
         decided_at="2026-12-08T11:20:44Z",
         changes=tuple(
-            DecidedChange(ChangeKey("relation", f"REQ@1.A---REQ@{n}.B@@archimate-association"), f"d{n}", name)
+            DecidedChange(
+                ChangeKey("relation", f"REQ@1.A---REQ@{n}.B@@archimate-association"), f"d{n}", name,
+                (f"model/{name}.outgoing.md",),
+            )
             for n, name in enumerate(names)
         ),
         reason=reason if verdict == "reject" else "", commit="c93f12a" if verdict == "accept" else "",

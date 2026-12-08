@@ -117,6 +117,11 @@ def _enterprise_proposal(arguments: ToolArguments) -> MutationRequest:
     )
 
 
+def _review_decision(arguments: ToolArguments) -> MutationRequest:
+    """A decision on a review commits to the enterprise repository's `main` under admin authority."""
+    return MutationRequest("enterprise_admin_authoring", RepositoryWrite(_configured_enterprise_root()))
+
+
 def _maintenance(arguments: ToolArguments) -> MutationRequest:
     root = resolve_repo_root(repo_root=_repo_root_argument(arguments), repo_preset=None)
     return MutationRequest("maintenance", RepositoryWrite(root))
@@ -146,6 +151,7 @@ MUTATION_TOOL_MANIFEST: dict[str, MutationToolManifestRow] = {
     "artifact_edit_connection_associations": _ENGAGEMENT_ROW,
     "artifact_delete_entity": _ENGAGEMENT_ROW,
     "artifact_discard_change": _ENGAGEMENT_ROW,
+    "artifact_clear_change_notice": _ENGAGEMENT_ROW,
     "artifact_delete_diagram": _ENGAGEMENT_ROW,
     "artifact_group": _ENGAGEMENT_ROW,
     "artifact_viewpoint": _ENGAGEMENT_ROW,
@@ -168,6 +174,12 @@ MUTATION_TOOL_MANIFEST: dict[str, MutationToolManifestRow] = {
         intents=("enterprise_discard",), build_request=_enterprise_discard
     ),
     "artifact_admin_reindex": MutationToolManifestRow(intents=("maintenance",), build_request=_maintenance),
+    "artifact_accept_changes": MutationToolManifestRow(
+        intents=("enterprise_admin_authoring",), build_request=_review_decision
+    ),
+    "artifact_reject_changes": MutationToolManifestRow(
+        intents=("enterprise_admin_authoring",), build_request=_review_decision
+    ),
     "candidate_create": _ENGAGEMENT_ROW,
     "candidate_record": _ENGAGEMENT_ROW,
     "candidate_edit": _ENGAGEMENT_ROW,

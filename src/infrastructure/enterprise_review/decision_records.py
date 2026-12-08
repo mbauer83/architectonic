@@ -63,11 +63,13 @@ def written(record: DecisionRecord) -> str:
         **({"commit": record.commit} if record.commit else {}),
         "changes": [
             {"kind": change.key.kind, "artifact_id": change.key.artifact_id, "name": change.name,
-             "digest": change.digest}
+             "digest": change.digest, "paths": list(change.paths)}
             for change in record.changes
         ],
     }
-    return str(yaml.safe_dump(document, sort_keys=False, allow_unicode=True))
+    # ASCII with escapes: a reason may hold any character a reviewer typed, and YAML folds some of them (a
+    # NEL, U+0085) into a space when written as they are. Escaped, every one reads back as written.
+    return str(yaml.safe_dump(document, sort_keys=False, allow_unicode=False))
 
 
 def read(text: str) -> DecisionRecord | None:
@@ -77,7 +79,10 @@ def read(text: str) -> DecisionRecord | None:
         return None
     raw_changes = document.get("changes")
     changes = tuple(
-        DecidedChange(ChangeKey(kind, str(one["artifact_id"])), str(one.get("digest", "")), str(one.get("name", "")))
+        DecidedChange(
+            ChangeKey(kind, str(one["artifact_id"])), str(one.get("digest", "")), str(one.get("name", "")),
+            tuple(str(path) for path in paths) if isinstance(paths := one.get("paths"), list) else (),
+        )
         for one in (raw_changes if isinstance(raw_changes, list) else ())
         if isinstance(one, Mapping) and "artifact_id" in one and (kind := change_kind(str(one.get("kind")))) is not None
     )
@@ -180,6 +185,7 @@ def _push_with(
 
 
 def decided_now(now: datetime | None = None) -> tuple[datetime, str]:
-    """The moment a decision is made, and how its record writes it."""
+    """The moment a decision is made, and how its record writes it: to the millisecond, because the records are
+    ordered by it and an accept and the rejection of the rest can be made within one second."""
     moment = now or datetime.now(UTC)
-    return moment, moment.strftime("%Y-%m-%dT%H:%M:%SZ")
+    return moment, moment.strftime("%Y-%m-%dT%H:%M:%S.") + f"{moment.microsecond // 1000:03d}Z"

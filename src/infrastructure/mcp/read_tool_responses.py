@@ -129,6 +129,7 @@ READ_TOOL_RESPONSES: Mapping[str, ResponseContract] = MappingProxyType({
     "artifact_list_changes": PAGE,
     "artifact_list_reviews": PAGE,
     "artifact_read_review": ITEM,
+    "artifact_list_change_notices": PAGE,
     "artifact_help": CATALOG,
     "artifact_authoring_guidance": AUTHORING_GUIDANCE,
     "artifact_get_operation": OPERATION_RECORD,

@@ -48,11 +48,13 @@ class ChangeKey:
 
 @dataclass(frozen=True, slots=True)
 class DecidedChange:
-    """One change a recorded decision names, at the digest it was decided at."""
+    """One change a recorded decision names, at the digest it was decided at, and the paths it occupies on the
+    branch: what the proposing deployment compares to know whether what it holds is what was decided."""
 
     key: ChangeKey
     digest: str
     name: str
+    paths: tuple[str, ...] = ()
 
 
 def standing_of(
@@ -133,3 +135,8 @@ def verdicts_of(records: tuple[DecisionRecord, ...]) -> dict[ChangeKey, dict[str
         for change in record.changes:
             verdicts.setdefault(change.key, {})[change.digest] = record.verdict
     return verdicts
+
+
+def decided_change(unit: ReviewUnit) -> DecidedChange:
+    """A change as a decision about it names it."""
+    return DecidedChange(unit.key, unit.digest, unit.name, unit.paths)

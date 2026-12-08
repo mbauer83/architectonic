@@ -13,14 +13,30 @@ from typing import Any
 from fastapi import APIRouter
 
 from src.application.modeling.review_read import review_detail_row, review_list_row, review_position
+from src.application.modeling.review_refusal import ReviewRefused
 from src.application.response_shaping import page_body
 from src.domain.paging import page_after
 from src.infrastructure.enterprise_review.authority import NoEnterpriseAuthority, reviewed_repository
+from src.infrastructure.enterprise_review.decision_rows import accept_row, chosen_changes, refusal_details, reject_row
+from src.infrastructure.enterprise_review.review_accept import accept_changes
+from src.infrastructure.enterprise_review.review_reject import reject_changes
 from src.infrastructure.enterprise_review.reviews import NoSuchReview, read_review, read_reviews
 from src.infrastructure.rest.contracts.enterprise_reviews import OpenReviewListResponse, ReviewResponse
-from src.infrastructure.rest.contracts.errors import ApiError, NotConfiguredDetails
-from src.infrastructure.rest.routers._openapi import READ_RESPONSES, TAG_CHANGES, error_response
+from src.infrastructure.rest.contracts.errors import ApiError, NotConfiguredDetails, ReviewRefusalDetails
+from src.infrastructure.rest.contracts.review_decisions import (
+    AcceptChangesRequest,
+    AcceptChangesResponse,
+    RejectChangesRequest,
+    RejectChangesResponse,
+)
+from src.infrastructure.rest.routers._openapi import (
+    READ_RESPONSES,
+    REMOTE_WRITE_RESPONSES,
+    TAG_CHANGES,
+    error_response,
+)
 from src.infrastructure.rest.routers._paging import PageQuery
+from src.infrastructure.rest.routers.state import authorized_write
 
 router = APIRouter()
 ELSEWHERE = error_response("This deployment holds no authority over the enterprise repository")
@@ -58,3 +74,53 @@ def get_review(review_id: str) -> dict[str, Any]:
         return review_detail_row(read_review(authority(), review_id))
     except NoSuchReview as missing:
         raise ApiError(404, "not_found", str(missing)) from missing
+
+
+def _refused(refused: ReviewRefused) -> ApiError:
+    return ApiError(refused.status, refused.code, refused.message, ReviewRefusalDetails.model_validate(
+        refusal_details(refused),
+    ))
+
+
+@router.post("/api/reviews/{review_id}/accept", tags=[TAG_CHANGES],
+    summary="Accept a consistent selection of a review's changes into the enterprise repository",
+    response_model=AcceptChangesResponse,
+    responses={**REMOTE_WRITE_RESPONSES, 404: error_response("No open review has that id"), 409: ELSEWHERE},
+    operation_id="changes_accept_changes")
+def accept_review_changes(review_id: str, body: AcceptChangesRequest) -> dict[str, Any]:
+    """One new commit on `main` carrying the chosen changes, and with `include_needed` what they need; verified
+    as every enterprise save is, pushed without force, and recorded as a decision. `dry_run` answers what would
+    be committed and changes nothing."""
+    root = authority()
+    try:
+        outcome = authorized_write(
+            "changes_accept_changes", accept_changes, root, review_id,
+            chosen_changes(change.model_dump() for change in body.changes), include_needed=body.include_needed,
+            note=body.note, dry_run=body.dry_run,
+        )
+    except ReviewRefused as refused:
+        raise _refused(refused) from refused
+    except NoSuchReview as missing:
+        raise ApiError(404, "not_found", str(missing)) from missing
+    return accept_row(outcome)
+
+
+@router.post("/api/reviews/{review_id}/reject", tags=[TAG_CHANGES],
+    summary="Reject everything left open on a review, with a reason",
+    response_model=RejectChangesResponse,
+    responses={**REMOTE_WRITE_RESPONSES, 404: error_response("No open review has that id"), 409: ELSEWHERE},
+    operation_id="changes_reject_changes")
+def reject_review_changes(review_id: str, body: RejectChangesRequest) -> dict[str, Any]:
+    """Record the rejection of everything open, as the caller read it, with the reason the proposing engagement
+    is shown; delete the branch, which has nothing left open."""
+    root = authority()
+    try:
+        outcome = authorized_write(
+            "changes_reject_changes", reject_changes, root, review_id,
+            chosen_changes(change.model_dump() for change in body.remainder), reason=body.reason,
+        )
+    except ReviewRefused as refused:
+        raise _refused(refused) from refused
+    except NoSuchReview as missing:
+        raise ApiError(404, "not_found", str(missing)) from missing
+    return reject_row(outcome)

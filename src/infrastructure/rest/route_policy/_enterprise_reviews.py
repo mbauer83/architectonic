@@ -21,4 +21,22 @@ REVIEW_ROWS: tuple[RouteRow, ...] = (
         "GET", "/api/reviews/{review_id}", "detail", "changes_read_review", TYPED,
         identity_parameters=_REVIEW, cache_directive="no-cache", response=ITEM, timeout_class="derived-graph",
     ),
+    RouteRow(
+        # Actions on the review, not on a change: a decision carries a set, chosen consistently.
+        "POST", "/api/reviews/{review_id}/accept", "operation", "changes_accept_changes", TYPED,
+        identity_parameters=_REVIEW, mutation_domain="repository", timeout_class="derived-graph",
+    ),
+    RouteRow(
+        "POST", "/api/reviews/{review_id}/reject", "operation", "changes_reject_changes", TYPED,
+        identity_parameters=_REVIEW, mutation_domain="repository", timeout_class="derived-graph",
+    ),
+    # The proposing engagement's side: what it is shown of the rejections of its work.
+    RouteRow(
+        "GET", "/api/change-notices", "collection", "changes_list_notices", TYPED,
+        cache_directive="no-cache", response=PAGE,
+    ),
+    RouteRow(
+        "DELETE", "/api/change-notices/{notice_id}", "detail", "changes_clear_notice", TYPED,
+        identity_parameters=("notice_id",), mutation_domain="repository",
+    ),
 )

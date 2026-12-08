@@ -249,4 +249,9 @@ OPERATIONS = (
     # What engagements propose to the enterprise repository, read and decided where authority over it is held.
     Operation("changes_list_reviews", "read", r.enterprise_review, "artifact_list_reviews", cost="heavy"),
     Operation("changes_read_review", "read", r.enterprise_review, "artifact_read_review", cost="heavy"),
+    Operation("changes_accept_changes", "write", r.enterprise_review, "artifact_accept_changes", cost="heavy"),
+    Operation("changes_reject_changes", "write", r.enterprise_review, "artifact_reject_changes", cost="heavy"),
+    # What the proposing engagement is shown of the rejections of its work.
+    Operation("changes_list_notices", "read", r.repository(), "artifact_list_change_notices", cost="light"),
+    Operation("changes_clear_notice", "write", r.repository(), "artifact_clear_change_notice", cost="light"),
 )

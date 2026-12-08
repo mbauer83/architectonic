@@ -104,6 +104,12 @@ _DEFAULTS: dict[str, dict[str, object]] = {
         # A portable diagram file names the account that exported it, by display name, at its foot.
         "portable_file_names_exporter": True,
     },
+    "reviews": {
+        # How long a proposing deployment shows an engagement a rejection of its work, unless dismissed.
+        "rejection_notice_days": 90,
+        # How long the reviewing deployment keeps a decision on `arch/review-decisions` before compacting.
+        "decision_retention_days": 365,
+    },
     "assurance": {
         "neighbors_default_max_hops": 1,
         "neighbors_max_hops": 4,
@@ -181,6 +187,9 @@ def load_settings() -> dict:
     exchange_section: _SettingsSection = exchange_raw if isinstance(exchange_raw, dict) else {}
     exchange = {**_DEFAULTS["exchange"], **exchange_section}
 
+    reviews_raw = data.get("reviews")
+    reviews = {**_DEFAULTS["reviews"], **(reviews_raw if isinstance(reviews_raw, dict) else {})}
+
     assurance_raw = data.get("assurance")
     assurance_section: _SettingsSection = assurance_raw if isinstance(assurance_raw, dict) else {}
     assurance = {**_DEFAULTS["assurance"], **assurance_section}
@@ -209,6 +218,7 @@ def load_settings() -> dict:
         "guidance": guidance,
         "viewpoints": viewpoints,
         "exchange": exchange,
+        "reviews": reviews,
         "assurance": assurance,
     }
 

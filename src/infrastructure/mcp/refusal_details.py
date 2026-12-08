@@ -121,6 +121,20 @@ class NotConfiguredDetails(TypedDict):
     remedy: str
 
 
+class ReviewConcernDetail(TypedDict):
+    """One change a refused review decision concerns, and what is said of it."""
+
+    kind: str | None
+    artifact_id: str | None
+    said: str
+
+
+class ReviewRefusalDetails(TypedDict):
+    """The refusals of a review decision: the changes concerned."""
+
+    concerns: list[ReviewConcernDetail]
+
+
 RefusalDetails = (
     ValidationDetails
     | DuplicateEdgeDetails
@@ -134,4 +148,5 @@ RefusalDetails = (
     | ResponseTooLargeDetails
     | RateLimitedDetails
     | NotConfiguredDetails
+    | ReviewRefusalDetails
 )

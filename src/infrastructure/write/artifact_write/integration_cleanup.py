@@ -19,6 +19,11 @@ for that repository holding the old value, and the next read reports a change as
 it was closed. `notify_paths_changed` is the one call that reaches every live index whose mounts
 overlap the path, which `tests/architecture/test_index_broadcast_policy.py` exists to enforce.
 
+**A rejection closes what it names before anything is returned to draft.** The reviewing deployment deletes a
+branch once everything on it is decided, so a rejected change sits on no published branch; read as stranded, it
+would go back to `draft` as though nobody had decided it. The decision records say otherwise
+(`rejection_cleanup`), and are read first.
+
 **And the branch goes when everything on it is upstream.** A review branch exists to carry work to a
 reviewer; once upstream holds all of it there is nothing left for it to be about, and leaving it
 published invites someone to review what is already merged. This is a destructive git action reached
@@ -53,6 +58,7 @@ from src.infrastructure.write.artifact_write.proposal_lifecycle import (
     ProposalTransitionRefused,
     mark_proposal_state,
 )
+from src.infrastructure.write.artifact_write.rejection_cleanup import close_rejected_changes
 from src.infrastructure.write.artifact_write.upstream_artifacts import (
     UpstreamUnavailable,
     upstream_artifacts,
@@ -68,7 +74,14 @@ def close_integrated_changes(repo: ArtifactRepository) -> SweepReport:
     closed, so a pass that finds nothing new touches no file and broadcasts nothing.
     """
     closed_paths: list[Path] = []
-    proposals = repo.list_entities(artifact_type=PROPOSED_CHANGE_TYPE)
+    # First, and whatever upstream can be read: a rejection is read from the decision records alone.
+    rejected = close_rejected_changes(repo)
+    if rejected:
+        notify_paths_changed([path for _id, path in rejected])
+    rejected_ids = {proposal_id for proposal_id, _path in rejected}
+    proposals = [
+        one for one in repo.list_entities(artifact_type=PROPOSED_CHANGE_TYPE) if one.artifact_id not in rejected_ids
+    ]
     submitted = sweepable(proposals)
     enterprise = repo.enterprise_root
     if not submitted or enterprise is None:

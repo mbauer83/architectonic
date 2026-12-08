@@ -180,6 +180,12 @@ def commit_of(repo: Path, ref: str) -> str | None:
     return out if rc == 0 and out else None
 
 
+def object_at(repo: Path, revision: str, path: str) -> str | None:
+    """The object `revision` holds at `path` (a blob id, for a file), or None where it holds nothing there."""
+    rc, out, _ = run_repo_git(repo, "rev-parse", "--verify", "--quiet", f"{revision}:{path}")
+    return out if rc == 0 and out else None
+
+
 def merge_base(repo: Path, one: str, other: str) -> str | None:
     """The commit `one` and `other` last shared: where a branch forked from the line it is compared with."""
     rc, out, _ = run_repo_git(repo, "merge-base", one, other)

@@ -71,6 +71,9 @@ export const ERROR_CODES = [
   'credential_in_content',
   // A space was to hold content groups another space holds; names each and the space holding it.
   'space_member_placed',
+  // A decision on a review of the enterprise repository that was not made; names the changes it concerns.
+  'review_moved', 'not_open', 'main_moved', 'needs_missing',
+  'needs_rejected', 'does_not_verify', 'reason_required', 'remainder_mismatch',
 ] as const
 
 export const ErrorCodeSchema = Schema.Literal(...ERROR_CODES)
@@ -233,6 +236,15 @@ export const SpaceMemberPlacedDetailsSchema = Schema.Struct({
   })),
 })
 
+/** A refused review decision: each change it concerns (kind and id null where none in particular), and what is said. */
+export const ReviewRefusalDetailsSchema = Schema.Struct({
+  concerns: Schema.Array(Schema.Struct({
+    kind: Schema.NullOr(Schema.String),
+    artifact_id: Schema.NullOr(Schema.String),
+    said: Schema.String,
+  })),
+})
+
 export const ErrorDetailsSchema = Schema.Union(
   ValidationErrorDetailsSchema,
   DiagramRenderLimitDetailsSchema,
@@ -257,6 +269,7 @@ export const ErrorDetailsSchema = Schema.Union(
   RateLimitedDetailsSchema,
   GitCredentialsRequiredDetailsSchema,
   SpaceMemberPlacedDetailsSchema,
+  ReviewRefusalDetailsSchema,
 )
 
 export const ErrorBodySchema = Schema.Struct({
@@ -310,3 +323,10 @@ export const spaceMemberPlacedDetails = (body: ErrorBody): SpaceMemberPlacedDeta
   body.code === 'space_member_placed' && body.details != null && 'held' in body.details
     ? body.details
     : null
+
+export type ReviewRefusalDetails = typeof ReviewRefusalDetailsSchema.Type
+
+/** The changes a refused review decision names, or null for any other failure. Narrowed by shape, for the
+ *  reason `viewpointReferencedDetails` gives. */
+export const reviewRefusalDetails = (body: ErrorBody): ReviewRefusalDetails | null =>
+  body.details != null && 'concerns' in body.details ? body.details : null

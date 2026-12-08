@@ -13,13 +13,19 @@ from typing import Any
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
 from src.application.modeling.review_read import review_detail_row, review_list_row, review_position
+from src.application.modeling.review_refusal import ReviewRefused
 from src.application.response_shaping import page_body, project_page
 from src.domain.paging import PageRequest, page_after
 from src.infrastructure.enterprise_review.authority import NoEnterpriseAuthority, reviewed_repository
+from src.infrastructure.enterprise_review.decision_rows import accept_row, chosen_changes, reject_row
+from src.infrastructure.enterprise_review.review_accept import accept_changes
+from src.infrastructure.enterprise_review.review_reject import reject_changes
 from src.infrastructure.enterprise_review.reviews import NoSuchReview, read_review, read_reviews
+from src.infrastructure.mcp.artifact_mcp.mutation_registration import register_mutation_tool
 from src.infrastructure.mcp.execution_failure import failure, not_configured
 from src.infrastructure.mcp.read_tool_responses import page_size
-from src.infrastructure.mcp.tool_annotations import READ_ONLY
+from src.infrastructure.mcp.refusal_details import ReviewConcernDetail, ReviewRefusalDetails
+from src.infrastructure.mcp.tool_annotations import OPEN_WORLD_WRITE, READ_ONLY
 
 _LIST_REVIEWS_DESCRIPTION = (
     "List the reviews of the enterprise repository with anything left to decide: each working branch an "
@@ -86,3 +92,81 @@ def register_review_read_tools(mcp: MCPServer) -> None:
         annotations=READ_ONLY,
         structured_output=True,
     )(artifact_read_review)
+
+
+_ACCEPT_DESCRIPTION = (
+    "Accept changes of an enterprise review into the enterprise repository's main: one new commit, verified as "
+    "every enterprise save is, pushed without force, and recorded as a decision. changes: the changes chosen, "
+    "each {kind, artifact_id, digest} as artifact_read_review answered them; a change whose digest moved since "
+    "is refused (review_moved). include_needed (default false): also take what the chosen changes need; "
+    "without it a selection missing a need is refused naming it (needs_missing). note: said in the commit. "
+    "dry_run: build and verify, push and record nothing. Refusals: not_open, needs_rejected, does_not_verify, "
+    "main_moved."
+)
+
+_REJECT_DESCRIPTION = (
+    "Reject everything left open on an enterprise review, with a reason the proposing engagement is shown. "
+    "remainder: every open change as artifact_read_review answered it ({kind, artifact_id, digest}); anything "
+    "else is refused (remainder_mismatch). reason: required (reason_required). The branch, with nothing left "
+    "open, is deleted."
+)
+
+
+def _refused(refused: ReviewRefused) -> dict[str, object]:
+    concerns = [
+        ReviewConcernDetail(
+            kind=one.key.kind if one.key else None, artifact_id=one.key.artifact_id if one.key else None,
+            said=one.said,
+        )
+        for one in refused.concerns
+    ]
+    return failure(refused.code, "changes", refused.message, ReviewRefusalDetails(concerns=concerns))
+
+
+def artifact_accept_changes(
+    review_id: str, changes: list[dict[str, str]], *, include_needed: bool = False, note: str = "",
+    dry_run: bool = False, repo_root: str | None = None,
+) -> dict[str, Any]:
+    """`repo_root` is accepted as on every tool and not read."""
+    del repo_root
+    root = _authority()
+    if not isinstance(root, Path):
+        return root
+    try:
+        return accept_row(accept_changes(
+            root, review_id, chosen_changes(changes), include_needed=include_needed, note=note, dry_run=dry_run,
+        ))
+    except ReviewRefused as refused:
+        return _refused(refused)
+    except NoSuchReview as missing:
+        return failure("not_found", "review_id", str(missing))
+
+
+def artifact_reject_changes(
+    review_id: str, remainder: list[dict[str, str]], reason: str, *, repo_root: str | None = None,
+) -> dict[str, Any]:
+    """`repo_root` is accepted as on every tool and not read."""
+    del repo_root
+    root = _authority()
+    if not isinstance(root, Path):
+        return root
+    try:
+        return reject_row(reject_changes(root, review_id, chosen_changes(remainder), reason=reason))
+    except ReviewRefused as refused:
+        return _refused(refused)
+    except NoSuchReview as missing:
+        return failure("not_found", "review_id", str(missing))
+
+
+def register_review_write_tools(mcp: MCPServer) -> None:
+    register_mutation_tool(
+        mcp, artifact_accept_changes, name="artifact_accept_changes",
+        title="Artifact: Accept Changes of an Enterprise Review", description=_ACCEPT_DESCRIPTION,
+        # Open-world: it pushes to the enterprise remote's main, which is not this machine's to undo.
+        annotations=OPEN_WORLD_WRITE,
+    )
+    register_mutation_tool(
+        mcp, artifact_reject_changes, name="artifact_reject_changes",
+        title="Artifact: Reject What Is Left Open on an Enterprise Review", description=_REJECT_DESCRIPTION,
+        annotations=OPEN_WORLD_WRITE,
+    )
