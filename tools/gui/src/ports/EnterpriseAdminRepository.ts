@@ -1,5 +1,5 @@
 import type { Effect } from 'effect'
-import type { WriteResult } from '../domain'
+import type { ConnectionRemoval, WriteResult } from '../domain'
 import type { RepoError } from './repositoryErrors'
 
 /**
@@ -33,7 +33,8 @@ export interface EnterpriseAdminRepository {
     specialization?: string;
     dry_run?: boolean;
   }) => Effect.Effect<WriteResult, RepoError>
-  readonly previewAdminRemoveConnection: (connectionId: string) => Effect.Effect<WriteResult, RepoError>
+  /** The deletion as a dry run: the enterprise diagrams it would redraw without the relation. */
+  readonly previewAdminRemoveConnection: (connectionId: string) => Effect.Effect<ConnectionRemoval, RepoError>
   readonly adminRemoveConnection: (connectionId: string) => Effect.Effect<void, RepoError>
   /**
    * A diagram in the enterprise repository, over enterprise entities.

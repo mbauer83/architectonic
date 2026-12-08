@@ -21,6 +21,11 @@ from src.infrastructure.rest.dependencies import caller_administers_the_deployme
 from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers._deletion_answer import DELETION_WITH_RESULT, deletion_answer
 from src.infrastructure.rest.routers._openapi import WRITE_RESPONSES, WriteResultResponse
+from src.infrastructure.rest.routers.connections.removal_answer import (
+    CONNECTION_REMOVAL_WITH_RESULT,
+    ConnectionRemovalResponse,
+    connection_removal_answer,
+)
 
 router = APIRouter(prefix="/admin/api", tags=["admin"])
 
@@ -42,6 +47,13 @@ _ADMIN_CREATE_RESPONSES: dict[int | str, Any] = {
 _ADMIN_DELETE_RESPONSES: dict[int | str, Any] = {
     **WRITE_RESPONSES,
     200: {"model": WriteResultResponse, "description": DELETION_WITH_RESULT},
+}
+
+
+#: A relation's deletion answers as the engagement's does: the diagrams it redraws, on a dry run and after.
+_ADMIN_CONNECTION_DELETE_RESPONSES: dict[int | str, Any] = {
+    **WRITE_RESPONSES,
+    200: {"model": ConnectionRemovalResponse, "description": CONNECTION_REMOVAL_WITH_RESULT},
 }
 
 
@@ -258,11 +270,14 @@ def admin_add_connection(body: AdminAddConnectionBody, response: Response,
 
 
 @router.delete("/connections/{connection_id}", status_code=status.HTTP_204_NO_CONTENT,
-    response_model=None, responses=_ADMIN_DELETE_RESPONSES)
+    response_model=None, responses=_ADMIN_CONNECTION_DELETE_RESPONSES)
 def admin_remove_connection(
     connection_id: str, response: Response, dry_run: bool = True,
     catalogs: RuntimeCatalogs = Depends(runtime_catalogs_dependency),
 ) -> dict[str, Any] | None:
+    """Delete the enterprise relation from the model, and take it out of every enterprise diagram that draws
+    it in the same write. A dry run names those diagrams; an engagement diagram drawing it refuses the
+    deletion, naming it, as does a diagram laid out by hand that a re-sync keeps drawing it."""
     _require_admin()
     # A connection's identity is the single-segment composite ``{src}---{tgt}@@{type}`` — the same
     # string the read surface emits — so the endpoints come out of the path, not a body.
@@ -290,7 +305,7 @@ def admin_remove_connection(
         )
     except ValueError as e:
         raise HTTPException(400, str(e))
-    return deletion_answer(result, response, dry_run=dry_run)
+    return connection_removal_answer(result, response, dry_run=dry_run)
 
 
 # ── Diagram endpoints (enterprise) ───────────────────────────────────────────

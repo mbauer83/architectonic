@@ -116,8 +116,10 @@ def refresh_diagram(
     dry_run: bool,
     entity_ids: list[str] | None = None,
     connection_ids: list[str] | None = None,
+    assert_write_root: Callable[[Path], None] = assert_engagement_write_root,
 ) -> SyncDiagramToModelResult:
-    """Refresh a diagram according to its ownership kind (see module-level dispatch matrix).
+    """Refresh a diagram according to its ownership kind (see module-level dispatch matrix), in the repository
+    *assert_write_root* admits: an engagement's, or the enterprise's on the admin path.
 
     *entity_ids* / *connection_ids* state what the diagram's reference lists should hold. They are
     honoured only where a refresh keeps the body verbatim, which is a hand-laid diagram: there the
@@ -162,7 +164,7 @@ def refresh_diagram(
             current_reference_spellings(as_optional_str_list(fm.get("connection-ids-used")) or [], store),
         )
         write_result = edit_diagram(
-        assert_write_root=assert_engagement_write_root,
+            assert_write_root=assert_write_root,
             repo_root=repo_root,
             verifier=verifier,
             clear_repo_caches=clear_repo_caches,
@@ -199,6 +201,7 @@ def refresh_diagram(
         clear_repo_caches=clear_repo_caches,
         artifact_id=artifact_id,
         dry_run=dry_run,
+        assert_write_root=assert_write_root,
     )
 
 
@@ -250,6 +253,7 @@ def sync_diagram_to_model(
     dry_run: bool,
     entity_ids: list[str] | None = None,
     connection_ids: list[str] | None = None,
+    assert_write_root: Callable[[Path], None] = assert_engagement_write_root,
 ) -> SyncDiagramToModelResult:
     """Reconcile an ArchiMate-reconcile diagram against the current model state.
 
@@ -263,7 +267,7 @@ def sync_diagram_to_model(
     Raises ValueError for scope-bound (model-backed) diagrams — use
     ``refresh_diagram`` for those.
     """
-    assert_engagement_write_root(repo_root)
+    assert_write_root(repo_root)
 
     _find = verifier.registry.find_file_by_id if verifier.registry is not None else None
     diagram_path = diagram_a_write_names(repo_root, artifact_id, _find)
@@ -327,7 +331,7 @@ def sync_diagram_to_model(
         # A picture drawn by hand — marked manual-layout, or drawing what its generated body would not:
         # reconcile the BINDINGS against the model, keep the body verbatim, and say what was not redrawn.
         write_result = edit_diagram(
-        assert_write_root=assert_engagement_write_root,
+            assert_write_root=assert_write_root,
             repo_root=repo_root,
             verifier=verifier,
             clear_repo_caches=clear_repo_caches,
@@ -359,7 +363,7 @@ def sync_diagram_to_model(
     )
 
     write_result = edit_diagram(
-        assert_write_root=assert_engagement_write_root,
+        assert_write_root=assert_write_root,
         repo_root=repo_root,
         verifier=verifier,
         clear_repo_caches=clear_repo_caches,

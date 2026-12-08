@@ -31,13 +31,14 @@ const settle = async () => {
   await new Promise((resolve) => setTimeout(resolve, 0))
 }
 
-const mount = async (service: object) => {
+const mount = async (service: object, props: { enterprise?: boolean } = {}) => {
   host = document.createElement('div')
   document.body.appendChild(host)
   const modal = ref<{ requestRemove: (c: ConnectionRowView) => void } | null>(null)
-  app = createApp({ render: () => h(ConnectionRemoveModal, { ref: modal }) })
+  app = createApp({ render: () => h(ConnectionRemoveModal, { ref: modal, ...props }) })
   app.provide(modelServiceKey, {
     removeConnection: (id: string) => { calls.push(`remove ${id}`); return Effect.void },
+    adminRemoveConnection: (id: string) => { calls.push(`admin remove ${id}`); return Effect.void },
     ...service,
   } as never)
   app.mount(host)
@@ -77,6 +78,34 @@ describe('deleting a relation from the model', () => {
     })) })
 
     expect(host.querySelector('[data-testid="connection-remove-refusal"]')?.textContent).toContain('ARC@3.z.hand-laid')
+    expect(deleteButton().disabled).toBe(true)
+  })
+})
+
+// B201, owner option (a): the enterprise relation is deleted as an engagement's is — the enterprise diagrams
+// drawing it are redrawn without it, and an engagement diagram drawing it refuses the deletion. Old
+// behaviour: the dialog listed the diagrams referring to it and warned they "will become dangling".
+describe('deleting an enterprise relation from the model', () => {
+  it('names the enterprise diagrams the deletion redraws, asked of the admin deletion itself', async () => {
+    await mount({ previewAdminRemoveConnection: () => Effect.succeed(preview([
+      { artifact_id: 'ARC@2.y.layers', name: 'Enterprise Layers' },
+    ])) }, { enterprise: true })
+
+    const named = [...host.querySelectorAll('[data-testid="connection-remove-redrawn"] li')].map((li) => li.textContent?.trim())
+    expect(named).toEqual(['Enterprise Layers'])
+    expect(host.textContent).not.toContain('dangling')
+
+    deleteButton().click()
+    await settle()
+    expect(calls).toEqual([`admin remove ${relation.artifact_id}`])
+  })
+
+  it('shows the refusal naming an engagement diagram that draws it, with nothing to confirm', async () => {
+    await mount({ previewAdminRemoveConnection: () => Effect.fail(new NetworkError({
+      status: 400, message: 'diagrams of another repository draw it: ARC@3.z.engagement-view (Engagement View)',
+    })) }, { enterprise: true })
+
+    expect(host.querySelector('[data-testid="connection-remove-refusal"]')?.textContent).toContain('Engagement View')
     expect(deleteButton().disabled).toBe(true)
   })
 })

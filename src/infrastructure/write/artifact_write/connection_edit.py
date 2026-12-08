@@ -189,12 +189,14 @@ def remove_connection(
     target_entity: str,
     connection_type: str,
     dry_run: bool,
+    assert_write_root: Callable[[Path], None] = assert_engagement_write_root,
 ) -> WriteResult:
-    """Remove a connection from an .outgoing.md file.
+    """Remove a connection from an .outgoing.md file, in the repository *assert_write_root* admits: an
+    engagement's, or the enterprise's on the admin path.
 
     If this was the last connection, the .outgoing.md file is deleted.
     """
-    assert_engagement_write_root(repo_root)
+    assert_write_root(repo_root)
     refuse_a_relation_its_writer_cannot_read(
         repo_root, connection_type, target_entity, _resolve_outgoing_path(registry, source_entity),
     )
