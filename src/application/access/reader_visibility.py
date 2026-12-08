@@ -59,9 +59,9 @@ def visibility_of(
         if engagement is None:
             continue
         if mask.permits(action, Cell(engagement, None, kind)):
-            withheld = place(kind, engagement, None)
-            readable.append(Readable("engagement", kind, types_withheld=withheld))
-            whole = whole and not withheld
+            entries, decided_whole = _read_whole(mask, action, engagement, kind, content)
+            readable += entries
+            whole = whole and decided_whole
             continue
         whole = False
         for space, of_space in content.items():
@@ -79,6 +79,39 @@ def visibility_of(
         if not any(entry.tier == "engagement" and entry.kind == SHARED_KIND for entry in readable):
             readable.append(Readable("engagement", SHARED_KIND))
     return VisibilityScope.of(readable)
+
+
+def _read_whole(
+    mask: ScopeMask, action: MaskAction, engagement: str, kind: str, content: SpaceContent,
+) -> tuple[list[Readable], bool]:
+    """The entries of a kind the mask admits in the whole engagement, and whether they admit all of it.
+
+    What a space holds is decided by that space's own cell — the one a policy naming the space, and the
+    preview of that policy, speak of — and the rest by the engagement's. A space whose cell answers as the
+    engagement's needs no entry of its own; one that answers otherwise has its groups withheld from the
+    engagement's entry and, where it is read at all, an entry of its own. A space holding the engagement
+    whole decides all of it, and where it is not read nothing of the kind is.
+    """
+    def types(space: str | None) -> frozenset[str]:
+        return mask.types_withheld(action, engagement, space) if kind == ENTITY else frozenset()
+
+    base = types(None)
+    decided = {space: (mask.permits(action, Cell(engagement, space, kind)), types(space)) for space in content}
+    apart = [space for space, decision in decided.items() if decision != (True, base)]
+    held = {space: content[space].get(kind, frozenset()) for space in apart}
+    everywhere = [space for space in apart if held[space] is None]
+    if not all(decided[space][0] for space in everywhere):
+        return [], False
+    base_types = base.union(*(decided[space][1] for space in everywhere))
+    grouped = {space: groups for space, groups in held.items() if groups is not None}
+    entries = [
+        Readable("engagement", kind, types_withheld=base_types, groups_withheld=frozenset().union(*grouped.values())),
+        *(
+            Readable("engagement", kind, groups, decided[space][1] | (base_types - base))
+            for space, groups in grouped.items() if groups and decided[space][0]
+        ),
+    ]
+    return entries, not apart and not base
 
 
 def _reads_some_of(mask: ScopeMask, engagement: str) -> bool:
