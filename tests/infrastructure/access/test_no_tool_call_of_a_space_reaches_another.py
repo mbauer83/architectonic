@@ -296,15 +296,15 @@ def test_the_tools_that_are_operations_of_their_own_reach_her_space(
         "description": "Described by her agent.", "dry_run": False,
     })
     drawn = _called(served, "artifact_edit_diagram", {"artifact_id": OPEN_VIEW, "keywords": ["hers"], "dry_run": False})
-    arranged = _called(served, "artifact_arrange_diagram", {"artifact_id": OPEN_VIEW, "intents": []})
+    arranged = _called(served, "artifact_arrange_diagram", {
+        "artifact_id": OPEN_VIEW, "intents": [{"intent": "return_to_automatic", "keys": []}],
+    })
 
     assert not related[0], related[1][:600]
     [relations] = list((root / "projects" / "open").rglob(f"{OPEN_A}.outgoing.md"))
     assert "Described by her agent." in relations.read_text()
     assert not drawn[0], drawn[1][:600]
-    # The corpus's diagrams are of a type that is not arranged on the canvas: the tool says so, which is
-    # an answer about her diagram and not the decision's refusal.
-    assert "not arranged on the canvas" in arranged[1], arranged[1][:600]
+    assert not arranged[0], arranged[1][:600]
 
 
 def test_every_other_tool_that_writes_is_refused_to_her_before_it_runs(
