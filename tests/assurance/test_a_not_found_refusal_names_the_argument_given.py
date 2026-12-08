@@ -67,3 +67,13 @@ def test_a_missing_analysis_asked_for_by_id_is_named_analysis_id(store: Any) -> 
     answer = answer_as_a_client(mcp_assurance_read, "assurance_list_analyses", analysis_id=_MISSING)
 
     assert answer["error"]["path"] == "analysis_id", answer
+
+
+def test_a_factor_set_on_a_missing_node_is_refused_not_crashed(store: Any) -> None:
+    """The FMEA write keeps its own envelope; it answers a refusal, not "Error executing tool"."""
+    answer = answer_as_a_client(
+        mcp_assurance_write, "assurance_set_fmea_factor", node_id=_MISSING, factor="severity", value="5",
+        justification="Probed.",
+    )
+
+    assert isinstance(answer["error"], dict) and answer["error"]["code"] != "internal_error", answer

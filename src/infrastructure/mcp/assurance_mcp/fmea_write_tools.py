@@ -81,7 +81,7 @@ def register_fmea_write_tools(server: MCPServer) -> None:
             store=ctx.store,
             archive=ctx.archive,
         ))
-        return _envelope(result, ctx, named_by={"node_id": node_id})
+        return _envelope(result, ctx)
 
 
 def _envelope(result: Any, ctx: Any) -> dict[str, object]:
