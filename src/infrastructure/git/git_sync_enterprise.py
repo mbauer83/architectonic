@@ -70,6 +70,23 @@ def _close_changes_the_fetch_may_have_brought_in() -> None:
         logger.exception("Could not sweep integrated changes after fetch")
 
 
+def _compact_review_decisions_when_due() -> None:
+    """On the deployment holding authority over the enterprise repository, compact the review decisions once a
+    day (`decision_compaction`). Never fatal, for the reason the sweep above gives."""
+    from src.infrastructure.enterprise_review.authority import (  # noqa: PLC0415
+        NoEnterpriseAuthority,
+        reviewed_repository,
+    )
+    from src.infrastructure.enterprise_review.decision_compaction import compact_when_due  # noqa: PLC0415
+
+    try:
+        compact_when_due(reviewed_repository())
+    except NoEnterpriseAuthority:
+        return
+    except Exception:  # noqa: BLE001 — a poll must not fail over a compaction
+        logger.exception("Could not compact the review decisions after fetch")
+
+
 async def sync_enterprise(sync: GitSyncManager, root: Path) -> None:
     if not await sync._is_git_repo(root):
         return
@@ -87,6 +104,7 @@ async def sync_enterprise(sync: GitSyncManager, root: Path) -> None:
             pass
 
     _close_changes_the_fetch_may_have_brought_in()
+    _compact_review_decisions_when_due()
 
     outcome = await reconcile_state(sync, root)
     state = outcome.lifecycle
