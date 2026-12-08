@@ -14,6 +14,7 @@ from collections.abc import Mapping, Sequence
 from src.application.verification._verifier_rules_own_boxes import boxes_holding_nothing
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.domain.diagrams.authored_groupings import GROUPING_ID_KEY
+from src.domain.diagrams.layout.layout_block import layout_as_written, read_layout
 from src.domain.diagrams.own_boxes import without_groupings
 
 
@@ -49,7 +50,8 @@ def without_empty_boxes(
 
 
 def _without_boxes(layout: dict[str, object] | None, ids: Sequence[object]) -> dict[str, object] | None:
-    boxes = layout.get("boxes") if layout is not None else None
-    if layout is None or not isinstance(boxes, Mapping):
-        return layout
-    return {**layout, "boxes": {key: value for key, value in boxes.items() if key not in ids}}
+    if layout is None:
+        return None
+    stated = read_layout(layout)
+    gone = frozenset(key for key in stated.boxes if key in ids)
+    return layout_as_written(stated.without(boxes=gone)) if gone else layout
