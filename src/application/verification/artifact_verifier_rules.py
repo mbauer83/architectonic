@@ -3,7 +3,6 @@ from pathlib import Path
 
 from src.application.artifacts.parsing import extract_declared_puml_aliases as _extract_declared_puml_aliases_shared
 from src.application.puml_alias_declarations import declares_an_icon_figure
-from src.application.verification._verifier_rules_puml_declarations import body_declares_elements
 from src.application.verification._verifier_rules_puml_relations import (
     _extract_entity_display_alias,
     _normalize_puml_alias,
@@ -15,6 +14,7 @@ from src.application.verification.artifact_verifier_types import (
     Severity,
     VerificationResult,
 )
+from src.application.verification.drawn_relations import body_declares_elements
 from src.domain.diagrams.diagram_type_field import DIAGRAM_TYPE_KEY, stated_diagram_type
 from src.domain.markdown_table import tables_in
 from src.domain.modules.catalogs import DiagramTypeCatalog

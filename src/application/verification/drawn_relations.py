@@ -132,3 +132,15 @@ def drawn_relations(
             relation, src_id, tgt_id, fitting, any(stable_conn_id(c) in listed for c in fitting),
         ))
     return tuple(found)
+
+
+def body_declares_elements(fm: dict, diagram_type_catalog: DiagramTypeCatalog) -> bool:
+    """True when the body is a set of element declarations rather than rendered from the type's records.
+
+    Asked of the type's owner of that fact (``body_is_rendered_from_diagram_entities``), as the
+    completeness rules ask it: a type may keep its nodes without declaring them as types (GSN). E309
+    asks it too: a body rendered from the type's records names its parts by their diagram-local ids, so
+    an entity it binds has no alias in it to look for.
+    """
+    module = diagram_type_catalog.find_diagram_type(diagram_type_of(fm))
+    return module is None or not module.body_is_rendered_from_diagram_entities
