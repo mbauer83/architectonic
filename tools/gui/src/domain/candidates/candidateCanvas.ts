@@ -42,6 +42,10 @@ export const editsOf = (command: CanvasCommand): readonly CandidateEdit[] => {
     }
     case 'model.element.delete':
       return [{ op: 'remove_entity', artifact_id: command.artifact_id }]
+    case 'model.relation.delete': {
+      const at = address(command.artifact_id)
+      return at ? [{ op: 'remove_connection', ...at }] : []
+    }
     case 'model.relation.create': {
       const at = address(command.artifact_id)
       return at ? [{ op: 'add_connection', ...at, fields: stated({

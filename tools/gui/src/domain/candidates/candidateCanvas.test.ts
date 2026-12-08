@@ -38,6 +38,9 @@ describe('a canvas command as a candidate edit', () => {
     expect(editsOf({ op: 'model.relation.edit', ...relation }).map((edit) => [edit.field, edit.value]))
       .toEqual([['description', 'reads'], ['src_multiplicity', '1'], ['tgt_multiplicity', '']])
     expect(editsOf({ op: 'model.relation.create', ...relation, artifact_id: 'not a relation' })).toEqual([])
+    expect(editsOf({ op: 'model.relation.delete', artifact_id: ACCESS })).toEqual([{
+      op: 'remove_connection', source_entity: ARTIFACTS, connection_type: 'archimate-access', target_entity: SERVICE,
+    }])
   })
 })
 

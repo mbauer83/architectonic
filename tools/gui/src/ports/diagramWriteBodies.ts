@@ -66,6 +66,8 @@ export type CanvasCommand =
   | { op: 'model.element.rename'; artifact_id: string; name: string }
   | ({ op: 'model.element.edit'; artifact_id: string } & ElementDetailsEdit)
   | { op: 'model.element.delete'; artifact_id: string }
+  /** The relation deleted from the model at Save, and so from every diagram that draws it (B201). */
+  | { op: 'model.relation.delete'; artifact_id: string }
   | {
       op: 'model.relation.create' | 'model.relation.edit'
       artifact_id: string
