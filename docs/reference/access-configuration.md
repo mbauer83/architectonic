@@ -616,6 +616,20 @@ it says so. Without `"dry_run": false` nothing is written, and the answer says w
 items that record none, as do `assurance_list_analyses` and `assurance_list_nodes` with
 `unassigned: true`. A reader is shown only the items their clearance and the transport's cap allow.
 
+### Reviewing proposed enterprise changes
+
+An engagement proposes a change to promoted content by submitting it, which publishes a review branch on
+the enterprise remote ([Proposing changes](../03-modeling/proposing-changes.md)). The deployment that
+serves the enterprise repository in admin mode lists those branches for review. Reading them takes the
+role `enterprise-maintainer`, given in every engagement like a clearance; giving it on one engagement or
+a space is refused. No reader, writer or admin role reaches the review, wherever it is given. System
+administrators do, as they reach everything but the assurance store.
+
+`GET /api/reviews` and the MCP tool `artifact_list_reviews` list the open review branches as the
+deployment last fetched them. For each artifact a branch adds, changes or removes, they give its name and,
+field by field, what `main` says beside what the branch would make it say. On a deployment that does not
+serve the enterprise repository in admin mode both answer that it reviews nothing (409).
+
 &nbsp;
 
 ## Attaching an engagement
