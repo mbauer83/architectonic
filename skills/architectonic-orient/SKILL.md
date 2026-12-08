@@ -74,7 +74,8 @@ walk a whole listing to a file: `scripts/walk_pages.py --help`.
 
 Changing code against the model: `architecture-for-implementers`. Writing the model:
 `architecture-modelling`; infrastructure as code: `reverse-architecture`. Safety, incidents, risk,
-compliance: `stpa-analysis`, `cast-investigation`, `grc-management`, `assurance-case`. Lifecycle
-words: "released" is `active` for an element and `accepted` for a decision; "archived" is
-`deprecated` or `superseded`; a proposed edit to enterprise content is a change in `draft` or
-`submitted`.
+compliance and assurance cases: `assurance`; SBOMs, CVEs and VEX: `security-signals`.
+
+**How a change reaches the model or the enterprise**, what "released" or "archived" means for each
+kind of artifact, and what a reader without a write role can do: `references/change-routes.md`.
+Explain it from there when asked; the changes themselves belong to the skills above.

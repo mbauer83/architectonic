@@ -21,7 +21,13 @@ import re
 from pathlib import Path
 
 from src.domain.artifact_id import is_entity_id, stable_id
-from src.infrastructure.skills.catalog import CONTRIBUTOR_SKILLS, SERVED_SKILLS
+from src.infrastructure.skills.catalog import (
+    CONTRIBUTOR_SKILLS,
+    SERVED_SKILLS,
+    SHARED_DIRECTORY,
+    shared_reference_copies,
+    stale_shared_copies,
+)
 from src.infrastructure.viewpoint_declarations import load_module_viewpoint_catalog
 from src.ontologies.archimate_4._loader import _PACKAGE_DIR as ARCHIMATE_PACKAGE
 
@@ -71,8 +77,13 @@ def _skill_files() -> dict[str, Path]:
     }
 
 
+def _shared_copies() -> set[str]:
+    """Copies of a shared file: held through their source, which `test_a_shared_file_is_held_once` asks for."""
+    return {path.relative_to(root).as_posix() for root in SKILL_ROOTS for path in shared_reference_copies(root)}
+
+
 def _bundled() -> set[str]:
-    return {name for name, path in _skill_files().items() if path.name != "SKILL.md"}
+    return {name for name, path in _skill_files().items() if path.name != "SKILL.md"} - _shared_copies()
 
 
 def _skill_texts() -> dict[str, str]:
@@ -103,6 +114,36 @@ def test_a_skill_name_is_held_by_one_directory() -> None:
     names = [path.parent.name for root in SKILL_ROOTS for path in root.glob("*/SKILL.md")]
 
     assert names and len(names) == len(set(names))
+
+
+_BUNDLED_PATH = re.compile(r"\b((?:references|scripts|assets)/[A-Za-z0-9_./-]+\.[a-z]+)\b")
+
+
+def test_every_file_a_skill_names_is_in_the_skill() -> None:
+    """A skill is installed and served as its own directory: a file it names must be in it."""
+    unresolved = {
+        (skill_file.parent.name, named)
+        for root in SKILL_ROOTS
+        for skill_file in root.glob("*/SKILL.md")
+        for named in _BUNDLED_PATH.findall(skill_file.read_text(encoding="utf-8"))
+        if not (skill_file.parent / named).is_file()
+    }
+
+    assert unresolved == set()
+
+
+def test_every_skill_naming_a_shared_file_holds_it_as_written_once() -> None:
+    """The change routes, and any other shared file, are one source; each skill holds the copy generator 5 wrote."""
+    assert any(shared_reference_copies(SERVED_SKILLS)), "no skill names a shared file: the check reads nothing"
+    assert [path for root in SKILL_ROOTS for path in stale_shared_copies(root)] == [], (
+        "run uv run tools/docs/generate_mcp_docs.py"
+    )
+
+
+def test_a_shared_file_is_held_once() -> None:
+    shared = {f"{SHARED_DIRECTORY}/{path.name}" for path in (SERVED_SKILLS / SHARED_DIRECTORY).glob("*")}
+
+    assert shared and shared <= _bundled()
 
 
 def test_every_bundled_file_is_held_by_a_test() -> None:
