@@ -889,7 +889,7 @@ status: active
 last-updated: '2026-04-28'
 ---
 @startuml
-Alice -> Bob
+' a generated body: the sync redraws it (a body drawing what it would not is kept as drawn)
 @enduml
 """,
         )
@@ -1153,7 +1153,7 @@ status: active
 last-updated: '2026-04-28'
 ---
 @startuml
-Alice -> Bob
+' a generated body: the sync redraws it (a body drawing what it would not is kept as drawn)
 @enduml
 """,
         )
@@ -1219,7 +1219,7 @@ status: active
 last-updated: '2026-04-28'
 ---
 @startuml
-Alice -> Bob
+' a generated body: the sync redraws it (a body drawing what it would not is kept as drawn)
 @enduml
 """,
         )

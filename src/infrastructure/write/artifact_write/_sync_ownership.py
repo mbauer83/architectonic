@@ -17,9 +17,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from src.application.artifacts.parsing import normalize_puml_alias, standard_alias_of
+from src.application.modeling.diagram_layout_statement import DeclaresElementKinds
 from src.application.verification.artifact_verifier import ArtifactVerifier
-from src.domain.artifact_id import MalformedArtifactIdError, connection_id_as_written
-from src.domain.ontology_representation.artifact_types import ConnectionRecord
+from src.domain.artifact_id import MalformedArtifactIdError, connection_id_as_written, parse_entity_id, stable_id
+from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 
 from ._sync_helpers import LookupStore
 from .parse_existing import ParsedDiagram
@@ -28,16 +30,44 @@ if TYPE_CHECKING:
     from src.infrastructure.diagram_body_ownership import HandWrittenBody
 
 
-def _relations_gone(store: LookupStore, removed_connection_ids: list[str]) -> tuple[ConnectionRecord, ...]:
-    """Each relation the diagram recorded that the model no longer holds, as its id states it, between the
-    elements it names as the model holds them; one whose end is gone too is not drawn again."""
+def _elements_gone(
+    removed_entity_ids: list[str], unresolved_aliases: list[str], ontology: DeclaresElementKinds,
+) -> tuple[EntityRecord, ...]:
+    """Each element the diagram recorded that the model no longer holds and its body still declares, as its id
+    states it. Its record is gone, and with it the alias it stated, so it is matched to the declaration under
+    the alias the product gives an element when it is created; one declared otherwise is not drawn again."""
+    declared = {normalize_puml_alias(alias) for alias in unresolved_aliases}
+    found: list[EntityRecord] = []
+    for removed in removed_entity_ids:
+        alias = normalize_puml_alias(standard_alias_of(removed))
+        try:
+            kind = ontology.entity_type_prefixes().get(parse_entity_id(removed).prefix)
+        except MalformedArtifactIdError:
+            continue
+        if alias in declared and kind:
+            hierarchy = ontology.all_entity_types()[kind].hierarchy
+            found.append(EntityRecord(
+                artifact_id=removed, artifact_type=kind, name=alias, version="", status="", domain=hierarchy[0],
+                subdomain="", path=Path(), keywords=(), extra={}, content_text="", display_blocks={},
+                display_label=alias, display_alias=alias,
+            ))
+    return tuple(found)
+
+
+def _relations_gone(
+    store: LookupStore, removed_connection_ids: list[str], elements: tuple[EntityRecord, ...],
+) -> tuple[ConnectionRecord, ...]:
+    """Each relation the diagram recorded that the model no longer holds, as its id states it, between its two
+    elements as the model holds them, or as they are drawn again (*elements*)."""
+    gone = {stable_id(record.artifact_id): record for record in elements}
     found: list[ConnectionRecord] = []
     for removed in removed_connection_ids:
         try:
             source, target, kind = connection_id_as_written(removed)
         except MalformedArtifactIdError:
             continue
-        ends = store.get_entity(source), store.get_entity(target)
+        ends = (store.get_entity(source) or gone.get(stable_id(source)),
+                store.get_entity(target) or gone.get(stable_id(target)))
         if ends[0] is not None and ends[1] is not None:
             found.append(ConnectionRecord(
                 artifact_id=removed, source=ends[0].artifact_id, target=ends[1].artifact_id, conn_type=kind,
@@ -57,9 +87,11 @@ def kept_by_hand(
     (*unresolved_aliases*) are theirs."""
     from src.infrastructure.diagram_body_ownership import ModelNoLongerHolds, written_by_hand  # noqa: PLC0415
 
+    entities = _elements_gone(removed_entity_ids, unresolved_aliases, verifier.runtime_catalogs.ontology)
     gone = ModelNoLongerHolds(
-        relations=_relations_gone(store, removed_connection_ids),
+        relations=_relations_gone(store, removed_connection_ids, entities),
         elements=frozenset(unresolved_aliases) if removed_entity_ids else frozenset(),
+        entities=entities,
     )
     return written_by_hand(
         parsed.frontmatter, parsed.puml_body, repo=store, repo_root=repo_root,

@@ -34,7 +34,7 @@ from src.domain.artifact_id import MalformedArtifactIdError, parse_connection_id
 from src.domain.diagrams.diagram_type_field import diagram_type_of
 from src.domain.diagrams.rendering_options import stated_options
 from src.domain.modules.catalogs import DiagramTypeCatalog
-from src.domain.ontology_representation.artifact_types import ConnectionRecord
+from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.domain.repository.frontmatter import body_after_frontmatter, parse_frontmatter
 from src.infrastructure.diagram_composition import CompositionRefused, DiagramComposition, render_composition
 from src.infrastructure.rendering.archimate_relation_rendering import display_connection_label
@@ -109,6 +109,8 @@ class ModelNoLongerHolds:
 
     relations: tuple[ConnectionRecord, ...] = ()
     elements: frozenset[str] = frozenset()
+    #: The elements gone from the model whose declaration the body still holds, drawn again as their ids say.
+    entities: tuple[EntityRecord, ...] = ()
 
 
 def kept_by_hand(artifact_id: str, why: HandWrittenBody, *, regenerated_by: str, instead: str) -> str:
@@ -243,6 +245,7 @@ def written_by_hand(
     lost = gone or ModelNoLongerHolds()
     generated = render_composition(
         stored_composition(frontmatter), repo=repo, repo_root=repo_root, proposed_connections=lost.relations,
+        proposed_entities=lost.entities,
     ).puml
     drawn = hand_drawn(body, generated).without_elements(lost.elements)
     return named_hand_drawn(drawn, body=body, frontmatter=frontmatter, repo=repo) if drawn else None
