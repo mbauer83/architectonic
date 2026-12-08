@@ -59,3 +59,11 @@ def test_a_missing_holder_of_a_reference_is_named_by_its_own_argument(store: Any
 
 def test_a_missing_node_is_still_named_node_id(store: Any) -> None:
     assert _path("assurance_delete_node", node_id=_MISSING) == "node_id"
+
+
+def test_a_missing_analysis_asked_for_by_id_is_named_analysis_id(store: Any) -> None:
+    from src.infrastructure.mcp.mcp_assurance_server import mcp_assurance_read  # noqa: PLC0415
+
+    answer = answer_as_a_client(mcp_assurance_read, "assurance_list_analyses", analysis_id=_MISSING)
+
+    assert answer["error"]["path"] == "analysis_id", answer
