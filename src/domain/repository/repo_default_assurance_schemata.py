@@ -36,7 +36,7 @@ def _likelihood_property() -> dict[str, object]:
     return _ordinal_property(LIKELIHOOD_SCALE)
 
 
-def _tlp_property(default: str | None = None) -> dict[str, object]:
+def tlp_property(default: str | None = None) -> dict[str, object]:
     """A TLP level. Ranked so a query can ask for "more sensitive than", but note that the
     exposure decision itself is not schema-driven: `TLP_ORDER` stays its only authority."""
     # Each level followed by its other names (TLP:WHITE after TLP:CLEAR), so content written under a 1.0
@@ -63,7 +63,7 @@ ASSURANCE_ATTRIBUTE_SCHEMATA: dict[str, dict] = {
             # bad its losses are. The same scale rates a risk's impact: one quantity, one scale,
             # asked from two directions.
             "severity": _consequence_severity_property(),
-            "tlp": _tlp_property(),
+            "tlp": tlp_property(),
         },
         "additionalProperties": True,
     },
@@ -95,7 +95,7 @@ ASSURANCE_ATTRIBUTE_SCHEMATA: dict[str, dict] = {
             },
             "dismissed_by": {"type": "string"},
             "dismissal_rationale": {"type": "string"},
-            "tlp": _tlp_property(),
+            "tlp": tlp_property(),
         },
         "additionalProperties": True,
     },
@@ -113,7 +113,7 @@ ASSURANCE_ATTRIBUTE_SCHEMATA: dict[str, dict] = {
             # controls, not magnitude.
             "disposition": _ordinal_property(CONSTRAINT_DISPOSITION_SLUGS),
             "level": {"type": "string", "enum": ["system", "controller", "technical"]},
-            "tlp": _tlp_property(),
+            "tlp": tlp_property(),
             # Free text by intent: the rule it serves asks how enforcement is achieved, which is
             # an argument rather than a state. Named for a state vocabulary, it went unused.
             "enforcement_justification": {"type": "string"},
@@ -150,7 +150,7 @@ ASSURANCE_ATTRIBUTE_SCHEMATA: dict[str, dict] = {
         "required": [],
         "properties": {
             "concern_class": {"type": "string", "enum": _CONCERN_CLASSES},
-            "tlp": _tlp_property(default="TLP:CLEAR"),
+            "tlp": tlp_property(default="TLP:CLEAR"),
             "classification_scheme": {"type": "string"},
             "classification_code": {"type": "string"},
         },

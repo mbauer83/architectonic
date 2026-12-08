@@ -123,6 +123,13 @@ def _build_pre_plan_drift_fixture(root: Path) -> None:
         '{"type": "object", "properties": {"Owner": {"type": "string"}}, "additionalProperties": true}\n',
     )
 
+    # d20-assurance-clearance-declaration: a role schema written before the clearance was declared.
+    _write(
+        root,
+        ".arch-repo/schemata/attributes.role.schema.json",
+        '{"type": "object", "properties": {"Owner": {"type": "string"}}, "additionalProperties": true}\n',
+    )
+
     # group-meta-ontology-archimate-4-rename: legacy 'archimate-next' meta_ontology value.
     _write(
         root,
@@ -156,6 +163,7 @@ def test_default_registry_reports_every_applicable_finding(tmp_path: Path) -> No
         "d18-unstated-property-rows",
         "d18-c4-direction-rendering-option",
         "d19-source-evidence-declarations",
+        "d20-assurance-clearance-declaration",
         "viewpoint-application-scan",
         "unrecognized-structure-scan",
         "connection-metadata-scan",
