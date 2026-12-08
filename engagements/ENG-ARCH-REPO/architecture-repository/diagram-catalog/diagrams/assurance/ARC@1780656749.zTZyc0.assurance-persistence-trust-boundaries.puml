@@ -12,6 +12,9 @@ keywords:
 - encryption
 - SQLCipher
 diagram-type: archimate-layered
+rendering-options:
+  layer_boxes: own
+  type_boxes: own
 entity-ids-used:
 - APP@1796315360.2lH6Ty4.authorizer
 - APP@1780656431.E0fzqZ.confidential-assurance-store
