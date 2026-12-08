@@ -50,6 +50,7 @@ from ._sync_helpers import (
     resolve_connections,
     resolve_entities,
 )
+from ._sync_ownership import kept_by_hand, not_redrawn
 from .boundary import assert_engagement_write_root
 from .coerce import as_optional_str_list
 from .diagram_edit import edit_diagram
@@ -286,7 +287,8 @@ def sync_diagram_to_model(
 
     fm_entity_records, removed_entity_ids = resolve_entities(existing_entity_ids, store)
     fm_conn_records, removed_conn_ids = resolve_connections(existing_conn_ids, store)
-    puml_entity_records, _unresolved_aliases = infer_entities_from_puml(parsed.puml_body, store)
+    recorded_and_gone = list(removed_conn_ids)
+    puml_entity_records, unresolved_aliases = infer_entities_from_puml(parsed.puml_body, store)
     puml_conn_records, inferred_removed_conn_ids = infer_connections_from_puml(parsed.puml_body, store)
 
     entity_records = dedupe_entities([*puml_entity_records, *fm_entity_records])
@@ -317,9 +319,13 @@ def sync_diagram_to_model(
     # keeping its body verbatim is a reason to say so, not a reason to stay quiet.
     staleness_warnings = _undrawn_connection_report(store, entity_records, conn_records)
 
-    if fm.get("manual-layout") is True:
-        # A hand-tuned picture the user has ruled better than any regeneration:
-        # reconcile the BINDINGS against the model, keep the body verbatim.
+    why = kept_by_hand(
+        parsed, store=store, repo_root=repo_root, verifier=verifier, removed_entity_ids=removed_entity_ids,
+        removed_connection_ids=recorded_and_gone, unresolved_aliases=unresolved_aliases,
+    )
+    if why is not None:
+        # A picture drawn by hand — marked manual-layout, or drawing what its generated body would not:
+        # reconcile the BINDINGS against the model, keep the body verbatim, and say what was not redrawn.
         write_result = edit_diagram(
         assert_write_root=assert_engagement_write_root,
             repo_root=repo_root,
@@ -340,8 +346,7 @@ def sync_diagram_to_model(
             path=write_result.path,
             artifact_id=write_result.artifact_id,
             content=write_result.content,
-            warnings=[*write_result.warnings, *grouping_warnings, *staleness_warnings,
-                      "manual-layout: body kept verbatim; bindings reconciled only"],
+            warnings=[*write_result.warnings, *grouping_warnings, *staleness_warnings, not_redrawn(why)],
             verification=write_result.verification,
             removed_entity_ids=removed_entity_ids,
             removed_connection_ids=removed_conn_ids,

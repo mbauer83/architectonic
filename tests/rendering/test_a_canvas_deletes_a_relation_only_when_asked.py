@@ -88,6 +88,11 @@ def test_removing_the_line_leaves_the_relation_in_the_model_and_on_other_diagram
 def test_deleting_the_relation_takes_it_out_of_the_model_and_every_diagram(
     rendered_model: RenderedModel, client: TestClient,
 ) -> None:
+    # The sideways scene was turned by hand, unmarked: a re-sync keeps it as drawn, so a relation it draws is
+    # not deleted from under it (`test_a_sync_keeps_a_body_drawn_by_hand`). Without it, every drawing is
+    # generated.
+    sideways = Path(rendered_model.scenes["left-to-right"].path).stem
+    assert client.delete(f"/api/diagrams/{sideways}?dry_run=false").status_code in (200, 204)
     here, relation, others = _drawn_here_and_elsewhere(rendered_model, client)
     ends = {stable_id(end) for end in relation.split("@@")[0].split("---")}
     body = _saved_without(client, here, relation, commands=[{"op": "model.relation.delete", "artifact_id": relation}])

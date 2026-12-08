@@ -31,6 +31,7 @@ from src.infrastructure.candidate_wire import CandidateHeader, RecordedEdit
 from src.infrastructure.diagram_composition import DiagramReplacement
 from src.infrastructure.diagram_layout_wire import LayoutPatch
 from src.infrastructure.mcp.artifact_mcp import candidate_tools
+from src.infrastructure.mcp.artifact_mcp.delete_tools import artifact_delete_diagram
 from src.infrastructure.mcp.artifact_mcp.layout_tools import artifact_arrange_diagram, artifact_replace_diagram
 from src.infrastructure.mcp.mcp_artifact_server import artifact_create_diagram
 from src.infrastructure.rest.routers import candidates
@@ -168,6 +169,11 @@ def sides(
     """Two copies of the model: one the REST client writes, the other MCP."""
     over_rest = copy_rendered_model(rendered_model_original, tmp_path / "rest")
     over_mcp = copy_rendered_model(rendered_model_original, tmp_path / "mcp")
+    for side in (over_rest, over_mcp):
+        # The sideways scene was turned by hand, unmarked: a re-sync keeps it as drawn, so a relation it draws
+        # is not deleted from the model under it. The commands are about the generated scene.
+        sideways = Path(side.scenes["left-to-right"].path).stem
+        assert artifact_delete_diagram(artifact_id=sideways, dry_run=False, repo_root=str(side.repo))["wrote"]
     s.init_state(ArtifactRepository(shared_artifact_index([over_rest.repo]), scope=UNRESTRICTED), over_rest.repo, None)
     try:
         with TestClient(build_api_app(diagrams_router, candidates.router)) as client:
