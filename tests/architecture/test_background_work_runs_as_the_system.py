@@ -267,6 +267,9 @@ _UNRESTRICTED: dict[str, Unrestricted] = {
         _WRITE_INTEGRITY, "reconciles the diagrams the deleter cannot see"),
     f"{_MCP}/bulk/diagram_refs.py::auto_sync_diagrams": Unrestricted(
         _WRITE_INTEGRITY, "a diagram is reconciled with the whole model it draws"),
+    "src/application/artifacts/store_reach.py::StoreReach.of": Unrestricted(
+        _THE_WHOLE, "the whole beside the reader's reading, to tell a hidden id from an id of nothing; what is "
+        "answered is decided by the reader's reading alone, and the whole only keeps or counts"),
     "src/infrastructure/cli/artifact_query_cli.py::main": Unrestricted(_HOST, "arch-query, run by the operator"),
     "src/infrastructure/derivation_strategy_wiring.py::viewpoint_execution_derive": Unrestricted(
         _THE_WHOLE, "a derived set is stored for every reader of its diagram, so it is evaluated over the whole; "
