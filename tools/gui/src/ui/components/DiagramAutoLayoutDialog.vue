@@ -49,7 +49,7 @@ onMounted(async () => {
   const exit = await Effect.runPromiseExit(svc.previewDiagram(composition.value))
   Exit.match(exit, {
     onSuccess: (preview) => {
-      generated.value = preview.image
+      generated.value = preview.image ?? null
       if (!preview.image) failed.value = preview.warnings.join(' ') || 'The generated picture could not be drawn.'
     },
     onFailure: (cause) => { failed.value = String(cause) },

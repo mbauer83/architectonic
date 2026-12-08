@@ -18,7 +18,7 @@ const DETAIL = {
   extra: { 'manual-layout': true }, revision: 'r-read', written_by_hand: 'it is manual-layout',
 } as unknown as DiagramDetail
 const WRITE = { artifact_id: 'ARC@1.a.goals', path: 'x', content: null, verification: null, warnings: [] }
-const PREVIEW = { puml: '', image: 'data:image/png;base64,AA==', warnings: [], derived_entities: null }
+const PREVIEW = { puml: '', image: 'data:image/png;base64,AA==', warnings: [] }
 
 let app: App | null = null
 let host: HTMLDivElement

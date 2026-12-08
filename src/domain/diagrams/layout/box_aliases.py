@@ -48,6 +48,12 @@ def authored_grouping_alias(rank: int) -> str:
     return f"GRPA_{rank}"
 
 
+def empty_grouping_alias(grouping_id: str) -> str:
+    """The alias of a grouping an editing session keeps though it holds nothing, which no body draws: named by
+    its id, since no rank in a body counts it."""
+    return f"GRPE_{_NOT_ALIAS_SAFE.sub('_', grouping_id)}"
+
+
 def box_kind(alias: str, *, element_aliases: Container[str]) -> BoxKind:
     """Which kind of box *alias* names, given the aliases this diagram draws its instances under.
 
@@ -60,5 +66,5 @@ def box_kind(alias: str, *, element_aliases: Container[str]) -> BoxKind:
         return BoxKind.DOMAIN
     if alias.startswith("GRPT_"):
         return BoxKind.TYPE
-    # `GRPA_` and everything else: a grouping the diagram states, or one a hand-written body draws.
+    # `GRPA_`, `GRPE_` and everything else: a grouping the diagram states, or one a hand-written body draws.
     return BoxKind.AUTHORED_GROUPING

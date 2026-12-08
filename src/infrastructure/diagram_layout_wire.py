@@ -119,8 +119,9 @@ ArrangeIntent = Annotated[
     Field(discriminator="intent"),
 ]
 
-#: The intents a diagram composition (a canvas save) carries: moving members between groupings.
-RegroupIntent = Annotated[Nest | Unnest, Field(discriminator="intent")]
+#: The intents a diagram composition (a canvas save) carries: moving members between groupings, and deleting
+#: a grouping — after them, so a box the moves emptied or filled is deleted as the session left it.
+RegroupIntent = Annotated[Nest | Unnest | DeleteGrouping, Field(discriminator="intent")]
 
 
 def stated_intents(intents: list[Any]) -> list[dict[str, Any]]:

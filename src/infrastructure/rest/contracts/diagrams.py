@@ -251,7 +251,7 @@ class DiagramEntityDiscoveryResponse(PageEnvelope):
     suggested_entities: list[HopSuggestionGroup]
 
 
-class DerivedViewEntityResponse(Closed):
+class DerivedViewEntityResponse(NullsOmitted):
     """One entity a model-backed diagram derived rather than the author placing it.
 
     ``item_type`` and ``role`` are the diagram-type module's own vocabulary — generic code forwards
@@ -267,11 +267,11 @@ class DerivedViewEntityResponse(Closed):
     excluded: bool
 
 
-class DiagramPreviewResponse(Closed):
+class DiagramPreviewResponse(NullsOmitted):
     """What a diagram write would produce, without writing it.
 
-    ``image`` is null when rendering failed and ``warnings`` says why — a preview that cannot render
-    is still a successful answer about the write. ``derived_entities`` is null when the diagram type
+    ``image`` is absent when rendering failed and ``warnings`` says why — a preview that cannot render
+    is still a successful answer about the write. ``derived_entities`` is absent when the diagram type
     derives nothing, which is not the same as deriving nothing *this time*: an empty list means the
     projection ran and found no candidates, and the two read differently to a user.
 
@@ -280,10 +280,10 @@ class DiagramPreviewResponse(Closed):
     """
 
     puml: str
-    image: str | None
+    image: str | None = None
     warnings: list[str]
-    derived_entities: list[DerivedViewEntityResponse] | None
-    authored_groupings: list[AuthoredGroupingResponse] | None
+    derived_entities: list[DerivedViewEntityResponse] | None = None
+    authored_groupings: list[AuthoredGroupingResponse] | None = None
     boxes_written_down: list[NamedBoxResponse]
     boxes_replaced: list[NamedBoxResponse]
 

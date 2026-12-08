@@ -10098,7 +10098,7 @@ export interface components {
             /** Group */
             group?: string | null;
             /** Grouping Intents */
-            grouping_intents?: (components["schemas"]["Nest"] | components["schemas"]["Unnest"])[] | null;
+            grouping_intents?: (components["schemas"]["Nest"] | components["schemas"]["Unnest"] | components["schemas"]["DeleteGrouping"])[] | null;
             /** Keywords */
             keywords?: string[] | null;
             /** Layout */
@@ -10124,6 +10124,13 @@ export interface components {
              * @default draft
              */
             status: string;
+            /**
+             * Switches From
+             * @description The rendering options the stated groupings were written under, where those are not the stored diagram's: an editor that turned a box switch off, took the boxes a preview or dry run answered (authored_groupings) and changed them states the switch as it left it here, so the write does not write the computed boxes down a second time over a box the editor deleted. Laid over the stored diagram's options, or a new diagram's defaults. A box switch turned off between these and rendering_options writes the boxes drawn now down as the diagram's own; one turned on gives them back (answered as boxes_written_down and boxes_replaced).
+             */
+            switches_from?: {
+                [key: string]: string;
+            } | null;
             /** Tlp */
             tlp?: string | null;
             /**
@@ -11721,7 +11728,8 @@ export interface components {
         };
         /**
          * DiagramPreviewBody
-         * @description A composition, rendered but not written, as the write it previews would draw it.
+         * @description A composition, rendered but not written, as the write it previews would draw it. A preview of an edit to
+         *     a stored diagram states that diagram's rendering options as `switches_from`: this route names no diagram.
          */
         DiagramPreviewBody: {
             /** Authored Groupings */
@@ -11739,7 +11747,7 @@ export interface components {
             /** Entity Ids */
             entity_ids: string[];
             /** Grouping Intents */
-            grouping_intents?: (components["schemas"]["Nest"] | components["schemas"]["Unnest"])[] | null;
+            grouping_intents?: (components["schemas"]["Nest"] | components["schemas"]["Unnest"] | components["schemas"]["DeleteGrouping"])[] | null;
             /** Name */
             name: string;
             /**
@@ -11751,7 +11759,7 @@ export interface components {
             } | null;
             /**
              * Switches From
-             * @description The rendering options the previewed write changes from: a stored diagram's, where the preview is of an edit to it. Absent, a new diagram's defaults. A box switch turned off between the two writes the boxes drawn now down as the diagram's own; one turned on gives them back (answered as boxes_written_down and boxes_replaced).
+             * @description The rendering options the stated groupings were written under, where those are not the stored diagram's: an editor that turned a box switch off, took the boxes a preview or dry run answered (authored_groupings) and changed them states the switch as it left it here, so the write does not write the computed boxes down a second time over a box the editor deleted. Laid over the stored diagram's options, or a new diagram's defaults. A box switch turned off between these and rendering_options writes the boxes drawn now down as the diagram's own; one turned on gives them back (answered as boxes_written_down and boxes_replaced).
              */
             switches_from?: {
                 [key: string]: string;
@@ -11761,8 +11769,8 @@ export interface components {
          * DiagramPreviewResponse
          * @description What a diagram write would produce, without writing it.
          *
-         *     ``image`` is null when rendering failed and ``warnings`` says why — a preview that cannot render
-         *     is still a successful answer about the write. ``derived_entities`` is null when the diagram type
+         *     ``image`` is absent when rendering failed and ``warnings`` says why — a preview that cannot render
+         *     is still a successful answer about the write. ``derived_entities`` is absent when the diagram type
          *     derives nothing, which is not the same as deriving nothing *this time*: an empty list means the
          *     projection ran and found no candidates, and the two read differently to a user.
          *
@@ -11771,15 +11779,15 @@ export interface components {
          */
         DiagramPreviewResponse: {
             /** Authored Groupings */
-            authored_groupings: components["schemas"]["AuthoredGroupingResponse"][] | null;
+            authored_groupings?: components["schemas"]["AuthoredGroupingResponse"][];
             /** Boxes Replaced */
             boxes_replaced: components["schemas"]["NamedBoxResponse"][];
             /** Boxes Written Down */
             boxes_written_down: components["schemas"]["NamedBoxResponse"][];
             /** Derived Entities */
-            derived_entities: components["schemas"]["DerivedViewEntityResponse"][] | null;
+            derived_entities?: components["schemas"]["DerivedViewEntityResponse"][];
             /** Image */
-            image: string | null;
+            image?: string;
             /** Puml */
             puml: string;
             /** Warnings */
@@ -11881,7 +11889,7 @@ export interface components {
             /** Group */
             group?: string | null;
             /** Grouping Intents */
-            grouping_intents?: (components["schemas"]["Nest"] | components["schemas"]["Unnest"])[] | null;
+            grouping_intents?: (components["schemas"]["Nest"] | components["schemas"]["Unnest"] | components["schemas"]["DeleteGrouping"])[] | null;
             /** Layout */
             layout?: {
                 [key: string]: unknown;
@@ -11914,6 +11922,13 @@ export interface components {
             stakeholders?: components["schemas"]["PurposeEntrySpec"][] | null;
             /** Status */
             status?: string | null;
+            /**
+             * Switches From
+             * @description The rendering options the stated groupings were written under, where those are not the stored diagram's: an editor that turned a box switch off, took the boxes a preview or dry run answered (authored_groupings) and changed them states the switch as it left it here, so the write does not write the computed boxes down a second time over a box the editor deleted. Laid over the stored diagram's options, or a new diagram's defaults. A box switch turned off between these and rendering_options writes the boxes drawn now down as the diagram's own; one turned on gives them back (answered as boxes_written_down and boxes_replaced).
+             */
+            switches_from?: {
+                [key: string]: string;
+            } | null;
             /** Tlp */
             tlp?: string | null;
             /** Version */
@@ -14573,6 +14588,8 @@ export interface components {
             alias: string;
             drawing: components["schemas"]["DrawingNodeContract"];
             extent: components["schemas"]["ExtentContract"];
+            /** Holds Nothing */
+            holds_nothing?: boolean;
             /** Inside */
             inside?: string;
             /** Key */
@@ -14636,7 +14653,7 @@ export interface components {
             /** Entity Ids */
             entity_ids: string[];
             /** Grouping Intents */
-            grouping_intents?: (components["schemas"]["Nest"] | components["schemas"]["Unnest"])[] | null;
+            grouping_intents?: (components["schemas"]["Nest"] | components["schemas"]["Unnest"] | components["schemas"]["DeleteGrouping"])[] | null;
             /** Name */
             name: string;
             /** Proposed Elements */
@@ -14648,6 +14665,13 @@ export interface components {
              * @description Values for the rendering options the diagram type offers (served with its structure), by option name. Absent keeps a stored diagram's own; on a replacement, values are laid over the stored ones.
              */
             rendering_options?: {
+                [key: string]: string;
+            } | null;
+            /**
+             * Switches From
+             * @description The rendering options the stated groupings were written under, where those are not the stored diagram's: an editor that turned a box switch off, took the boxes a preview or dry run answered (authored_groupings) and changed them states the switch as it left it here, so the write does not write the computed boxes down a second time over a box the editor deleted. Laid over the stored diagram's options, or a new diagram's defaults. A box switch turned off between these and rendering_options writes the boxes drawn now down as the diagram's own; one turned on gives them back (answered as boxes_written_down and boxes_replaced).
+             */
+            switches_from?: {
                 [key: string]: string;
             } | null;
         };

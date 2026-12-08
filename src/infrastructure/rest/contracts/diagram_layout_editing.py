@@ -91,6 +91,9 @@ class GeometryBoxContract(NullsOmitted):
     #: What a box the renderer computes admits — `{"domain": …}` or `{"type": …}`, as a stated
     #: grouping's rule is written; absent for any other box.
     rule: dict[str, str] | None = None
+    #: True for a box an editing session keeps though nothing is in it: drawn for the editor on a preview, and
+    #: left out of the diagram its save writes. Absent for every box that holds something.
+    holds_nothing: bool | None = None
     drawing: DrawingNodeContract
 
 
