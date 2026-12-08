@@ -80,7 +80,8 @@ def export_portable_diagram(
     except SvgRefusedError as refused:
         raise HTTPException(500, f"The picture could not be rebuilt for a portable file: {refused}") from refused
     puml = record.path.read_text(encoding="utf-8")
-    diagram_entities = diagram_read(artifact_id, catalogs).get("diagram_entities") or {}
+    stated = diagram_read(artifact_id, catalogs).get("diagram_entities")
+    diagram_entities: dict[str, object] = stated if isinstance(stated, dict) else {}
     reading = portable_reading(
         picture_sources(catalogs), record, puml,
         diagram_entities=diagram_entities, classification=classification, exported_at=utc_now_iso(),
