@@ -7,6 +7,9 @@ import type {
   RejectOutcomeSchema,
   ReviewListSchema,
   ReviewSchema,
+  ReviewedFieldSchema,
+  StandingCountsSchema,
+  StandingSchema,
 } from './reviews'
 
 /**
@@ -25,6 +28,18 @@ describe('the review of the enterprise repository', () => {
   it('decodes one review with its changes, needs and decisions', () => {
     expectTypeOf<SchemaType<typeof ReviewSchema>>().toEqualTypeOf<
       Immutable<components['schemas']['ReviewResponse']>
+    >()
+  })
+
+  it('decodes a field of a change, where a change stands, and the counts by standing', () => {
+    expectTypeOf<SchemaType<typeof ReviewedFieldSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['ReviewedField']>
+    >()
+    expectTypeOf<SchemaType<typeof StandingSchema>>().toEqualTypeOf<
+      components['schemas']['ReviewedChange']['standing']
+    >()
+    expectTypeOf<SchemaType<typeof StandingCountsSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['StandingCounts']>
     >()
   })
 

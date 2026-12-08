@@ -29,11 +29,16 @@ export const countsLine = (review: Pick<OpenReviewSummary, 'counts'>): string =>
   ].filter(Boolean).join(' · ')
 }
 
+/** A kind in the singular and the plural, as a count of it is said. */
+const kindWords = (kind: string): [string, string] => {
+  if (kind === 'file') return ['repository file', 'repository files']
+  return kind === 'entity' ? ['entity', 'entities'] : [kind, `${kind}s`]
+}
+
 /** How many changes of which kinds a review carries. */
 export const kindsLine = (review: Pick<OpenReviewSummary, 'kinds'>): string => {
   const total = Object.values(review.kinds).reduce((sum, count) => sum + count, 0)
-  const parts = Object.entries(review.kinds)
-    .map(([kind, count]) => plural(count, kind === 'file' ? 'repository file' : kind))
+  const parts = Object.entries(review.kinds).map(([kind, count]) => plural(count, ...kindWords(kind)))
   return `${plural(total, 'change')}: ${parts.join(', ')}`
 }
 
