@@ -20,6 +20,12 @@ of the order above TLP:WHITE) reads the store up to its level; `assurance-writer
 writes is held to the writer's clearance where the write is made. A principal's clearance is the highest
 level the policies let it read the store at (`access.clearance`). Unlocking and locking the store are system
 administrators' alone, whatever role a deployment's own policies give.
+
+**What engagements propose to the enterprise repository is reviewed by `enterprise-maintainer`**, a role given on
+the deployment like a clearance: it reads the open reviews and accepts or rejects what they carry, and the server
+merges with the deployment's enterprise credential. No ordinary role reaches the review, wherever it is given — a
+writer in every engagement writes those engagements, not the enterprise's decisions. System administrators reach
+it, as they reach everything but the assurance store.
 """
 
 from __future__ import annotations
@@ -32,6 +38,7 @@ READER: Final = "reader"
 WRITER: Final = "writer"
 ADMIN: Final = "admin"
 ASSURANCE_WRITER: Final = "assurance-writer"
+ENTERPRISE_MAINTAINER: Final = "enterprise-maintainer"
 
 
 def role_template_id(role: str) -> str:
@@ -49,15 +56,22 @@ CLEARANCE_LEVELS: Final = TLP_ORDER[1:]
 #: The roles that reach the assurance store. The store belongs to the deployment, so they are given on the
 #: deployment only: given on an engagement or a space they would read as access and reach nothing. Which
 #: engagements' items a holder reads comes from their ordinary roles (7.5).
-DEPLOYMENT_ONLY_ROLES: Final = frozenset({ASSURANCE_WRITER, *(clearance_role(level) for level in CLEARANCE_LEVELS)})
+DEPLOYMENT_ONLY_ROLES: Final = frozenset({
+    ASSURANCE_WRITER, ENTERPRISE_MAINTAINER, *(clearance_role(level) for level in CLEARANCE_LEVELS),
+})
 
 #: The level each clearance role reads the store up to: `clearance-amber` → `TLP:AMBER`.
 CLEARANCE_ROLE_LEVELS: Final = {clearance_role(level): level for level in CLEARANCE_LEVELS}
 
 #: Every role the product ships.
-ROLES: Final = (READER, WRITER, ADMIN, ASSURANCE_WRITER, *(clearance_role(level) for level in CLEARANCE_LEVELS))
+ROLES: Final = (
+    READER, WRITER, ADMIN, ASSURANCE_WRITER, *(clearance_role(level) for level in CLEARANCE_LEVELS),
+    ENTERPRISE_MAINTAINER,
+)
 
 _ASSURANCE = "resource is AssuranceStore || resource is Analysis"
+#: What no ordinary role reaches: the assurance store, and the enterprise review.
+_RESERVED = f"{_ASSURANCE} || resource is EnterpriseReview"
 
 
 def _clearance_template(level: str) -> str:
@@ -87,21 +101,25 @@ permit(principal, action in Action::"read", resource == Deployment::"deployment"
 permit(principal, action in Action::"read", resource in Repository::"enterprise");
 
 @id("role-reader")
-permit(principal in ?principal, action in Action::"read", resource in ?resource) unless {{ {_ASSURANCE} }};
+permit(principal in ?principal, action in Action::"read", resource in ?resource) unless {{ {_RESERVED} }};
 
 @id("role-writer")
 permit(principal in ?principal, action in [Action::"read", Action::"write"], resource in ?resource)
-unless {{ {_ASSURANCE} }};
+unless {{ {_RESERVED} }};
 
 @id("role-admin")
 permit(
   principal in ?principal,
   action in [Action::"read", Action::"write", Action::"administer"],
   resource in ?resource
-) unless {{ resource is Deployment || {_ASSURANCE} }};
+) unless {{ resource is Deployment || {_RESERVED} }};
 
 @id("{role_template_id(ASSURANCE_WRITER)}")
 permit(principal in ?principal, action in Action::"write", resource in ?resource) when {{ {_ASSURANCE} }};
+
+@id("{role_template_id(ENTERPRISE_MAINTAINER)}")
+permit(principal in ?principal, action in [Action::"read", Action::"write"], resource in ?resource)
+when {{ resource is EnterpriseReview }};
 '''
 
 DEFAULT_POLICIES: Final = _POLICIES + "".join(_clearance_template(level) for level in CLEARANCE_LEVELS)

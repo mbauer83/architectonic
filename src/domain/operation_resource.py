@@ -53,6 +53,11 @@ class AssuranceResource:
 
 
 @dataclass(frozen=True, slots=True)
+class EnterpriseReview:
+    """What engagements propose to the enterprise repository, waiting for someone with authority over it."""
+
+
+@dataclass(frozen=True, slots=True)
 class AssuranceStoreItem:
     """A store-owned item outside the analysis/node hierarchy, e.g. a signal snapshot."""
 
@@ -62,4 +67,5 @@ class AssuranceStoreItem:
 
 type ResourceReference = (
     Deployment | RepositoryResource | ConfigurationResource | AssuranceResource | AssuranceStoreItem
+    | EnterpriseReview
 )

@@ -20,7 +20,7 @@ SCHEMA_FILE = Path(__file__).with_name("access.cedarschema")
 
 _RESOURCES = (
     m.DEPLOYMENT, m.REPOSITORY, m.SPACE, m.COLLECTION, m.CONFIGURATION, m.ATTRIBUTE_PROFILE, m.ASSURANCE_STORE,
-    m.ANALYSIS,
+    m.ANALYSIS, m.ENTERPRISE_REVIEW,
 )
 _GROUPS = ("read", "write", "administer")
 
@@ -44,6 +44,7 @@ def cedar_schema(kinds: Sequence[str], operations: Iterable[Operation]) -> str:
         # The classification the store is read at: what a clearance is a permission over.
         f"entity {m.ASSURANCE_STORE} in [{m.DEPLOYMENT}] {{ tlp: String }};",
         f"entity {m.ANALYSIS} in [{m.ASSURANCE_STORE}] {{ tlp: String }};",
+        f"entity {m.ENTERPRISE_REVIEW} in [{m.DEPLOYMENT}];",
     ]
     applies = f"appliesTo {{ principal: [{m.USER}], resource: [{', '.join(_RESOURCES)}], context: {{}} }}"
     # The groups apply too: a scope-mask cell is asked about the group itself, not about one operation.

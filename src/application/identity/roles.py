@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-from src.application.access.default_policies import DEPLOYMENT_ONLY_ROLES, ROLES
+from src.application.access.default_policies import DEPLOYMENT_ONLY_ROLES, ENTERPRISE_MAINTAINER, ROLES
 from src.application.access.grants import Grant, current_grants
 from src.application.identity.accounts import record
 from src.application.identity.context import Identity, IdentityRefused
@@ -23,6 +23,16 @@ from src.application.identity.self_clearance import clearance_given
 from src.application.identity.system_administrators import groups_of, is_system_administrator
 from src.domain.identity.grant_scope import DEPLOYMENT_SCOPE
 from src.domain.identity.principal import PrincipalId
+
+_WHY_CLEARANCE = (
+    "Clearance reads the assurance store, which serves every engagement; which engagements' assurance work its "
+    "holder reads comes from their ordinary roles on those engagements."
+)
+_WHY_ON_THE_DEPLOYMENT = {
+    ENTERPRISE_MAINTAINER: (
+        "It reviews what every engagement proposes to the enterprise repository, which belongs to the deployment."
+    ),
+}
 
 
 def _assignment(grant: Grant) -> RoleAssignment:
@@ -58,9 +68,8 @@ def assign_role(
     if grant.role in DEPLOYMENT_ONLY_ROLES and grant.scope != DEPLOYMENT_SCOPE:
         raise IdentityRefused(
             "deployment_only_role",
-            f"{grant.role} is given in every engagement at once, never on one engagement or space. Clearance "
-            "reads the assurance store, which serves every engagement; which engagements' assurance work its "
-            "holder reads comes from their ordinary roles on those engagements.",
+            f"{grant.role} is given in every engagement at once, never on one engagement or space. "
+            + _WHY_ON_THE_DEPLOYMENT.get(grant.role, _WHY_CLEARANCE),
         )
     with identity.store.writing() as change:
         if not _known(change, grant.subject_kind, grant.subject_id):
