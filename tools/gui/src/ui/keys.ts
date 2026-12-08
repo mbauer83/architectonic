@@ -1,5 +1,6 @@
 import type { ComputedRef, InjectionKey, Ref } from 'vue'
 import type { ModelService } from '../application/ModelService'
+import type { ReviewRepository } from '../ports/ReviewRepository'
 import type { Permission } from '../domain/permissions'
 import type { GitCredentialAnswer, GitCredentialRequest } from './lib/gitCredentials'
 
@@ -9,6 +10,8 @@ export type AskForGitCredential = (request: GitCredentialRequest) => Promise<Git
 export const gitCredentialPromptKey: InjectionKey<AskForGitCredential> = Symbol('gitCredentialPrompt')
 
 export const modelServiceKey: InjectionKey<ModelService> = Symbol('modelService')
+/** The review of what engagements propose to the enterprise repository, and the notices of rejected work. */
+export const reviewRepositoryKey: InjectionKey<ReviewRepository> = Symbol('reviewRepository')
 /** What a toast offers to do, such as *Undo*: pressing it runs it and closes the toast. */
 export interface ToastAction {
   readonly label: string

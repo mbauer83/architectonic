@@ -69,6 +69,10 @@ export const ROUTE_TEMPLATES = {
   graphExplore: '/graph',
   /** What this repository has changed in content it does not own. */
   changeList: '/changes',
+  /** What engagements propose to the enterprise repository, on the deployment holding authority over it. */
+  reviewList: '/reviews',
+  /** One review: a change set to accept in consistent parts, or to reject what is left. */
+  reviewDetail: '/reviews/:reviewId',
   /** Candidate architectures: proposed changes to the model, read and sketched before any commit. */
   candidateList: '/candidates',
   /** Several candidate architectures side by side against one common base. Addresses no stored

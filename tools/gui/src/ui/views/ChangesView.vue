@@ -16,6 +16,7 @@
 import { computed, inject, onMounted, ref } from 'vue'
 import { Effect } from 'effect'
 import { modelServiceKey } from '../keys'
+import ChangeNotices from '../components/ChangeNotices.vue'
 import { useGitCredentialRetry } from '../composables/useGitCredentialPrompt'
 import type { ChangeSummary } from '../../domain/schemas/changes'
 import {
@@ -114,6 +115,7 @@ onMounted(load)
     <h1 class="changes-title">
       Proposed changes
     </h1>
+    <ChangeNotices />
     <p class="changes-intro">
       Edits to artifacts owned by the enterprise repository. They are held here until they are
       accepted upstream — this repository has nowhere to write them.

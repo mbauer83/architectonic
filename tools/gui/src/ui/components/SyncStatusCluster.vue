@@ -18,6 +18,7 @@ import { computed, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import type { EnterpriseSyncStatus, SyncAuthority } from '../../domain'
 import { reduceCluster, type ClusterAction } from './SyncStatusCluster.helpers'
+import { useMayReview } from '../composables/useMayReview'
 
 type SaveMode = 'engagement-save' | 'enterprise-save' | 'enterprise-submit' | 'enterprise-withdraw'
 
@@ -30,6 +31,7 @@ const props = defineProps<{
 const emit = defineEmits<{ openSaveDialog: [mode: SaveMode] }>()
 
 const router = useRouter()
+const mayReview = useMayReview()
 const menuOpen = ref(false)
 const menuButton = ref<HTMLButtonElement | null>(null)
 
@@ -139,6 +141,16 @@ const closeMenu = () => {
           @click="menuOpen = false"
         >
           Proposed changes
+        </RouterLink>
+        <RouterLink
+          v-if="mayReview"
+          class="cluster__menu-item"
+          role="menuitem"
+          to="/reviews"
+          title="What engagements propose to the enterprise repository, to accept or reject"
+          @click="menuOpen = false"
+        >
+          Reviews
         </RouterLink>
         <a
           v-if="enterprise?.review_url"
