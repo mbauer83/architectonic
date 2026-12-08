@@ -91,6 +91,14 @@ DIAGRAM_ROWS: tuple[RouteRow, ...] = (
         MEDIA, identity_parameters=_ID, timeout_class="derived-graph",
         response=EXPORT,
     ),
+    # The diagram as one HTML file that reads without a backend. A read, recorded by name in the decision
+    # log rather than counted (the operation is `recorded`): the file leaves every control. `no-store`: each
+    # answer is an export of its own, stamped with the time it was made.
+    RouteRow(
+        "GET", "/api/diagrams/{artifact_id}/portable", "subresource", "diagrams_export_portable_diagram", MEDIA,
+        identity_parameters=_ID, cache_directive="no-store", timeout_class="derived-graph",
+        response=EXPORT,
+    ),
     # What a reader can do with the attributes of the entities this diagram draws: the types and
     # specializations occurring on it, and per type the attributes, what each is declared to be, which
     # can take a colour, and how many drawn entities carry a value.

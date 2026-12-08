@@ -192,6 +192,7 @@ export const OPERATION_SUMMARIES: Readonly<Record<string, string>> = {
   "diagrams_delete_diagram": "Remove a diagram",
   "diagrams_discover_diagram_entities": "Discover entities to add to a diagram",
   "diagrams_download_diagram_source": "Download a diagram source file",
+  "diagrams_export_portable_diagram": "Export a diagram as a portable file that reads without a backend",
   "diagrams_list_datatype_type_usages": "Usages of a datatype classifier type",
   "diagrams_list_datatype_types": "Datatype classifier types",
   "diagrams_list_diagram_connections": "Connections drawn on a diagram",

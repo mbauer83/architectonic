@@ -219,11 +219,7 @@ def picture_context_payload(
     entities = drawn_entities(sources, record, puml)
     entity_ids = [str(entity["artifact_id"]) for entity in entities]
     scope = held_record_scope(catalogs, record.diagram_type)
-    extracted = {rec.artifact_id: rec for rec in extract_diagram_entities(record, scope)}
-    in_picture = {
-        entity_id: rec for entity_id in entity_ids
-        if (rec := repo.get_entity(entity_id) or extracted.get(entity_id)) is not None
-    }
+    in_picture = drawn_records(sources, record, entity_ids, scope)
     explicit_pairs = parse_explicit_connection_pairs(puml)
     raw_entities = record.extra.get("diagram-entities") if record.extra else None
     diagram_entities: dict[str, Any] = raw_entities if isinstance(raw_entities, dict) else {}
@@ -254,6 +250,25 @@ def picture_context_payload(
         "type_extras": type_extras or None,
         "derived_entities": derived,
     }
+
+
+def drawn_records(
+    sources: PictureSources, record: DiagramRecord, entity_ids: Iterable[str], scope: HeldRecordScope,
+) -> dict[str, EntityRecord]:
+    """The record of each of *entity_ids*, the elements the picture draws: the model's, or the diagram's own."""
+    extracted = {rec.artifact_id: rec for rec in extract_diagram_entities(record, scope)}
+    return {
+        entity_id: rec for entity_id in entity_ids
+        if (rec := sources.repo.get_entity(entity_id) or extracted.get(entity_id)) is not None
+    }
+
+
+def drawn_relations(
+    sources: PictureSources, record: DiagramRecord, puml: str, in_picture: Mapping[str, EntityRecord],
+) -> list[dict[str, Any]]:
+    """Each relation the picture *puml* draws between two of the elements *in_picture*, as the editor lists it."""
+    scope = held_record_scope(sources.catalogs, record.diagram_type)
+    return _drawn_connections(sources, record, in_picture, parse_explicit_connection_pairs(puml), scope)
 
 
 def _drawn_connections(
