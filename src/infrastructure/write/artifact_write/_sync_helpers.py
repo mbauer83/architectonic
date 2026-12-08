@@ -13,6 +13,7 @@ from src.application.puml_relation_parsing import declared_relations
 from src.application.read_models import EntityContextConnection
 from src.domain.artifact_id import (
     ConnectionReference,
+    canonical_reference_key,
     connection_id,
     parse_connection_reference,
     stable_id,
@@ -73,10 +74,10 @@ def current_reference_spellings(ids: list[str], store: LookupStore) -> list[str]
     entities, _removed = resolve_entities(ids, store)
     connections, _also_removed = resolve_connections(ids, store)
     current = {
-        stable_prefix(record.artifact_id): record.artifact_id
+        canonical_reference_key(record.artifact_id): record.artifact_id
         for record in (*entities, *connections)
     }
-    return [current.get(stable_prefix(reference), reference) for reference in ids]
+    return [current.get(canonical_reference_key(reference), reference) for reference in ids]
 
 
 def resolve_entities(
@@ -105,15 +106,18 @@ def resolve_connections(
     ids: list[str],
     store: LookupStore,
 ) -> tuple[list[ConnectionRecord], list[str]]:
-    """Resolve connection IDs to records, following renames via stable-prefix fallback."""
+    """Resolve connection IDs to records, following renames by the key the id owner reads a relation's
+    identity under (`canonical_reference_key`: both ends' stable parts and the type). `stable_prefix` is an
+    entity's: over a relation id it cut after the target's random part, so two relations from one element
+    to elements made in the same second shared it, and a deleted one resolved to the other."""
     connections = store.list_connections()
-    by_prefix: dict[str, ConnectionRecord] = {stable_prefix(c.artifact_id): c for c in connections}
+    by_prefix: dict[str, ConnectionRecord] = {canonical_reference_key(c.artifact_id): c for c in connections}
     records: list[ConnectionRecord] = []
     removed: list[str] = []
     for cid in ids:
         record = store.get_connection(cid)
         if record is None:
-            record = by_prefix.get(stable_prefix(cid))
+            record = by_prefix.get(canonical_reference_key(cid))
         if record is None:
             record = resolve_connection_by_parts(cid, connections)
         if record is not None:
