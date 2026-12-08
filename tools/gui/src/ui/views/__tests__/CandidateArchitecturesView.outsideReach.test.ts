@@ -46,6 +46,6 @@ const listed = async (rows: CandidateSummary[]) => {
 
 describe('the candidate list', () => {
   it('counts what a reader may not see of a candidate, and says nothing where they see it all', async () => {
-    expect(await listed([row('CAND@1.a', 3), row('CAND@2.b', 0)])).toEqual(['· 3 items outside your reach'])
+    expect(await listed([row('CAND@1.a', 3), row('CAND@2.b', 0)])).toEqual(['3 items outside your reach'])
   })
 })

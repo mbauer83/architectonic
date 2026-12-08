@@ -15,7 +15,6 @@ import { useRoute, useRouter } from 'vue-router'
 import type { DiagramSummary } from '../../domain'
 import { stableEntityId } from '../../domain/artifactId'
 import type { Marks } from '../../domain/candidates/elementMarks'
-import { outsideReachNote } from '../../domain/candidates/outsideReach'
 import { diffMarks, framedMarks } from '../../domain/candidates/elementMarks'
 import { modelServiceKey, toastKey } from '../keys'
 import { candidateCompareRoute, candidateDetailRoute, candidateListRoute } from '../router/artifactRoutes'
@@ -31,6 +30,7 @@ import CandidateOperations from '../components/candidates/CandidateOperations.vu
 import CandidateCanvas from '../components/candidates/CandidateCanvas.vue'
 import MarkedCanvas from '../components/candidates/MarkedCanvas.vue'
 import ModelMovedBanner from '../components/candidates/ModelMovedBanner.vue'
+import OutsideReachNote from '../components/candidates/OutsideReachNote.vue'
 import SaveAsDiagram from '../components/candidates/SaveAsDiagram.vue'
 import StackCandidate from '../components/candidates/StackCandidate.vue'
 import PermittedButton from '../components/PermittedButton.vue'
@@ -154,8 +154,7 @@ onMounted(async () => {
         ← Candidate architectures
       </RouterLink>
       <h1>{{ summary?.name ?? candidateId }}</h1>
-      <span v-if="summary?.outside_reach" class="outside-reach" data-testid="outside-reach">
-        {{ outsideReachNote(summary.outside_reach) }}</span>
+      <OutsideReachNote :count="summary?.outside_reach ?? 0" />
       <div class="hdr-acts">
         <StackCandidate
           v-if="summary"
