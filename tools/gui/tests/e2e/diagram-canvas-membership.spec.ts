@@ -1,8 +1,9 @@
 /**
  * Membership on the diagram editor's canvas: an addition is previewed and undone before saving, a new model
- * element is confirmed before it is written, and a picture drawn by hand refuses a saved addition.
+ * element is confirmed before it is written, and a picture drawn by hand refuses an addition's preview, as its
+ * save would be refused.
  *
- * The preview is driven on a diagram of its own, made and removed here: whether an addition finds a clear
+ * Additions are driven on a diagram of its own, made and removed here: whether an addition finds a clear
  * place is a matter of the arrangement it joins, and the self-model's arrangements are authored freely.
  */
 import { expect, test } from '@playwright/test'
@@ -45,7 +46,7 @@ test('adding a neighbour previews its drawing and can be undone before saving', 
 
 
 test('creating and connecting a model element requires confirmation and can be discarded', async ({ page }) => {
-  await page.goto(`/diagrams/${encodeURIComponent(diagram)}`)
+  await page.goto(`/diagrams/${encodeURIComponent(own)}`)
   await page.getByTestId('diagram-edit').click()
   const canvas = page.getByTestId('layout-lab-canvas')
   await canvas.click({button: 'right', position: {x: 3, y: 3}})
@@ -78,7 +79,7 @@ test('creating and connecting a model element requires confirmation and can be d
   await expect(page.getByTestId('change-count')).toHaveText('No changes')
 })
 
-test('a body written by hand keeps its boxes: the page says so, and a save of an addition is refused', async ({ page }) => {
+test('a body written by hand keeps its boxes: the page says so, and an addition is refused before it is drawn', async ({ page }) => {
   await page.goto(`/diagrams/${encodeURIComponent(diagram)}`)
   await page.getByTestId('diagram-edit').click()
   const notice = page.getByTestId('edit-body-by-hand')
@@ -90,23 +91,18 @@ test('a body written by hand keeps its boxes: the page says so, and a save of an
   await details.locator('summary').click()
   await expect(notice.getByText('Box "Team / Project A"')).toBeVisible()
   expect(await notice.innerText()).not.toMatch(/[A-Z]{2,4}_\w+__\d/)
-  // An element by name, not the first one offered: this picture's routes are stated by hand, and an
-  // addition that finds no place clear of them is refused before there is anything to save.
+  // The preview of an addition is refused as its save would be: a generated picture would replace the hand's.
   const picker = page.getByRole('region', { name: 'Add from model' })
   await picker.getByTestId('edit-panel-search').fill(ADDED)
   const member = picker.getByTitle(`Add ${ADDED} to the diagram`, { exact: true })
   const preview = page.waitForResponse(response => response.url().endsWith('/layout/geometry/preview'))
   await member.focus()
   await member.press('Enter')
-  expect((await preview).ok(), await (await preview).text()).toBe(true)
-  await page.getByTestId('edit-save').click()
-  const confirm = page.getByRole('button', { name: 'Confirm and save' })
-  if (await confirm.isVisible()) await confirm.click()
+  expect((await preview).status()).toBe(400)
   const refusal = page.getByTestId('diagram-edit-bar').getByRole('alert')
   await expect(refusal).toContainText('has a picture drawn by hand')
   expect(await refusal.innerText()).not.toMatch(/[A-Z]{2,4}_\w+__\d/)
+  await expect(page.getByTestId('change-count')).toHaveText('No changes')
   const stored = await (await page.request.get(`/api/diagrams/${encodeURIComponent(diagram)}`)).json()
   expect(stored.puml_source).toContain('rectangle "Team / Project A"')
-  await page.getByTestId('edit-discard').click()
-  await page.getByTestId('discard-confirm').click()
 })
