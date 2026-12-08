@@ -29,7 +29,7 @@ from src.infrastructure.rest.contracts.entities import (
     EntityDisplayItemResponse,
     EntitySummary,
 )
-from src.infrastructure.rest.contracts.paging import PageEnvelope, PageEnvelopeNullsOmitted
+from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.viewpoints import ViewpointApplicationResponse
 from src.infrastructure.rest.contracts.wire_nulls import NullsOmitted
 from src.infrastructure.rest.contracts.wire_shape import Closed
@@ -432,7 +432,7 @@ class DiagramContextConnection(ConnectionSummary, NullsOmitted):
     edge_label_override: str | None = None
 
 
-class DiagramEntityListResponse(PageEnvelopeNullsOmitted):
+class DiagramEntityListResponse(PageEnvelope):
     """Entities placed on one diagram.
 
     The rows are :class:`DiagramContextEntity` because they are *the same rows* — the list route and
@@ -449,7 +449,7 @@ class DiagramEntityListResponse(PageEnvelopeNullsOmitted):
     items: list[DiagramContextEntity]
 
 
-class DiagramConnectionListResponse(PageEnvelopeNullsOmitted):
+class DiagramConnectionListResponse(PageEnvelope):
     """Connections drawn on one diagram — literally ``diagram_context_payload``'s ``connections``."""
 
     items: list[DiagramContextConnection]

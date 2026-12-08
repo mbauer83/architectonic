@@ -80,12 +80,16 @@ def _items_of(read: str, page: Mapping[str, Any]) -> list[Any]:
 
 
 def _walk(read: str, fetch: Any) -> tuple[list[str], int | None]:
-    """Every item of a page read, one page at a time, and the `total` the first page stated."""
+    """Every item of a page read, one page at a time, and the `total` the first page stated.
+
+    Every page states `next_cursor`, null on the last: the envelope's contract on every route,
+    including one whose rows omit their nulls."""
     seen: list[str] = []
     cursor: str | None = None
     total: int | None = None
     for _ in range(PAGE_LIMIT):
         page = fetch(cursor)
+        assert "next_cursor" in page, "a page did not state its next_cursor"
         total = page.get("total") if total is None else total
         seen.extend(json.dumps(item, sort_keys=True) for item in _items_of(read, page))
         cursor = page.get("next_cursor")

@@ -74,11 +74,11 @@ export const EntitySummarySchema = Schema.Struct({
 })
 export type EntitySummary = typeof EntitySummarySchema.Type
 
-/** One page of entities. `next_cursor` is absent on the last page: this read omits its nulls. */
+/** One page of entities. `next_cursor` is null on the last page. */
 export const EntityListSchema = Schema.Struct({
   total: Schema.Number,
   items: Schema.Array(EntitySummarySchema),
-  next_cursor: Schema.optional(Schema.String),
+  next_cursor: Schema.NullOr(Schema.String),
 })
 export type EntityList = typeof EntityListSchema.Type
 

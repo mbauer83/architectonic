@@ -6,6 +6,7 @@ from typing import cast
 
 from src.application._search_eligibility import EntityEligibility, semantic_candidates
 from src.application.artifacts._fusion import fuse
+from src.application.artifacts._query_helpers import matches_document_sets
 from src.application.artifacts._ranking import rank_hits
 from src.application.artifacts.scoring import (
     score_candidate_architecture,
@@ -142,8 +143,14 @@ def search(
     ``excluded_entity_types`` hides those entity types from every branch; an
     explicit entity-type request fully consumed by the exclusion set yields zero
     entity hits.
+    ``entity_types`` narrows every kind that has a type as the artifact listing does: an entity by its
+    type, a document by its `doc_type` (one predicate, `matches_document_sets`). A candidate
+    architecture has no type, so a type filter leaves none in.
     """
     kinds = (included_kinds if included_kinds is not None else ALL_SEARCHABLE_KINDS) & ALL_SEARCHABLE_KINDS
+    types = set(entity_types or ())
+    if types:
+        kinds = kinds - {"candidate-architectures"}
     query_lc = query.lower()
     tokens = tokenize(query_lc)
     eligibility = EntityEligibility.build(
@@ -188,7 +195,7 @@ def search(
                     continue
             case "document":
                 artifact = store.get_document(artifact_id)
-                if artifact is None:
+                if artifact is None or not matches_document_sets(artifact, types, set()):
                     continue
             case "diagram":
                 artifact = store.get_diagram(artifact_id)
@@ -223,7 +230,7 @@ def search(
             case "diagrams":
                 scored = _search_diagrams(store, query_lc, tokens)
             case "documents":
-                scored = _search_documents(store, query_lc, tokens)
+                scored = _search_documents(store, query_lc, tokens, types)
             case "scratchpads":
                 scored = _search_scratchpads(store, query_lc, tokens)
             case "scratchpad-notes":
@@ -247,15 +254,16 @@ def search(
         semantic_candidates(
             store, semantic, query, eligibility=eligibility, kinds=frozenset(kinds), limit=limit
         ),
-        resolve=lambda candidate: _resolve_record(store, candidate),
+        resolve=lambda candidate: _resolve_record(store, candidate, types),
     )
 
     prefer_rt = KIND_TO_RECORD_TYPE.get(prefer_kind) if prefer_kind else None
     return SearchResult(query=query, hits=rank_hits(fused, query, limit, prefer_rt))
 
 
-def _resolve_record(store: ReadableArtifactStore, candidate: SearchCandidate) -> object | None:
-    """The record behind a candidate the keyword branches did not already read.
+def _resolve_record(store: ReadableArtifactStore, candidate: SearchCandidate, types: set[str]) -> object | None:
+    """The record behind a candidate the keyword branches did not already read, or None where it is
+    gone or the type filter leaves it out (the entity half of that is `semantic_candidates`').
 
     Only the three kinds the vector branch covers: the corpus is entities, documents and diagrams,
     so a candidate of any other kind reached here by a route that does not exist.
@@ -264,7 +272,8 @@ def _resolve_record(store: ReadableArtifactStore, candidate: SearchCandidate) ->
         case "entity":
             return store.get_entity(candidate.artifact_id)
         case "document":
-            return store.get_document(candidate.artifact_id)
+            document = store.get_document(candidate.artifact_id)
+            return document if document is not None and matches_document_sets(document, types, set()) else None
         case "diagram":
             return store.get_diagram(candidate.artifact_id)
         case _:
@@ -302,11 +311,13 @@ def _search_diagrams(store: ReadableArtifactStore, query_lc: str, tokens: list[s
     ]
 
 
-def _search_documents(store: ReadableArtifactStore, query_lc: str, tokens: list[str]) -> list[SearchHit]:
+def _search_documents(
+    store: ReadableArtifactStore, query_lc: str, tokens: list[str], types: set[str],
+) -> list[SearchHit]:
     return [
         SearchHit(score=s, record_type="document", record=r)
         for r in store.list_documents()
-        if (s := score_document(r, query_lc, tokens)) > 0
+        if matches_document_sets(r, types, set()) and (s := score_document(r, query_lc, tokens)) > 0
     ]
 
 

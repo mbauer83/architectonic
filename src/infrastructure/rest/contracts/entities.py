@@ -21,7 +21,7 @@ from pydantic import ConfigDict, Field, RootModel
 from src.application.read_models import ConnectionDirection
 from src.infrastructure.rest.contracts.baseline_standing import BaselineStandingContract
 from src.infrastructure.rest.contracts.diagram_reference import DiagramReference
-from src.infrastructure.rest.contracts.paging import PageEnvelopeNullsOmitted
+from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.scratchpad_reference import ScratchpadReference
 from src.infrastructure.rest.contracts.verification import VerificationIssueResponse
 from src.infrastructure.rest.contracts.wire_nulls import NullsOmitted
@@ -62,7 +62,7 @@ class EntitySummary(NullsOmitted):
     last_updated: str | None = None
 
 
-class EntityListResponse(PageEnvelopeNullsOmitted):
+class EntityListResponse(PageEnvelope):
     """A page of entities, with the count of the *filtered* population.
 
     ``total`` is the size of the population the filters select, not of the page — a facet whose

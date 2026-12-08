@@ -102,7 +102,12 @@ def register_connection_read_routes(router: APIRouter) -> None:
         domain: Annotated[list[str] | None, Query(
             description="Match entities in these domains, case-insensitively.",
         )] = None,
-        artifact_type: Annotated[list[str] | None, Query(description="Match entities with these types.")] = None,
+        artifact_type: Annotated[list[str] | None, Query(
+            description=(
+                "Match entities and documents with these types (a document's type is its doc_type). "
+                "A candidate architecture has no type, so naming one leaves candidates out."
+            ),
+        )] = None,
         include_record_types: Annotated[list[SearchableKind] | None, Query(
             description="Kinds to search, including candidate architectures. The default excludes connections.",
         )] = None,

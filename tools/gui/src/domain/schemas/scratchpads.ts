@@ -160,10 +160,10 @@ export const ScratchpadSummarySchema = Schema.Struct({
 })
 export type ScratchpadSummary = typeof ScratchpadSummarySchema.Type
 
-/** One page of scratchpads. `next_cursor` is absent on the last page: this read omits its nulls. */
+/** One page of scratchpads. `next_cursor` is null on the last page. */
 export const ScratchpadListSchema = Schema.Struct({
   items: Schema.Array(ScratchpadSummarySchema),
-  next_cursor: Schema.optional(Schema.String),
+  next_cursor: Schema.NullOr(Schema.String),
   total: Schema.Number,
 })
 export type ScratchpadList = typeof ScratchpadListSchema.Type

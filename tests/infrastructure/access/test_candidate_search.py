@@ -92,3 +92,10 @@ def test_candidate_filter_pages_description_and_rationale_matches(readers: Reade
     second = _search(allowed, surface, QUERY, cursor=first["next_cursor"], **filters)
     assert {row["artifact_id"] for row in first["items"] + second["items"]} == {described, reasoned}
     assert second["total"] == 2
+
+
+@pytest.mark.parametrize("surface", ["REST", "MCP"])
+def test_an_artifact_type_filter_excludes_candidates(readers: Readers, surface: str) -> None:
+    allowed, _, _, _ = readers
+    answer = _search(allowed, surface, QUERY, artifact_type="standard")
+    assert (answer["items"], answer["total"], answer["next_cursor"]) == ([], 0, None)
