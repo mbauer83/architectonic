@@ -277,6 +277,7 @@ const overlayHost = useOverlayHost()
           v-else-if="mode === 'line' && line != null"
           :editing="editing"
           :line="line"
+          :words="words"
           @edit="relation.editLine(line)"
           @done="close(true)"
           @close="close(true)"
@@ -286,9 +287,7 @@ const overlayHost = useOverlayHost()
           :heading="selected.name"
           :type="selected.type"
           :label="`${selected.name}: element`"
-          :items="elementMenuItems(
-            words, drafted, boxOfSelected?.name ?? null, drawsAgain,
-          )"
+          :items="elementMenuItems(words, drafted, boxOfSelected?.name ?? null, drawsAgain)"
           @choose="onElement"
           @close="close(true)"
         />

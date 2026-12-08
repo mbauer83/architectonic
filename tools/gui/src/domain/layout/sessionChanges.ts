@@ -25,6 +25,7 @@ interface Content {
   readonly overlays?: readonly Record<string, unknown>[]
   readonly additions?: ReadonlyMap<string, string>
   readonly drawnRelations?: readonly string[]
+  readonly undrawnRelations?: readonly string[]
   readonly occurrences?: readonly DiagramOccurrence[]
   readonly regroupings?: readonly GroupingIntent[]
   readonly removed?: ReadonlySet<string>
@@ -65,6 +66,7 @@ export const contentChanges = (
     text: c.op === 'model.element.create' ? `Create element: ${c.name}`
       : c.op === 'model.element.rename' ? `Rename element: ${c.name}`
         : c.op === 'model.element.delete' ? `Delete from model: ${instanceNamed(c.artifact_id)}`
+        : c.op === 'model.relation.delete' ? `Delete from model: ${relationNamed(c.artifact_id)}`
           : c.op === 'model.element.edit' ? `Edit details: ${instanceNamed(c.artifact_id)}`
             : `${c.op === 'model.relation.edit' ? 'Edit' : 'Create'} relationship: ${relationNamed(c.artifact_id)}`,
   }))
@@ -82,9 +84,14 @@ export const contentChanges = (
     text: `${intent.intent === 'nest' ? `Nested in ${boxNamed(intent.grouping)}` : 'Taken out of its box'}: `
       + intent.keys.map(instanceNamed).join(', '),
   }))
-  const removed = [...now.removed ?? []].filter((alias) => drawnBefore.has(alias)).map((alias) => ({
-    key: `removed:${alias}`, text: `Removed from the diagram: ${named(alias)} — it stays in the model`,
-  }))
+  const removed = [
+    ...[...now.removed ?? []].filter((alias) => drawnBefore.has(alias)).map((alias) => ({
+      key: `removed:${alias}`, text: `Removed from the diagram: ${named(alias)} — it stays in the model`,
+    })),
+    ...(now.undrawnRelations ?? []).map((id) => ({
+      key: `undrawn:${id}`, text: `Removed from the diagram: ${relationNamed(id)} — it stays in the model`,
+    })),
+  ]
   return [...parts, ...added, ...removed, ...regrouped, ...relabelled(now, relationNamed), ...model]
 }
 

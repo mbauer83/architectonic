@@ -208,15 +208,18 @@ export function useDiagramEditMode(
       case 'undo': session.undo(); return true
       case 'redo': session.redo(); return true
       case 'delete':
-        // A picked bend goes; otherwise the selection is removed from the diagram only (owner's standing
-        // rule) — deleting from the model is a menu command, and a line is not removed here.
+        // A picked bend goes; otherwise the selection — shapes, or a line — is removed from the diagram only
+        // (owner's standing rule, B201): deleting from the model is a menu command.
         if (!canvas?.hasSelection) return false
         if (!allowed(canvas.selection.length ? 'key.remove' : 'key.remove-bend')) return true
-        if (!canvas.removePickedBend() && canvas.selectedLine === null) {
+        if (canvas.removePickedBend()) return true
+        if (canvas.selectedLine !== null) {
+          if (allowed('key.remove')) void editing.removeLine(canvas.selectedLine)
+        } else {
           canvas.removeSelectedBends()
           if (canvas.selection.length) editing.remove(canvas.selection)
-          canvas.clearSelection()
         }
+        canvas.clearSelection()
         return true
       case 'arrow': return arrow(key, inCanvas)
       case 'restack':

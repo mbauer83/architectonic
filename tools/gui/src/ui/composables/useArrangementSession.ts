@@ -47,6 +47,8 @@ export interface ArrangementState {
   readonly additions?: ReadonlyMap<string, string>
   /** Relations the model holds, drawn on the diagram in this session. */
   readonly drawnRelations?: readonly string[]
+  /** Relations taken off the diagram in this session: they stay in the model. */
+  readonly undrawnRelations?: readonly string[]
   readonly arrangement: Arrangement
   /** Arranged by hand: every line routed. Otherwise the picture is PlantUML's, lines and all. */
   readonly byHand: boolean
