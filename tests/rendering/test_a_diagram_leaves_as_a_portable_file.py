@@ -75,7 +75,8 @@ def test_the_file_holds_each_drawn_element_with_its_name_type_and_summary(render
     elements = {element["artifact_id"]: element for element in data["elements"]}  # type: ignore[union-attr]
     assert set(rendered_model.ids.values()) <= set(elements)
     check = elements[rendered_model.ids["check"]]
-    assert (check["name"], check["artifact_type"], check["summary"]) == ("Check Stock", "function", "Summary for Check Stock")
+    assert (check["name"], check["artifact_type"]) == ("Check Stock", "function")
+    assert check["summary"] == "Summary for Check Stock"
 
 
 def test_the_file_holds_the_stored_attributes(rendered_model: RenderedModel) -> None:
@@ -122,6 +123,9 @@ def test_association_is_walked_both_ways(rendered_model: RenderedModel) -> None:
     assert by_type["archimate-serving"] is True
 
 
+_TYPE_LINE = "diagram-type: archimate-layered"
+
+
 def _restated(model: RenderedModel, scene: str, old: str, new: str) -> str:
     path = model.scenes[scene].path
     path.write_text(path.read_text(encoding="utf-8").replace(old, new, 1), encoding="utf-8")
@@ -142,7 +146,7 @@ def test_a_type_the_allow_list_does_not_name_is_refused(rendered_model: Rendered
 
 def test_a_classification_above_what_may_be_taken_out_is_refused(rendered_model: RenderedModel) -> None:
     """XC2: no store is reachable here, so nothing above publishable leaves."""
-    stem = _restated(rendered_model, "groupings", "diagram-type: archimate-layered", "tlp: TLP:AMBER\ndiagram-type: archimate-layered")
+    stem = _restated(rendered_model, "groupings", _TYPE_LINE, f"tlp: TLP:AMBER\n{_TYPE_LINE}")
     assert parse_diagram_file(rendered_model.scenes["groupings"].path).frontmatter.get("tlp") == "TLP:AMBER"
 
     with _served(rendered_model) as client:
@@ -152,7 +156,7 @@ def test_a_classification_above_what_may_be_taken_out_is_refused(rendered_model:
 
 
 def test_a_publishable_classification_is_the_files_marking(rendered_model: RenderedModel) -> None:
-    _restated(rendered_model, "groupings", "diagram-type: archimate-layered", "tlp: TLP:GREEN\ndiagram-type: archimate-layered")
+    _restated(rendered_model, "groupings", _TYPE_LINE, f"tlp: TLP:GREEN\n{_TYPE_LINE}")
 
     text, data = _export(rendered_model, "groupings")
 

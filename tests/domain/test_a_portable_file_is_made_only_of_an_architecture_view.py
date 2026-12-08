@@ -37,6 +37,8 @@ def test_a_type_the_list_does_not_name_is_not_portable(diagram_type: str | None)
 
 
 def test_the_stored_attributes_with_a_value_leave_as_text() -> None:
-    stored: dict[str, object] = {"risk": 5, "team": "Dispatch", "live": True, "tags": ["a", "b"], "empty": "", "none": None}
+    stored: dict[str, object] = {
+        "risk": 5, "team": "Dispatch", "live": True, "tags": ["a", "b"], "empty": "", "none": None,
+    }
 
     assert exported_attributes(stored) == {"risk": "5", "team": "Dispatch", "live": "yes", "tags": "a, b"}
