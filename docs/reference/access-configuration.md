@@ -622,8 +622,13 @@ An engagement proposes a change to promoted content by submitting it, which publ
 the enterprise remote ([Proposing changes](../03-modeling/proposing-changes.md)). The deployment that
 serves the enterprise repository in admin mode lists those branches for review. Reading them takes the
 role `enterprise-maintainer`, given in every engagement like a clearance; giving it on one engagement or
-a space is refused. No reader, writer or admin role reaches the review, wherever it is given. System
-administrators do, as they reach everything but the assurance store.
+a space is refused. No reader, writer or admin role reaches the review, wherever it is given.
+
+Being a system administrator does not reach the review either, as it does not reach the assurance store.
+A system administrator who reviews is given `enterprise-maintainer` like anyone else, and may give it to
+themselves, directly, through a group they belong to, or by joining a group that holds it. That is
+recorded in the change history, and every other system administrator is told at their next login who
+gave themselves the role and when, in the same notice as a clearance someone gives themselves.
 
 `GET /api/reviews` and the MCP tool `artifact_list_reviews` list the open review branches as the
 deployment last fetched them. For each artifact a branch adds, changes or removes, they give its name and,
