@@ -630,7 +630,6 @@ class TestPromotionExecuteOutgoingRewrite:
     def test_grf_targets_rewritten_to_enterprise_ids(self, engagement_root: Path, enterprise_root: Path) -> None:
         from src.infrastructure.write.artifact_write._promote_file_ops import make_target_resolver
         from src.infrastructure.write.artifact_write._promote_file_ops import rewrite_outgoing as _rewrite_outgoing
-        from src.infrastructure.write.artifact_write.promote_to_enterprise import PromotionPlan, PromotionResult
 
         gar_id = "GAR@1000000002.GarCCC.gar-ref"
         glo_id = "REQ@2000000000.GloAAA.global-req"
@@ -644,16 +643,6 @@ class TestPromotionExecuteOutgoingRewrite:
             ],
         )
 
-        plan = PromotionPlan(
-            root_entity=eng_id,
-            entities_to_add=[eng_id],
-            conflicts=[],
-            connection_ids=[],
-            already_in_enterprise=[],
-            warnings=[],
-        )
-        result = PromotionResult(plan=plan, executed=False)
-
         resolver = make_target_resolver(
             gar_map={gar_id: glo_id},
             promoted_ids={eng_id},
@@ -662,7 +651,7 @@ class TestPromotionExecuteOutgoingRewrite:
         rewritten = _rewrite_outgoing(
             content,
             resolve_target=resolver,
-            result=result,
+            on_leaving=lambda declaration: None,
             conn_ids={f"{eng_id}---{gar_id}@@archimate-realization"},
         )
 
@@ -671,7 +660,9 @@ class TestPromotionExecuteOutgoingRewrite:
         assert "archimate-realization" in rewritten
         assert "archimate-serving" not in rewritten
 
-    def test_stranded_targets_dropped_with_warning(self, engagement_root: Path, enterprise_root: Path) -> None:
+    def test_stranded_targets_are_left_out_and_reported_to_the_caller(
+        self, engagement_root: Path, enterprise_root: Path
+    ) -> None:
         from src.infrastructure.write.artifact_write._promote_file_ops import make_target_resolver
         from src.infrastructure.write.artifact_write._promote_file_ops import rewrite_outgoing as _rewrite_outgoing
         from src.infrastructure.write.artifact_write.promote_to_enterprise import PromotionPlan, PromotionResult
@@ -695,15 +686,17 @@ class TestPromotionExecuteOutgoingRewrite:
         )
         result = PromotionResult(plan=plan, executed=False)
         resolver = make_target_resolver({}, promoted_ids={eng_id}, enterprise_ids=set())
+        left_out: list[str] = []
         rewritten = _rewrite_outgoing(
             content,
             resolve_target=resolver,
-            result=result,
-            conn_ids=None,  # None = include all; lets stranded targets reach the warning path
+            on_leaving=lambda declaration: left_out.append(declaration.target_id),
+            conn_ids=None,  # None = include all; lets stranded targets reach the caller
         )
 
         assert other_eng not in rewritten
-        assert any(other_eng in w for w in result.plan.warnings)
+        assert left_out == [other_eng]
+        assert result.plan.warnings == [], "leaving a relation out is the plan's decision, never a warning"
 
 
 # ---------------------------------------------------------------------------

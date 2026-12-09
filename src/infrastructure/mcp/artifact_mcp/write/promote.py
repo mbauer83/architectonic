@@ -31,6 +31,7 @@ def artifact_promote_to_enterprise(
     exclude_connections: list[str] | None = None,
     viewpoint_resolutions: dict[str, str] | None = None,
     group_mapping_resolutions: dict[str, str] | None = None,
+    relation_outcomes: dict[str, str] | None = None,
     repo_root: str | None = None,
     enterprise_root: str | None = None,
 ) -> dict[str, object]:
@@ -41,12 +42,15 @@ def artifact_promote_to_enterprise(
     After promotion, promoted engagement artifacts are replaced by GAR proxies.
     dry_run=true returns the plan without modifying any files.
     viewpoint_resolutions maps a viewpoint slug to 'promote_alongside' or 'repin'.
+    relation_outcomes maps a connection_id from the plan's leaving_relations to 'downgrade' or 'leave_behind'.
     """
     from typing import cast
 
+    from src.application.modeling.promotion_provenance import relation_choice
     from src.infrastructure.app_bootstrap import process_runtime_catalogs
     from src.infrastructure.mcp.artifact_mcp.context import resolve_enterprise_repo_root
     from src.infrastructure.write.artifact_write.promote_execute import execute_promotion
+    from src.infrastructure.write.artifact_write.promote_leaving_relations import leaving_relation_rows
     from src.infrastructure.write.artifact_write.promote_to_enterprise import ConflictResolution, plan_promotion
 
     valid_viewpoint_resolutions = ("promote_alongside", "repin")
@@ -61,6 +65,13 @@ def artifact_promote_to_enterprise(
             f"{valid_viewpoint_resolutions}"
         )
     vp_resolutions = cast("dict[str, ViewpointResolution] | None", viewpoint_resolutions)
+    unreadable = sorted(
+        f"{key!r}: {value!r}" for key, value in (relation_outcomes or {}).items() if relation_choice(value) is None
+    )
+    if unreadable:
+        raise ValueError(
+            f"Invalid relation_outcomes ({', '.join(unreadable)}); each value must be 'downgrade' or 'leave_behind'"
+        )
 
     eng_root = resolve_repo_roots(
         repo_scope="engagement",
@@ -93,6 +104,7 @@ def artifact_promote_to_enterprise(
         enterprise_root=ent_root,
         catalogs=process_runtime_catalogs(),
         viewpoint_resolutions=vp_resolutions,
+        relation_outcomes=relation_outcomes,
     )
 
     out: dict[str, object] = {
@@ -163,6 +175,7 @@ def artifact_promote_to_enterprise(
             }
             for m in plan.missing_dependencies
         ],
+        "leaving_relations": leaving_relation_rows(plan.leaving_relations),
     }
 
     if not dry_run:
@@ -225,7 +238,14 @@ def register(mcp: MCPServer) -> None:
             "returns the plan — including conflicts, missing_dependencies and viewpoint "
             "dependencies — without modifying files. conflict_resolutions, "
             "group_mapping_resolutions and viewpoint_resolutions resolve what the plan "
-            "reports; exclude_entities / exclude_connections prune the selection."
+            "reports; exclude_entities / exclude_connections prune the selection. The plan's "
+            "leaving_relations lists every relation a promoted entity owns whose target stays in the "
+            "engagement, with its outcome: 'rehome' (a symmetric relation moves to the engagement "
+            "entity, unasked), or one stated per relation in relation_outcomes as "
+            "{connection_id: 'downgrade' | 'leave_behind'} — 'downgrade' writes the association named in "
+            "stand_in from the engagement entity, 'leave_behind' keeps no live relation. A relation "
+            "with choices and no stated outcome refuses the plan (schema_errors names it); adding its "
+            "target to the selection carries the relation along instead. The reference records each original."
         ),
         annotations=DESTRUCTIVE_LOCAL_WRITE,
         structured_output=True,

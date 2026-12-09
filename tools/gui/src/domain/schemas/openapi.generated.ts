@@ -18320,6 +18320,14 @@ export interface components {
                 [key: string]: string;
             };
             /**
+             * Relation Outcomes
+             * @description What becomes of each directed relation a promoted entity owns whose target stays in the engagement, by the `connection_id` the plan's `leaving_relations` lists it under: `downgrade` (an association the engagement entity owns, where the plan offers it) or `leave_behind`. A relation listed with choices and no stated outcome refuses the plan with a schema error naming it.
+             * @default {}
+             */
+            relation_outcomes: {
+                [key: string]: "downgrade" | "leave_behind";
+            };
+            /**
              * Viewpoint Resolutions
              * @default {}
              */
@@ -18348,6 +18356,38 @@ export interface components {
              * @enum {string}
              */
             match_status: "matched_by_id" | "conflict" | "new";
+        };
+        /**
+         * PromotionLeavingRelation
+         * @description A relation a promoted entity owns whose target stays in the engagement, and what becomes of it.
+         *
+         *     A reference is never the source of a directed relation, so the relation cannot stay with what replaces
+         *     the promoted entity. ``outcome`` is what will happen: ``rehome`` (a relation that says the same of both
+         *     ends is stored with the engagement entity, unasked), ``downgrade`` (an association of type ``stand_in``
+         *     the engagement entity owns) or ``leave_behind`` (nothing live stands for it); the reference records the
+         *     original either way. ``outcome`` is null while a choice among ``choices`` is owed — the plan then
+         *     carries a schema error and is not carried out. ``stand_in`` is null where no association is permitted
+         *     between the two types, and ``downgrade`` is then not among the choices.
+         */
+        PromotionLeavingRelation: {
+            /** Choices */
+            choices: ("downgrade" | "leave_behind")[];
+            /** Connection Id */
+            connection_id: string;
+            /** Connection Type */
+            connection_type: string;
+            /** Outcome */
+            outcome: ("rehome" | "downgrade" | "leave_behind") | null;
+            /** Source Id */
+            source_id: string;
+            /** Source Name */
+            source_name: string;
+            /** Stand In */
+            stand_in: string | null;
+            /** Target Id */
+            target_id: string;
+            /** Target Name */
+            target_name: string;
         };
         /**
          * PromotionMissingDependency
@@ -18400,6 +18440,14 @@ export interface components {
              */
             exclude_entity_ids: string[];
             /**
+             * Relation Outcomes
+             * @description What becomes of each directed relation a promoted entity owns whose target stays in the engagement, by the `connection_id` the plan's `leaving_relations` lists it under: `downgrade` (an association the engagement entity owns, where the plan offers it) or `leave_behind`. A relation listed with choices and no stated outcome refuses the plan with a schema error naming it.
+             * @default {}
+             */
+            relation_outcomes: {
+                [key: string]: "downgrade" | "leave_behind";
+            };
+            /**
              * Viewpoint Resolutions
              * @default {}
              */
@@ -18447,6 +18495,8 @@ export interface components {
             };
             /** Icons To Add */
             icons_to_add: string[];
+            /** Leaving Relations */
+            leaving_relations: components["schemas"]["PromotionLeavingRelation"][];
             /** Missing Dependencies */
             missing_dependencies: components["schemas"]["PromotionMissingDependency"][];
             /** Schema Errors */

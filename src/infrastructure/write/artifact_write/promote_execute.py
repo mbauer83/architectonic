@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -29,6 +29,11 @@ from src.infrastructure.write.artifact_write._promote_file_ops import (
 from src.infrastructure.write.artifact_write._promote_icons import name_the_enterprise_icons
 from src.infrastructure.write.artifact_write._promote_viewpoints import ViewpointResolution, apply_viewpoint_resolutions
 from src.infrastructure.write.artifact_write.parse_existing import parse_entity_file
+from src.infrastructure.write.artifact_write.promote_leaving_relations import (
+    LeavingRelation,
+    refusing_what_was_not_decided,
+    write_stand_ins,
+)
 from src.infrastructure.write.artifact_write.promote_to_enterprise import (
     ConflictResolution,
     PromotionPlan,
@@ -63,7 +68,8 @@ def _copy_entities(ctx: _ExecCtx) -> None:
     for eid in ctx.plan.entities_to_add:
         copy_entity(
             eid, ctx.engagement_root, ctx.enterprise_root, ctx.registry, ctx.result,
-            ctx.ent_copied, ctx.ent_backups, ctx.resolve_target, ctx.conn_ids,
+            ctx.ent_copied, ctx.ent_backups, ctx.resolve_target,
+            refusing_what_was_not_decided(eid, ctx.plan.leaving_relations),
             group_slug_remap=ctx.slug_remap or None,
         )
 
@@ -83,6 +89,7 @@ def _apply_entity_conflicts(ctx: _ExecCtx) -> None:
         handler.handle(
             conflict, ctx.engagement_root, ctx.enterprise_root, ctx.registry,
             ctx.result, ctx.ent_backups, ctx.resolve_target, ctx.conn_ids,
+            refusing_what_was_not_decided(conflict.engagement_id, ctx.plan.leaving_relations),
         )
 
 
@@ -139,6 +146,7 @@ def _replace_promoted_with_gars(ctx: _ExecCtx) -> None:
     for eid in list(plan.entities_to_add) + [c.engagement_id for c in plan.conflicts]:
         _replace_artifact_with_gar(
             eid, ctx.engagement_root, ctx.eng_repo, ctx.registry, ctx.result, "entity", promoted_on=promoted_on,
+            leaving=[one for one in plan.leaving_relations if one.source_id == eid],
         )
     for did in plan.documents_to_add + _accepted_engagement_ids(plan.doc_conflicts, ctx.resolutions):
         doc = ctx.eng_repo.get_document(did)
@@ -314,8 +322,11 @@ def _replace_artifact_with_gar(
     *,
     name: str | None = None,
     promoted_on: str = "",
+    leaving: Sequence[LeavingRelation] = (),
 ) -> None:
-    """Replace a promoted engagement artifact with a GAR proxy that records where the artifact lay."""
+    """Replace a promoted engagement artifact with a GAR proxy that records what it replaced: where the
+    artifact lay, and the original of each relation that could not go along. The engagement entities at the
+    other end of those relations gain what stands for them."""
     src = registry.find_file_by_id(aid)
     if src is None or not is_within(src, eng_root):
         return
@@ -334,7 +345,10 @@ def _replace_artifact_with_gar(
         global_artifact_name=name,
         global_artifact_type=artifact_type,
         global_artifact_entity_type=entity_subtype,
-        provenance=PromotionProvenance(path=src.relative_to(eng_root).as_posix(), commit=promoted_on),
+        provenance=PromotionProvenance(
+            path=src.relative_to(eng_root).as_posix(), commit=promoted_on,
+            relations=tuple(one.original() for one in leaving),
+        ),
         dry_run=False,
     )
     result.updated_files.append(f"[created GAR] {gar_result.artifact_id}")
@@ -342,6 +356,8 @@ def _replace_artifact_with_gar(
 
     if artifact_type == "entity":
         update_outgoing_references(aid, gar_result.artifact_id, eng_root, result)
+        for written in write_stand_ins(leaving, gar_result.artifact_id, file_of=registry.find_file_by_id):
+            result.updated_files.append(f"[relation kept with the engagement entity] {written}")
     else:
         update_body_references(aid, eng_root, result)
 

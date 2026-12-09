@@ -49,6 +49,10 @@ Resolved description.
 """
 
 
+def _refuse(declaration: object) -> None:
+    raise AssertionError(f"nothing leaves in this rewrite, but {declaration} was reported")
+
+
 def _resolver(target_id: str) -> str | None:
     return {
         "PRI@1.Kept.kept-principle": "PRI@1.Kept.kept-principle",
@@ -57,8 +61,10 @@ def _resolver(target_id: str) -> str | None:
 
 
 def test_dropped_section_vanishes_whole_and_next_heading_still_resolves() -> None:
-    result = _Result()
-    rewritten = rewrite_outgoing(_CONTENT, resolve_target=_resolver, result=result)
+    left_out: list[str] = []
+    rewritten = rewrite_outgoing(
+        _CONTENT, resolve_target=_resolver, on_leaving=lambda decl: left_out.append(decl.target_id)
+    )
 
     assert "Kept description." in rewritten
     assert "engagement-only-principle" not in rewritten
@@ -67,7 +73,7 @@ def test_dropped_section_vanishes_whole_and_next_heading_still_resolves() -> Non
         "a heading after a dropped section must still be target-resolved"
     )
     assert "REQ@1.Gar.proxied-target" not in rewritten
-    assert len(result.plan.warnings) == 1
+    assert left_out == ["PRI@1.Drop.engagement-only-principle"], "the caller is told of each relation left out"
 
 
 def test_consecutive_dropped_sections_each_decide_for_themselves() -> None:
@@ -75,13 +81,15 @@ def test_consecutive_dropped_sections_each_decide_for_themselves() -> None:
         "### archimate-composition → REQ@1.Gar.proxied-target",
         "### archimate-composition → REQ@1.Gone.also-engagement-only",
     ).replace("Resolved description.", "Second leaky description.")
-    result = _Result()
-    rewritten = rewrite_outgoing(content, resolve_target=_resolver, result=result)
+    left_out: list[str] = []
+    rewritten = rewrite_outgoing(
+        content, resolve_target=_resolver, on_leaving=lambda decl: left_out.append(decl.target_id)
+    )
 
     assert "also-engagement-only" not in rewritten
     assert "Second leaky description" not in rewritten
     assert "Kept description." in rewritten
-    assert len(result.plan.warnings) == 2
+    assert len(left_out) == 2
 
 
 def _formatted_outgoing(description: str) -> str:
@@ -107,7 +115,7 @@ def _formatted_outgoing(description: str) -> str:
 
 def test_formatter_to_identity_rewrite_preserves_every_byte() -> None:
     content = _formatted_outgoing("An association.")
-    assert rewrite_outgoing(content, resolve_target=lambda target: target, result=_Result()) == content
+    assert rewrite_outgoing(content, resolve_target=lambda target: target, on_leaving=_refuse) == content
 
 
 def test_retarget_preserves_multiplicities_and_unformatted_section_bytes() -> None:
@@ -115,12 +123,10 @@ def test_retarget_preserves_multiplicities_and_unformatted_section_bytes() -> No
     new = "REQ@1.Real.enterprise-target"
     content = _formatted_outgoing(f"Reference to {old} in prose.\n\n```md\n### Example\n```")
     content = content.replace(f"{old}\n", f"{old}  \n", 1)
-    result = _Result()
 
-    rewritten = rewrite_outgoing(content, resolve_target=_resolver, result=result)
+    rewritten = rewrite_outgoing(content, resolve_target=_resolver, on_leaving=_refuse)
 
     assert rewritten == content.replace(f"{old}  \n", f"{new}  \n", 1)
-    assert result.plan.warnings == []
 
 
 def test_tree_retarget_is_reversible_and_only_changes_the_endpoint(tmp_path: Path) -> None:
