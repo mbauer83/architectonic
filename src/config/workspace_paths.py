@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Literal
 
@@ -14,6 +17,18 @@ CONFIG_FILENAME = "arch-workspace.yaml"
 STATE_DIR = ".arch"
 STATE_FILENAME = "init-state.yaml"
 RepoScope = Literal["engagement", "enterprise", "unknown"]
+
+_served_roots: ContextVar[tuple[Path | None, Path | None] | None] = ContextVar("served_roots", default=None)
+
+
+@contextmanager
+def using_served_roots(*, engagement_root: Path | None, enterprise_root: Path | None) -> Iterator[None]:
+    """Carry the operation's resolved backend roots through its write guards and publication."""
+    token = _served_roots.set((engagement_root, enterprise_root))
+    try:
+        yield
+    finally:
+        _served_roots.reset(token)
 
 
 def _validate_repo_spec(spec: object, *, label: str) -> dict:
@@ -182,31 +197,33 @@ def resolve_workspace_repo_roots(start: Path | None = None) -> tuple[Path, Path]
     )
 
 
-def infer_repo_scope(path: Path, *, start: Path | None = None) -> RepoScope:
+def infer_repo_scope(path: Path, *, start: Path | None = None) -> MountScope:
+    """Resolve the tier from served roots, workspace configuration, or the standalone convention."""
     resolved = path.resolve()
+    served = _served_roots.get()
+    if served is not None and (scope := _mounted_scope(resolved, *served)) is not None:
+        return scope
     roots = resolve_workspace_repo_roots(start or resolved)
     if roots is not None:
-        engagement_root, enterprise_root = roots
-        try:
-            resolved.relative_to(enterprise_root)
-            return "enterprise"
-        except ValueError:
-            pass
-        try:
-            resolved.relative_to(engagement_root)
-            return "engagement"
-        except ValueError:
-            pass
+        return _mounted_scope(resolved, *roots) or "engagement"
     return scope_from_resolved_path(resolved)
+
+
+def _mounted_scope(path: Path, engagement: Path | None, enterprise: Path | None) -> MountScope | None:
+    tiers: tuple[tuple[Path | None, MountScope], ...] = ((enterprise, "enterprise"), (engagement, "engagement"))
+    for root, scope in tiers:
+        if root is None:
+            continue
+        try:
+            path.relative_to(root)
+        except ValueError:
+            continue
+        return scope
+    return None
 
 
 def resolve_mount(root: Path, *, scope: MountScope | None = None) -> RepoMount:
     """Resolve the tier from an explicit role or the repository's enclosing workspace."""
     resolved = root.expanduser().resolve()
-    if scope is None:
-        roots = resolve_workspace_repo_roots(resolved)
-        if roots is None:
-            scope = scope_from_resolved_path(resolved)
-        else:
-            scope = "enterprise" if resolved == roots[1] else "engagement"
+    scope = scope if scope is not None else infer_repo_scope(resolved)
     return RepoMount(resolved, scope, infer_engagement_label(resolved, scope=scope))

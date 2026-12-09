@@ -346,9 +346,6 @@ def admin_create_diagram(body: AdminCreateDiagramBody, response: Response,
 
     # Import the core diagram writing helper that wraps format + write + render
     from src.infrastructure.write.artifact_write.admin_ops import _write_diagram_to_enterprise
-    from src.infrastructure.write.artifact_write.boundary import assert_enterprise_write_root
-
-    assert_enterprise_write_root(ent_root)
     repo = s.get_repo()
     # The used-id lists are not spare: the verifier refuses a body that draws an alias the frontmatter
     # does not list (E315/E316), so discarding them here — which this route did — made every non-empty

@@ -28,6 +28,7 @@ from src.application.access.acting import CommitAttribution, acting_as, acting_p
 from src.application.addressed_engagement import addressed_engagement, addressing
 from src.application.artifacts.visibility import reader_scope, reading_with, writer_scope, writing_with
 from src.application.mutation_authorization import (
+    AuthorizationSnapshot,
     AuthorizationSnapshotProvider,
     MutationDenied,
     MutationRejected,
@@ -35,6 +36,7 @@ from src.application.mutation_authorization import (
 )
 from src.application.mutation_policy import authorize
 from src.application.write_journal import performing
+from src.config.workspace_paths import using_served_roots
 from src.domain.identity.principal import Principal
 from src.infrastructure.workspace.mutation_gate import WorkspaceMutationGate
 
@@ -73,10 +75,12 @@ class AuthorizedMutationExecutor:
         consume the SAME source of authority the executor enforces."""
         return self._snapshots
 
-    def _authorize_or_raise(self, request: MutationRequest) -> None:
-        decision = authorize(self._snapshots.snapshot(), request)
+    def _authorize_or_raise(self, request: MutationRequest) -> AuthorizationSnapshot:
+        snapshot = self._snapshots.snapshot()
+        decision = authorize(snapshot, request)
         if isinstance(decision, MutationDenied):
             raise MutationRejected(decision)
+        return snapshot
 
     def submit(
         self, request: MutationRequest, operation: Callable[[], _T], *, operation_name: str,
@@ -94,10 +98,13 @@ class AuthorizedMutationExecutor:
         def _authorized_and_gated() -> _T:
             # The engagement first: the fresh snapshot the worker re-checks is that engagement's.
             with addressing(engagement):
-                self._authorize_or_raise(request)
+                snapshot = self._authorize_or_raise(request)
                 with (
                     self._gate.writing(), acting_as(actor, attribution), performing(operation_id or operation_name),
                     reading_with(lambda: reads), writing_with(lambda: writes),
+                    using_served_roots(
+                        engagement_root=snapshot.engagement_root, enterprise_root=snapshot.enterprise_root,
+                    ),
                 ):
                     return operation()
 
