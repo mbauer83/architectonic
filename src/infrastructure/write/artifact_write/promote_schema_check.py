@@ -17,7 +17,6 @@ from src.application.artifacts.schema import (
     load_specialization_attachment_schema,
 )
 from src.application.runtime_catalogs import RuntimeCatalogs
-from src.config.workspace_paths import infer_repo_scope
 from src.domain.ontology_representation.specializations import SpecializationInfo
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.specialization_declarations import load_specialization_catalog_file
@@ -301,11 +300,12 @@ def check_promotion_schema_compatibility(
 
     Returns a list of blocking error strings (empty = no violations).
     """
-    eng_roots = [r for r in registry.repo_roots if infer_repo_scope(r) != "enterprise"]
-    ent_roots = [r for r in registry.repo_roots if infer_repo_scope(r) == "enterprise"]
-    if not eng_roots or not ent_roots:
+    roots_by_tier = {}
+    for root in registry.repo_roots:
+        roots_by_tier.setdefault(registry.scope_for_path(root), root)
+    eng_root, ent_root = roots_by_tier.get("engagement"), roots_by_tier.get("enterprise")
+    if eng_root is None or ent_root is None:
         return []
-    eng_root, ent_root = eng_roots[0], ent_roots[0]
 
     return [
         *_attribute_schema_errors(eng_root, ent_root, entity_ids, repo),

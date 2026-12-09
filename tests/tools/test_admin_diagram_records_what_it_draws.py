@@ -30,17 +30,14 @@ import yaml
 from src.application.artifacts.visibility import UNRESTRICTED
 
 
-@pytest.fixture()
-def client(tmp_path: Path) -> Any:
-    """An enterprise repository and an admin-mode app over it.
-
-    The directory's *name* is part of the contract rather than an arrangement of this test:
-    `assert_enterprise_write_root` is checked at every entry point of this surface.
-    """
+@pytest.fixture(params=["enterprise-repository", "shared-library"])
+def client(tmp_path: Path, request: pytest.FixtureRequest) -> Any:
+    """An admin-mode app with the enterprise root supplied by the backend."""
     from starlette.testclient import TestClient
 
     from src.application.artifacts.query import ArtifactRepository
-    from src.infrastructure.artifact_index import shared_artifact_index
+    from src.infrastructure.artifact_index import combined_artifact_index
+    from src.infrastructure.backend.server_roots import resolve_server_roots
     from src.infrastructure.rest.routers import admin as admin_router
     from src.infrastructure.rest.routers import state as gui_state
     from src.infrastructure.workspace.engagement_repo_template import ensure_arch_repo_defaults
@@ -49,13 +46,16 @@ def client(tmp_path: Path) -> Any:
     # Two distinct roots. The index mounts both and refuses the same path twice ("Duplicate repo root
     # in ArtifactIndex mounts"), which is right: an engagement and an enterprise repository are
     # different tiers, and a deployment where they were one would have no boundary to enforce.
-    engagement = tmp_path / "engagements" / "ENG-ADMIN" / "architecture-repository"
-    root = tmp_path / "enterprise-repository"
+    engagement, root = resolve_server_roots(
+        str(tmp_path / "engagements" / "ENG-ADMIN" / "architecture-repository"),
+        str(tmp_path / request.param),
+    )
+    assert engagement is not None and root is not None
     for path in (engagement, root):
         (path / "model").mkdir(parents=True)
         ensure_arch_repo_defaults(path)
 
-    with shared_artifact_index([engagement, root]) as index:
+    with combined_artifact_index(engagement, root) as index:
         gui_state.init_state(ArtifactRepository(index, scope=UNRESTRICTED), engagement, root, admin_mode=True)
         yield TestClient(build_api_app(admin_router.router)), root
 

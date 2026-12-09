@@ -302,6 +302,7 @@ class TestCheckPromotionSchemaCompatibility:
         eng.mkdir(parents=True)
         registry = MagicMock()
         registry.repo_roots = [eng]
+        registry.scope_for_path.side_effect = {eng: "engagement"}.__getitem__
         repo = MagicMock()
         repo.get_entity = lambda eid: None
         repo.get_document = lambda did: None
@@ -321,6 +322,7 @@ class TestCheckPromotionSchemaCompatibility:
         ent.mkdir(parents=True)
         registry = MagicMock()
         registry.repo_roots = [eng, ent]
+        registry.scope_for_path.side_effect = {eng: "engagement", ent: "enterprise"}.__getitem__
         repo = MagicMock()
         repo.get_entity = lambda eid: None
         repo.get_document = lambda did: None
@@ -344,6 +346,7 @@ class TestCheckPromotionSchemaCompatibility:
 
         registry = MagicMock()
         registry.repo_roots = [eng, ent]
+        registry.scope_for_path.side_effect = {eng: "engagement", ent: "enterprise"}.__getitem__
         repo = MagicMock()
         repo.get_entity.return_value = MagicMock(artifact_type="requirement", specializations=("constraint",))
         repo.get_document = lambda did: None
