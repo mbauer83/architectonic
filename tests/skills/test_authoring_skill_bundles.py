@@ -5,7 +5,8 @@ says a stress analysis has, the REST addresses a skill gives for parity, or the 
 Each is held here against the product's own declaration:
 
 * `architecture-decisions`: its `SKILL.md` and `references/stress-analysis.md`;
-* `architecture-modelling`: its `SKILL.md` and `references/diagrams.md`.
+* `architecture-modelling`: its `SKILL.md` and `references/diagrams.md`;
+* `reverse-architecture`: its `SKILL.md` and `references/infrastructure-as-code.md`.
 """
 
 from __future__ import annotations
@@ -35,6 +36,8 @@ DECISIONS = SERVED_SKILLS / "architecture-decisions"
 STRESS_REFERENCE = DECISIONS / "references" / "stress-analysis.md"
 MODELLING = SERVED_SKILLS / "architecture-modelling"
 DIAGRAMS_REFERENCE = MODELLING / "references" / "diagrams.md"
+REVERSE = SERVED_SKILLS / "reverse-architecture"
+INFRASTRUCTURE_REFERENCE = REVERSE / "references" / "infrastructure-as-code.md"
 _VERIFIER_SOURCES = Path(__file__).resolve().parents[2] / "src"
 
 _ROUTE = re.compile(r"`(GET|POST|PUT|PATCH|DELETE) (/api/[^`\s]+)`|`(/api/[^`\s]+)`")
@@ -193,6 +196,41 @@ class TestTheModellingSkill:
         status = self.skill.split("**Status.**", 1)[1].split("\n\n", 1)[0]
 
         assert set(_CODE.findall(status)) == set(_catalogue()["conventions"]["statuses"])
+
+
+class TestTheReverseModellingSkill:
+    skill = (REVERSE / "SKILL.md").read_text(encoding="utf-8")
+    infrastructure = INFRASTRUCTURE_REFERENCE.read_text(encoding="utf-8")
+
+    def test_every_type_the_infrastructure_mapping_assigns_is_an_element_type(self) -> None:
+        rows = _rows(self.infrastructure, "In the code")
+        assigned = {word for row in rows for word in _CODE.findall(row[1])}
+        domains = {first or second for first, second in _TYPE_ARGUMENT.findall(self.infrastructure)}
+
+        assert len(rows) >= 5 and all(_CODE.findall(row[1]) for row in rows)
+        assert assigned <= _entity_types()
+        assert domains and domains <= set(_catalogue()["entity_types_by_domain"])
+
+    def test_every_other_type_and_relation_it_names_is_declared(self) -> None:
+        named = {word for word in _CODE.findall(self.infrastructure) if re.fullmatch(r"[a-z]+(-[a-z]+)+", word)}
+        relations = {name for names in _catalogue()["connection_types_by_language"].values() for name in names}
+
+        assert any(word.startswith("archimate-") for word in named)
+        assert named <= _entity_types() | relations
+
+    def test_the_source_citation_is_the_one_the_verifier_reads(self) -> None:
+        from src.domain.source_evidence import block as source_evidence
+
+        keys = set(_CODE.findall(self.skill)) & {"Source Repository", "Source Revision", "Source Paths"}
+
+        assert keys == {
+            source_evidence.SOURCE_REPOSITORY, source_evidence.SOURCE_REVISION, source_evidence.SOURCE_PATHS,
+        }
+        assert finding_codes_not_reported(self.skill) == set() and _FINDING_CODE.findall(self.skill)
+
+    def test_the_status_it_gives_a_removed_resource_is_an_elements(self) -> None:
+        assert "`deprecated`" in self.skill and "`draft`" in self.skill
+        assert {"deprecated", "draft"} <= set(_catalogue()["conventions"]["statuses"])
 
 
 def test_a_finding_code_no_rule_states_is_reported() -> None:

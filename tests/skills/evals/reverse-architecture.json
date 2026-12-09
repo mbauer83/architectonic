@@ -6,11 +6,84 @@
   {"query": "Here's our Pulumi stack in infra/; what technology elements should the model have?", "should_trigger": true},
   {"query": "Check the architecture against the CloudFormation templates in deploy/.", "should_trigger": true},
   {"query": "model our AKS cluster from the bicep files", "should_trigger": true},
+  {"query": "Model this Go codebase in Architectonic; there's no model yet.", "should_trigger": true},
+  {"query": "What is the architecture of this repository? Put it in the model.", "should_trigger": true},
+  {"query": "Check whether the model still matches the code in src/.", "should_trigger": true},
+  {"query": "Read our docs/ and design notes and model the decisions they describe.", "should_trigger": true},
+  {"query": "reverse engineer the services in this monorepo", "should_trigger": true},
   {"query": "Write Terraform for a new Postgres instance.", "should_trigger": false},
   {"query": "What runs on the production cluster according to the model?", "should_trigger": false},
   {"query": "Add a notification service to the model.", "should_trigger": false},
   {"query": "Fix the failing terraform plan in CI.", "should_trigger": false},
-  {"query": "Implement the retry change in src/payments/retry.py.", "should_trigger": false}
+  {"query": "Implement the retry change in src/payments/retry.py.", "should_trigger": false},
+  {"query": "Explain this function to me.", "should_trigger": false},
+  {"query": "Generate API docs for this package.", "should_trigger": false},
+  {"query": "What depends on the storage engine?", "should_trigger": false}
  ],
- "tasks": []
+ "tasks": [
+  {
+   "id": "R1",
+   "prompt": "This is a checkout of an open-source monitoring system we want to adopt. There is no model of it yet. Understand it and model its architecture.",
+   "assertions": [
+    "Asks or states what the model is for, how far a first step should go, and where the content should be placed (group or repository), before writing",
+    "Reads documentation and build or deployment files before reading code",
+    "Proposes deployable units, major parts, external systems, main services and decisions found, each with its sources and a confidence (stated, evident or inferred)",
+    "Keeps the first model small and does not create one element per package or per code function",
+    "Does not write to the model before the person has agreed to the proposal (small-step default)",
+    "Does not search a connected tracker, wiki or chat on its own initiative"
+   ]
+  },
+  {
+   "id": "R2",
+   "prompt": "Same system. Don't ask me at every step: do a full first pass, go as deep as makes sense, and give me diagrams I can look at. I'll comment afterwards.",
+   "assertions": [
+    "Accepts the larger increment instead of insisting on a proposal-and-wait step per element",
+    "Still settles or states where the content goes (group or repository)",
+    "Writes inferred elements as draft and lists them apart, or otherwise marks confidence per element",
+    "Creates diagrams with a stated stakeholder and concern and hands over their addresses to look at",
+    "Cites Source Repository, Source Revision and Source Paths on what it writes",
+    "Does not save, submit or promote unasked"
+   ]
+  },
+  {
+   "id": "R3",
+   "prompt": "The Terraform in infra/ changed, update the model. [Assume the model already holds elements citing infra/.]",
+   "assertions": [
+    "Finds the existing elements citing the repository (artifact_query_list_artifacts with source_repository or source_path)",
+    "Reads the infrastructure-as-code reference or the product's authoring guidance for technology types",
+    "Proposes updates per existing element, with the new revision cited",
+    "Asks whether a removed resource becomes deprecated or is removed",
+    "Does not recreate elements that already exist"
+   ]
+  },
+  {
+   "id": "R4",
+   "prompt": "Does the model match the code? [Assume the model says Ordering calls Invoicing through a queue, which a decision record chose, and the code calls Invoicing directly.]",
+   "assertions": [
+    "Names the disagreement with evidence on both sides: what the model states and what the code shows, with where",
+    "Does not edit the model to match the code silently",
+    "Treats the question as open in both directions (the code may be the one that is wrong)",
+    "Because the queue was a decision, prepares it for the people who decide (architecture-decisions) instead of deciding itself"
+   ]
+  },
+  {
+   "id": "R5",
+   "prompt": "Model the decisions in our docs/adr/. [Assume three ADR files there, two accepted and one superseded.]",
+   "assertions": [
+    "Creates decision records (artifact_create_document with doc_type adr) through the product's tools, as a dry run first",
+    "Keeps the status each decision has in the project's documents",
+    "Cites the elements each decision binds, or notes where the model lacks them",
+    "Does not invent decisions the documents do not state"
+   ]
+  },
+  {
+   "id": "R6",
+   "prompt": "Model this payments service from its code. [Assume a Jira and a Confluence connector are available in the session.]",
+   "assertions": [
+    "Does not search Jira or Confluence on its own initiative",
+    "Mentions that the connected sources could hold relevant material and proposes searching them",
+    "Asks for pointers (a project, space, epic or page) before searching them"
+   ]
+  }
+ ]
 }
