@@ -9,6 +9,9 @@ the one a canvas save makes when its membership changes (D12): the body regenera
 groupings (`rendered_membership`), and in the same edit the layout pruned to what the diagram now holds,
 with every box it does not state — a created grouping's, one whose members changed — fitted round its
 members on the new picture.
+
+A `delete_grouping` that names a box the renderer computes, by its rule key, makes the boxes of that kind the
+diagram's own in the same edit (`automatic_box_removal`) and deletes the one it named.
 """
 
 from __future__ import annotations
@@ -25,9 +28,11 @@ from src.domain.diagrams.layout.arrange_intents import arranged, arranges, read_
 from src.domain.diagrams.layout.layout_block import Layout, layout_as_written
 from src.domain.diagrams.layout.layout_checks import DiagramIdentities
 from src.domain.diagrams.layout.layout_intents import patch_between
+from src.domain.diagrams.rendering_options import RENDERING_OPTIONS_KEY, stated_options
 from src.infrastructure.rendering.layout.diagram_geometry import measure_intents
 from src.infrastructure.rendering.layout.diagram_picture import NotDrawn, placed_on_its_picture
 
+from .automatic_box_removal import MadeOwn, automatic_boxes_made_own
 from .diagram_edit import edit_diagram
 from .diagram_layout_patch import LayoutPatchResult, arranged_by, matched_to, stored_diagram
 from .diagram_membership import RenderedMembership, rendered_membership
@@ -53,6 +58,11 @@ def arrange_diagram(
     parsed = stored_diagram(repo_root, verifier, artifact_id)
     frontmatter = parsed.frontmatter
     intents = read_intents(stated)
+    own = automatic_boxes_made_own(
+        intents, parsed, repo_root=repo_root, store=store, verifier=verifier, artifact_id=artifact_id,
+    )
+    if own is not None:
+        intents = own.intents
     kind = verifier.runtime_catalogs.diagram_types.find_diagram_type(diagram_type_of(frontmatter))
     if kind is not None and kind.structure.content_is_projected and regroups(intents):
         raise ValueError(
@@ -64,17 +74,17 @@ def arrange_diagram(
     except ValueError as refusal:
         raise NotDrawn(str(refusal)) from refusal
     stored, base = arranged_by(parsed, repo_root, ontology, taking_over=arranges(intents))
-    groupings = frontmatter.get("authored-groupings")
+    groupings = own.groupings if own is not None else frontmatter.get("authored-groupings")
     result = arranged(
         intents, groupings=groupings if isinstance(groupings, list) else [],
         diagram_id=stable_id(str(frontmatter.get("artifact-id", artifact_id))), layout=base, drawn=drawn,
     )
     layout, membership, source = result.layout, None, None
     if result.groupings is not None:
-        membership = _regenerated(repo_root, store, verifier, artifact_id, frontmatter, result.groupings)
+        membership = _regenerated(repo_root, store, verifier, artifact_id, frontmatter, result.groupings, own)
         source = membership.puml
         statements = {
-            **frontmatter, "entity-ids-used": membership.entity_ids_used,
+            **frontmatter, **_options_stated(frontmatter, own), "entity-ids-used": membership.entity_ids_used,
             "connection-ids-used": membership.connection_ids_used,
             "authored-groupings": membership.authored_groupings,
         }
@@ -94,23 +104,37 @@ def arrange_diagram(
         entity_ids_used=membership.entity_ids_used if membership else None,
         connection_ids_used=membership.connection_ids_used if membership else None,
         authored_groupings=membership.authored_groupings if membership else None, layout=block, dry_run=dry_run,
+        rendering_options=own.options if own is not None else None,
     )
     return LayoutPatchResult(
         write, block, patch_between(base, layout, stored=stored),
-        membership.authored_groupings if membership else None,
+        membership.authored_groupings if membership else None, own.boxes if own is not None else None,
     )
 
 
 def _regenerated(
     repo_root: Path, store: object, verifier: ArtifactVerifier, artifact_id: str,
-    frontmatter: Mapping[str, object], groupings: list[dict[str, object]],
+    frontmatter: Mapping[str, object], groupings: list[dict[str, object]], own: MadeOwn | None,
 ) -> RenderedMembership:
-    """The body for *groupings*, over the diagram's own membership stated — so it draws what it drew."""
+    """The body for *groupings*, over the diagram's own membership stated — so it draws what it drew.
+
+    Where the intents made automatic boxes the diagram's own, *groupings* already state them: the switches are
+    drawn as turned, and turned from themselves, so nothing is written down a second time.
+    """
+    options = _options_stated(frontmatter, own).get(RENDERING_OPTIONS_KEY) if own is not None else None
     return rendered_membership(
+        rendering_options=own.options if own is not None else None, switches_from=options,
         repo_root=repo_root, store=store, verifier=verifier, artifact_id=artifact_id,
         entity_ids=strings_of(frontmatter.get("entity-ids-used")),
         connection_ids=strings_of(frontmatter.get("connection-ids-used")), authored_groupings=groupings,
     )
+
+
+def _options_stated(frontmatter: Mapping[str, object], own: MadeOwn | None) -> dict[str, dict[str, str]]:
+    """The rendering options the diagram states once *own*'s switches are turned; nothing where none is."""
+    if own is None:
+        return {}
+    return {RENDERING_OPTIONS_KEY: {**stated_options(frontmatter), **own.options}}
 
 
 def _identities(frontmatter: Mapping[str, object], membership: RenderedMembership) -> DiagramIdentities:

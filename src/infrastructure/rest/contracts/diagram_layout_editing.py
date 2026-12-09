@@ -175,6 +175,10 @@ class DiagramLayoutIntentsResponse(DiagramLayoutPatchResponse):
     patch: DiagramLayoutPatchContract
     #: The groupings the diagram holds after grouping intents; absent where none was stated.
     authored_groupings: list[AuthoredGroupingResponse] | None = None
+    #: Where an intent removed an automatic box by its rule key: the boxes of its kind written down as the
+    #: diagram's own in the same write, the one removed among them. Absent where no intent named one.
+    boxes_written_down: list[NamedBoxResponse] | None = None
+    boxes_replaced: list[NamedBoxResponse] | None = None
 
 
 class ShapeDrawingsResponse(NullsOmitted):

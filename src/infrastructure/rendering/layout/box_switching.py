@@ -12,7 +12,7 @@ computed box of that kind over them, so writing down again adds nothing: the fun
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.domain.diagrams.authored_groupings import RuleKind
 from src.domain.diagrams.layout.laid_out_diagram import LaidOutDiagram
@@ -33,6 +33,9 @@ class BoxSwitching:
     groupings: Groupings
     written_down: tuple[NamedBox, ...] = ()
     replaced: tuple[NamedBox, ...] = ()
+    #: The entry of `groupings` each box written down became, by the rule key that addressed it while it was
+    #: computed: how a caller that named an automatic box finds the own box it now is.
+    written_by_rule_key: Mapping[str, dict[str, object]] = field(default_factory=dict)
 
     def answer(self) -> dict[str, list[dict[str, object]]]:
         return {
@@ -59,8 +62,10 @@ def switched_boxes(
     drawn_with = {**after, **{option.name: before.get(option.name, option.default) for option in _governing(
         declared, turned_off)}}
     picture, diagram = picture_of(kept, drawn_with)
-    written, named = boxes_written_down(picture, diagram, kept, turned_off)
-    return BoxSwitching(written, written_down=named, replaced=replaced)
+    written = boxes_written_down(picture, diagram, kept, turned_off)
+    return BoxSwitching(
+        written.groupings, written_down=written.named, replaced=replaced, written_by_rule_key=written.by_rule_key,
+    )
 
 
 def _governing(declared: Sequence[RenderingOption], kinds: frozenset[RuleKind]) -> list[RenderingOption]:

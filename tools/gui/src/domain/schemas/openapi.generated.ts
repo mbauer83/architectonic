@@ -10969,7 +10969,7 @@ export interface components {
         DeleteGrouping: {
             /**
              * Grouping
-             * @description The grouping (`g-…`); its members and subgroups go to its parent.
+             * @description The grouping (`g-…`); its members and subgroups go to its parent. On the arrange route also the rule key of an automatic box (`rule:…`, as the layout read names it): the boxes of its kind become the diagram's own in the same write, its switch is stored off, and the box named is removed; what it held stays on the diagram.
              */
             grouping: string;
             /**
@@ -11657,6 +11657,10 @@ export interface components {
             artifact_id: string;
             /** Authored Groupings */
             authored_groupings?: components["schemas"]["AuthoredGroupingResponse"][];
+            /** Boxes Replaced */
+            boxes_replaced?: components["schemas"]["NamedBoxResponse"][];
+            /** Boxes Written Down */
+            boxes_written_down?: components["schemas"]["NamedBoxResponse"][];
             /** Errors */
             errors: string[];
             layout: components["schemas"]["DiagramLayoutContract"];

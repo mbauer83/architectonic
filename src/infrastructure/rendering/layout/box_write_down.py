@@ -19,6 +19,7 @@ from __future__ import annotations
 import copy
 from collections import Counter
 from collections.abc import Iterator, Sequence
+from typing import NamedTuple
 
 from src.domain.diagrams.authored_groupings import GROUPING_BOX_KIND_KEY, GROUPING_ID_KEY, RuleKey, RuleKind
 from src.domain.diagrams.layout.box_aliases import BoxKind
@@ -96,33 +97,42 @@ def _nested_under(groupings: list[Entry], grouping_id: str, entry: Entry) -> boo
     return False
 
 
+class WrittenDown(NamedTuple):
+    """The groupings after a write-down; the boxes written down, as an answer names them; and the entry of
+    `groupings` each became, by the rule key that addressed it while it was computed."""
+
+    groupings: list[Entry]
+    named: tuple[NamedBox, ...]
+    by_rule_key: dict[str, Entry]
+
+
 def boxes_written_down(
     picture: RenderedPicture, diagram: LaidOutDiagram, groupings: Sequence[Entry], kinds: frozenset[RuleKind],
-) -> tuple[list[Entry], tuple[NamedBox, ...]]:
-    """*groupings* with every computed box of *kinds* on *picture* written down as one of the diagram's own; and
-    the boxes written down, as an answer names them."""
+) -> WrittenDown:
+    """*groupings* with every computed box of *kinds* on *picture* written down as one of the diagram's own."""
     written: list[Entry] = copy.deepcopy(list(groupings))
     named: list[NamedBox] = []
     computed = list(computed_boxes(picture, diagram))
     repeats = Counter((_parent(picture, diagram, alias), key.path) for alias, key in computed)
     stated_ids = box_keys_by_alias(picture, diagram)
     new_by_alias: dict[str, Entry] = {}
+    by_rule_key: dict[str, Entry] = {}
     for alias, key in computed:
         kind = key.path[-1].kind
         if kind not in kinds:
             continue
         if kind == "domain":
             entry: Entry = {"label": _label(picture, alias), GROUPING_RULE_KEY: {"domain": key.path[-1].value}}
-            new_by_alias[alias] = entry
+            new_by_alias[alias] = by_rule_key[key.text] = entry
             written.append(entry)
             named.append(NamedBox.of(entry, kind))
             continue
         parent = _parent(picture, diagram, alias)
-        entry = _type_entry(picture, diagram, alias, key, repeats[(parent, key.path)] > 1)
+        entry = by_rule_key[key.text] = _type_entry(picture, diagram, alias, key, repeats[(parent, key.path)] > 1)
         named.append(NamedBox.of(entry, kind))
         if parent is not None and (host := new_by_alias.get(parent)) is not None:
             host.setdefault(GROUPING_SUBGROUPS_KEY, [])
             host[GROUPING_SUBGROUPS_KEY] = [*_listed(host[GROUPING_SUBGROUPS_KEY]), entry]
         elif parent is None or parent not in stated_ids or not _nested_under(written, stated_ids[parent], entry):
             written.append(entry)
-    return written, tuple(named)
+    return WrittenDown(written, tuple(named), by_rule_key)

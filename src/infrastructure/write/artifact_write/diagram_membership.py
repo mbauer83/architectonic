@@ -151,6 +151,7 @@ def rendered_membership(
     manual_layout: bool | None = None,
     diagram_entities: dict[str, object] | None = None,
     rendering_options: dict[str, str] | None = None,
+    switches_from: Mapping[str, str] | None = None,
 ) -> RenderedMembership:
     """Resolve a stated membership into a body and the references that match it.
 
@@ -169,7 +170,9 @@ def rendered_membership(
 
     ``diagram_entities`` is what the same edit states about the diagram's drawings, None where it
     states nothing and the stored statements stand. Either way the body draws them (`generated_body`), and
-    with the rendering options the diagram stores, *rendering_options* laid over them.
+    with the rendering options the diagram stores, *rendering_options* laid over them. The box switches the
+    edit turns are turned from the stored options, or from *switches_from* where the stated groupings were
+    already written under other ones (as `DiagramComposition.switches_from` says for a composition).
     """
     parsed = _stored_diagram(repo_root, verifier, artifact_id)
     refusal = membership_refusal(parsed, verifier, store=store, repo_root=repo_root, manual_layout=manual_layout)
@@ -208,7 +211,8 @@ def rendered_membership(
         )
 
     boxes = composition_switching(
-        stated_diagram_type(fm), stated_options(fm), options, groupings, drawn=drawn,
+        stated_diagram_type(fm), stated_options(fm) if switches_from is None else switches_from, options, groupings,
+        drawn=drawn,
         statements=lambda stated: {
             **fm, "entity-ids-used": entity_ids_used, "connection-ids-used": connection_ids_used,
             "authored-groupings": stated,

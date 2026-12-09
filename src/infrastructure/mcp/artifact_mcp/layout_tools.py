@@ -48,6 +48,11 @@ return_to_automatic (keys; none: the whole layout); nest (keys, grouping), unnes
 (label, keys, parent?), delete_grouping (grouping). A grouping that selects its members by a rule gains or
 loses none by listing. The answer includes the patch written, and `authored_groupings` where they changed.
 
+delete_grouping removes any box and keeps what it held on the diagram. Name a grouping by its id (`g-…`), or
+an automatic box by its key (`rule:…`): the boxes of that kind then become the diagram's own in the same write
+(its layer_boxes or type_boxes option is stored `own`, and `boxes_written_down` names them) and the one named
+is removed.
+
 Layout keys, and the stored entries a based_on states, are what artifact_query_diagram_layout answers.
 dry_run defaults to true."""
 
