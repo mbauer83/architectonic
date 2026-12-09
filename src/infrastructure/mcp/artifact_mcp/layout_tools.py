@@ -44,9 +44,11 @@ remove it, or {value, based_on?} — what it becomes and what you read it as (nu
 that no longer holds is refused and nothing is written; an entry without one is written whatever it holds.
 
 `intents`, applied in order: align (keys ≥2, edge), distribute (keys ≥3, axis), straighten (relations),
-return_to_automatic (keys; none: the whole layout); nest (keys, grouping), unnest (keys), create_grouping
-(label, keys, parent?), delete_grouping (grouping). A grouping that selects its members by a rule gains or
-loses none by listing. The answer includes the patch written, and `authored_groupings` where they changed.
+return_to_automatic (keys; none: the diagram is arranged automatically again and every stored position is
+discarded — the answer's patch names each with the position it held, so dry-run first); nest (keys,
+grouping), unnest (keys), create_grouping (label, keys, parent?), delete_grouping (grouping). A grouping
+that selects its members by a rule gains or loses none by listing. The answer includes the patch written, and
+`authored_groupings` where they changed.
 
 delete_grouping removes any box and keeps what it held on the diagram. Name a grouping by its id (`g-…`), or
 an automatic box by its key (`rule:…`): the boxes of that kind then become the diagram's own in the same write

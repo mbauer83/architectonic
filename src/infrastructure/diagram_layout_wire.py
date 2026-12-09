@@ -84,7 +84,11 @@ class Straighten(_Closed):
 
 class ReturnToAutomatic(_Closed):
     intent: Literal["return_to_automatic"]
-    keys: list[str] | None = Field(None, description="Element keys; omitted, the whole layout returns to PlantUML's.")
+    keys: list[str] | None = Field(None, description=(
+        "Element keys; omitted, the diagram is arranged automatically again: the whole stored layout is "
+        "discarded and PlantUML places everything. The answer's patch names each entry removed with the "
+        "position it held (based_on), which a dry run answers before anything is discarded."
+    ))
 
 
 class Nest(_Closed):

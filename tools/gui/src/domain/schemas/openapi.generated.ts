@@ -10330,7 +10330,7 @@ export interface components {
             name: string;
             /**
              * Rendering Options
-             * @description Values for the rendering options the diagram type offers (served with its structure), by option name. Absent keeps a stored diagram's own; on a replacement, values are laid over the stored ones.
+             * @description Values for the rendering options the diagram type offers (served with its structure), by option name. Absent keeps a stored diagram's own; on a replacement, values are laid over the stored ones. An option whose values are `automatic` and `own` is a box switch: `own` writes the boxes of that kind drawn now down as the diagram's own groupings, without changing the picture; `automatic` replaces those groupings with computed boxes and keeps every box an author drew. The answer names them (boxes_written_down, boxes_replaced), and a dry run or a preview answers the same without writing.
              */
             rendering_options?: {
                 [key: string]: string;
@@ -12013,7 +12013,7 @@ export interface components {
             name: string;
             /**
              * Rendering Options
-             * @description Values for the rendering options the diagram type offers (served with its structure), by option name. Absent keeps a stored diagram's own; on a replacement, values are laid over the stored ones.
+             * @description Values for the rendering options the diagram type offers (served with its structure), by option name. Absent keeps a stored diagram's own; on a replacement, values are laid over the stored ones. An option whose values are `automatic` and `own` is a box switch: `own` writes the boxes of that kind drawn now down as the diagram's own groupings, without changing the picture; `automatic` replaces those groupings with computed boxes and keeps every box an author drew. The answer names them (boxes_written_down, boxes_replaced), and a dry run or a preview answers the same without writing.
              */
             rendering_options?: {
                 [key: string]: string;
@@ -12171,7 +12171,7 @@ export interface components {
             name: string;
             /**
              * Rendering Options
-             * @description Values for the rendering options the diagram type offers (served with its structure), by option name. Absent keeps a stored diagram's own; on a replacement, values are laid over the stored ones.
+             * @description Values for the rendering options the diagram type offers (served with its structure), by option name. Absent keeps a stored diagram's own; on a replacement, values are laid over the stored ones. An option whose values are `automatic` and `own` is a box switch: `own` writes the boxes of that kind drawn now down as the diagram's own groupings, without changing the picture; `automatic` replaces those groupings with computed boxes and keeps every box an author drew. The answer names them (boxes_written_down, boxes_replaced), and a dry run or a preview answers the same without writing.
              */
             rendering_options?: {
                 [key: string]: string;
@@ -14935,7 +14935,7 @@ export interface components {
             proposed_relations?: components["schemas"]["ProposedRelation"][];
             /**
              * Rendering Options
-             * @description Values for the rendering options the diagram type offers (served with its structure), by option name. Absent keeps a stored diagram's own; on a replacement, values are laid over the stored ones.
+             * @description Values for the rendering options the diagram type offers (served with its structure), by option name. Absent keeps a stored diagram's own; on a replacement, values are laid over the stored ones. An option whose values are `automatic` and `own` is a box switch: `own` writes the boxes of that kind drawn now down as the diagram's own groupings, without changing the picture; `automatic` replaces those groupings with computed boxes and keeps every box an author drew. The answer names them (boxes_written_down, boxes_replaced), and a dry run or a preview answers the same without writing.
              */
             rendering_options?: {
                 [key: string]: string;
@@ -19337,7 +19337,7 @@ export interface components {
             intent: "return_to_automatic";
             /**
              * Keys
-             * @description Element keys; omitted, the whole layout returns to PlantUML's.
+             * @description Element keys; omitted, the diagram is arranged automatically again: the whole stored layout is discarded and PlantUML places everything. The answer's patch names each entry removed with the position it held (based_on), which a dry run answers before anything is discarded.
              */
             keys?: string[] | null;
         };
