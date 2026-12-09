@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from src.application.modeling.enterprise_reference import through_proxy
 from src.application.modeling.proposal_standing import PendingProposal, pending_reader, standing_reader
-from src.application.repository_confinement import is_within, repository_path
+from src.application.repository_confinement import is_enterprise_owned, repository_path
 from src.application.verification._issue_serialization import diagnostic_text, served_write_verification
 from src.domain.baseline_standing import BASELINE_STANDING, BaselineStanding
 
@@ -109,8 +109,7 @@ def configured_roots() -> list[Path]:
 
 
 def is_global(path: Path) -> bool:
-    ent = maybe_enterprise_root()
-    return ent is not None and is_within(path, ent)
+    return is_enterprise_owned(path, maybe_enterprise_root())
 
 
 def baseline_standing_reader() -> Callable[[str], BaselineStanding]:

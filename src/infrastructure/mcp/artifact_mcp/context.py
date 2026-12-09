@@ -206,6 +206,19 @@ def resolve_repo_roots(
     repo_preset: RepoPreset | None,
     enterprise_root: str | None,
 ) -> list[Path]:
+    return resolve_repo_selection(
+        repo_scope=repo_scope, repo_root=repo_root, repo_preset=repo_preset, enterprise_root=enterprise_root,
+    )[0]
+
+
+def resolve_repo_selection(
+    *,
+    repo_scope: RepoScope,
+    repo_root: str | None,
+    repo_preset: RepoPreset | None,
+    enterprise_root: str | None,
+) -> tuple[list[Path], Path]:
+    """The roots selected for the query, and the configured enterprise root for ownership."""
     engagement = resolve_repo_root(repo_root=repo_root, repo_preset=repo_preset)
     enterprise = resolve_enterprise_repo_root(enterprise_root=enterprise_root)
     roots: list[Path] = []
@@ -213,7 +226,7 @@ def resolve_repo_roots(
         roots.append(engagement)
     if repo_scope in ("enterprise", "both"):
         roots.append(enterprise)
-    return roots
+    return roots, enterprise
 
 
 def roots_key(roots: list[Path]) -> str:

@@ -58,6 +58,11 @@ def is_within(path: Path, root: Path) -> bool:
     return canonical(path).is_relative_to(canonical(root))
 
 
+def is_enterprise_owned(path: Path, enterprise_root: Path | None) -> bool:
+    """Whether the configured enterprise repository holds this path."""
+    return enterprise_root is not None and is_within(path, enterprise_root)
+
+
 def holding_root(path: Path, roots: Iterable[Path]) -> Path | None:
     """The most specific configured root that holds this path."""
     resolved = canonical(path)
