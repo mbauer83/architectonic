@@ -33,6 +33,26 @@ describe('marking a reading on the picture', () => {
     expect(svg.querySelectorAll('[data-reading-flow]')).toHaveLength(0)
   })
 
+  it('keeps a shared stroke reached when any relation that uses it is reached', () => {
+    const { svg, nodes, at } = picture()
+    const shared = at('ab')[0].querySelector('path')!
+    const first = at('ab')[0].querySelector('polygon')!
+    const second = at('bc')[0].querySelector('path')!
+    const edges = new Map([['AB', [first, shared]], ['BC', [second, shared]]])
+
+    for (const [relation, lit, dim] of [['AB', first, second], ['BC', second, first]] as const) {
+      paintReading(svg, nodes, edges, { lit: new Set(), relations: new Set([relation]), flow: null })
+      expect(shared.classList.contains('reading-lit')).toBe(true)
+      expect(shared.classList.contains('reading-dim')).toBe(false)
+      expect(lit.classList.contains('reading-lit')).toBe(true)
+      expect(dim.classList.contains('reading-dim')).toBe(true)
+    }
+
+    paintReading(svg, nodes, edges, { lit: new Set(), relations: new Set(), flow: null })
+    expect(shared.classList.contains('reading-dim')).toBe(true)
+    expect(shared.classList.contains('reading-lit')).toBe(false)
+  })
+
   it('lays flow over each line of a crossed relation: travelling when directed, a pulse when not', () => {
     const { svg, nodes, edges } = picture()
     const flow = new Map([['AB', { directed: true, target: nodes.get('B') ?? [] }], ['BC', { directed: false, target: [] }]])

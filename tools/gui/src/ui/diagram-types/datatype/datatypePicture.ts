@@ -15,8 +15,9 @@
 import {
   type InsertionPoint, type PictureBox, type PicturePlace, type PictureReading, pathPoints,
 } from '../../../domain/canvasPicture'
-import type { StructureContent, StructureLink, StructureNode } from '../../../domain/structureOffers'
+import { type StructureContent, type StructureNode, structureContent } from '../../../domain/structureOffers'
 import { CLASSIFIER, NARY, PACKAGE, nameOf, rowCollection, rowRef, rowsOf } from './datatypeContent'
+import { type DiagramElementMap, type DiagramMapContext, registerElementMap } from '../../lib/diagramViewerExtensions'
 import { shapeBoxOf } from '../../lib/svgShapeBox'
 
 /** How far around a relation's line a pointer still means the relation. */
@@ -104,32 +105,63 @@ const rowParts = (content: StructureContent, node: StructureNode, points: readon
 }
 
 /** The relation each link group draws: the first not yet read whose two ends its path names, either way round. */
-const relationPlaces = (svg: Element, content: StructureContent): PicturePlace[] => {
+const relationGroups = <Link extends { readonly id: string, readonly source: string, readonly target: string }>(
+  svg: Element, links: readonly Link[],
+) => {
   const read = new Set<string>()
-  return [...svg.querySelectorAll('g.link')].flatMap((group): PicturePlace[] => {
+  return [...svg.querySelectorAll('g.link')].flatMap((group) => {
     const path = group.querySelector('path')
     const ends = /^(_\w+)-(?:(?:back)?to-)?(_\w+)$/.exec(path?.getAttribute('id') ?? '')
-    const link = ends ? content.links.find((one: StructureLink) => !read.has(one.id)
+    const link = ends ? links.find((one) => !read.has(one.id)
       && [aliasOf(one.source), aliasOf(one.target)].sort().join() === [ends[1], ends[2]].sort().join()) : undefined
     if (!path || !link) return []
     read.add(link.id)
+    return [{ link, group, path }]
+  })
+}
+
+const relationPlaces = (svg: Element, content: StructureContent): PicturePlace[] =>
+  relationGroups(svg, content.links).flatMap(({ link, path }) => {
     const pairs = pairsOf(path)
     return pairs.slice(1).flatMap((pair, index) => {
       const box = boxAround([pairs[index], pair], LINE_REACH)
       return box ? [{ node: link.id, kind: link.connection, box }] : []
     })
   })
-}
 
 /** The n-ary diamonds: filled polygons outside every group, in the order the associations are declared. */
-const diamondPlaces = (svg: Element, content: StructureContent): PicturePlace[] => {
-  const diamonds = [...svg.querySelectorAll('polygon')].filter((polygon) =>
+const diamondShapes = (svg: Element): Element[] =>
+  [...svg.querySelectorAll('polygon')].filter((polygon) =>
     polygon.closest('g.entity, g.link, g.cluster') === null && polygon.getAttribute('fill') !== 'none')
+
+const diamondPlaces = (svg: Element, content: StructureContent): PicturePlace[] => {
+  const diamonds = diamondShapes(svg)
   return content.nodes.filter((node) => node.kind === NARY).flatMap((node, index) => {
     const box = diamonds[index] ? boxAround(pairsOf(diamonds[index])) : null
     return box ? [{ node: node.id, kind: NARY, box }] : []
   })
 }
+
+export function datatypeMapElements(svg: SVGSVGElement, context: DiagramMapContext): DiagramElementMap {
+  const entities = byAlias(svg, 'g.entity')
+  const clusters = byAlias(svg, 'g.cluster')
+  const diamonds = diamondShapes(svg)
+  const content = structureContent(context.diagramEntities, [])
+  const diamondIds = content.nodes.filter((node) => node.kind === NARY).map((node) => node.id)
+  const nodes = new Map<string, Element[]>()
+  for (const entity of context.entities) {
+    const alias = aliasOf(entity.display_alias)
+    const shape = entity.artifact_type === NARY ? diamonds[diamondIds.indexOf(entity.display_alias)]
+      : clusters.get(alias) ?? entities.get(alias)
+    if (shape) nodes.set(entity.artifact_id, [shape])
+  }
+  const links = context.connections.flatMap(({ artifact_id, source_alias, target_alias }) =>
+    source_alias && target_alias ? [{ id: artifact_id, source: source_alias, target: target_alias }] : [])
+  const edges = new Map(relationGroups(svg, links).map(({ link, group }) => [link.id, [group]]))
+  return { nodes, edges }
+}
+
+export const registerDatatypeElementMap = (): void => registerElementMap('datatype', datatypeMapElements)
 
 /**
  * The places and insertion points of a data-type picture, or null where a classifier or package it holds is not

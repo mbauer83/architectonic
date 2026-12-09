@@ -2,6 +2,7 @@ import {
   type DiagramLinkAnchor, type DiagramMapContext, type DiagramElementMap, registerElementMap, sentinelTarget,
 } from '../../lib/diagramViewerExtensions'
 import { graphvizMapElements } from '../../lib/graphvizElementMapping'
+import type { ReadingRelation } from '../../../domain/diagramReading'
 import { structureContent } from '../../../domain/structureOffers'
 import { drawsAnArrow } from './sequencePicture'
 
@@ -64,6 +65,27 @@ export function sequenceMapElements(svgRoot: SVGSVGElement, ctx: DiagramMapConte
   const { nodes, edges } = graphvizMapElements(svgRoot, ctx)
   mapMessageNodes(svgRoot, ctx, nodes)
   return { nodes, edges }
+}
+
+/** A return has no declared ends. Read the participant ids off the message PlantUML drew. */
+export function drawnSequenceReturns(ctx: DiagramMapContext, map: DiagramElementMap): ReadingRelation[] {
+  const content = structureContent(ctx.diagramEntities, [])
+  const returnIds = new Set(content.nodes.filter((node) => node.kind === 'message'
+    && node.fields['arrow'] === 'return').map((node) => node.id))
+  const participants = new Map<string, string>()
+  for (const [id, elements] of map.nodes) {
+    for (const element of elements) {
+      const uid = element.getAttribute('data-entity-uid')
+      if (uid) participants.set(uid, id)
+    }
+  }
+  return ctx.entities.flatMap((message) => {
+    if (message.artifact_type !== 'message' || !returnIds.has(message.display_alias)) return []
+    const arrow = map.nodes.get(message.artifact_id)?.find((element) => element.classList.contains('message'))
+    const source = participants.get(arrow?.getAttribute('data-entity-1') ?? '')
+    const target = participants.get(arrow?.getAttribute('data-entity-2') ?? '')
+    return source && target ? [{ id: message.artifact_id, source, target, directed: true }] : []
+  })
 }
 
 /**

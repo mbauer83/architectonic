@@ -22,7 +22,7 @@ from src.infrastructure.icons.svg_sanitiser import sanitise_svg
 from src.infrastructure.rendering.sentinel_links import sentinel_target
 
 #: The attributes the reader's element mapping reads (`graphvizElementMapping.ts`, `c4ElementMapping.ts`).
-_MAPPED_BY = frozenset({"data-entity", "data-entity-1", "data-entity-2", "data-qualified-name"})
+_MAPPED_BY = frozenset({"data-entity", "data-entity-1", "data-entity-2", "data-entity-uid", "data-qualified-name"})
 
 #: A large layered view is some thousands of elements; the bound is the file's, not a logo's.
 _MAX_ELEMENTS = 200_000

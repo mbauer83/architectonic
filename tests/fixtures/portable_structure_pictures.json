@@ -1,0 +1,242 @@
+{
+  "sequence": {
+    "picture": "<svg height=\"343px\" preserveAspectRatio=\"none\" viewBox=\"0 0 243 343\" width=\"243px\" xmlns=\"http://www.w3.org/2000/svg\"><defs /><g><g class=\"title\"><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"14\" font-weight=\"700\" lengthAdjust=\"spacing\" textLength=\"76.8223\" x=\"79.6082\" y=\"27.9951\">Sequence</text></g><g><title>Stock</title><rect fill=\"#FFFFFF\" height=\"93.3984\" style=\"stroke:#181818;stroke-width:1\" width=\"10\" x=\"107.0078\" y=\"149.7266\" /></g><g class=\"participant-lifeline\" data-entity-uid=\"part1\" data-qualified-name=\"shop\" id=\"part1-lifeline\"><g><title>Shop</title><rect fill=\"#000000\" fill-opacity=\"0.00000\" height=\"142.5313\" width=\"8\" x=\"21.606\" y=\"118.5938\" /><line style=\"stroke:#181818;stroke-width:0.5;stroke-dasharray:5,5\" x1=\"25\" x2=\"25\" y1=\"118.5938\" y2=\"261.125\" /></g></g><g class=\"participant-lifeline\" data-entity-uid=\"part2\" data-qualified-name=\"stock\" id=\"part2-lifeline\"><g><title>Stock</title><rect fill=\"#000000\" fill-opacity=\"0.00000\" height=\"142.5313\" width=\"8\" x=\"108.0078\" y=\"118.5938\" /><line style=\"stroke:#181818;stroke-width:0.5;stroke-dasharray:5,5\" x1=\"111.6348\" x2=\"111.6348\" y1=\"118.5938\" y2=\"261.125\" /></g></g><g class=\"participant participant-head\" data-entity-uid=\"part1\" data-qualified-name=\"shop\" id=\"part1-head\"><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"14\" lengthAdjust=\"spacing\" textLength=\"35.2119\" x=\"5\" y=\"115.292\">Shop</text><ellipse cx=\"25.606\" cy=\"50.7969\" fill=\"#E2E2F0\" rx=\"8\" ry=\"8\" style=\"stroke:#181818;stroke-width:0.5\" /><path d=\"M25.606,58.7969 L25.606,85.7969 M12.606,66.7969 L38.606,66.7969 M25.606,85.7969 L12.606,100.7969 M25.606,85.7969 L38.606,100.7969\" fill=\"none\" style=\"stroke:#181818;stroke-width:0.5\" /></g><g class=\"participant participant-tail\" data-entity-uid=\"part1\" data-qualified-name=\"shop\" id=\"part1-tail\"><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"14\" lengthAdjust=\"spacing\" textLength=\"35.2119\" x=\"5\" y=\"273.1201\">Shop</text><ellipse cx=\"25.606\" cy=\"284.9219\" fill=\"#E2E2F0\" rx=\"8\" ry=\"8\" style=\"stroke:#181818;stroke-width:0.5\" /><path d=\"M25.606,292.9219 L25.606,319.9219 M12.606,300.9219 L38.606,300.9219 M25.606,319.9219 L12.606,334.9219 M25.606,319.9219 L38.606,334.9219\" fill=\"none\" style=\"stroke:#181818;stroke-width:0.5\" /></g><g class=\"participant participant-head\" data-entity-uid=\"part2\" data-qualified-name=\"stock\" id=\"part2-head\"><rect fill=\"#E2E2F0\" height=\"30.2969\" rx=\"2.5\" ry=\"2.5\" style=\"stroke:#181818;stroke-width:0.5\" width=\"52.7461\" x=\"85.6348\" y=\"87.2969\" /><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"14\" lengthAdjust=\"spacing\" textLength=\"38.7461\" x=\"92.6348\" y=\"107.292\">Stock</text></g><g class=\"participant participant-tail\" data-entity-uid=\"part2\" data-qualified-name=\"stock\" id=\"part2-tail\"><rect fill=\"#E2E2F0\" height=\"30.2969\" rx=\"2.5\" ry=\"2.5\" style=\"stroke:#181818;stroke-width:0.5\" width=\"52.7461\" x=\"85.6348\" y=\"260.125\" /><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"14\" lengthAdjust=\"spacing\" textLength=\"38.7461\" x=\"92.6348\" y=\"280.1201\">Stock</text></g><g><title>Stock</title><rect fill=\"#FFFFFF\" height=\"93.3984\" style=\"stroke:#181818;stroke-width:1\" width=\"10\" x=\"107.0078\" y=\"149.7266\" /></g><g class=\"message\" data-entity-1=\"part1\" data-entity-2=\"part2\" id=\"msg1\"><polygon fill=\"#181818\" points=\"95.0078,145.7266,105.0078,149.7266,95.0078,153.7266,99.0078,149.7266\" style=\"stroke:#181818;stroke-width:1\" /><line style=\"stroke:#181818;stroke-width:1\" x1=\"25.606\" x2=\"101.0078\" y1=\"149.7266\" y2=\"149.7266\" /><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"13\" lengthAdjust=\"spacing\" textLength=\"49.1499\" x=\"32.606\" y=\"144.6606\">reserve</text></g><path d=\"M122,162.7266 L122,187.7266 L232,187.7266 L232,172.7266 L222,162.7266 L122,162.7266\" fill=\"#FEFFDD\" style=\"stroke:#181818;stroke-width:0.5\" /><path d=\"M222,162.7266 L222,172.7266 L232,172.7266 L222,162.7266\" fill=\"#FEFFDD\" style=\"stroke:#181818;stroke-width:0.5\" /><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"13\" lengthAdjust=\"spacing\" textLength=\"89.0386\" x=\"128\" y=\"179.7935\">Drawnremark</text><g class=\"message\" data-entity-1=\"part2\" data-entity-2=\"part1\" id=\"msg2\"><polygon fill=\"#181818\" points=\"36.606,209.9922,26.606,213.9922,36.606,217.9922,32.606,213.9922\" style=\"stroke:#181818;stroke-width:1\" /><line style=\"stroke:#181818;stroke-width:1;stroke-dasharray:2,2\" x1=\"30.606\" x2=\"106.0078\" y1=\"213.9922\" y2=\"213.9922\" /><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"13\" lengthAdjust=\"spacing\" textLength=\"57.4019\" x=\"42.606\" y=\"208.9263\">reserved</text></g><g class=\"message\" data-entity-1=\"part2\" data-entity-2=\"part1\" id=\"msg3\"><polygon fill=\"#181818\" points=\"36.606,239.125,26.606,243.125,36.606,247.125,32.606,243.125\" style=\"stroke:#181818;stroke-width:1\" /><line style=\"stroke:#181818;stroke-width:1;stroke-dasharray:2,2\" x1=\"30.606\" x2=\"111.0078\" y1=\"243.125\" y2=\"243.125\" /><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"13\" lengthAdjust=\"spacing\" textLength=\"51.3018\" x=\"42.606\" y=\"238.0591\">finished</text></g></g></svg>",
+    "data": {
+      "diagram_id": "SEQ@1790000000.PrtSq1.ordering",
+      "diagram_name": "Sequence",
+      "diagram_type": "sequence",
+      "classification": null,
+      "elements": [
+        {
+          "artifact_id": "SEQ@1790000000.PrtSq1.ordering#lifeline/shop",
+          "name": "Shop",
+          "artifact_type": "lifeline",
+          "summary": "",
+          "attributes": {
+            "participant_type": "actor"
+          },
+          "display_alias": "shop"
+        },
+        {
+          "artifact_id": "SEQ@1790000000.PrtSq1.ordering#lifeline/stock",
+          "name": "Stock",
+          "artifact_type": "lifeline",
+          "summary": "",
+          "attributes": {},
+          "display_alias": "stock"
+        },
+        {
+          "artifact_id": "SEQ@1790000000.PrtSq1.ordering#message/m3",
+          "name": "finished",
+          "artifact_type": "message",
+          "summary": "",
+          "attributes": {
+            "arrow": "return"
+          },
+          "display_alias": "m3"
+        },
+        {
+          "artifact_id": "SEQ@1790000000.PrtSq1.ordering#message/m1",
+          "name": "reserve",
+          "artifact_type": "message",
+          "summary": "",
+          "attributes": {},
+          "display_alias": "m1"
+        },
+        {
+          "artifact_id": "SEQ@1790000000.PrtSq1.ordering#message/m2",
+          "name": "reserved",
+          "artifact_type": "message",
+          "summary": "",
+          "attributes": {
+            "arrow": "reply"
+          },
+          "display_alias": "m2"
+        }
+      ],
+      "relations": [
+        {
+          "artifact_id": "SEQ@1790000000.PrtSq1.ordering#message/m1",
+          "source": "SEQ@1790000000.PrtSq1.ordering#lifeline/shop",
+          "target": "SEQ@1790000000.PrtSq1.ordering#lifeline/stock",
+          "conn_type": "message",
+          "directed": true,
+          "source_alias": "shop",
+          "target_alias": "stock"
+        },
+        {
+          "artifact_id": "SEQ@1790000000.PrtSq1.ordering#message/m2",
+          "source": "SEQ@1790000000.PrtSq1.ordering#lifeline/stock",
+          "target": "SEQ@1790000000.PrtSq1.ordering#lifeline/shop",
+          "conn_type": "message",
+          "directed": true,
+          "source_alias": "stock",
+          "target_alias": "shop"
+        }
+      ],
+      "diagram_entities": {
+        "lifeline": [
+          {
+            "id": "shop"
+          },
+          {
+            "id": "stock"
+          }
+        ],
+        "message": [
+          {
+            "id": "m1"
+          },
+          {
+            "arrow": "reply",
+            "id": "m2"
+          },
+          {
+            "arrow": "return",
+            "id": "m3"
+          }
+        ],
+        "_connections": [
+          {
+            "id": "c1",
+            "conn_type": "seq-from",
+            "source": "m1",
+            "target": "shop"
+          },
+          {
+            "id": "c2",
+            "conn_type": "seq-to",
+            "source": "m1",
+            "target": "stock"
+          },
+          {
+            "id": "c3",
+            "conn_type": "seq-from",
+            "source": "m2",
+            "target": "stock"
+          },
+          {
+            "id": "c4",
+            "conn_type": "seq-to",
+            "source": "m2",
+            "target": "shop"
+          }
+        ]
+      }
+    }
+  },
+  "activity": {
+    "picture": "<svg height=\"242px\" preserveAspectRatio=\"none\" viewBox=\"0 0 213 242\" width=\"213px\" xmlns=\"http://www.w3.org/2000/svg\"><defs /><g><g class=\"title\"><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"14\" font-weight=\"700\" lengthAdjust=\"spacing\" textLength=\"60.3682\" x=\"75.3987\" y=\"32.9951\">Activity</text></g><ellipse cx=\"40.0684\" cy=\"62.2969\" fill=\"#222222\" rx=\"10\" ry=\"10\" style=\"stroke:#222222;stroke-width:1\" /><path d=\"M82.127,96.7148 L82.127,105.2813 L62.127,109.2813 L82.127,113.2813 L82.127,121.8477 A0,0 0 0 0 82.127,121.8477 L192.1655,121.8477 A0,0 0 0 0 192.1655,121.8477 L192.1655,106.7148 L182.1655,96.7148 L82.127,96.7148 A0,0 0 0 0 82.127,96.7148\" fill=\"#FEFFDD\" style=\"stroke:#181818;stroke-width:0.5\" /><path d=\"M182.1655,96.7148 L182.1655,106.7148 L192.1655,106.7148 L182.1655,96.7148\" fill=\"#FEFFDD\" style=\"stroke:#181818;stroke-width:0.5\" /><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"13\" lengthAdjust=\"spacing\" textLength=\"89.0386\" x=\"88.127\" y=\"113.7817\">Drawnremark</text><rect fill=\"#F1F1F1\" height=\"33.9688\" rx=\"12.5\" ry=\"12.5\" style=\"stroke:#181818;stroke-width:0.5\" width=\"44.1172\" x=\"18.0098\" y=\"92.2969\" /><a href=\"arch://pick\"><text fill=\"#252327\" font-family=\"sans-serif\" font-size=\"12\" lengthAdjust=\"spacing\" textLength=\"24.1172\" x=\"28.0098\" y=\"113.4355\">Pick</text></a><rect fill=\"#F1F1F1\" height=\"33.9688\" rx=\"12.5\" ry=\"12.5\" style=\"stroke:#181818;stroke-width:0.5\" width=\"48.1367\" x=\"16\" y=\"146.2656\" /><a href=\"arch://pack\"><text fill=\"#252327\" font-family=\"sans-serif\" font-size=\"12\" lengthAdjust=\"spacing\" textLength=\"28.1367\" x=\"26\" y=\"167.4043\">Pack</text></a><ellipse cx=\"40.0684\" cy=\"211.2344\" fill=\"none\" rx=\"11\" ry=\"11\" style=\"stroke:#222222;stroke-width:1\" /><ellipse cx=\"40.0684\" cy=\"211.2344\" fill=\"#222222\" rx=\"6\" ry=\"6\" style=\"stroke:#222222;stroke-width:1\" /><line style=\"stroke:#181818;stroke-width:1\" x1=\"40.0684\" x2=\"40.0684\" y1=\"72.2969\" y2=\"92.2969\" /><polygon fill=\"#181818\" points=\"36.0684,82.2969,40.0684,92.2969,44.0684,82.2969,40.0684,86.2969\" style=\"stroke:#181818;stroke-width:1\" /><line style=\"stroke:#181818;stroke-width:1\" x1=\"40.0684\" x2=\"40.0684\" y1=\"126.2656\" y2=\"146.2656\" /><polygon fill=\"#181818\" points=\"36.0684,136.2656,40.0684,146.2656,44.0684,136.2656,40.0684,140.2656\" style=\"stroke:#181818;stroke-width:1\" /><line style=\"stroke:#181818;stroke-width:1\" x1=\"40.0684\" x2=\"40.0684\" y1=\"180.2344\" y2=\"200.2344\" /><polygon fill=\"#181818\" points=\"36.0684,190.2344,40.0684,200.2344,44.0684,190.2344,40.0684,194.2344\" style=\"stroke:#181818;stroke-width:1\" /></g></svg>",
+    "data": {
+      "diagram_id": "ACT@1790000000.PrtAc1.fulfilment",
+      "diagram_name": "Activity",
+      "diagram_type": "activity",
+      "classification": null,
+      "elements": [
+        {
+          "artifact_id": "ACT@1790000000.PrtAc1.fulfilment#swimlane/desk",
+          "name": "Desk",
+          "artifact_type": "swimlane",
+          "summary": "",
+          "attributes": {},
+          "display_alias": "desk"
+        },
+        {
+          "artifact_id": "ACT@1790000000.PrtAc1.fulfilment#action/pack",
+          "name": "Pack",
+          "artifact_type": "action",
+          "summary": "",
+          "attributes": {},
+          "display_alias": "pack"
+        },
+        {
+          "artifact_id": "ACT@1790000000.PrtAc1.fulfilment#action/pick",
+          "name": "Pick",
+          "artifact_type": "action",
+          "summary": "",
+          "attributes": {},
+          "display_alias": "pick"
+        }
+      ],
+      "relations": [
+        {
+          "artifact_id": "ACT@1790000000.PrtAc1.fulfilment#conn/f1",
+          "source": "ACT@1790000000.PrtAc1.fulfilment#action/pick",
+          "target": "ACT@1790000000.PrtAc1.fulfilment#action/pack",
+          "conn_type": "step-flow",
+          "directed": true,
+          "source_alias": "pick",
+          "target_alias": "pack"
+        }
+      ],
+      "diagram_entities": {
+        "swimlane": [
+          {
+            "id": "desk"
+          }
+        ],
+        "action": [
+          {
+            "id": "pick"
+          },
+          {
+            "id": "pack"
+          }
+        ]
+      }
+    }
+  },
+  "datatype": {
+    "picture": "<svg height=\"231px\" preserveAspectRatio=\"none\" viewBox=\"0 0 303 231\" width=\"303px\" xmlns=\"http://www.w3.org/2000/svg\"><defs /><g><g class=\"title\"><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"14\" font-weight=\"700\" lengthAdjust=\"spacing\" textLength=\"72.543\" x=\"111.7478\" y=\"22.9951\">Datatype</text></g><g class=\"entity\" data-qualified-name=\"_CLF_1790000000_PrtCl1_order\" id=\"ent0002\"><rect fill=\"#F1F1F1\" height=\"64.2969\" rx=\"2.5\" ry=\"2.5\" style=\"stroke:#181818;stroke-width:0.5\" width=\"136.0381\" x=\"7\" y=\"152.2969\" /><ellipse cx=\"50.8031\" cy=\"168.2969\" fill=\"#A9DCDF\" rx=\"11\" ry=\"11\" style=\"stroke:#181818;stroke-width:1\" /><path d=\"M45.975,174.0469 L49.3187,161.8594 L52.4593,161.8594 L55.8343,174.0469 L53.3656,174.0469 L52.6312,171.0313 L49.1156,171.0313 L48.3656,174.0469 L45.975,174.0469 Z M50.3812,166 L49.6312,169 L52.1468,169 L51.4281,166 Q51.2875,165.4219 51.1625,164.875 Q51.0375,164.3125 50.8968,163.7344 Q50.7875,164.3125 50.6468,164.875 Q50.5062,165.4219 50.3812,166 Z \" fill=\"#000000\" /><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"14\" font-style=\"italic\" lengthAdjust=\"spacing\" textLength=\"40.0313\" x=\"71.2038\" y=\"173.1436\">Order</text><line style=\"stroke:#181818;stroke-width:0.5\" x1=\"8\" x2=\"142.0381\" y1=\"184.2969\" y2=\"184.2969\" /><g><ellipse cx=\"18\" cy=\"197.9453\" fill=\"none\" rx=\"3\" ry=\"3\" style=\"stroke:#038048;stroke-width:1\" /></g><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"14\" lengthAdjust=\"spacing\" textLength=\"54.6396\" x=\"27\" y=\"201.292\">number</text><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"14\" lengthAdjust=\"spacing\" textLength=\"4.4502\" x=\"81.6396\" y=\"201.292\">\u00a0</text><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"14\" lengthAdjust=\"spacing\" textLength=\"4.7168\" x=\"86.0898\" y=\"201.292\">:</text><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"14\" lengthAdjust=\"spacing\" textLength=\"4.4502\" x=\"90.8066\" y=\"201.292\">\u00a0</text><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"14\" lengthAdjust=\"spacing\" textLength=\"41.7813\" x=\"95.2568\" y=\"201.292\">String</text><line style=\"stroke:#181818;stroke-width:0.5\" x1=\"8\" x2=\"142.0381\" y1=\"208.5938\" y2=\"208.5938\" /></g><g class=\"entity\" data-qualified-name=\"GMN3\" id=\"ent0004\"><path d=\"M178,171.7969 L178,180.2969 L143.38,184.2969 L178,188.2969 L178,196.9297 A0,0 0 0 0 178,196.9297 L288.0386,196.9297 A0,0 0 0 0 288.0386,196.9297 L288.0386,181.7969 L278.0386,171.7969 L178,171.7969 A0,0 0 0 0 178,171.7969\" fill=\"#FEFFDD\" style=\"stroke:#181818;stroke-width:0.5\" /><path d=\"M278.0386,171.7969 L278.0386,181.7969 L288.0386,181.7969 L278.0386,171.7969\" fill=\"#FEFFDD\" style=\"stroke:#181818;stroke-width:0.5\" /><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"13\" lengthAdjust=\"spacing\" textLength=\"89.0386\" x=\"184\" y=\"188.8638\">Drawnremark</text></g><g class=\"entity\" data-qualified-name=\"_CLF_1790000000_PrtCl2_rushorder\" id=\"ent0006\"><rect fill=\"#F1F1F1\" height=\"48\" rx=\"2.5\" ry=\"2.5\" style=\"stroke:#181818;stroke-width:0.5\" width=\"106.7988\" x=\"21.5\" y=\"44.2969\" /><ellipse cx=\"36.5\" cy=\"60.2969\" fill=\"#ADD1B2\" rx=\"11\" ry=\"11\" style=\"stroke:#181818;stroke-width:1\" /><path d=\"M35.9688,67.2188 Q34.2188,67.2188 33.0781,66.4844 Q31.9531,65.7344 31.3906,64.3906 Q30.8438,63.0313 30.8438,61.2344 Q30.8438,59.2031 31.5,57.75 Q32.1563,56.2969 33.4375,55.5156 Q34.7188,54.7344 36.5938,54.7344 Q37.4844,54.7344 38.1563,54.9219 Q38.8281,55.0938 39.5156,55.4375 L38.7031,57.4531 Q38.0781,57.1406 37.5313,57.0156 Q37,56.8906 36.5156,56.8906 Q35.3438,56.8906 34.6406,57.4219 Q33.9375,57.9531 33.6406,58.9063 Q33.3438,59.8594 33.3438,61.125 Q33.3438,63.1406 34.0625,64.1094 Q34.7813,65.0625 36.375,65.0625 Q36.9688,65.0625 37.5938,64.9063 Q38.2188,64.75 39.0469,64.375 L39.0469,66.5938 Q38.3125,66.9063 37.5156,67.0625 Q36.7344,67.2188 35.9688,67.2188 Z \" fill=\"#000000\" /><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"14\" lengthAdjust=\"spacing\" textLength=\"74.7988\" x=\"50.5\" y=\"65.1436\">RushOrder</text><line style=\"stroke:#181818;stroke-width:0.5\" x1=\"22.5\" x2=\"127.2988\" y1=\"76.2969\" y2=\"76.2969\" /><line style=\"stroke:#181818;stroke-width:0.5\" x1=\"22.5\" x2=\"127.2988\" y1=\"84.2969\" y2=\"84.2969\" /></g><g class=\"link\" data-entity-1=\"ent0006\" data-entity-2=\"ent0002\" id=\"lnk7\"><path d=\"M75,92.3369 C75,109.5869 75,115.0269 75,133.9269\" fill=\"none\" id=\"_CLF_1790000000_PrtCl2_rushorder-to-_CLF_1790000000_PrtCl1_order\" style=\"stroke:#181818;stroke-width:1\" /><polygon fill=\"none\" points=\"75,151.9269,81,133.9269,69,133.9269,75,151.9269\" style=\"stroke:#181818;stroke-width:1\" /></g></g></svg>",
+    "data": {
+      "diagram_id": "DATATY@1790000000.PrtDt1.persistence",
+      "diagram_name": "Datatype",
+      "diagram_type": "datatype",
+      "classification": null,
+      "elements": [
+        {
+          "artifact_id": "CLF@1790000000.PrtCl1.order",
+          "name": "Order",
+          "artifact_type": "classifier",
+          "summary": "",
+          "attributes": {
+            "classifier_kind": "class",
+            "is_abstract": "yes"
+          },
+          "display_alias": "CLF@1790000000.PrtCl1.order"
+        },
+        {
+          "artifact_id": "CLF@1790000000.PrtCl2.rushorder",
+          "name": "RushOrder",
+          "artifact_type": "classifier",
+          "summary": "",
+          "attributes": {
+            "classifier_kind": "class"
+          },
+          "display_alias": "CLF@1790000000.PrtCl2.rushorder"
+        }
+      ],
+      "relations": [
+        {
+          "artifact_id": "DATATY@1790000000.PrtDt1.persistence#conn/g1",
+          "source": "CLF@1790000000.PrtCl2.rushorder",
+          "target": "CLF@1790000000.PrtCl1.order",
+          "conn_type": "dt-generalization",
+          "directed": true,
+          "source_alias": "CLF@1790000000.PrtCl2.rushorder",
+          "target_alias": "CLF@1790000000.PrtCl1.order"
+        }
+      ],
+      "diagram_entities": {
+        "classifier": [
+          {
+            "id": "CLF@1790000000.PrtCl1.order"
+          },
+          {
+            "id": "CLF@1790000000.PrtCl2.rushorder"
+          }
+        ]
+      }
+    }
+  }
+}

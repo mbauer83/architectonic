@@ -10,9 +10,11 @@ has what it finds the picture's elements and relations by.
 from __future__ import annotations
 
 import json
+import os
 import re
 from collections.abc import Iterator
 from pathlib import Path
+from xml.etree import ElementTree as ET
 
 import pytest
 from fastapi.testclient import TestClient
@@ -44,8 +46,9 @@ _SEQUENCE_ENTITIES = {
         {"id": "stock", "label": "Stock"},
     ],
     "message": [
-        {"id": "m1", "label": "reserve"},
+        {"id": "m1", "label": "reserve", "activate_target": True},
         {"id": "m2", "label": "reserved", "arrow": "reply"},
+        {"id": "m3", "label": "finished", "arrow": "return"},
     ],
     "note": [{"id": "n1", "text": "Drawnremark", "lifeline_ids": ["stock"], "after_message_id": "m1"}],
 }
@@ -70,16 +73,17 @@ _ACTIVITY_LINKS = [
     {"id": "o1", "conn_type": "step-note-of", "source": "n1", "target": "pick"},
 ]
 
+_ORDER, _RUSH = "CLF@1790000000.PrtCl1.order", "CLF@1790000000.PrtCl2.rushorder"
 _DATATYPE_ENTITIES = {"classifier": [
-    {"id": "order", "label": "Order", "classifier_kind": "class", "is_abstract": True,
+    {"id": _ORDER, "label": "Order", "classifier_kind": "class", "is_abstract": True,
      "role": "UNDRAWN role", "provenance": "UNDRAWN provenance", "note": "Drawnremark",
      "internal_consistency_criteria": ["UNDRAWN rule"], "external_consistency_criteria": [],
      "attributes": [{"id": "a1", "name": "number", "type": {"kind": "primitive", "name": "String"},
                      "note": "UNDRAWN attribute note", "role": "UNDRAWN attribute role"}]},
-    {"id": "rush", "label": "RushOrder", "classifier_kind": "class", "role": "a rush",
+    {"id": _RUSH, "label": "RushOrder", "classifier_kind": "class", "role": "a rush",
      "internal_consistency_criteria": [], "external_consistency_criteria": []},
 ]}
-_DATATYPE_LINKS = [{"id": "g1", "conn_type": "dt-generalization", "source": "rush", "target": "order"}]
+_DATATYPE_LINKS = [{"id": "g1", "conn_type": "dt-generalization", "source": _RUSH, "target": _ORDER}]
 
 
 @pytest.fixture(autouse=True)
@@ -160,14 +164,14 @@ def test_a_sequence_file_walks_its_messages_from_sender_to_receiver(client: Test
         (message("m2"), lifeline("stock"), lifeline("shop"), True),
     }
     elements = {e["artifact_id"]: e for e in data["elements"]}  # type: ignore[union-attr]
-    assert set(elements) == {lifeline("shop"), lifeline("stock"), message("m1"), message("m2")}
+    assert set(elements) == {lifeline("shop"), lifeline("stock"), message("m1"), message("m2"), message("m3")}
     assert elements[lifeline("shop")]["attributes"] == {"participant_type": "actor"}
     assert data["diagram_entities"] == {
         "lifeline": [{"id": "shop"}, {"id": "stock"}],
-        "message": [{"id": "m1"}, {"arrow": "reply", "id": "m2"}],
+        "message": [{"id": "m1"}, {"arrow": "reply", "id": "m2"}, {"arrow": "return", "id": "m3"}],
         "_connections": _SEQUENCE_LINKS,
     }
-    assert picture.count('class="message"') == 2, "the reader finds each drawn message's arrow"
+    assert picture.count('class="message"') == 3, "the reader finds each drawn message's arrow"
     assert {"shop", "stock"} <= set(re.findall(r'data-qualified-name="([^"]+)"', picture))
 
 
@@ -199,3 +203,31 @@ def test_a_data_type_file_shows_what_a_card_draws_and_walks_its_relations(client
     assert sorted(item["id"] for item in carried["classifier"]) == sorted(e["artifact_id"] for e in elements.values())
     assert "plantuml-src" not in picture and "<!--" not in picture
     assert len(set(re.findall(r'data-qualified-name="([^"]+)"', picture))) >= 2, "the reader finds each card"
+
+
+_READER_FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "portable_structure_pictures.json"
+
+
+def _picture_structure(svg: str) -> list[tuple[str, dict[str, str]]]:
+    # PlantUML's class diagram uses the installed GraphViz. Geometry can change with its version.
+    return [
+        (element.tag, {key: value for key, value in element.attrib.items() if key in {"id", "class", "href"}
+                       or key.startswith("data-")})
+        for element in ET.fromstring(svg).iter()  # noqa: S314 - sanitised product output
+    ]
+
+
+def test_the_reader_fixtures_are_what_the_exporter_writes(client: TestClient) -> None:
+    """The portable reader tests consume this exact SVG and JSON pair for each diagram type."""
+    exported = {}
+    for kind, identifier in (("sequence", SEQUENCE), ("activity", ACTIVITY), ("datatype", DATATYPE)):
+        _, picture, data = _export(client, identifier)
+        data.pop("stamp")
+        exported[kind] = {"picture": picture, "data": data}
+    if os.environ.get("PORTABLE_STRUCTURE_FIXTURE_WRITE") == "1":
+        _READER_FIXTURE.write_text(json.dumps(exported, indent=2) + "\n", encoding="utf-8")
+
+    fixture = json.loads(_READER_FIXTURE.read_text(encoding="utf-8"))
+    for kind, entry in exported.items():
+        assert entry["data"] == fixture[kind]["data"]
+        assert _picture_structure(str(entry["picture"])) == _picture_structure(fixture[kind]["picture"])

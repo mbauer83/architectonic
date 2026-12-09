@@ -3,6 +3,7 @@
  *
  * Dimmed, never hidden. Whatever the reading does not reach takes `reading-dim`, which the page's style
  * lowers in strength and lifts part-way under the pointer; it stays where it is and stays clickable.
+ * A stroke shared by several relations stays at full strength whenever the reading reaches any of them.
  * Flow is laid over a relation's line as a copy of its stroke (`overlayStrokes`), so the line itself is
  * never restyled, and an export, which the server draws from the stored body, cannot carry it.
  *
@@ -74,9 +75,11 @@ export const paintReading = (
   for (const [id, elements] of nodes) {
     if (!paint.lit.has(id)) for (const element of elements) element.classList.add('reading-dim')
   }
-  for (const [id, elements] of edges) {
-    const mark = paint.relations.has(id) ? 'reading-lit' : 'reading-dim'
-    for (const element of elements) element.classList.add(mark)
+  const reachedStrokes = new Set([...paint.relations].flatMap((id) => edges.get(id) ?? []))
+  for (const elements of edges.values()) {
+    for (const element of elements) {
+      element.classList.add(reachedStrokes.has(element) ? 'reading-lit' : 'reading-dim')
+    }
   }
   for (const [id, flow] of paint.flow ?? []) {
     for (const group of edges.get(id) ?? []) {
