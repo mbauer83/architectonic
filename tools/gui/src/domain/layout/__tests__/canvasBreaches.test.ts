@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Extent, Point } from '../geometry'
 import { RULE_TIERS, runIndex, runsAlong, runsAlongIn } from '../routeQuality'
-import { breachesOf, countByTier, tierOf } from '../canvasBreaches'
+import { breachSentence, breachesOf, countByTier, distinctBreaches, tierOf } from '../canvasBreaches'
 import { LINE_DRAWING, SHAPE_DRAWING } from './canvasDrawingFixtures'
 import type { LayoutGeometry } from '../../schemas/diagramLayoutGeometry'
 import { fullPass, placementOf, textRegions } from '../canvasRouting'
@@ -70,6 +70,69 @@ describe('the canvas breaches', () => {
     const courses = new Map([...routed.routes].map(([key, one]) => [Number(key), one.course]))
     const breaches = breachesOf(geometry, placement, courses, text, new Set(routed.unroutable.map(Number)))
     expect(countByTier(breaches).hard).toBe(0)
+  })
+})
+
+describe('boxes drawn over each other (B200 4.6)', () => {
+  const box = (alias: string, kind: 'domain' | 'type' | 'authored-grouping', label: string, extent: Extent,
+    inside?: string): LayoutGeometry['boxes'][number] => ({
+    alias, kind, section: 'boxes', key: alias, label, extent, inside, words: [], title_band: undefined,
+    rule: undefined, holds_nothing: undefined, drawing: SHAPE_DRAWING,
+  })
+  const boxed = (boxes: LayoutGeometry['boxes']): LayoutGeometry => ({ ...geometry, relations: [], boxes })
+  const found = (drawn: LayoutGeometry) => {
+    const where = placementOf(drawn, drawnArrangement(drawn))
+    return { drawn, breaches: breachesOf(drawn, where, new Map(), textRegions(drawn, where)) }
+  }
+
+  it('names an own box over a layer box once, by kind as well as label, and marks the area both cover', () => {
+    const { drawn, breaches } = found(boxed([
+      box('G1', 'authored-grouping', 'Card domain', at(0, 0, 300, 200)),
+      box('DOM_application', 'domain', 'Application', at(250, 150, 600, 400)),
+    ]))
+    expect(breaches).toHaveLength(1)
+    expect(breaches[0]).toMatchObject({ rule: 'boxes-overlap', tier: 'soft', boxes: ['G1', 'DOM_application'] })
+    expect(breaches[0].area).toEqual(at(250, 150, 300, 200))
+    expect(breachSentence(breaches[0], drawn)).toBe(
+      'The box “Card domain” overlaps the automatic layer box “Application”',
+    )
+  })
+
+  it('tells two boxes of one label apart by their kind', () => {
+    const { drawn, breaches } = found(boxed([
+      box('DOM_application', 'domain', 'Application', at(0, 0, 300, 200)),
+      box('G1', 'authored-grouping', 'Application', at(250, 150, 600, 400)),
+    ]))
+    expect(breachSentence(breaches[0], drawn)).toBe(
+      'The automatic layer box “Application” overlaps the box “Application”',
+    )
+  })
+
+  it('reports no box drawn inside another, at any depth', () => {
+    const { breaches } = found(boxed([
+      box('DOM_business', 'domain', 'Business', at(0, 0, 400, 300)),
+      box('G1', 'authored-grouping', 'Desk', at(20, 40, 380, 280), 'DOM_business'),
+      box('TYPE_1', 'type', 'Actors', at(40, 80, 200, 200), 'G1'),
+    ]))
+    expect(breaches).toEqual([])
+  })
+
+  it('reports neither two boxes that share a border nor two apart', () => {
+    const { breaches } = found(boxed([
+      box('A', 'authored-grouping', 'A', at(0, 0, 100, 100)),
+      box('B', 'authored-grouping', 'B', at(100, 0, 200, 100)),
+      box('C', 'authored-grouping', 'C', at(300, 0, 400, 100)),
+    ]))
+    expect(breaches).toEqual([])
+  })
+
+  it('counts an overlap as soft: nothing is refused for it', () => {
+    const { breaches } = found(boxed([
+      box('A', 'authored-grouping', 'A', at(0, 0, 100, 100)),
+      box('B', 'authored-grouping', 'B', at(50, 50, 200, 200)),
+    ]))
+    expect(countByTier(breaches)).toEqual({ hard: 0, soft: 1 })
+    expect(distinctBreaches([...breaches, ...breaches])).toHaveLength(1)
   })
 })
 

@@ -43,7 +43,8 @@ export const pointsAttribute = (course: readonly Point[]): string =>
 /**
  * A breach as the canvas marks it while the layout is checked: never a restyling of a line, and never
  * a word on the picture. The stretch that breaks the rule is traced in a thin dashed band — or, for a
- * breach of the whole relation, each end is outlined — and what it breaks is said on hover.
+ * breach of the whole relation, each end is outlined; for two boxes over each other, the area both cover
+ * — and what it breaks is said on hover.
  */
 export interface BreachMark {
   readonly key: string
@@ -56,5 +57,5 @@ export const breachMarksOf = (
   breaches: readonly Breach[], endsOf: (relation: number) => readonly Extent[],
 ): BreachMark[] =>
   distinctBreaches(breaches).map(({ key, breach }) =>
-    ({ key, breach, frames: breach.at.length >= 2 ? [] : endsOf(breach.relation) }))
+    ({ key, breach, frames: breach.area ? [breach.area] : breach.at.length >= 2 ? [] : endsOf(breach.relation) }))
 
