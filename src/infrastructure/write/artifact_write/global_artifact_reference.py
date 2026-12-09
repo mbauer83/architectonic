@@ -22,6 +22,7 @@ from src.application.modeling.enterprise_reference import (
     GLOBAL_ARTIFACT_REFERENCE_TYPE,
     references_by_target,
 )
+from src.application.modeling.promotion_provenance import PromotionProvenance, provenance_frontmatter
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.domain.modules.module_types import EntityTypeName
 from src.domain.ontology_representation.display_block import render_display_block
@@ -55,6 +56,7 @@ def ensure_global_artifact_reference(
     global_artifact_name: str,
     global_artifact_type: str,  # "entity" | "document" | "diagram"
     global_artifact_entity_type: str | None = None,  # e.g. "capability" for entity GARs
+    provenance: PromotionProvenance | None = None,  # what a promotion replaced with this reference
     dry_run: bool = False,
 ) -> WriteResult:
     """Return (or create) a GAR for *global_artifact_id* in the engagement repo."""
@@ -104,6 +106,7 @@ def ensure_global_artifact_reference(
             GLOBAL_ARTIFACT_ID: global_artifact_id,
             GLOBAL_ARTIFACT_KIND: global_artifact_type,
             **({GLOBAL_ARTIFACT_ENTITY_TYPE: global_artifact_entity_type} if global_artifact_entity_type else {}),
+            **(provenance_frontmatter(provenance) if provenance is not None else {}),
         },
     )
 

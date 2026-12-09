@@ -9,11 +9,13 @@ from typing import Any
 
 from src.application.artifacts.query import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
+from src.application.modeling.promotion_provenance import PromotionProvenance
 from src.application.repository_confinement import is_within
 from src.application.verification.artifact_verifier import ArtifactRegistry
 from src.domain.repository.artifact_location import artifact_kind_at
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.artifact_index import notify_paths_changed, shared_artifact_index
+from src.infrastructure.git.git_repository_state import current_commit
 from src.infrastructure.verification.verifier_factory import build_artifact_verifier
 from src.infrastructure.write.artifact_write._promote_conflicts import build_handler
 from src.infrastructure.write.artifact_write._promote_file_ops import (
@@ -133,19 +135,22 @@ def _accepted_engagement_ids(confs: list[Any], resolutions: dict[str, ConflictRe
 
 def _replace_promoted_with_gars(ctx: _ExecCtx) -> None:
     plan = ctx.plan
+    promoted_on = current_commit(ctx.engagement_root) or ""
     for eid in list(plan.entities_to_add) + [c.engagement_id for c in plan.conflicts]:
-        _replace_artifact_with_gar(eid, ctx.engagement_root, ctx.eng_repo, ctx.registry, ctx.result, "entity")
+        _replace_artifact_with_gar(
+            eid, ctx.engagement_root, ctx.eng_repo, ctx.registry, ctx.result, "entity", promoted_on=promoted_on,
+        )
     for did in plan.documents_to_add + _accepted_engagement_ids(plan.doc_conflicts, ctx.resolutions):
         doc = ctx.eng_repo.get_document(did)
         _replace_artifact_with_gar(
             did, ctx.engagement_root, ctx.eng_repo, ctx.registry, ctx.result, "document",
-            name=doc.title if doc else did,
+            name=doc.title if doc else did, promoted_on=promoted_on,
         )
     for did in plan.diagrams_to_add + _accepted_engagement_ids(plan.diagram_conflicts, ctx.resolutions):
         diag = ctx.eng_repo.get_diagram(did)
         _replace_artifact_with_gar(
             did, ctx.engagement_root, ctx.eng_repo, ctx.registry, ctx.result, "diagram",
-            name=diag.name if diag else did,
+            name=diag.name if diag else did, promoted_on=promoted_on,
         )
 
 
@@ -308,8 +313,9 @@ def _replace_artifact_with_gar(
     artifact_type: str,
     *,
     name: str | None = None,
+    promoted_on: str = "",
 ) -> None:
-    """Replace a promoted engagement artifact with a GAR proxy."""
+    """Replace a promoted engagement artifact with a GAR proxy that records where the artifact lay."""
     src = registry.find_file_by_id(aid)
     if src is None or not is_within(src, eng_root):
         return
@@ -328,6 +334,7 @@ def _replace_artifact_with_gar(
         global_artifact_name=name,
         global_artifact_type=artifact_type,
         global_artifact_entity_type=entity_subtype,
+        provenance=PromotionProvenance(path=src.relative_to(eng_root).as_posix(), commit=promoted_on),
         dry_run=False,
     )
     result.updated_files.append(f"[created GAR] {gar_result.artifact_id}")
