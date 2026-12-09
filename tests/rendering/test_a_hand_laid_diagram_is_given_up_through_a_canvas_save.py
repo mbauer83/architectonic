@@ -83,5 +83,6 @@ def test_a_replacement_that_does_not_say_is_refused_and_keeps_body_and_flag(
     kept = _replace(client, path)
 
     assert kept.status_code == 400, kept.text
-    assert kept.json()["detail"]["details"]["field_errors"][0]["field"] == "manual_layout"
+    detail = kept.json()["detail"]
+    assert (detail["code"], detail["details"]["field"]) == ("drawn_by_hand", "manual_layout")
     assert path.read_bytes() == before
