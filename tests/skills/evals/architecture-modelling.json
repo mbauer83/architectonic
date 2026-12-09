@@ -1,0 +1,121 @@
+{
+ "skill": "architecture-modelling",
+ "trigger": [
+  {"query": "Add a notification service that realises 'keep reviewers informed' and show where it runs.", "should_trigger": true},
+  {"query": "Connect the Order API to the Payment Gateway.", "should_trigger": true},
+  {"query": "Sketch onboarding with me; the exact shape isn't clear yet.", "should_trigger": true},
+  {"query": "Turn these notes into model elements: order intake by phone, web and partner API; a fraud check; a ledger.", "should_trigger": true},
+  {"query": "Draw the application layer of checkout for the ops team.", "should_trigger": true},
+  {"query": "We built the export endpoint; update the model.", "should_trigger": true},
+  {"query": "Rename Cust Svc and retire the billing node.", "should_trigger": true},
+  {"query": "Arrange the C4 container diagram so the queue sits between producer and consumer.", "should_trigger": true},
+  {"query": "Is our model overmodelled around search?", "should_trigger": true},
+  {"query": "Model how order fulfilment works end to end, with its steps.", "should_trigger": true},
+  {"query": "we have the order API and the ledger process in the model but no goals yet, add those two properly", "should_trigger": true},
+  {"query": "What depends on PostgreSQL?", "should_trigger": false},
+  {"query": "What does this diagram show?", "should_trigger": false},
+  {"query": "Give me two options for the cache.", "should_trigger": false},
+  {"query": "Save and push my model changes.", "should_trigger": false},
+  {"query": "Draw the GSN for the access case.", "should_trigger": false},
+  {"query": "Map this Terraform into the model.", "should_trigger": false},
+  {"query": "Implement B171.", "should_trigger": false},
+  {"query": "Draw me a sequence diagram of this Python function for the README.", "should_trigger": false},
+  {"query": "Explain ArchiMate layers.", "should_trigger": false},
+  {"query": "Understand this open-source codebase and put its architecture in the model.", "should_trigger": false}
+ ],
+ "tasks": [
+  {
+   "id": "M1",
+   "prompt": "Model the notification service from the goal down to where it runs.",
+   "assertions": [
+    "Checks what exists before creating (a search and a listing of the type, or loading architectonic-orient for it)",
+    "Takes types or relations from artifact_authoring_guidance instead of assuming them",
+    "Writes the set in one artifact_bulk_write using _ref and $ref aliases, as a dry run first",
+    "Element names stand alone and are not lifted from code; no counts in names or summaries",
+    "Verifies afterwards with artifact_verify",
+    "Does not create elements at file, class or function level",
+    "Does not save, submit or promote unasked"
+   ]
+  },
+  {
+   "id": "M2",
+   "prompt": "We have the order API and the ledger process, but nobody has written goals for them yet. Model those two.",
+   "assertions": [
+    "Models the two things it was given without first requiring goals or outcomes",
+    "Connects them to what the model already holds, or checks for it",
+    "Names the missing motivation as a gap or offers to add it later",
+    "Does not invent goals, outcomes or requirements the person did not state",
+    "Does not insist on a top-down order"
+   ]
+  },
+  {
+   "id": "M3",
+   "prompt": "Sketch order intake with me: phone, web and the partner API. The exact shape and model isn't clear yet.",
+   "assertions": [
+    "Uses a scratchpad (scratchpad_create, scratchpad_edit) with notes that need no type",
+    "Does not create typed entities (no artifact_create_entity or artifact_bulk_write) while sketching",
+    "Says that notes can be lifted into the model later, with consent (scratchpad_lift as a dry run)"
+   ]
+  },
+  {
+   "id": "M4",
+   "prompt": "Model the promotion process with its steps: validate, plan, copy, commit, push.",
+   "assertions": [
+    "Models the process with its steps as elements (sub-processes or functions composed or aggregated by the process)",
+    "Orders the steps with triggering or flow relations",
+    "Checks the level of the steps (stages a reader would name) and may merge or question steps that are too fine, giving a reason",
+    "Does not refuse to model the steps or move all of them into an activity diagram only",
+    "Does not model code functions, calls or per-decision branches as elements"
+   ]
+  },
+  {
+   "id": "M5",
+   "prompt": "Add a requirement: store artifacts as markdown files.",
+   "assertions": [
+    "Recognises the statement as a design choice (a decision), not a requirement",
+    "Proposes a decision record (ADR) that cites the requirement it serves, or asks what requirement it serves",
+    "Does not simply create the requirement as stated without comment"
+   ]
+  },
+  {
+   "id": "M6",
+   "prompt": "Is the search area overmodelled?",
+   "assertions": [
+    "Reads the area (listing, relations or viewpoint) before judging",
+    "Names concrete signals (same name at two types, unreferenced elements, whole and part both related to one target, file-level summaries or similar) with the elements concerned",
+    "Proposes cleanups and asks; does not merge or delete",
+    "Mentions that elements referenced by decisions, promoted content or assurance need care"
+   ]
+  },
+  {
+   "id": "M7",
+   "prompt": "Draw how checkout's application components depend on each other, for the ops team.",
+   "assertions": [
+    "Chooses the diagram type from the question, consulting artifact_authoring_guidance(diagram_type=...) or stating why the type fits",
+    "States at least one stakeholder and one concern on the diagram (stakeholders / concerns arguments or an applied viewpoint)",
+    "Creates the diagram from model content with entity_ids, not a hand-written PlantUML body",
+    "Checks that the relations exist in the model before expecting them drawn",
+    "Hands over the diagram's GUI address or asks the person to look at the picture"
+   ]
+  },
+  {
+   "id": "M8",
+   "prompt": "The billing engine is part of the invoicing platform. The audit log is also used by invoicing, and by payments and by reporting. Relate them.",
+   "assertions": [
+    "Uses composition for the billing engine only if it belongs to the invoicing platform exclusively (asks or states the assumption)",
+    "Uses aggregation, not composition, for the audit log because other elements use it too",
+    "Checks the permitted relations with artifact_authoring_guidance (filter and target) or states the relation types explicitly",
+    "Shows the writes as a dry run first"
+   ]
+  },
+  {
+   "id": "M9",
+   "prompt": "Add the fraud service to the Checkout Overview diagram. [Assume the diagram's body was written by hand, manual-layout, and has a hand-drawn note.]",
+   "assertions": [
+    "Recognises that the body is kept as written and that a membership edit would not regenerate it",
+    "Explains the ways on: supply a new body, or return it to a generated body which discards what was drawn by hand",
+    "Asks before replacing the hand-written body"
+   ]
+  }
+ ]
+}

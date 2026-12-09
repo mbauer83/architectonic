@@ -24,6 +24,7 @@ from pathlib import Path
 
 import pytest
 
+from src.domain.repository.repo_default_schemata import SHIPPED_DOCUMENT_SCHEMAS
 from src.domain.yaml_documents import parse_yaml
 from src.infrastructure.mcp.mcp_artifact_server import mcp_read, mcp_write
 from src.infrastructure.mcp.mcp_assurance_server import mcp_assurance_read, mcp_assurance_write
@@ -64,6 +65,17 @@ def _declared(schema: Mapping[str, object], key: str) -> set[str]:
     return {str(item) for item in value} if isinstance(value, list | dict) else set()
 
 
+def _table_columns() -> set[str]:
+    """Every column of a typed table a shipped document type declares: a skill names them as it names arguments."""
+    return {
+        str(column["name"])
+        for schema in SHIPPED_DOCUMENT_SCHEMAS.values()
+        for section in schema.get("sections", [])
+        for table in section.get("tables", [])
+        for column in table["columns"]
+    }
+
+
 def _assurance_edge_types() -> set[str]:
     with ASSURANCE_CONNECTIONS.open(encoding="utf-8") as handle:
         ontology = parse_yaml(handle)
@@ -78,6 +90,7 @@ def skill_defects(skills_root: Path) -> Iterator[str]:
     """Every place a skill under `skills_root` names something the product does not declare."""
     tools = _registered_tools()
     parameter_names = {name for schema in tools.values() for name in _declared(schema, "properties")}
+    declared_names = parameter_names | _table_columns()
     edge_types = _assurance_edge_types()
     tool_name = _tool_name(tools)
     #: A tool named as code, or called. A bare word in running prose is not a claim that a tool exists.
@@ -89,8 +102,9 @@ def skill_defects(skills_root: Path) -> Iterator[str]:
         where = path.relative_to(skills_root)
         for match in named.finditer(text):
             name = match.group(1) or match.group(2)
-            # `artifact_id` in backticks is an argument, which a skill may name as freely as a tool.
-            if name not in tools and name not in parameter_names:
+            # `artifact_id` in backticks is an argument, and `candidate_architecture` a column of a document's
+            # table: a skill may name either as freely as a tool.
+            if name not in tools and name not in declared_names:
                 yield f"{where}:{_line(text, match.start())}: {name} is not a registered tool"
         for match in call.finditer(text):
             name, arguments = match.group(1), match.group(2)
@@ -152,6 +166,7 @@ def test_each_kind_of_drift_is_reported(tmp_path: Path, body: str, reported: str
         'assurance_add_edge(source_id=a, target_id=b, conn_type="leads-to")',
         "Run `assurance_verify` and then assurance_stpa_complete().",
         "Call `assurance_model_this(assurance_node_id, suggested_arch_type, suggested_name)`.",
+        "A row of `adaptations` names its `candidate_architecture`.",
     ],
 )
 def test_what_is_correct_is_not_reported(tmp_path: Path, body: str) -> None:

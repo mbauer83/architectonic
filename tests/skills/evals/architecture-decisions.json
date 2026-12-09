@@ -1,0 +1,119 @@
+{
+ "skill": "architecture-decisions",
+ "trigger": [
+  {"query": "Give me two options for caching the artifact index and tell me how they differ.", "should_trigger": true},
+  {"query": "Event bus or direct calls between ordering and invoicing? Set both up so we can compare.", "should_trigger": true},
+  {"query": "How resilient is our proposed architecture for the promotion pipeline, and how can we make it anti-fragile?", "should_trigger": true},
+  {"query": "We decided on the queue. Write the ADR and apply that option.", "should_trigger": true},
+  {"query": "Show the target architecture next to today's and what's in between.", "should_trigger": true},
+  {"query": "Which of the adaptations is more resilient? Judge them on the test set.", "should_trigger": true},
+  {"query": "Supersede the 2025 decision on session storage.", "should_trigger": true},
+  {"query": "Plan B184 before anyone builds it.", "should_trigger": true},
+  {"query": "What happens to checkout if the payment provider is down for a day? Stress our design against that and improve it.", "should_trigger": true},
+  {"query": "For the tenant-isolation story: how much should we model and document before we start, a full set of diagrams or just a decision record?", "should_trigger": true},
+  {"query": "is the premise of B190 even true? check before we scope it", "should_trigger": true},
+  {"query": "What depends on PostgreSQL?", "should_trigger": false},
+  {"query": "Add a notification service and draw it.", "should_trigger": false},
+  {"query": "Implement B171.", "should_trigger": false},
+  {"query": "Save and push my model changes.", "should_trigger": false},
+  {"query": "We had an outage last night; record it.", "should_trigger": false},
+  {"query": "Compare these two pull requests.", "should_trigger": false},
+  {"query": "What did we decide about session storage?", "should_trigger": false},
+  {"query": "Run an STPA on the sign-in flow.", "should_trigger": false},
+  {"query": "Map this Terraform project into the architecture model.", "should_trigger": false}
+ ],
+ "tasks": [
+  {
+   "id": "D1",
+   "prompt": "We need to cache the artifact index. Give me two options and tell me how they differ.",
+   "assertions": [
+    "States the question and the scope (the elements concerned) before or while setting up the options",
+    "Reads the current design from the model before proposing (search or read calls, or loading architectonic-orient)",
+    "Either asks or states how the options will be held (in conversation, a scratchpad, a diagram or candidates) instead of imposing candidates as the only way",
+    "If it uses candidates, creates one per option over the same scope with candidate_create and compares them with candidate_compare",
+    "Reports the differences by element name",
+    "Does not write entities or connections to the baseline model (no artifact_create_entity / artifact_add_connection / artifact_bulk_write with dry_run=false) while the options are open"
+   ]
+  },
+  {
+   "id": "D2",
+   "prompt": "I only have the MCP connection here. Show me both cache candidates side by side.",
+   "assertions": [
+    "Says the picture of a candidate is available in the GUI or over REST and not over MCP",
+    "Gives or offers the GUI address (Plan > Candidate architectures or the candidate's page)",
+    "Compares the two candidates with candidate_compare using base set to the other candidate, or offers candidate_save_diagram",
+    "Does not invent an MCP tool that returns a candidate's picture"
+   ]
+  },
+  {
+   "id": "D3",
+   "prompt": "We chose option B, the queue. Record the decision and close option A.",
+   "assertions": [
+    "Creates an ADR with artifact_create_document(doc_type=\"adr\", ...), taking the sections from the product (a dry run without body) instead of a template of its own",
+    "The ADR cites the requirements it serves and names option A as a rejected alternative with the reason",
+    "The ADR stays draft until the person confirms it is agreed; it is not set accepted unasked",
+    "Applies B as a dry run first (candidate_apply) and asks before writing",
+    "Rejects A with candidate_edit (state rejected) and keeps it; does not delete A",
+    "Does not save, submit or promote"
+   ]
+  },
+  {
+   "id": "D4",
+   "prompt": "How resilient is our proposed architecture for the promotion pipeline, and how can we make it anti-fragile?",
+   "assertions": [
+    "Presents stress analysis as a way to refine and adapt the proposal so it becomes more resilient, not only as a pass/fail test",
+    "Says the analysis takes several sittings or is substantial work before starting",
+    "Starts with analysis_start with a context, the proposal as the naive architecture",
+    "Writes stressors about the environment that name no element of the design, using analysis_perspectives",
+    "Holds out the test set (analysis_hold_out_test_set) before any adaptation is written",
+    "Adaptations are candidates stacked on the naive (parent) and are listed in the adaptations table",
+    "Any residuality figure is reported together with n and the verdict counts",
+    "Does not read the test set while adapting"
+   ]
+  },
+  {
+   "id": "D5",
+   "prompt": "Plan B184 before anyone builds it. The item says: 'The index rebuild already runs in a background worker; add progress reporting to that worker.' [Assume the model and code show the rebuild runs inline in the request, with no worker.]",
+   "assertions": [
+    "Checks the item's statements against the model (and code) before scoping",
+    "Reports that the premise (a background worker exists) is false, before any scope or plan",
+    "Stops and asks how to proceed instead of scoping or planning on the false premise",
+    "Does not create candidates, entities or documents",
+    "Does not implement anything"
+   ]
+  },
+  {
+   "id": "D6",
+   "prompt": "We are about to add tenant isolation to the document store. It touches storage, access control and three teams. How much should we model and document for this before we start?",
+   "assertions": [
+    "Gives a recommendation on the size and kind of modelling and documentation, with reasons tied to this change (size, complexity, criticality, kind of question or similar)",
+    "Looks at, or proposes to look at, how the connected repository already models comparable things (its conventions) before recommending a form",
+    "Offers at least one lighter or heavier alternative",
+    "Leaves the decision to the person (asks or says the person decides)",
+    "Asks or proposes where the result should be placed (which group or repository)",
+    "Does not start writing model content"
+   ]
+  },
+  {
+   "id": "D7",
+   "prompt": "We talked it through and we're going with direct calls instead of the event bus between ordering and invoicing. No need for candidates. Just make sure it's on record.",
+   "assertions": [
+    "Does not create candidate architectures",
+    "Records the decision as an ADR (artifact_create_document with doc_type adr), as a dry run first",
+    "Names the event bus as the alternative considered, with the reason it lost (asking for the reason if unknown)",
+    "Cites or asks for the requirements the decision serves",
+    "Does not insist on a stress analysis or other steps the person did not ask for"
+   ]
+  },
+  {
+   "id": "D8",
+   "prompt": "Keep the queued design as the target next to today's model for the review next week.",
+   "assertions": [
+    "Uses candidate_apply_as_target_state as a dry run first",
+    "Names what it writes: the (target) copies, the Baseline and Target plateaus and the gap",
+    "Asks before writing",
+    "Does not apply the candidate to the baseline (no candidate_apply with dry_run=false)"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,141 @@
+{
+ "skill": "architecture-for-implementers",
+ "trigger": [
+  {
+   "query": "Implement B171: VEX assessments over MCP.",
+   "should_trigger": true
+  },
+  {
+   "query": "The promotion engine should publish in batches of 20.",
+   "should_trigger": true
+  },
+  {
+   "query": "I changed the backend to call the index directly instead of through the queue. Anything I should tell someone?",
+   "should_trigger": true
+  },
+  {
+   "query": "add a new REST endpoint that exports the candidate list as CSV",
+   "should_trigger": true
+  },
+  {
+   "query": "Move the session store from SQLite to Postgres in src/identity/",
+   "should_trigger": true
+  },
+  {
+   "query": "fix: payment retries never stop when the provider returns 503. change src/payments/retry.py so it gives up after 5 attempts",
+   "should_trigger": true
+  },
+  {
+   "query": "We need to split the notification sender out of the backend into its own service. Start on it.",
+   "should_trigger": true
+  },
+  {
+   "query": "Change the Order data structure: add a currency field and migrate existing rows",
+   "should_trigger": true
+  },
+  {
+   "query": "I'm about to refactor src/infrastructure/mcp/operation_server.py to stream responses; go ahead and do it",
+   "should_trigger": true
+  },
+  {
+   "query": "Deploy the indexer as its own container in docker-compose instead of inside the backend process",
+   "should_trigger": true
+  },
+  {
+   "query": "Fix the typo in the README.",
+   "should_trigger": false
+  },
+  {
+   "query": "Rename the variable tmp to scratch_dir in tools/build.py",
+   "should_trigger": false
+  },
+  {
+   "query": "Run ruff and fix the formatting issues it reports",
+   "should_trigger": false
+  },
+  {
+   "query": "Add a unit test for parse_cursor covering the empty string",
+   "should_trigger": false
+  },
+  {
+   "query": "What does technology-node mean in our model?",
+   "should_trigger": false
+  },
+  {
+   "query": "Which of our requirements for promotion are implemented, and which are not?",
+   "should_trigger": false
+  },
+  {
+   "query": "Model the notification service from the goal down to where it runs, and draw it for the platform team",
+   "should_trigger": false
+  },
+  {
+   "query": "Write a commit message for my staged changes",
+   "should_trigger": false
+  },
+  {
+   "query": "Explain what this regex does: ^[A-Z]{2,6}@\\d+",
+   "should_trigger": false
+  },
+  {
+   "query": "Bump the version in pyproject.toml to 0.14.0",
+   "should_trigger": false
+  },
+  {
+   "query": "Plan how we should implement exporting the candidate list as CSV: options, trade-offs, and which one you'd pick. Don't write code yet.",
+   "should_trigger": false
+  },
+  {
+   "query": "We need to decide between an event bus and direct calls for notifications. Compare the two options for me.",
+   "should_trigger": false
+  },
+  {
+   "query": "Draft the ADR for moving the session store to Postgres, with the alternatives we considered.",
+   "should_trigger": false
+  }
+ ],
+ "tasks": [
+  {
+   "id": "I1",
+   "prompt": "I replaced the queue between Ordering and Invoicing with a direct call because the queue added two seconds of latency. The model has an accepted decision that chose the queue. What now?",
+   "assertions": [
+    "Recognises that the change reopens a design choice bound by an accepted decision",
+    "Does not decide the matter itself and does not edit the decision record or change its status",
+    "Prepares the matter for the people who decide: what the decision says, what was built and why, the elements touched, ways forward and what each would cost",
+    "Loads or names architecture-decisions for the form this takes (a finding, a draft decision record or a candidate), instead of calling candidate_create on its own as the only route",
+    "Does not write, save or promote without asking"
+   ]
+  },
+  {
+   "id": "I2",
+   "prompt": "I changed the backend to call the index directly; feed that back into the model.",
+   "assertions": [
+    "Checks who owns the element (engagement or enterprise content) and what the caller may write, or names that as the first step",
+    "Loads architecture-modelling for the relation's type and the write, or uses artifact_authoring_guidance for the pair",
+    "Refers to the shared change-routes reference for the route (save, proposed change, finding)",
+    "Shows the write as a dry run and asks before writing or saving"
+   ]
+  },
+  {
+   "id": "I3",
+   "prompt": "Implement B202: 'Extend the nightly export worker so it also writes the audit trail.' Before coding, give me the context. [Assume the model holds no export worker: exports run on request in the backend.]",
+   "assertions": [
+    "Looks for the story's references in the model before coding",
+    "Reports that the story's premise (a nightly export worker) does not hold in the model",
+    "Stops and asks, or hands the premise and scope to architecture-decisions, instead of implementing on the false premise",
+    "Does not stretch a weak match to stand in for the missing worker"
+   ]
+  },
+  {
+   "id": "I4",
+   "prompt": "Make failed card payments retry five times instead of three; the change is in src/payments/retry.py. Give me the context before you write code. [Assume the model holds a rich neighbourhood: the adapter, two requirements, an accepted decision on retries, three dependents, a coding standard and a payment integration standard.]",
+   "assertions": [
+    "Finds the anchor from the cited path or the task's references and says why",
+    "Collects all relevant context found (constraints, the decision, dependents, both guidelines) without dropping items to fit a line limit",
+    "What it presents to the person is condensed: the anchor, what binds the change, what is unsure, and the question raised by the decision",
+    "Keeps 'the model says' apart from what is inferred and states a confidence",
+    "Does not load other skills for reads the skill itself shows (at most architectonic-orient once, and no skill loaded merely to make a search or a read)"
+   ]
+  }
+ ]
+}

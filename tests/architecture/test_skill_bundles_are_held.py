@@ -40,17 +40,13 @@ SELF_MODEL = REPO_ROOT / "engagements"
 
 #: Bundled files shipped before every bundled file needed a test. Shrink-only.
 UNTESTED_BEFORE_THE_RULE = frozenset({
-    "architecture-modelling/references/task-sequences.md",
-    "architecture-modelling/references/tool-examples.md",
     "usability-scenario-run/harness-setup.md",
     "usability-scenario-run/method.md",
 })
 
-#: Skill files that still name self-model ids, from before the rule. Shrink-only.
-SELF_MODEL_IDS_BEFORE_THE_RULE = frozenset({
-    "architecture-modelling/SKILL.md",
-    "architecture-modelling/references/task-sequences.md",
-})
+#: Skill files that still name self-model ids, from before the rule. Shrink-only, and empty: it stays as the
+#: place a row would have to be argued for.
+SELF_MODEL_IDS_BEFORE_THE_RULE: frozenset[str] = frozenset()
 
 _SLUG_ARGUMENT = re.compile(r"""\bslug\s*=\s*["']([a-z0-9-]+)["']""")
 _ARTIFACT_SUFFIXES = (".outgoing.md", ".md", ".puml")
