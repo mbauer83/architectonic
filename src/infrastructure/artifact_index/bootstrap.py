@@ -27,7 +27,7 @@ def normalize_mounts(repo_root: Path | list[Path] | list[RepoMount]) -> list[Rep
 
 
 def service_key(mounts: list[RepoMount]) -> str:
-    return "|".join(sorted(str(m.root.resolve()) for m in mounts))
+    return "|".join(sorted(f"{m.scope}:{m.root.resolve()}" for m in mounts))
 
 
 _services: dict[str, "ArtifactIndex"] = {}
@@ -100,14 +100,17 @@ def get_combined_index(
     engagement_root: Path,
     enterprise_root: Path,
 ) -> CombinedArtifactView:
-    roots = sorted((engagement_root.resolve(), enterprise_root.resolve()), key=str)
-    key = "|".join(str(root) for root in roots)
+    engagement = resolve_mount(engagement_root, scope="engagement")
+    enterprise = resolve_mount(enterprise_root, scope="enterprise")
+    if engagement.root == enterprise.root:
+        raise ValueError("Combined artifact index requires distinct engagement and enterprise roots")
+    key = service_key([engagement, enterprise])
     with _combined_views_mu:
         view = _combined_views.get(key)
         if view is None:
             view = CombinedArtifactView(
-                get_shared_index(factory, engagement_root),
-                get_shared_index(factory, enterprise_root),
+                get_shared_index(factory, [engagement]),
+                get_shared_index(factory, [enterprise]),
             )
             _combined_views[key] = view
         return view

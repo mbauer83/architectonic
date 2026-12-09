@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
+from src.application.repository_confinement import is_enterprise_owned
 from src.infrastructure.artifact_index import combined_artifact_index, shared_artifact_index
 from src.infrastructure.artifact_index.bootstrap import (
     get_shared_index,
@@ -123,3 +126,37 @@ class TestStagingIsolation:
         live_roots = {m.root for m in live_idx.repo_mounts}
         staged_roots = {m.root for m in staged_idx.repo_mounts}
         assert live_roots.isdisjoint(staged_roots)
+
+
+@pytest.mark.parametrize("enterprise_name", ["enterprise-repository", "z-shared-model"])
+def test_workspace_index_agrees_with_configured_ownership(tmp_path: Path, enterprise_name: str) -> None:
+    ent = tmp_path / enterprise_name
+    eng = tmp_path / "engagements" / "ENG-TEST" / "architecture-repository"
+    ent.mkdir()
+    eng.mkdir(parents=True)
+    (tmp_path / "arch-workspace.yaml").write_text(
+        f"enterprise:\n  local: {enterprise_name}\nengagement:\n  local: {eng.relative_to(tmp_path).as_posix()}\n",
+        encoding="utf-8",
+    )
+    for index in (get_shared_index(ArtifactIndex, ent), shared_artifact_index([ent, eng])):
+        try:
+            path = ent / "model" / "req.md"
+            assert is_enterprise_owned(path, ent)
+            assert index.scope_for_path(path) == "enterprise"
+        finally:
+            index.close()
+
+
+def test_explicit_combined_mounts_use_their_declared_roles(tmp_path: Path) -> None:
+    eng = tmp_path / "enterprise-repository"
+    ent = tmp_path / "z-shared-model"
+    standalone = get_shared_index(ArtifactIndex, ent)
+    try:
+        combined = combined_artifact_index(eng, ent)
+        try:
+            assert combined.scope_for_path(ent) == "enterprise"
+            assert combined.scope_for_path(eng) == "engagement"
+        finally:
+            combined.close()
+    finally:
+        standalone.close()

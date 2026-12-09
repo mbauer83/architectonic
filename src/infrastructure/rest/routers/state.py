@@ -286,6 +286,7 @@ def enterprise_write_deps(catalogs: RuntimeCatalogs) -> tuple[Path, Any, Any]:
     the workaround this project refuses by name.
     """
     from src.application.verification.artifact_verifier_registry import ArtifactRegistry
+    from src.config.workspace_paths import resolve_mount
     from src.infrastructure.artifact_index import combined_artifact_index, shared_artifact_index
 
     enterprise_root, repo_root = maybe_enterprise_root(), maybe_engagement_root()
@@ -294,7 +295,7 @@ def enterprise_write_deps(catalogs: RuntimeCatalogs) -> tuple[Path, Any, Any]:
     index = (
         combined_artifact_index(repo_root, enterprise_root)
         if repo_root is not None
-        else shared_artifact_index(enterprise_root)
+        else shared_artifact_index([resolve_mount(enterprise_root, scope="enterprise")])
     )
     registry = ArtifactRegistry(index)
     # Same reload as the engagement write path: an enterprise-tier write may apply an

@@ -13,8 +13,8 @@ class CombinedScopeIdentityMixin:
     _enterprise: ReadableArtifactStore
 
     def scope_for_path(self, path: Path) -> Literal["enterprise", "engagement", "unknown"]:
-        scope = self._engagement.scope_for_path(path)
-        return scope if scope != "unknown" else self._enterprise.scope_for_path(path)
+        scope = self._enterprise.scope_for_path(path)
+        return scope if scope != "unknown" else self._engagement.scope_for_path(path)
 
     def scope_of_entity(self, artifact_id: str) -> Literal["enterprise", "engagement", "unknown"]:
         scope = self._engagement.scope_of_entity(artifact_id)

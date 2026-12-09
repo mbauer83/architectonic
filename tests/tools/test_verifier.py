@@ -14,7 +14,7 @@ import pytest
 
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.application.verification.artifact_verifier_registry import ArtifactRegistry
-from src.infrastructure.artifact_index import shared_artifact_index
+from src.infrastructure.artifact_index import combined_artifact_index, shared_artifact_index
 from src.infrastructure.verification.verifier_factory import build_artifact_verifier
 
 # ---------------------------------------------------------------------------
@@ -508,9 +508,10 @@ rectangle "Target" <<Requirement>> as REQ_TgtBbb
         assert not result.valid
         assert any(i.code == "E121" for i in result.issues)
 
-    def test_enterprise_outgoing_cannot_target_engagement_entity(self, tmp_path: Path) -> None:
+    @pytest.mark.parametrize("enterprise_name", ["enterprise-repository", "z-shared-model"])
+    def test_enterprise_outgoing_cannot_target_engagement_entity(self, tmp_path: Path, enterprise_name: str) -> None:
         eng_root = tmp_path / "engagements" / "ENG-T" / "architecture-repository"
-        ent_root = tmp_path / "enterprise-repository"
+        ent_root = tmp_path / enterprise_name
         (eng_root / "model").mkdir(parents=True)
         (ent_root / "model").mkdir(parents=True)
 
@@ -527,10 +528,25 @@ rectangle "Target" <<Requirement>> as REQ_TgtBbb
         # Enterprise outgoing targeting engagement entity → error
         out_path = ent_root / "model" / "motivation" / "requirement" / f"{ent_id}.outgoing.md"
         _write(out_path, _outgoing(ent_id, [("archimate-association", eng_id)]))
-        registry = ArtifactRegistry(shared_artifact_index([eng_root, ent_root]))
+        registry = ArtifactRegistry(combined_artifact_index(eng_root, ent_root))
         result = ArtifactVerifier(registry, catalogs=_catalogs()).verify_outgoing_file(out_path)
         assert not result.valid
         assert any(i.code == "E130" for i in result.issues)
+
+    def test_custom_enterprise_outgoing_cannot_name_an_engagement_source(self, tmp_path: Path) -> None:
+        eng_root = tmp_path / "engagement"
+        ent_root = tmp_path / "z-shared-model"
+        eng = "REQ@1000000000.EngAaa.eng-req"
+        ent = "REQ@2000000000.EntBbb.ent-req"
+        model = Path("model/motivation/requirement")
+        _write(eng_root / model / f"{eng}.md", _entity(eng))
+        _write(ent_root / model / f"{ent}.md", _entity(ent))
+        out_path = ent_root / model / f"{ent}.outgoing.md"
+        _write(out_path, _outgoing(eng, [("archimate-association", ent)]))
+
+        registry = ArtifactRegistry(combined_artifact_index(eng_root, ent_root))
+        result = ArtifactVerifier(registry, catalogs=_catalogs()).verify_outgoing_file(out_path)
+        assert any(issue.code == "E131" for issue in result.issues)
 
 
 class TestVerifyDocumentFile:

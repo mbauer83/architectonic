@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import hashlib
-import os
 import threading
 from collections import Counter
 from pathlib import Path
@@ -23,7 +22,7 @@ from src.application.artifacts._query_helpers import (
     to_set,
 )
 from src.application.ports import Candidate
-from src.application.repository_confinement import repository_path
+from src.application.repository_confinement import is_enterprise_owned, is_within, repository_path
 from src.domain.ontology_representation.artifact_types import (
     ALL_SEARCHABLE_KINDS,
     ArtifactSummary,
@@ -560,13 +559,10 @@ class ArtifactIndex(_ReverseReferenceQueries, _ScratchpadNoteQueries, _IconQueri
     # ── Scope ─────────────────────────────────────────────────────────────────
 
     def scope_for_path(self, path: Path) -> Literal["enterprise", "engagement", "unknown"]:
-        # A mount states its scope; asking the workspace again read its configuration from disk for
-        # every path. Both sides are resolved, so comparing their text compares locations.
-        resolved = os.path.realpath(path)
-        for mount in self.repo_mounts:
-            root = str(mount.root)
-            if resolved == root or resolved.startswith(root + os.sep):
-                return "enterprise" if mount.scope == "enterprise" else "engagement"
+        if any(is_enterprise_owned(path, mount.root) for mount in self.repo_mounts if mount.scope == "enterprise"):
+            return "enterprise"
+        if any(is_within(path, mount.root) for mount in self.repo_mounts if mount.scope == "engagement"):
+            return "engagement"
         return "unknown"
 
     def scope_of_entity(self, artifact_id: str) -> Literal["enterprise", "engagement", "unknown"]:

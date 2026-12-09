@@ -5,7 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Literal
 
-from src.domain.ontology_representation.artifact_types import RepoMount, infer_mount
+from src.domain.ontology_representation.artifact_types import RepoMount, infer_engagement_label
+from src.domain.repository.repo_scope import MountScope
 from src.domain.repository.repo_scope import infer_repo_scope as scope_from_resolved_path
 from src.domain.yaml_documents import parse_yaml
 
@@ -199,5 +200,13 @@ def infer_repo_scope(path: Path, *, start: Path | None = None) -> RepoScope:
     return scope_from_resolved_path(resolved)
 
 
-def resolve_mount(root: Path) -> RepoMount:
-    return infer_mount(root.resolve())
+def resolve_mount(root: Path, *, scope: MountScope | None = None) -> RepoMount:
+    """Resolve the tier from an explicit role or the repository's enclosing workspace."""
+    resolved = root.expanduser().resolve()
+    if scope is None:
+        roots = resolve_workspace_repo_roots(resolved)
+        if roots is None:
+            scope = scope_from_resolved_path(resolved)
+        else:
+            scope = "enterprise" if resolved == roots[1] else "engagement"
+    return RepoMount(resolved, scope, infer_engagement_label(resolved, scope=scope))

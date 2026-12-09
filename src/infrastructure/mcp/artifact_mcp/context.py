@@ -18,12 +18,14 @@ from typing import Literal
 
 from src.application.artifacts.query import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED, reader_scope
+from src.application.ports import ReadableArtifactStore
 from src.application.read_models import ReadModelVersion
 from src.application.verification.artifact_verifier import ArtifactRegistry, ArtifactVerifier
 from src.config.repo_paths import MODEL
-from src.config.workspace_paths import resolve_workspace_repo_roots
+from src.config.workspace_paths import resolve_mount, resolve_workspace_repo_roots
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
-from src.infrastructure.artifact_index import as_elements, notify_paths_changed, shared_artifact_index
+from src.infrastructure.artifact_index import as_elements, combined_artifact_index, shared_artifact_index
+from src.infrastructure.artifact_index.bootstrap import notify_paths_changed
 from src.infrastructure.artifact_index.coordination import (
     publish_authoritative_mutation,
     publish_background_refresh_completed,
@@ -254,6 +256,19 @@ def repo_cached(roots_key_str: str) -> ArtifactRepository:
     return whole_repo_cached(roots_key_str).read_as(reader_scope())
 
 
+def _index_for_roots(roots: list[Path]) -> ReadableArtifactStore:
+    """Open the roots in MCP selection order, which carries their roles for a two-tier selection."""
+    if len(roots) == 2:
+        return combined_artifact_index(roots[0], roots[1])
+    if len(roots) == 1:
+        configured = _configured_repo_root("ARCH_ENTERPRISE_ROOT")
+        if configured is None and (workspace := _workspace_repo_roots()) is not None:
+            configured = workspace[1]
+        if configured is not None and roots[0].resolve() == configured.resolve():
+            return shared_artifact_index([resolve_mount(roots[0], scope="enterprise")])
+    return shared_artifact_index(roots)
+
+
 @lru_cache(maxsize=8)
 def whole_repo_cached(roots_key_str: str) -> ArtifactRepository:
     roots = [Path(p) for p in roots_key_str.split("|") if p]
@@ -261,7 +276,7 @@ def whole_repo_cached(roots_key_str: str) -> ArtifactRepository:
     if shared is not None:
         return shared
     # A reader's repository: a promoted element read as one element; `registry_cached` keeps the index itself.
-    index = as_elements(shared_artifact_index(roots))
+    index = as_elements(_index_for_roots(roots))
     return ArtifactRepository(
         index,
         excluded_entity_types=process_runtime_catalogs().ontology.entity_types_with_class("internal"),
@@ -273,7 +288,7 @@ def whole_repo_cached(roots_key_str: str) -> ArtifactRepository:
 @lru_cache(maxsize=8)
 def registry_cached(roots_key_str: str) -> ArtifactRegistry:
     roots = [Path(p) for p in roots_key_str.split("|") if p]
-    return ArtifactRegistry(shared_artifact_index(roots))
+    return ArtifactRegistry(_index_for_roots(roots))
 
 
 def verifier_for(roots_key_str: str, *, include_registry: bool) -> ArtifactVerifier:
