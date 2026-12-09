@@ -4,15 +4,18 @@ The skills gate holds the tools and arguments a skill spells. It cannot read the
 says a stress analysis has, the REST addresses a skill gives for parity, or the status and verdict words it uses.
 Each is held here against the product's own declaration:
 
-* `architecture-decisions`: its `SKILL.md` and `references/stress-analysis.md`.
+* `architecture-decisions`: its `SKILL.md` and `references/stress-analysis.md`;
+* `architecture-modelling`: its `SKILL.md` and `references/diagrams.md`.
 """
 
 from __future__ import annotations
 
 import re
-from typing import get_args
+from pathlib import Path
+from typing import Any, get_args
 
 from src.application.change_sets.candidate_architecture import CandidateState
+from src.domain.diagrams.layout import arrange_intents
 from src.domain.repository.repo_default_schemata import BASE_DOCUMENT_SCHEMAS
 from src.domain.repository.repo_default_stress_analysis import (
     DEGRADES,
@@ -30,12 +33,45 @@ from src.infrastructure.skills.catalog import SERVED_SKILLS
 
 DECISIONS = SERVED_SKILLS / "architecture-decisions"
 STRESS_REFERENCE = DECISIONS / "references" / "stress-analysis.md"
+MODELLING = SERVED_SKILLS / "architecture-modelling"
+DIAGRAMS_REFERENCE = MODELLING / "references" / "diagrams.md"
+_VERIFIER_SOURCES = Path(__file__).resolve().parents[2] / "src"
 
 _ROUTE = re.compile(r"`(GET|POST|PUT|PATCH|DELETE) (/api/[^`\s]+)`|`(/api/[^`\s]+)`")
 _PARAMETER = re.compile(r"\{[^}]+\}")
 _CODE = re.compile(r"`([^`]+)`")
 #: A family of addresses, written `/api/candidates…`: held as a prefix some served address has.
 _FAMILY = "…"
+_FINDING_CODE = re.compile(r"\b([EWA]\d{3})\b")
+_TYPE_ARGUMENT = re.compile(
+    r"""\b(?:artifact_type|target)\s*=\s*["']([a-z0-9-]+)["']|\bfilter\s*=\s*\[["']([a-z0-9-]+)["']\]"""
+)
+_DIAGRAM_TYPE_ARGUMENT = re.compile(r"""\bdiagram_type\s*=\s*["']([a-z0-9-]+)["']""")
+
+
+def _catalogue() -> dict[str, Any]:
+    from src.infrastructure.mcp.artifact_mcp.write.entity import artifact_help
+
+    return dict(artifact_help())
+
+
+def _entity_types() -> set[str]:
+    return {name for names in _catalogue()["entity_types_by_domain"].values() for name in names}
+
+
+def _diagram_types() -> set[str]:
+    return {entry["name"] for entry in _catalogue()["diagram_types"]}
+
+
+def finding_codes_not_reported(text: str) -> set[str]:
+    """Every verifier code `text` names that no rule under `src/` states."""
+    named = set(_FINDING_CODE.findall(text))
+    sources = "\n".join(
+        path.read_text(encoding="utf-8")
+        for folder in ("application/verification", "domain")
+        for path in (_VERIFIER_SOURCES / folder).rglob("*.py")
+    )
+    return {code for code in named if f'"{code}"' not in sources}
 
 
 def _shape(template: str) -> str:
@@ -117,6 +153,50 @@ class TestThePlanningSkill:
 
         assert "at most 300 characters" in self.text
         assert candidate_architecture.DESCRIPTION_LIMIT == 300
+
+
+class TestTheModellingSkill:
+    skill = (MODELLING / "SKILL.md").read_text(encoding="utf-8")
+    diagrams = DIAGRAMS_REFERENCE.read_text(encoding="utf-8")
+
+    def test_every_rest_address_named_is_served(self) -> None:
+        for text in (self.skill, self.diagrams):
+            assert _ROUTE.findall(text), "no REST address named: the check reads nothing"
+            assert rest_addresses_not_served(text) == []
+
+    def test_every_element_and_diagram_type_passed_is_in_the_catalogue(self) -> None:
+        text = self.skill + self.diagrams
+        elements = {first or second for first, second in _TYPE_ARGUMENT.findall(text)}
+        diagrams = set(_DIAGRAM_TYPE_ARGUMENT.findall(text))
+
+        assert elements and elements <= _entity_types()
+        assert diagrams and diagrams <= _diagram_types()
+
+    def test_the_diagram_types_the_reference_chooses_between_are_the_catalogues(self) -> None:
+        choosing = self.diagrams.split("## Choosing", 1)[1].split("\n## ", 1)[0]
+        named = {word for word in _CODE.findall(choosing) if re.fullmatch(r"[a-z0-9-]+", word)} - {"assurance"}
+
+        assert named and named <= _diagram_types() | {"viewpoint"}
+
+    def test_the_arrange_intents_are_the_ones_arranging_takes(self) -> None:
+        arranging = self.diagrams.split("## Arranging", 1)[1].split("\n## ", 1)[0]
+        declared = set(arrange_intents._FIELDS)  # noqa: SLF001 - the declaration is the subject
+        named = {word for word in _CODE.findall(arranging) if word in declared or word.endswith("_grouping")}
+
+        assert named == declared
+
+    def test_every_finding_code_named_is_one_the_verifier_reports(self) -> None:
+        assert _FINDING_CODE.findall(self.skill + self.diagrams)
+        assert finding_codes_not_reported(self.skill + self.diagrams) == set()
+
+    def test_the_statuses_are_an_elements(self) -> None:
+        status = self.skill.split("**Status.**", 1)[1].split("\n\n", 1)[0]
+
+        assert set(_CODE.findall(status)) == set(_catalogue()["conventions"]["statuses"])
+
+
+def test_a_finding_code_no_rule_states_is_reported() -> None:
+    assert finding_codes_not_reported("E186 and W999") == {"W999"}
 
 
 def test_an_address_nothing_serves_is_reported() -> None:
