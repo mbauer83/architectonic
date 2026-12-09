@@ -4,22 +4,14 @@ import hashlib
 import threading
 from collections import Counter
 from pathlib import Path
-from typing import Callable, Literal, TypeVar
+from typing import Literal
 
 from src.application._diagram_entity_extraction import HeldRecordScope, held_record_scopes
 from src.application.artifacts._query_helpers import (
-    matches_connection,
-    matches_connection_sets,
-    matches_diagram,
-    matches_diagram_sets,
-    matches_document_sets,
-    matches_entity,
-    matches_entity_sets,
     read_connection,
     read_diagram,
     read_document,
     read_entity,
-    to_set,
 )
 from src.application.ports import Candidate
 from src.application.repository_confinement import is_enterprise_owned, is_within, repository_path
@@ -31,7 +23,6 @@ from src.domain.ontology_representation.artifact_types import (
     DocumentRecord,
     EntityRecord,
     RepoMount,
-    ScratchpadNoteRecord,
     summary_from_connection,
     summary_from_diagram,
     summary_from_document,
@@ -43,6 +34,7 @@ from src.infrastructure.app_bootstrap import shipped_runtime_catalogs
 
 from . import _sqlite_queries as _q
 from . import _sqlite_search
+from ._artifact_listing import _ArtifactListing
 from ._icon_queries import _IconQueries
 from ._identity_resolver import _IdentityResolver
 from ._mem_store import _MemStore
@@ -57,11 +49,8 @@ from .bootstrap import normalize_mounts, service_key
 from .types import EntityContextConnection, EntityContextReadModel
 from .versioning import ReadModelVersion, build_read_model_etag, read_model_version_at
 
-_T = TypeVar("_T", EntityRecord, ConnectionRecord, DiagramRecord, DocumentRecord, ScratchpadNoteRecord)
 
-
-
-class ArtifactIndex(_ReverseReferenceQueries, _ScratchpadNoteQueries, _IconQueries):
+class ArtifactIndex(_ArtifactListing, _ReverseReferenceQueries, _ScratchpadNoteQueries, _IconQueries):
     def __init__(self, repo_root: Path | list[Path] | list[RepoMount]) -> None:
         mounts = normalize_mounts(repo_root)
         self.repo_mounts: list[RepoMount] = mounts
@@ -236,127 +225,6 @@ class ArtifactIndex(_ReverseReferenceQueries, _ScratchpadNoteQueries, _IconQueri
         self._ensure_loaded()
         with self._lock.reading():
             return self._mem.document(artifact_id)
-
-    # ── Filtered list queries ─────────────────────────────────────────────────
-
-    def _list_sorted(self, collection: dict[str, _T], predicate: Callable[[_T], bool]) -> list[_T]:
-        self._ensure_loaded()
-        with self._lock.reading():
-            results = [v for v in collection.values() if predicate(v)]
-        return sorted(results, key=lambda r: r.artifact_id)
-
-    def list_entities(
-        self,
-        *,
-        artifact_type: str | None = None,
-        domain: str | None = None,
-        subdomain: str | None = None,
-        status: str | None = None,
-        group: str | None = None,
-    ) -> list[EntityRecord]:
-        return self._list_sorted(
-            self._mem.entities,
-            lambda r: matches_entity(
-                r,
-                artifact_type=artifact_type,
-                domain=domain,
-                subdomain=subdomain,
-                status=status,
-                group=group,
-            ),
-        )
-
-    def list_connections(
-        self,
-        *,
-        conn_type: str | None = None,
-        source: str | None = None,
-        target: str | None = None,
-        status: str | None = None,
-        group: str | None = None,
-    ) -> list[ConnectionRecord]:
-        return self._list_sorted(
-            self._mem.connections,
-            lambda r: matches_connection(
-                r,
-                conn_type=conn_type,
-                source=source,
-                target=target,
-                status=status,
-                group=group,
-            ),
-        )
-
-    def list_diagrams(
-        self,
-        *,
-        diagram_type: str | None = None,
-        status: str | None = None,
-        group: str | None = None,
-    ) -> list[DiagramRecord]:
-        return self._list_sorted(
-            self._mem.diagrams,
-            lambda r: matches_diagram(
-                r,
-                diagram_type=diagram_type,
-                status=status,
-                group=group,
-            ),
-        )
-
-    def list_documents(
-        self,
-        *,
-        doc_type: str | None = None,
-        status: str | None = None,
-        group: str | None = None,
-    ) -> list[DocumentRecord]:
-        return self._list_sorted(
-            self._mem.documents,
-            lambda r: matches_document_sets(r, to_set(doc_type), to_set(status))
-            and (group is None or r.group == group),
-        )
-
-    def list_artifacts(
-        self,
-        *,
-        artifact_type: str | list[str] | None = None,
-        domain: str | list[str] | None = None,
-        status: str | list[str] | None = None,
-        include_entities: bool = True,
-        include_connections: bool = False,
-        include_diagrams: bool = False,
-        include_documents: bool = False,
-    ) -> list[ArtifactSummary]:
-        self._ensure_loaded()
-        types = to_set(artifact_type)
-        domains = {d.lower() for d in to_set(domain)}
-        statuses = to_set(status)
-        with self._lock.reading():
-            out: list[ArtifactSummary] = [
-                summary_from_entity(r)
-                for r in self._mem.entities.values()
-                if include_entities and matches_entity_sets(r, types, domains, statuses)
-            ]
-            if include_connections:
-                out.extend(
-                    summary_from_connection(r)
-                    for r in self._mem.connections.values()
-                    if matches_connection_sets(r, types, statuses)
-                )
-            if include_diagrams:
-                out.extend(
-                    summary_from_diagram(r)
-                    for r in self._mem.diagrams.values()
-                    if matches_diagram_sets(r, types, statuses)
-                )
-            if include_documents:
-                out.extend(
-                    summary_from_document(r)
-                    for r in self._mem.documents.values()
-                    if matches_document_sets(r, types, statuses)
-                )
-        return sorted(out, key=lambda s: s.artifact_id)
 
     # ── Richer reads ──────────────────────────────────────────────────────────
 
