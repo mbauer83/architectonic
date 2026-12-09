@@ -36,7 +36,7 @@ def initialise_repo(
     repo_root_path: Path, enterprise_root_path: Path | None, args: argparse.Namespace
 ) -> "ArtifactRepository":
     from src.application.artifacts.query import ArtifactRepository
-    from src.infrastructure.app_bootstrap import process_runtime_catalogs
+    from src.infrastructure.app_bootstrap import process_runtime_catalogs, repo_specializations
     from src.infrastructure.artifact_index import as_elements, combined_artifact_index, shared_artifact_index
     from src.infrastructure.backend import startup_reconciliation
     from src.infrastructure.backend._group_registry_startup import repair_group_registries
@@ -62,6 +62,11 @@ def initialise_repo(
     startup_reconciliation.settle_submissions_in_flight(enterprise_root_path)
     startup_reconciliation.forget_interrupted_worktrees(roots)
     repair_group_registries(repo_root_path, enterprise_root_path)
+    if enterprise_root_path is not None:
+        try:
+            repo_specializations(repo_root_path, enterprise_root_path)
+        except ValueError as exc:
+            raise RepositoryNotServable(str(exc)) from exc
     # Class A profile-registry validation before the index build: a malformed registry or an
     # undefined binding makes the profile subsystem untrustworthy (engagement aborts,
     # enterprise warns) — mirrors the group-registry posture above (WU-Q1).

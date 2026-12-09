@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 from src.application.assurance.edge_catalog import EdgeCatalogSource
@@ -70,6 +71,11 @@ def _load_archimate_specializations() -> SpecializationCatalog:
     if roots is None:
         return SpecializationCatalog.empty()
     engagement_root, enterprise_root = roots
+    return repo_specializations(engagement_root, enterprise_root)
+
+
+def repo_specializations(engagement_root: Path, enterprise_root: Path | None) -> SpecializationCatalog:
+    """Load ArchiMate specialization declarations from the roots the caller actually uses."""
     return load_specialization_catalog_for_repos(
         _ARCHIMATE_META_ALIAS,
         enterprise_root=enterprise_root,

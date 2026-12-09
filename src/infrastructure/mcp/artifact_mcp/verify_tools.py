@@ -17,6 +17,7 @@ from src.application.verification.artifact_verifier_types import (
 from src.application.verification.evaluation import PassCancellation
 from src.domain.paging import PageRequest
 from src.domain.repository.artifact_location import ArtifactKindName, artifact_kind_at
+from src.infrastructure.app_bootstrap import repo_specializations
 from src.infrastructure.mcp.artifact_mcp.context import RepoScope, resolve_repo_roots, roots_key, verifier_for
 from src.infrastructure.mcp.artifact_mcp.formatting import as_verification_result_dict
 from src.infrastructure.mcp.artifact_mcp.verify_page import repository_names, results_page
@@ -58,6 +59,8 @@ async def artifact_verify(
         repo_preset=None,
         enterprise_root=None,
     )
+    if len(roots) == 2:
+        repo_specializations(roots[0], roots[1])
     key = roots_key(roots)
     repositories = repository_names(repo_scope, roots)
     verifier = verifier_for(key, include_registry=True)
