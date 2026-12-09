@@ -35,7 +35,7 @@ const mounted = (changes: readonly { key: string; text: string }[]) => {
         ...exits,
         session,
         editing: {
-          session, statedGroupings: () => [], restate: () => Promise.resolve(true), reference: () => null,
+          session, statedGroupings: () => [], switches: ref([]), storedOptions: () => ({}), restate: () => Promise.resolve(true), reference: () => null,
           changes: pending, saving: ref(false), error: ref(null), stale: ref(false), undoStep: ref(null), redoStep: ref(null),
           returnToAutomatic: () => undefined, discard: () => undefined, save: () => Promise.resolve(true),
         },

@@ -76,8 +76,9 @@ class LaidOutDiagram:
     groupings: tuple[StatedGrouping, ...] = ()
     #: What each drawn element is, by alias, where the diagram's own statements tell.
     kinds: Mapping[str, DrawnKind] = field(default_factory=dict)
-    #: Whether the diagram's boxes for a domain and for a type are computed, and so addressed by rule.
-    #: False once the diagram states a ruled grouping: every box it draws is then one it states.
+    #: Whether the picture's boxes for a domain and for a type are addressed by rule. The picture tells
+    #: which it computed — only the renderer gives a box a domain's or a type's alias, and only for a kind
+    #: the diagram's switches leave automatic — so this is False only where a projection draws the picture.
     boxes_are_computed: bool = True
     #: The picture takes its membership and relation notation from a projection.
     projected: bool = False

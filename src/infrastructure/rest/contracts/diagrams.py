@@ -21,6 +21,7 @@ from src.infrastructure.purpose_lines_wire import PurposeEntrySpec
 from src.infrastructure.rest.contracts.baseline_standing import BaselineStandingContract
 from src.infrastructure.rest.contracts.connections import ConnectionSummary
 from src.infrastructure.rest.contracts.diagram_groupings import AuthoredGroupingResponse as AuthoredGroupingResponse
+from src.infrastructure.rest.contracts.diagram_groupings import NamedBoxResponse
 from src.infrastructure.rest.contracts.diagram_layout import DiagramLayoutContract
 from src.infrastructure.rest.contracts.diagram_purpose import DiagramPurposeResponse
 from src.infrastructure.rest.contracts.diagram_reference import DiagramReference
@@ -29,6 +30,7 @@ from src.infrastructure.rest.contracts.entities import (
     EntityDisplayItemResponse,
     EntitySummary,
 )
+from src.infrastructure.rest.contracts.hand_drawn import HandDrawnResponse as HandDrawnResponse
 from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.viewpoints import ViewpointApplicationResponse
 from src.infrastructure.rest.contracts.wire_nulls import NullsOmitted
@@ -250,7 +252,7 @@ class DiagramEntityDiscoveryResponse(PageEnvelope):
     suggested_entities: list[HopSuggestionGroup]
 
 
-class DerivedViewEntityResponse(Closed):
+class DerivedViewEntityResponse(NullsOmitted):
     """One entity a model-backed diagram derived rather than the author placing it.
 
     ``item_type`` and ``role`` are the diagram-type module's own vocabulary — generic code forwards
@@ -266,39 +268,25 @@ class DerivedViewEntityResponse(Closed):
     excluded: bool
 
 
-class DiagramPreviewResponse(Closed):
+class DiagramPreviewResponse(NullsOmitted):
     """What a diagram write would produce, without writing it.
 
-    ``image`` is null when rendering failed and ``warnings`` says why — a preview that cannot render
-    is still a successful answer about the write. ``derived_entities`` is null when the diagram type
+    ``image`` is absent when rendering failed and ``warnings`` says why — a preview that cannot render
+    is still a successful answer about the write. ``derived_entities`` is absent when the diagram type
     derives nothing, which is not the same as deriving nothing *this time*: an empty list means the
     projection ran and found no candidates, and the two read differently to a user.
+
+    ``authored_groupings`` are the groupings the write would store, with the box switches it turns applied;
+    ``boxes_written_down`` and ``boxes_replaced`` say what turning them did.
     """
 
     puml: str
-    image: str | None
+    image: str | None = None
     warnings: list[str]
-    derived_entities: list[DerivedViewEntityResponse] | None
-
-
-class HandDrawnRelationResponse(NullsOmitted):
-    """A relation only a hand-drawn picture has: its two ends by name, and the model's type for it."""
-
-    source: str
-    target: str
-    #: As a reader names it (`assignment`). Absent where the diagram's connections give the pair no one type.
-    type: str | None = None
-
-
-class HandDrawnResponse(NullsOmitted):
-    """What a hand-drawn picture has that its generated picture would not, named as a reader sees it: boxes
-    by their labels, elements by their names, relations by the names of their ends — never PlantUML aliases."""
-
-    boxes: list[str]
-    elements: list[str]
-    relations: list[HandDrawnRelationResponse]
-    #: A layout direction the picture states, `left to right`.
-    directions: list[str]
+    derived_entities: list[DerivedViewEntityResponse] | None = None
+    authored_groupings: list[AuthoredGroupingResponse] | None = None
+    boxes_written_down: list[NamedBoxResponse]
+    boxes_replaced: list[NamedBoxResponse]
 
 
 class DiagramDetailResponse(NullsOmitted):

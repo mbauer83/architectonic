@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from src.application.repository_upgrade.ports import UpgradeStep
+from src.application.repository_upgrade.steps.archimate_box_switches import ArchimateBoxSwitchesStep
 from src.application.repository_upgrade.steps.assurance_clearance_declaration import (
     AssuranceClearanceDeclarationStep,
 )
@@ -86,7 +87,9 @@ from src.domain.repository.repository_upgrade import StepIdentity
 # its content under a `-local` slug that its applications, pins and forks are respelled to follow.
 # "14" declares a role's `Assurance Clearance` in a role schema a repository already holds, checked against the
 # TLP 2.0 levels: a copy that predates it leaves the attribute free text and the editor without its levels.
-FORMAT_CONTRACT_VERSION = "14"
+# "15" states both box switches (`layer_boxes`, `type_boxes`) `own` on an ArchiMate diagram that states a ruled
+# grouping: the renderer reads the switches alone, and the grouping no longer turns computed boxes off by itself.
+FORMAT_CONTRACT_VERSION = "15"
 
 
 def stamped_by_a_newer_product(recorded: str) -> bool:
@@ -123,6 +126,7 @@ def build_registry(selection_resolutions: Mapping[str, SelectionMode] | None = N
     registry.register(ViewDerivationMachineRootsStep())
     registry.register(UnstatedPropertyRowsStep())
     registry.register(C4DirectionRenderingOptionStep())
+    registry.register(ArchimateBoxSwitchesStep())
     registry.register(GroupMetaOntologyRenameStep())
     registry.register(DiagramIdentityKeysStep())
     registry.register(EntityListNamesElementsStep())

@@ -20,15 +20,26 @@ export type DiagramComposition = {
   grouping_intents?: readonly GroupingIntent[]
   /** Values for the rendering options the diagram type offers, by option name; absent keeps a stored diagram's own. */
   rendering_options?: Readonly<Record<string, string>>
+  /**
+   * The rendering options the stated groupings were written under, where those are not the stored diagram's: a
+   * session that adopted the boxes a turned switch made, or a preview of an edit that names no stored diagram.
+   * What a box switch turns from, laid over the stored options.
+   */
+  switches_from?: Readonly<Record<string, string>>
 }
+
+/** A composition previewed as the write it stands for draws it. */
+export type DiagramPreview = DiagramComposition
 
 /**
  * Moving instances into one of the diagram's own boxes (`nest`, by grouping id) or out of the box they
- * are in (`unnest`), as the arrange route spells them; the server compiles them (`grouping_intents.py`).
+ * are in (`unnest`), and deleting one of those boxes, never what it holds (`delete_grouping`), as the arrange
+ * route spells them; the server compiles them in order (`grouping_intents.py`).
  */
 export type GroupingIntent =
   | { readonly intent: 'nest'; readonly keys: readonly string[]; readonly grouping: string }
   | { readonly intent: 'unnest'; readonly keys: readonly string[] }
+  | { readonly intent: 'delete_grouping'; readonly grouping: string }
 
 /** A composition, plus what the write itself decides. */
 export type DiagramWriteBody = DiagramComposition & {

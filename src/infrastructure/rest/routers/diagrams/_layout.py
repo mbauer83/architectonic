@@ -48,12 +48,12 @@ from src.infrastructure.rest.contracts.diagram_layout_editing import (
 )
 from src.infrastructure.rest.dependencies import runtime_catalogs_dependency
 from src.infrastructure.rest.routers import state as s
-from src.infrastructure.rest.routers._failures import rejected_input
 from src.infrastructure.rest.routers._openapi import (
     READ_RESPONSES,
     TAG_DIAGRAMS,
     WRITE_RESPONSES,
 )
+from src.infrastructure.rest.routers.diagrams._drawn_by_hand import drawn_by_hand
 from src.infrastructure.rest.routers.diagrams._reading_lens_request import reading_lens
 from src.infrastructure.rest.routers.picture_reads import (
     drawn_shapes,
@@ -158,7 +158,7 @@ def preview_diagram_layout_geometry(
             diagram_types=catalogs.diagram_types,
         )
     except BodyWrittenByHand as refused:
-        raise rejected_input(str(refused), field=refused.field) from refused
+        raise drawn_by_hand(refused) from refused
     except ValueError as undrawable:  # the stored composition no longer draws, as `geometry_read` answers it
         raise HTTPException(422, str(undrawable)) from undrawable
     sources = picture_sources(catalogs)

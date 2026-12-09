@@ -19,6 +19,7 @@ import CanvasDrawn, { one } from './CanvasDrawn'
 import ArrangingWarnings from './ArrangingWarnings.vue'
 import CanvasDraftMarks from './CanvasDraftMarks.vue'
 import CanvasOutlines from './CanvasOutlines.vue'
+import CanvasBoxMarks from './CanvasBoxMarks.vue'
 import CanvasBreachMarks from './CanvasBreachMarks.vue'
 import CanvasSelection from './CanvasSelection.vue'
 import CanvasLineHandles from './CanvasLineHandles.vue'
@@ -307,6 +308,11 @@ const shapeOrder = computed(() => pieces.value.flatMap((piece) => (piece.kind ==
       v-if="outlined?.length"
       :session="session"
       :aliases="outlined"
+    />
+
+    <CanvasBoxMarks
+      v-if="!readonly"
+      :session="session"
     />
 
     <slot />

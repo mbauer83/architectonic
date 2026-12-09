@@ -104,7 +104,7 @@ class _View:
             puml_body=body_after_frontmatter(text), entity_ids_used=stated.get("entity-ids-used"),
             connection_ids_used=stated.get("connection-ids-used"), manual_layout=bool(stated.get("manual-layout")),
         )
-        extra = {key: stated[key] for key in ("authored-groupings", "layout") if key in stated}
+        extra = {key: stated[key] for key in ("authored-groupings", "layout", "rendering-options") if key in stated}
         head, fence, body = written.partition("last-updated:")
         injected = yaml.safe_dump(extra, sort_keys=False) if extra else ""
         self.path.write_text(head + injected + fence + body, encoding="utf-8")
@@ -354,6 +354,17 @@ class TestWhatVerificationSays:
         (issue,) = [issue for issue in view.issues() if issue["code"] == "W375"]
         assert issue["severity"] == "warning"
         assert "rule:domain=strategy" in issue["message"] and "rule:domain=application" not in issue["message"]
+
+    def test_a_rule_for_a_kind_of_box_the_diagram_owns_draws_nothing(self, repo: Path) -> None:
+        """B200: with its layer boxes its own, no layer box is computed, so a layer's rule key addresses none."""
+        view = _View(repo)
+        view.write_frontmatter(**{
+            "rendering-options": {"layer_boxes": "own"},
+            "layout": {"boxes": {"rule:domain=application": {"x": 0, "y": 0, "w": 900, "h": 300}}},
+        })
+
+        (issue,) = [issue for issue in view.issues() if issue["code"] == "W375"]
+        assert "rule:domain=application" in issue["message"]
 
     def test_the_four_things_the_geometry_decides_are_warnings_and_do_not_refuse_the_write(self, repo: Path) -> None:
         view = _View(repo)

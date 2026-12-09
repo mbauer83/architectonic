@@ -81,8 +81,10 @@ export const contentChanges = (
   ]
   const regrouped = (now.regroupings ?? []).map((intent, at) => ({
     key: `regrouped:${at}`,
-    text: `${intent.intent === 'nest' ? `Nested in ${boxNamed(intent.grouping)}` : 'Taken out of its box'}: `
-      + intent.keys.map(instanceNamed).join(', '),
+    text: intent.intent === 'delete_grouping'
+      ? `Box deleted: ${boxNamed(intent.grouping)} — what it held stays on the diagram`
+      : `${intent.intent === 'nest' ? `Nested in ${boxNamed(intent.grouping)}` : 'Taken out of its box'}: `
+        + intent.keys.map(instanceNamed).join(', '),
   }))
   const removed = [
     ...[...now.removed ?? []].filter((alias) => drawnBefore.has(alias)).map((alias) => ({

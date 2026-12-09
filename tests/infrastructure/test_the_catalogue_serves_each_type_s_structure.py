@@ -56,7 +56,9 @@ def test_the_route_serves_a_declared_type_s_rules(client: TestClient) -> None:
 
 
 @pytest.mark.parametrize(("name", "offered"), [
-    ("archimate-application", {"direction": "top_to_bottom", "type_markers": "icons"}),
+    ("archimate-application", {
+        "direction": "top_to_bottom", "type_markers": "icons", "layer_boxes": "automatic", "type_boxes": "automatic",
+    }),
     ("c4-container", {"direction": "left_to_right", "node_descriptions": "hidden"}),
     ("activity", {}),
 ])
@@ -70,6 +72,9 @@ def test_the_route_serves_the_rendering_options_a_type_offers_with_their_default
     assert {option["name"]: option["default"] for option in options} == offered
     for option in options:
         assert option["default"] in [value["value"] for value in option["values"]] and option["label"]
+        # A switch (B200) names its two values among the option's own.
+        if option["switch"] is not None:
+            assert {option["switch"]["on"], option["switch"]["off"]} == {value["value"] for value in option["values"]}
 
 
 def test_an_unknown_type_is_not_found(client: TestClient) -> None:

@@ -20,7 +20,7 @@ import yaml  # type: ignore[import-untyped]
 
 from src.application.artifacts.parsing import extract_yaml_block
 from src.application.repository_upgrade.ports import RepoUpgradeView, RepoUpgradeWriter
-from src.application.repository_upgrade.steps._frontmatter_blocks import block_span, with_block
+from src.application.repository_upgrade.steps._frontmatter_blocks import block_span, with_block, with_block_inserted
 from src.application.repository_upgrade.steps._frontmatter_scan import list_frontmatter_candidate_files
 from src.domain.diagrams.diagram_type_field import DIAGRAM_TYPE_KEY, stated_diagram_type
 from src.domain.diagrams.rendering_options import RENDERING_OPTIONS_KEY
@@ -74,11 +74,7 @@ def _cut_legacy_line(lines: list[str]) -> list[str]:
 
 def _with_option_lines(lines: list[str], options: dict) -> list[str]:
     """*lines* stating *options* as their own block after the diagram's type, where the file states none."""
-    if not options or block_span(lines, RENDERING_OPTIONS_KEY) is not None:
-        return lines
-    after = next((i + 1 for i, line in enumerate(lines) if line.startswith(f"{DIAGRAM_TYPE_KEY}:")), len(lines))
-    dumped = str(yaml.safe_dump({RENDERING_OPTIONS_KEY: options}, sort_keys=False)).rstrip("\n").split("\n")
-    return [*lines[:after], *dumped, *lines[after:]]
+    return with_block_inserted(lines, RENDERING_OPTIONS_KEY, options, after=DIAGRAM_TYPE_KEY)
 
 
 class C4DirectionRenderingOptionStep:

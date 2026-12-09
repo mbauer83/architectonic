@@ -31,3 +31,22 @@ def with_block(text: str, key: str, value: object) -> str:
         return text
     dumped = str(yaml.safe_dump({key: value}, sort_keys=False, allow_unicode=True)).rstrip("\n").split("\n")
     return "\n".join([*lines[: span[0]], *dumped, *lines[span[1]:]])
+
+
+def with_block_inserted(lines: list[str], key: str, value: object, *, after: str) -> list[str]:
+    """*lines* stating *value* under top-level *key*, as a block of its own after the line of top-level *after*
+    (at the end where there is none); unchanged where *key* is stated already or *value* is empty."""
+    if not value or block_span(lines, key) is not None:
+        return lines
+    at = next((index + 1 for index, line in enumerate(lines) if line.startswith(f"{after}:")), len(lines))
+    dumped = str(yaml.safe_dump({key: value}, sort_keys=False, allow_unicode=True)).rstrip("\n").split("\n")
+    return [*lines[:at], *dumped, *lines[at:]]
+
+
+def with_block_stated(text: str, key: str, value: object, *, after: str) -> str:
+    """*text* with top-level *key* stating *value*: its block re-dumped where it has one, else inserted after
+    *after*."""
+    lines = text.split("\n")
+    if block_span(lines, key) is not None:
+        return with_block(text, key, value)
+    return "\n".join(with_block_inserted(lines, key, value, after=after))

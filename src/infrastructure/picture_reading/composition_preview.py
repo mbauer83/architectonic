@@ -16,9 +16,13 @@ from pathlib import Path
 from typing import Any
 
 from src.application.runtime_catalogs import RuntimeCatalogs
+from src.domain.artifact_id import stable_id
+from src.domain.diagrams.authored_groupings import with_grouping_ids
+from src.domain.diagrams.rendering_options import stated_options
 from src.infrastructure.diagram_composition import render_composition
 from src.infrastructure.picture_reading.proposals import GeometryPreviewBody
 from src.infrastructure.rendering.layout.diagram_geometry import empty_geometry, geometry_response
+from src.infrastructure.rendering.layout.empty_boxes import with_empty_boxes
 
 
 def draws_nothing(body: GeometryPreviewBody) -> bool:
@@ -39,12 +43,26 @@ def previewed_geometry(
     if draws_nothing(body):
         return empty_geometry(artifact_id, body.name)
     elements, relations = body.proposals(catalogs, repo)
+    # Drawn with the diagram's options and the session's laid over them; a box switch the session turned is
+    # applied to its groupings, which the answer carries back so the session edits the boxes the save writes.
+    # A session that adopted them states the options they were written under (`switches_from`), and a switch
+    # turns from those.
+    stored = stated_options(base)
     composed = render_composition(
         body, repo=repo, repo_root=root, proposed_entities=elements, proposed_connections=relations,
+        stored_options=stored, switches_from=stored,
     )
-    frontmatter = {**base, **composed.statements(body)}
+    # Identified as the save identifies them, so that every box the picture draws is addressed by the id its
+    # grouping will have: one not identified leaves every box of the picture without its key.
+    groupings = composed.authored_groupings
+    if groupings is not None:
+        groupings = with_grouping_ids(groupings, diagram_id=stable_id(artifact_id))
+    frontmatter = {**base, **composed.statements(body), "authored-groupings": groupings}
     puml = lensed(composed.puml) if lensed else composed.puml
-    return geometry_response(
+    # A box the session keeps though it holds nothing is drawn for its editor; the save leaves it out.
+    geometry = with_empty_boxes(geometry_response(
         puml, artifact_id, frontmatter, root, catalogs.ontology, generated=True,
         arrangement=body.arrangement, previous=previous, restyle_prepared=restyle, proposed=elements,
-    )
+    ), groupings, body.arrangement)
+    switched = composed.boxes.written_down or composed.boxes.replaced
+    return {**geometry, "authored_groupings": groupings, **composed.boxes.answer()} if switched else geometry

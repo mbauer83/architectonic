@@ -23,8 +23,13 @@ def render_domain_boxes(
     stereotype_of: Callable[[str], str],
     connection_alias_pairs: frozenset[frozenset[str]],
     domain_rank_by_alias: dict[str, int],
+    inner: Mapping[str, list[str]] | None = None,
 ) -> list[str]:
-    """One box per domain that still has something to show; fills *domain_rank_by_alias* for the arrows."""
+    """One box per domain that still has something to show; fills *domain_rank_by_alias* for the arrows.
+
+    *inner* holds, by domain, the lines of boxes drawn inside a domain's box after its canvas: the diagram's own
+    type boxes, while its layer boxes are computed."""
+    inner = inner or {}
     lines: list[str] = []
     previous_domain_alias: str | None = None
     previous_domain_members: set[str] = set()
@@ -36,7 +41,7 @@ def render_domain_boxes(
     # Only the domains with something left to show. Claiming empties a domain's list
     # rather than removing the domain, so one an authored grouping emptied still has a key
     # here — and drew an empty labelled box, which a cross-domain grouping makes routine.
-    for domain in (key for key in ordered_domain_keys if domain_entities[key]):
+    for domain in (key for key in ordered_domain_keys if domain_entities[key] or inner.get(key)):
         domain_alias = domain_box_alias(domain)
         lines.append(f'rectangle "{domain.title()}" <<{stereotype_of(domain)}>> as {domain_alias} {{')
         # The same component canvas runs INSIDE each domain box — a domain used
@@ -49,6 +54,7 @@ def render_domain_boxes(
                 alias_namespace=f"{re.sub(r'[^A-Za-z0-9_]', '_', domain)}_",
             )
         )
+        lines.extend(inner.get(domain, ()))
         lines.append("}")
         domain_aliases = {
             alias for entity in domain_entities[domain] if (alias := normalize_puml_alias(entity.display_alias))

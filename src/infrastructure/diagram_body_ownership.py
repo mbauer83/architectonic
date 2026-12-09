@@ -10,7 +10,7 @@ A body is written by hand when the diagram says so (`manual-layout`), or when it
 generated from its own stored composition does not (`hand_drawn_constructs`). The second is what a flag
 cannot answer for a diagram whose body was supplied as text and never marked. Such a replacement is refused,
 naming what would be lost, unless it states `manual_layout: false` — giving the hand-written body up, which
-is what the editor's *Lay out automatically* confirms. The diagram read answers the same question, so the
+is what the editor's *Draw automatically* confirms. The diagram read answers the same question, so the
 editor offers the canvas only where a save will keep what the diagram draws.
 
 What would be lost is named as a reader sees the picture: boxes by their labels, elements by the names they
@@ -124,9 +124,16 @@ def kept_by_hand(artifact_id: str, why: HandWrittenBody, *, regenerated_by: str,
 
 
 class BodyWrittenByHand(CompositionRefused):
-    """A replacement that would discard a picture drawn by hand, without saying to give it up."""
+    """A replacement that would discard a picture drawn by hand, without saying to give it up.
+
+    Its sentence is for a caller that states the field (REST, MCP); `why` is the same answer as data — whether
+    the diagram is marked, and the constructs as the diagram read names them."""
+
+    #: The code REST and MCP answer this refusal under, so an editor words it from what the hand drew.
+    code = "drawn_by_hand"
 
     def __init__(self, artifact_id: str, why: HandWrittenBody) -> None:
+        self.why = why
         super().__init__(
             kept_by_hand(
                 artifact_id, why, regenerated_by="Saving this replacement", instead="Edit the PlantUML body instead",

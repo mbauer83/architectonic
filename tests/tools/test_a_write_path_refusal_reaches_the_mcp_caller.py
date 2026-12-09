@@ -13,10 +13,12 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
+import yaml  # type: ignore[import-untyped]
 from mcp.server.context import ServerRequestContext
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolRequestParams, TextContent
 
+from src.infrastructure.diagram_body_ownership import BodyWrittenByHand, HandWrittenBody, NamedRelation
 from src.infrastructure.mcp import mcp_artifact_server as mcp
 from src.infrastructure.mcp.call_tool_normalizer import install_call_tool_normalizer
 
@@ -46,6 +48,12 @@ def _server() -> MCPServer:
     def crashes() -> dict:
         raise KeyError("internal detail")
 
+    @server.tool(name="redraws")
+    def redraws() -> dict:
+        raise BodyWrittenByHand("ARC@1.a.view", HandWrittenBody(
+            boxes=("Team / Project A",), relations=(NamedRelation("Clerk", "Order API", "serving"),),
+        ))
+
     install_call_tool_normalizer(server)
     return server
 
@@ -55,6 +63,23 @@ def test_a_value_error_is_answered_with_its_sentence() -> None:
 
     assert result.is_error
     assert _text(result) == "Pass diagram_entities to change what it draws."
+
+
+def test_a_picture_drawn_by_hand_is_refused_under_its_code_with_what_the_hand_drew() -> None:
+    """As REST answers it (B200 5.7, 6): the sentence unchanged, and the constructs as data."""
+    result = _invoke(_server(), "redraws")
+
+    assert result.is_error
+    error = yaml.safe_load(_text(result))["error"]
+    assert error["code"] == "drawn_by_hand" and error["path"] == "manual_layout"
+    assert error["message"].startswith("Diagram 'ARC@1.a.view' has a picture drawn by hand: ")
+    assert error["details"] == {
+        "field": "manual_layout", "manual_layout": False,
+        "hand_drawn": {
+            "boxes": ["Team / Project A"], "elements": [], "directions": [],
+            "relations": [{"source": "Clerk", "target": "Order API", "type": "serving"}],
+        },
+    }
 
 
 def test_a_crash_still_reads_as_a_crash() -> None:

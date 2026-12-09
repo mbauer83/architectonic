@@ -10,6 +10,7 @@ from src.application.modeling.diagram_revision import DiagramChanged
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.diagrams.diagram_selection import DiagramSelectionError
 from src.domain.diagrams.layout.layout_patch import LayoutConflict
+from src.infrastructure.diagram_body_ownership import BodyWrittenByHand
 from src.infrastructure.diagram_composition import (
     CompositionRefused,
     DiagramNotStored,
@@ -29,6 +30,7 @@ from src.infrastructure.rest.routers._openapi import (
     WRITE_RESPONSES,
     WriteResultResponse,
 )
+from src.infrastructure.rest.routers.diagrams._drawn_by_hand import drawn_by_hand
 from src.infrastructure.rest.routers.diagrams._write_bodies import (
     CreateDiagramGuiBody,
     DiagramPreviewBody,
@@ -46,7 +48,7 @@ from src.infrastructure.rest.routers.diagrams._write_responses import (
 router = APIRouter(responses=WRITE_RESPONSES)
 
 @router.post("/api/diagrams/preview", tags=[TAG_DIAGRAMS], summary="Preview a diagram write (dry-run)",
-    response_model=DiagramPreviewResponse, responses=WRITE_RESPONSES)
+    response_model=DiagramPreviewResponse, response_model_exclude_none=True, responses=WRITE_RESPONSES)
 def preview_diagram(body: DiagramPreviewBody, catalogs: RuntimeCatalogs = Depends(runtime_catalogs_dependency)) -> dict[str, Any]:  # noqa: E501
     repo_root = s.maybe_engagement_root()
     if repo_root is None:
@@ -61,7 +63,7 @@ def preview_diagram(body: DiagramPreviewBody, catalogs: RuntimeCatalogs = Depend
     # caller was told the server was broken and the only diagnostic stayed in the log. Config and
     # renderer faults still raise plain ValueError and still answer 500, which is honest for them.
     try:
-        composed = render_composition(body, repo=repo, repo_root=repo_root)
+        composed = render_composition(body, repo=repo, repo_root=repo_root, switches_from={})
     except DiagramSelectionError as exc:
         raise rejected_input(str(exc), field="diagram_entities") from exc
     except CompositionRefused as exc:
@@ -71,7 +73,10 @@ def preview_diagram(body: DiagramPreviewBody, catalogs: RuntimeCatalogs = Depend
 
     module = catalogs.diagram_types.get_diagram_type(body.diagram_type)
     derived_entities = derived_entity_rows(module, body.diagram_type, de or {}, repo_root)
-    return {"puml": puml, "image": image, "warnings": warnings, "derived_entities": derived_entities}
+    return {
+        "puml": puml, "image": image, "warnings": warnings, "derived_entities": derived_entities,
+        "authored_groupings": composed.authored_groupings, **composed.boxes.answer(),
+    }
 
 
 @router.post("/api/diagrams", tags=[TAG_DIAGRAMS], summary="Create a diagram",
@@ -116,6 +121,8 @@ def edit_diagram_gui(artifact_id: str, body: DiagramReplacement,
         raise HTTPException(409, str(conflict)) from conflict
     except DiagramNotStored as missing:
         raise HTTPException(404, str(missing)) from missing
+    except BodyWrittenByHand as refused:
+        raise drawn_by_hand(refused) from refused
     except CompositionRefused as refused:
         raise rejected_input(str(refused), field=refused.field) from refused
     except ValueError as e:

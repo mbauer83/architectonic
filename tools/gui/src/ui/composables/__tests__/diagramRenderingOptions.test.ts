@@ -12,10 +12,12 @@ import { useDiagramRenderingOptions } from '../useDiagramRenderingOptions'
 const direction = {
   name: 'direction', label: 'Direction', description: 'Which way it reads.', default: 'top_to_bottom',
   values: [{ value: 'top_to_bottom', label: 'Top to bottom' }, { value: 'left_to_right', label: 'Left to right' }],
+  switch: null,
 }
 const markers = {
   name: 'type_markers', label: 'Type markers', description: 'Glyphs or not.', default: 'icons',
   values: [{ value: 'icons', label: 'Glyphs' }, { value: 'labels', label: 'Names only' }],
+  switch: null,
 }
 const structures: Record<string, readonly (typeof direction)[]> = {
   'archimate-application': [direction, markers],

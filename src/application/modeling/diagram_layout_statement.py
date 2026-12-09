@@ -29,7 +29,7 @@ from src.application.modeling.diagram_identities import (
 )
 from src.application.modeling.diagram_render_input import render_entities_restored
 from src.domain.artifact_id import MalformedArtifactIdError, canonical_entity_key, parse_entity_id
-from src.domain.diagrams.authored_groupings import GROUPING_ID_KEY, check_groupings, states_a_ruled_grouping
+from src.domain.diagrams.authored_groupings import GROUPING_ID_KEY, check_groupings
 from src.domain.diagrams.bindings import parse_bindings
 from src.domain.diagrams.diagram_type_field import diagram_type_of
 from src.domain.diagrams.grouping_membership import DrawingTraits, PlacedGrouping, place_in_groupings
@@ -208,5 +208,4 @@ def joined_to_its_picture(
         relations=relations_drawn_between(relations, aliases),
         groupings=_groupings(frontmatter, aliases, kinds),
         kinds=kinds,
-        boxes_are_computed=not states_a_ruled_grouping(frontmatter.get("authored-groupings")),
     )

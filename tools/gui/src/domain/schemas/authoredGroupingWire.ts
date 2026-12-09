@@ -21,6 +21,9 @@ export interface AuthoredGroupingWire {
   readonly groups?: readonly AuthoredGroupingWire[]
   /** An override the backend still honours; the look is otherwise derived from the members. */
   readonly stereotype?: string
+  /** `type` on a listed box written down from a computed type box no rule could state: one of the diagram's
+   * own type boxes, which re-checking *Draw type boxes automatically* replaces. Carried through untouched. */
+  readonly 'box-kind'?: 'type'
 }
 
 export const AuthoredGroupingSchema: Schema.Schema<AuthoredGroupingWire> = Schema.Struct({
@@ -30,4 +33,5 @@ export const AuthoredGroupingSchema: Schema.Schema<AuthoredGroupingWire> = Schem
   rule: Schema.optional(Schema.Record({ key: Schema.String, value: Schema.String })),
   groups: Schema.optional(Schema.Array(Schema.suspend(() => AuthoredGroupingSchema))),
   stereotype: Schema.optional(Schema.String),
+  'box-kind': Schema.optional(Schema.Literal('type')),
 })

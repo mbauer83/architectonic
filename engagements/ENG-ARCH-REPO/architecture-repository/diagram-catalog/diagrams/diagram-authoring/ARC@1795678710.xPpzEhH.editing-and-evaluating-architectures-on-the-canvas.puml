@@ -5,6 +5,9 @@ name: Editing and Evaluating Architectures on the Canvas
 version: 0.1.0
 status: active
 diagram-type: archimate-application
+rendering-options:
+  layer_boxes: own
+  type_boxes: own
 entity-ids-used:
 - APP@1776149382.lmO0mp.gui-authoring-tool
 - APP@1795678684.aXwWH6O.diagram-canvas

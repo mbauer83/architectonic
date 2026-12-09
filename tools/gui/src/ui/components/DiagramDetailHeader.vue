@@ -47,12 +47,12 @@ const permit = useCommandPermission(DIAGRAM_OPERATIONS)
 const canLayOut = computed(() => permit.value('page.lay-out-automatically'))
 const writes = useArtifactWrites(() => props.isGlobalDiagram)
 
-/** *Lay out automatically…* (A-02.42): asked in its dialog; once done, Edit on the canvas is offered. */
+/** *Draw automatically…* (A-02.42): asked in its dialog; once done, Edit on the canvas is offered. */
 const layingOut = ref(false)
 const laidOut = () => {
   layingOut.value = false
   emit('laid-out')
-  toast('Laid out automatically. It is arranged on its canvas from now on.', 'info', 10000,
+  toast('Drawn automatically. It is arranged on its canvas from now on.', 'info', 10000,
     { label: 'Edit', run: () => emit('edit') })
 }
 </script>
@@ -120,7 +120,7 @@ const laidOut = () => {
           : canLayOut.reason"
         @click="layingOut = true"
       >
-        Lay out automatically…
+        Draw automatically…
       </button>
       <PermittedButton
         v-if="!isGlobalDiagram"

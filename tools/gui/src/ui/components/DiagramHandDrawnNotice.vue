@@ -18,7 +18,7 @@ defineProps<{ handDrawn?: HandDrawn | undefined }>()
   >
     <p>
       This diagram's picture is drawn by hand. Arranging it is saved; adding or removing what it draws is not.
-      To change what it draws, leave editing and choose <em>Lay out automatically…</em>, which replaces the
+      To change what it draws, leave editing and choose <em>Draw automatically…</em>, which replaces the
       hand-drawn picture with a generated one.
     </p>
     <DiagramHandDrawnDetails :hand-drawn="handDrawn" />

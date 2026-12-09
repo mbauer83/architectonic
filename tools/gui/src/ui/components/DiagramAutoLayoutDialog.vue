@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * *Lay out automatically…* on a diagram whose picture is drawn by hand (`manual-layout`, or `written_by_hand`
+ * *Draw automatically…* on a diagram whose picture is drawn by hand (`manual-layout`, or `written_by_hand`
  * on the read): the picture it would have, generated from what it draws, beside the one it has, and a plain
  * word that the hand-written body is replaced, with what only the hand-drawn picture has. Confirming is the
  * diagram's own replacement with `manual_layout: false` — the save the canvas makes, no write of its own —
@@ -49,7 +49,7 @@ onMounted(async () => {
   const exit = await Effect.runPromiseExit(svc.previewDiagram(composition.value))
   Exit.match(exit, {
     onSuccess: (preview) => {
-      generated.value = preview.image
+      generated.value = preview.image ?? null
       if (!preview.image) failed.value = preview.warnings.join(' ') || 'The generated picture could not be drawn.'
     },
     onFailure: (cause) => { failed.value = String(cause) },
@@ -102,11 +102,11 @@ const confirm = async () => {
       @keydown.esc.stop="emit('close')"
     >
       <h3 id="auto-layout-title">
-        Lay out {{ detail.name }} automatically?
+        Draw {{ detail.name }} automatically?
       </h3>
       <p class="auto__lead">
-        This diagram's picture is drawn by hand. Laid out automatically, the picture is generated from what
-        the diagram draws, and you arrange it and change what it draws on the canvas from there.
+        The picture drawn by hand is replaced by one the editor draws from what the diagram draws. You arrange
+        it and change what it draws on the canvas from there.
       </p>
       <div
         v-if="detail.hand_drawn"
@@ -129,7 +129,7 @@ const confirm = async () => {
           </p>
         </figure>
         <figure>
-          <figcaption>Laid out automatically</figcaption>
+          <figcaption>Drawn by the editor</figcaption>
           <img
             v-if="generated"
             :src="generated"
@@ -170,7 +170,7 @@ const confirm = async () => {
           :disabled="writing || !generated"
           @click="confirm"
         >
-          {{ writing ? 'Laying out…' : 'Lay out automatically' }}
+          {{ writing ? 'Drawing…' : 'Draw automatically' }}
         </button>
       </div>
     </div>

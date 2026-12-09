@@ -26,10 +26,12 @@ test.beforeEach(async ({ context }) => {
 /**
  * A point on a model entity that a real pointer could actually reach.
  *
- * Containment inside the viewport is the whole criterion. The outermost `[data-entity-id]` on a
- * rendered view is routinely taller than the container it is being panned inside — the first
- * version of this spec pressed the centre of one and landed on `<html>`, well below the diagram,
- * then reported the product broken.
+ * Two criteria, both about the point rather than the entity. It is inside the viewport: the outermost
+ * `[data-entity-id]` on a rendered view is routinely taller than the container it is being panned
+ * inside — the first version of this spec pressed the centre of one and landed on `<html>`, well
+ * below the diagram, then reported the product broken. And what is drawn at the point belongs to
+ * that entity: an element drawn holding its parts is a box, and its centre is whatever it holds — a
+ * part, or a relation between two of them — so a press there selects something else or nothing.
  */
 const pressableEntity = async (page: Page): Promise<Press | null> => {
   const viewport = await page.locator('.img-container').boundingBox()
@@ -43,7 +45,15 @@ const pressableEntity = async (page: Page): Promise<Press | null> => {
     const inside = box.x >= viewport.x && box.y >= viewport.y
       && box.x + box.width <= viewport.x + viewport.width
       && box.y + box.height <= viewport.y + viewport.height
-    if (inside) return { entity, x: box.x + box.width / 2, y: box.y + box.height / 2 }
+    if (!inside) continue
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    const id = await entity.getAttribute('data-entity-id')
+    const reached = await page.evaluate(
+      ([px, py]) => document.elementFromPoint(px, py)?.closest('[data-entity-id]')?.getAttribute('data-entity-id') ?? null,
+      [x, y],
+    )
+    if (reached === id) return { entity, x, y }
   }
   return null
 }

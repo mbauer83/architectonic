@@ -63,7 +63,7 @@ test('on ArchiMate the Shapes panel groups types by layer, and a drop on paper o
   await expect(page.locator('.svg-wrap svg')).toBeVisible({ timeout: 30_000 })
   await page.getByTestId('diagram-edit').click()
   await expect(page.getByTestId('layout-lab-canvas').locator('g.lab-element').first()).toBeVisible({ timeout: 30_000 })
-  await expect(page.getByTestId('layout-state')).toBeVisible()
+  await expect(page.getByTestId('automatic-group')).toBeVisible()
 
   await page.getByTestId('shapes-toggle').click()
   const panel = page.getByTestId('shapes-panel')

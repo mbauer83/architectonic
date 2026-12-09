@@ -29,7 +29,7 @@ const lines = computed((): string[] => {
     class="hand-drawn"
     data-testid="hand-drawn-details"
   >
-    <summary>What only the hand-drawn picture has</summary>
+    <summary>What the hand drew</summary>
     <ul>
       <li
         v-for="line in lines"

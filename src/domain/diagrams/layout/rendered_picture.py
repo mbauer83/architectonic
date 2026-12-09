@@ -80,6 +80,19 @@ class DrawnBox:
     def label(self) -> str:
         return text_of(self.words)
 
+    @property
+    def title(self) -> str:
+        """What the box is called: its label without the stereotype PlantUML sets above a grouping's name
+        (`«BusinessGrouping»`), which is how the box is drawn and not part of what an author named it."""
+        named: list[str] = []
+        in_stereotype = False
+        for word in self.words:
+            in_stereotype = in_stereotype or word.text.startswith("«")
+            if not in_stereotype:
+                named.append(word.text)
+            in_stereotype = in_stereotype and not word.text.endswith("»")
+        return " ".join(named)
+
     def kind(self, *, element_aliases: Container[str]) -> BoxKind:
         """Which of the four kinds of box this is, given the aliases the diagram's instances carry."""
         return box_kind(self.alias, element_aliases=element_aliases)

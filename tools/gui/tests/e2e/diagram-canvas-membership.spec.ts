@@ -84,7 +84,7 @@ test('a body written by hand keeps its boxes: the page says so, and an addition 
   await page.getByTestId('diagram-edit').click()
   const notice = page.getByTestId('edit-body-by-hand')
   await expect(notice).toContainText("This diagram's picture is drawn by hand.")
-  // What only the hand-drawn picture has is named by labels and names, and stays folded until asked for.
+  // What the hand drew is named by labels and names, and stays folded until asked for.
   const details = notice.getByTestId('hand-drawn-details')
   await expect(details).not.toHaveAttribute('open')
   await expect(notice.getByText('Box "Team / Project A"')).toBeHidden()
@@ -100,7 +100,11 @@ test('a body written by hand keeps its boxes: the page says so, and an addition 
   await member.press('Enter')
   expect((await preview).status()).toBe(400)
   const refusal = page.getByTestId('diagram-edit-bar').getByRole('alert')
-  await expect(refusal).toContainText('has a picture drawn by hand')
+  // In the editor's words, from what the hand drew: no field of the request, and the two ways on.
+  await expect(refusal).toContainText('Not changed. This picture was drawn by hand')
+  await expect(refusal).toContainText('the box “Team / Project A”')
+  await expect(refusal).toContainText('Draw automatically…')
+  expect(await refusal.innerText()).not.toContain('manual_layout')
   expect(await refusal.innerText()).not.toMatch(/[A-Z]{2,4}_\w+__\d/)
   await expect(page.getByTestId('change-count')).toHaveText('No changes')
   const stored = await (await page.request.get(`/api/diagrams/${encodeURIComponent(diagram)}`)).json()

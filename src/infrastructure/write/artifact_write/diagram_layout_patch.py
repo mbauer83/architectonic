@@ -25,6 +25,7 @@ from src.domain.diagrams.layout.laid_out_diagram import ProjectedGeometry
 from src.domain.diagrams.layout.layout_block import LAYOUT_KEY, Layout, layout_as_written, read_layout
 from src.domain.diagrams.layout.layout_checks import DiagramIdentities, pruned_to
 from src.domain.diagrams.layout.layout_patch import LayoutPatch, patched, read_layout_patch
+from src.infrastructure.rendering.layout.box_switching import BoxSwitching
 from src.infrastructure.rendering.layout.diagram_picture import first_layout_of
 from src.infrastructure.write.artifact_write.named_diagram import diagram_a_write_names
 
@@ -45,6 +46,8 @@ class LayoutPatchResult:
     layout: dict[str, object]
     patch: Mapping[str, object]
     groupings: list[dict[str, object]] | None = None
+    #: What the write's box switches did, where it turned any: an automatic box removed by its rule key.
+    boxes: BoxSwitching | None = None
 
     def as_answer(self, *, with_patch: bool) -> dict[str, object]:
         """What REST and MCP answer for it; the patch only for a caller that did not state it."""
@@ -54,6 +57,7 @@ class LayoutPatchResult:
             "errors": write.error_messages, "layout": self.layout,
             **({"patch": dict(self.patch)} if with_patch else {}),
             **({"authored_groupings": self.groupings} if self.groupings is not None else {}),
+            **(self.boxes.answer() if self.boxes is not None else {}),
         }
 
 

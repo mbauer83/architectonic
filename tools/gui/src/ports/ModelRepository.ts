@@ -8,7 +8,7 @@ import type { DiagramReadingRepository } from './DiagramReadingRepository'
 import type { Effect } from 'effect'
 import type { ListParams } from './ListParams'
 import type {
-  DiagramComposition, DiagramPartsPreviewBody, DiagramReplaceBody, DiagramWriteBody, EntityEditBody,
+  DiagramComposition, DiagramPartsPreviewBody, DiagramPreview, DiagramReplaceBody, DiagramWriteBody, EntityEditBody,
 } from './diagramWriteBodies'
 import type { EnterpriseAdminRepository } from './EnterpriseAdminRepository'
 import type { IconRepository } from './IconRepository'
@@ -218,7 +218,7 @@ export interface ModelRepository
   /** The stored diagram drawn with a canvas session's part commands applied, as Save applies them; writes nothing. */
   readonly previewDiagramParts: (id: string, body: DiagramPartsPreviewBody) =>
     Effect.Effect<DiagramPartsPreview, RepoError>
-  readonly previewDiagram: (body: DiagramComposition) =>
+  readonly previewDiagram: (body: DiagramPreview) =>
     Effect.Effect<DiagramPreviewResult, RepoError>
   readonly createDiagram: (body: DiagramWriteBody & { keywords?: string[] }) =>
     Effect.Effect<WriteResult, RepoError>

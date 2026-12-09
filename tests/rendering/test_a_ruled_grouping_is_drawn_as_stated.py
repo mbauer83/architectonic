@@ -1,9 +1,10 @@
-"""A diagram that states a ruled grouping draws the boxes it states, and no box it does not.
+"""A diagram that states a ruled grouping draws the boxes it states, and no box its switches leave to it.
 
-The body generator computes a box per domain and gathers some types into boxes of their own. Once a
-diagram states a grouping whose membership is a rule, its groupings are the whole list of boxes:
-each ruled box holds what its rule admits, a listed grouping still claims first, and whatever no
-grouping holds stands on the canvas unboxed.
+The body generator computes a box per domain and gathers some types into boxes of their own, each kind
+only while the diagram's switch for it is `automatic`. A diagram whose layer and type boxes are its own
+draws its groupings as the whole list of boxes: each ruled box holds what its rule admits, a listed
+grouping still claims first, and whatever no grouping holds stands on the canvas unboxed. A ruled
+grouping beside switches left `automatic` is one own box among computed ones.
 """
 
 from __future__ import annotations
@@ -19,10 +20,14 @@ _BOX = re.compile(r'^(?P<indent> *)rectangle "(?P<label>[^"]*)" <<[^>]*>> as (?P
 _ELEMENT = re.compile(r'^(?P<indent> *)(?:rectangle|circle) "[^"]*"(?: <<[^>]*>>)? as (?P<alias>\w+)\b.*$')
 
 
-def _body(groupings: list[dict[str, object]]) -> str:
+_OWN_BOXES = {"layer_boxes": "own", "type_boxes": "own"}
+
+
+def _body(groupings: list[dict[str, object]], options: dict[str, str] | None = None) -> str:
     return generate_puml_body(
         _ORDER_HANDLING.name, list(_ORDER_HANDLING.entities), list(_ORDER_HANDLING.connections),
         diagram_type=DIAGRAM_TYPE, authored_groupings=groupings,
+        rendering_options=_OWN_BOXES if options is None else options,
     )
 
 
@@ -64,6 +69,15 @@ def test_a_domain_rule_draws_one_box_holding_that_domain_and_computes_no_other()
     assert _computed_boxes(body) == [], "a diagram that states its boxes gets none computed"
     for alias in ("PXX_prc001", "BAX_act001", "TNX_nod001", "AJX_jct001"):
         assert f"as {alias}" in body, "what no grouping holds is still drawn"
+
+
+def test_a_domain_rule_beside_automatic_layer_boxes_claims_its_layer_and_the_rest_is_boxed() -> None:
+    body = _body([{"id": "g-app001", "label": "Systems We Run", "rule": {"domain": "application"}}], {})
+
+    assert _boxes(body)["Systems We Run"] == ["ACX_app001", "ACX_app002"]
+    computed = _computed_boxes(body)
+    assert "DOM_business" in computed, "the layers no grouping claims are still boxed"
+    assert "DOM_application" not in computed, "the layer the grouping claimed whole has no computed box"
 
 
 def test_a_type_rule_nested_in_a_domain_rule_takes_that_type_from_it() -> None:

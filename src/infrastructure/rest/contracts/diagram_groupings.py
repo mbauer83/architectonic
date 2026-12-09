@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import ConfigDict, Field
 
 from src.infrastructure.rest.contracts.wire_nulls import NullsOmitted
@@ -41,3 +43,17 @@ class AuthoredGroupingResponse(NullsOmitted):
     #: Boxes nest to any depth.
     groups: list["AuthoredGroupingResponse"] | None = None
     stereotype: str | None = None
+    #: ``type`` on a listed box written down from a computed type box no rule could state: one of the diagram's
+    #: own type boxes, which re-checking *Draw type boxes automatically* replaces. Absent on a box an author drew.
+    box_kind: Literal["type"] | None = Field(default=None, alias="box-kind")
+
+
+class NamedBoxResponse(NullsOmitted):
+    """One of a diagram's own boxes as a write that turns a box switch names it: its label, its kind (``domain``
+    for a layer box, ``type`` for a type box), and its rule, or its id and members where it is listed."""
+
+    label: str
+    kind: Literal["domain", "type"]
+    rule: str | None = None
+    id: str | None = None
+    entity_ids: list[str] | None = Field(default=None, alias="entity-ids")

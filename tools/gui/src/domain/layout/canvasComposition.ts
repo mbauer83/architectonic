@@ -21,6 +21,10 @@ interface Content {
   readonly regroupings?: readonly GroupingIntent[]
   /** The diagram's boxes as the session states them; absent keeps the diagram's own. */
   readonly groupings?: readonly AuthoredGrouping[]
+  /** The rendering options the session states, laid over the diagram's; absent keeps the diagram's own. */
+  readonly options?: Readonly<Record<string, string>>
+  /** The options *groupings* were written under by the server, where a box switch was turned in the session. */
+  readonly groupingsUnder?: Readonly<Record<string, string>>
   /** Further drawings of elements the diagram already draws, added in this session. */
   readonly occurrences?: readonly DiagramOccurrence[]
   readonly addedTypes?: ReadonlyMap<string, string>
@@ -88,6 +92,8 @@ export function composeCanvas(drawn: DrawnMembership, state: Content, removed: R
     ...(Object.keys(entities).length ? { diagram_entities: entities } : {}),
     ...(kept.authored_groupings ? { authored_groupings: kept.authored_groupings } : {}),
     ...(state.regroupings?.length ? { grouping_intents: state.regroupings } : {}),
+    ...(state.options ? { rendering_options: state.options } : {}),
+    ...(state.groupingsUnder ? { switches_from: state.groupingsUnder } : {}),
   }
   const renames = Object.fromEntries(
     commands
@@ -163,8 +169,9 @@ export const withoutDraft = <C extends Content>(content: C, id: string): C => {
       : stableEntityId(command.artifact_id) === own
   }
   const regroupings = (content.regroupings ?? [])
-    .map((intent) => ({ ...intent, keys: intent.keys.filter((key) => stableEntityId(key) !== own) }))
-    .filter((intent) => intent.keys.length > 0)
+    .map((intent) => ('keys' in intent
+      ? { ...intent, keys: intent.keys.filter((key) => stableEntityId(key) !== own) } : intent))
+    .filter((intent) => !('keys' in intent) || intent.keys.length > 0)
   return { ...content, commands: (content.commands ?? []).filter((one) => !about(one)), regroupings }
 }
 

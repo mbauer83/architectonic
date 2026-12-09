@@ -267,11 +267,18 @@ export const DiagramEntityDiscoverySchema = Schema.Struct({
 })
 export type DiagramEntityDiscovery = typeof DiagramEntityDiscoverySchema.Type
 
+import { NamedBoxSchema } from './namedBox'
+export { NamedBoxSchema, type NamedBox } from './namedBox'
+
 export const DiagramPreviewResultSchema = Schema.Struct({
   puml: Schema.String,
-  image: Schema.NullOr(Schema.String),
+  image: Schema.optional(Schema.String),
   warnings: Schema.Array(Schema.String),
-  derived_entities: Schema.NullOr(Schema.Array(DerivedEntitySchema)),
+  derived_entities: Schema.optional(Schema.Array(DerivedEntitySchema)),
+  /** The groupings the previewed write would store, its box switches applied; what turning them did. */
+  authored_groupings: Schema.optional(Schema.Array(AuthoredGroupingSchema)),
+  boxes_written_down: Schema.Array(NamedBoxSchema),
+  boxes_replaced: Schema.Array(NamedBoxSchema),
 })
 export type DiagramPreviewResult = typeof DiagramPreviewResultSchema.Type
 

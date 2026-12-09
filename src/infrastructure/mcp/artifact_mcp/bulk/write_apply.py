@@ -334,7 +334,7 @@ def _apply_diagram_edit(
         rendering_options=changes.get("rendering_options"),
     )
     for field, value in zip(
-        ("puml", "entity_ids_used", "connection_ids_used", "authored_groupings"), drawn, strict=True,
+        ("puml", "entity_ids_used", "connection_ids_used", "authored_groupings"), drawn[:4], strict=True,
     ):
         if value is not None:
             changes[field] = value

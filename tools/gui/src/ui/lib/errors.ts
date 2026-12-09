@@ -1,5 +1,6 @@
 import { Cause, Either, Runtime, Schema } from 'effect'
-import { type ErrorBody, ErrorBodySchema } from '../../domain/schemas/errors'
+import { type ErrorBody, ErrorBodySchema, drawnByHandDetails } from '../../domain/schemas/errors'
+import { type RefusedAttempt, drawnByHandSentence } from '../../domain/handDrawnRefusal'
 import type { VerificationSeverity, WriteVerification } from '../../domain/schemas/write-results'
 import { isRecord } from '../../domain/records'
 import { NetworkError } from '../../domain'
@@ -46,12 +47,26 @@ export const readApiErrorBody = (error: unknown): ErrorBody | null => {
   }
 }
 
+/** A typed failure's sentence: the server's, except where the editor has words of its own for the code — a
+ * refusal over a picture drawn by hand is written for a caller that states the request (B200 5.7). */
+const worded = (body: ErrorBody, attempt: RefusedAttempt = 'save'): string => {
+  const byHand = drawnByHandDetails(body)
+  return byHand === null ? body.message : drawnByHandSentence(byHand, attempt)
+}
+
+/** The sentence for a failed step of an editing session that was tried and not made, as `formatEffectError`
+ * gives a failed save's. */
+export const formatRefusedChange = (e: unknown): string => {
+  const body = readApiErrorBody(e)
+  return body !== null && body.code === 'drawn_by_hand' ? worded(body, 'change') : formatEffectError(e)
+}
+
 export const readErrorMessage = (error: unknown): string => {
   // The envelope first: `detail` is an *object* on every typed error this surface sends, so the
   // string-`detail` unwrap below never matched and the raw JSON body was returned verbatim — which
   // is what a user saw under "Execution failed" for a malformed viewpoint query.
   const body = readApiErrorBody(error)
-  if (body !== null) return body.message
+  if (body !== null) return worded(body)
   const raw = rawResponseText(error)
   if (raw !== null) {
     // The network adapters throw the raw HTTP response body text as an Error's `.message`

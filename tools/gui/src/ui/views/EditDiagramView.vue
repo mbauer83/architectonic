@@ -168,6 +168,7 @@ const doPreview = () => {
     diagram_entities: typeEntityData.value,
     authored_groupings: groupingsForWrite(),
     rendering_options: drawing.forWrite(),
+    switches_from: drawing.storedValues(),
   }))
 }
 
@@ -291,6 +292,10 @@ const saveTitle = computed(() => !previewMutation.result.value ? 'Run Preview fi
           <DiagramRenderingOptions
             :options="drawing.offered.value"
             :value-of="drawing.valueOf"
+            :arrange="{
+              automatic: !diagramDetail?.layout,
+              reason: 'How the elements are placed is changed on the diagram\'s canvas, in its edit mode.',
+            }"
             class="purpose-slot"
             @choose="(name, value) => { drawing.choose(name, value); previewMutation.reset() }"
           />

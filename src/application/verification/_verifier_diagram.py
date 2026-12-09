@@ -24,6 +24,7 @@ from src.application.verification._verifier_rules_edge_labels import check_edge_
 from src.application.verification._verifier_rules_generated_header import check_generated_header
 from src.application.verification._verifier_rules_icons import check_icon_assignments
 from src.application.verification._verifier_rules_layout import check_groupings_are_identified, check_layout
+from src.application.verification._verifier_rules_own_boxes import check_boxes_hold_something
 from src.application.verification._verifier_rules_puml_completeness import check_puml_relation_rules
 from src.application.verification._verifier_rules_puml_declarations import check_puml_alias_declarations
 from src.application.verification._verifier_rules_purpose_lines import check_purpose_lines
@@ -55,6 +56,7 @@ from src.application.verification.purpose_line_references import PurposeLineReso
 from src.application.verification.verifier_ports import IconLibrary, PumlSyntaxPort
 from src.application.viewpoints.registry_snapshot import RegistrySnapshot
 from src.domain.diagrams.diagram_type_field import stated_diagram_type
+from src.domain.diagrams.rendering_options import computed_box_kinds, stated_options
 
 if TYPE_CHECKING:
     from src.application.verification._verifier_snapshot import RepositorySnapshot
@@ -111,7 +113,10 @@ def _check_layout(
         fm, registry, result, loc, domain_of_type=domain_of_type,
         holds_its_own_records=module is not None and module.body_is_rendered_from_diagram_entities
         and not module.arranges_on_canvas,
+        computed=computed_box_kinds(module.rendering_options, stated_options(fm)) if module is not None
+        else frozenset(),
     )
+    check_boxes_hold_something(fm, registry, result, loc, domain_of_type=domain_of_type)
 
 
 def _no_registry_issue(loc: str) -> Issue:
@@ -131,7 +136,7 @@ RULE_CODES: frozenset[str] = frozenset({
     "E406", "E407", "E408", "E409", "E410", "E411", "E412", "E413", "E414", "W002", "W031", "W041", "W042",
     "W043", "W051", "W052", "W053",
     "W044", "W046", "W155", "W156", "W160", "W180", "W181", "W182", "W183", "W303", "W304", "W305",
-    "W306", "W307", "W321", "W322", "W361", "W362", "W375", "W376", "W377", "W378", "W379", "W387",
+    "W306", "W307", "W321", "W322", "W361", "W362", "W375", "W376", "W377", "W378", "W379", "W387", "W388",
     # The structure a diagram type declares (`_structure_rules`): one block for every type, refusals
     # read as warnings over stored content, and the one module rule with a check of its own.
     "A450",

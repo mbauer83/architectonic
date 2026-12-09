@@ -42,9 +42,9 @@ from src.domain.artifact_id import canonical_entity_key
 from src.domain.diagrams.authored_groupings import (
     GROUPING_ID_KEY,
     RuleKey,
+    RuleKind,
     check_groupings,
     read_rule_key,
-    states_a_ruled_grouping,
 )
 from src.domain.diagrams.grouping_membership import DrawingTraits, place_in_groupings
 from src.domain.diagrams.layout.layout_block import LAYOUT_KEY, Layout, MalformedLayout, read_layout
@@ -81,7 +81,7 @@ def check_groupings_are_identified(fm: Mapping[str, object], result: Verificatio
     )
 
 
-def _traits(
+def drawing_traits(
     fm: Mapping[str, object], registry: ArtifactRegistry, domain_of_type: Callable[[str], str]
 ) -> DrawingTraits[str]:
     """Domain and type of each instance: an occurrence has its backing entity's."""
@@ -95,7 +95,8 @@ def _traits(
 
 
 def _members_by_box(
-    fm: Mapping[str, object], layout: Layout, instances: Sequence[str], traits: DrawingTraits[str]
+    fm: Mapping[str, object], layout: Layout, instances: Sequence[str], traits: DrawingTraits[str],
+    computed: frozenset[RuleKind],
 ) -> dict[str, frozenset[str]]:
     """Who is inside each box the layout sizes: a stated grouping's members, or what a rule key admits."""
     groupings = fm.get("authored-groupings")
@@ -113,10 +114,12 @@ def _members_by_box(
         for placed in placement.every_grouping()
     }
     for key in layout.boxes:
-        if key not in members and not states_a_ruled_grouping(groupings):
+        if key not in members:
             try:
                 path = read_rule_key(key).path
             except ValueError:
+                continue
+            if path[-1].kind not in computed:
                 continue
             admitted = frozenset(
                 instance for instance in placement.unclaimed if all(traits.admits(rule, instance) for rule in path)
@@ -134,6 +137,7 @@ def check_layout(
     *,
     domain_of_type: Callable[[str], str],
     holds_its_own_records: bool,
+    computed: frozenset[RuleKind],
 ) -> None:
     """Every layout finding for one diagram's frontmatter."""
     if LAYOUT_KEY not in fm:
@@ -153,14 +157,15 @@ def check_layout(
         )
         return
 
-    traits = _traits(fm, registry, domain_of_type)
+    traits = drawing_traits(fm, registry, domain_of_type)
     entity_ids = _strings(fm.get("entity-ids-used"))
     instances = drawn_instances(entity_ids, fm.get("diagram-entities"), fm.get("bindings"))
-    ruled = states_a_ruled_grouping(fm.get("authored-groupings"))
 
     def rule_admits(key: RuleKey) -> bool:
-        """A rule draws a box only while no grouping is ruled and some element satisfies its whole path."""
-        return not ruled and any(all(traits.admits(rule, instance) for rule in key.path) for instance in instances)
+        """A rule draws a box only while its kind of box is *computed* and some element satisfies its whole path."""
+        return key.path[-1].kind in computed and any(
+            all(traits.admits(rule, instance) for rule in key.path) for instance in instances
+        )
 
     identities = diagram_identities(
         entity_ids_used=entity_ids, connection_ids_used=_strings(fm.get("connection-ids-used")),
@@ -192,7 +197,7 @@ def check_layout(
     }
     findings = check_layout_geometry(
         layout, extents=extents, relations=identities.relations,
-        members_of_box=_members_by_box(fm, layout, sorted(identities.instances), traits),
+        members_of_box=_members_by_box(fm, layout, sorted(identities.instances), traits, computed),
     )
     for defect in LayoutDefect:
         places = [" · ".join(finding.subjects) for finding in findings if finding.defect is defect]

@@ -178,13 +178,23 @@ const TargetDeletion = Schema.Union(
   Schema.Struct({ deletion: Schema.Literal('bridge'), through: Schema.String }),
 )
 
-/** One way a diagram of the type may be drawn differently: its values, each with its words, and its default. */
+/**
+ * One way a diagram of the type may be drawn differently: its values, each with its words, and its default.
+ * `switch` where its two values are something drawn automatically (`on`) and the diagram's own (`off`): a form
+ * draws it as a checkbox, and `computes` names the kind of box it has computed while on.
+ */
 const RenderingOption = Schema.Struct({
   name: Schema.String,
   label: Schema.String,
   description: Schema.String,
   values: Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String })),
   default: Schema.String,
+  switch: Schema.NullOr(Schema.Struct({
+    on: Schema.String,
+    off: Schema.String,
+    short_label: Schema.String,
+    computes: Schema.NullOr(Schema.Literal('domain', 'type')),
+  })),
 })
 
 export const DiagramStructureSchema = Schema.Struct({

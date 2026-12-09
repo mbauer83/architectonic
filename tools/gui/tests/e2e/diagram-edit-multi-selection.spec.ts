@@ -77,7 +77,7 @@ test('a rectangle selects what it encloses, and dragging one of them moves them 
 
   // Taking over the automatic picture may move things, so measure once the picture is by hand.
   await page.keyboard.press('ArrowDown')
-  await expect(page.getByText('Arranged by hand', { exact: false }).first()).toBeVisible()
+  await expect(page.getByTestId('automatic-arrange')).not.toBeChecked()
   const before = await Promise.all(grips.map(placed))
   const [x, y] = await centre(grips[1])
   await page.mouse.move(x, y)

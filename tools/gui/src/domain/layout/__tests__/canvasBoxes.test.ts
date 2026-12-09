@@ -7,11 +7,8 @@ import { describe, expect, it } from 'vitest'
 import type { AuthoredGrouping } from '../../authoredGrouping'
 import type { LayoutGeometry } from '../../schemas/diagramLayoutGeometry'
 import {
-  boxChanges, boxesArranged, boxesDiffer, harvestedBoxes, ownedBoxes, renamedBox, statesRuledBoxes, trailOf,
-  withBoxesReturned, withNewBox, withTypeBox, withoutBox, withoutRuledBoxes,
+  boxChanges, emptyBoxChanges, harvestedBoxes, labelOfBox, ownedBoxes, renamedBox, statesRuledBoxes, trailOf, withNewBox, withTypeBox, withoutBox,
 } from '../canvasBoxes'
-import { drawnArrangement, moved, resized } from '../canvasArrangement'
-import { placementOf } from '../canvasRouting'
 
 type Box = LayoutGeometry['boxes'][number]
 const box = (alias: string, label: string, over: Partial<Box> = {}): Box => ({
@@ -78,21 +75,40 @@ describe('a box found and edited', () => {
     expect(withoutBox(nested, [0, 0])).toEqual([{ id: 'g-Outer1', label: 'Outer', 'entity-ids': ['A', 'B'], groups: [] }])
   })
 
-  it('puts drawings in a new listed box, out of the listed box they were in, which goes once empty', () => {
+  it('puts drawings in a new listed box, out of the listed box they were in, which stays though empty', () => {
     expect(withNewBox(LISTED, ['APP@1.a.slug', 'APP@2.b'], 'Review')).toEqual([
+      { id: 'g-Front1', label: 'Front office', 'entity-ids': [] },
       { label: 'Review', 'entity-ids': ['APP@1.a.slug', 'APP@2.b'] },
     ])
     const kept = withNewBox([...LISTED, { label: 'Other', 'entity-ids': ['APP@3.c'] }], ['APP@1.a'], 'Review')
-    expect(kept.map((one) => [one.label, one['entity-ids']])).toEqual([['Other', ['APP@3.c']], ['Review', ['APP@1.a']]])
-  })
-
-  it('gives every ruled box back to the renderer, keeping the listed ones', () => {
-    expect(withoutRuledBoxes(owned)).toEqual(LISTED)
+    expect(kept.map((one) => [one.label, one['entity-ids']])).toEqual([
+      ['Front office', []], ['Other', ['APP@3.c']], ['Review', ['APP@1.a']],
+    ])
   })
 })
 
 describe('what Save lists for the boxes', () => {
   const owned = ownedBoxes(LISTED, COMPUTED)
+
+  it('removes a stated box the picture draws empty, and neither saves nor lists an empty new one', () => {
+    const drawn = picture([
+      box('GRPE_g_Front1', 'Front office', { kind: 'authored-grouping', key: 'g-Front1', holds_nothing: true }),
+      box('GRPE_g_new', 'Review', { kind: 'authored-grouping', key: 'g-minted', holds_nothing: true }),
+      box('GRPA_1', 'Filled', { kind: 'authored-grouping', key: 'g-Filled' }),
+    ])
+    const empty = emptyBoxChanges(drawn, LISTED)
+    expect(empty.rows.map((row) => row.text)).toEqual(['Remove empty box “Front office”'])
+    expect([...empty.notSaved]).toEqual(['Review'])
+    const now = [...LISTED, { label: 'Review', 'entity-ids': [] }, { label: 'Kept', 'entity-ids': ['APP@2.b'] }]
+    expect(boxChanges(LISTED, now, undefined, empty.notSaved).map((row) => row.text)).toEqual(['Box added: Kept'])
+    expect(boxChanges(LISTED, now, undefined).map((row) => row.text)).toEqual(['Box added: Review', 'Box added: Kept'])
+  })
+
+  it('names a box by its id at any depth', () => {
+    const nested = [{ id: 'g-out', label: 'Outer', 'entity-ids': [], groups: [{ id: 'g-in', label: 'Inner', 'entity-ids': [] }] }]
+    expect(labelOfBox(nested, 'g-in')).toBe('Inner')
+    expect(labelOfBox(nested, 'g-none')).toBeUndefined()
+  })
 
   it('names a box deleted, renamed and added, counted against the boxes as drawn', () => {
     const now = withTypeBox(renamedBox(withoutBox(owned, [2]), [1], 'Customer side'), [1], 'business-actor', 'Actor')
@@ -102,70 +118,25 @@ describe('what Save lists for the boxes', () => {
     ])
   })
 
+  it('takes a layer box written down for the box it was, and a type box still computed for one not deleted', () => {
+    // Layer boxes are the diagram's own now, each with the id its save gives it; Application was deleted.
+    const now: AuthoredGrouping[] = [
+      ...LISTED, { id: 'g-Bus1', label: 'Business', 'entity-ids': [], rule: { domain: 'business' } },
+    ]
+    const drawn = picture([
+      box('GRPA_1', 'Front office', { kind: 'authored-grouping', key: 'g-Front1' }),
+      box('GRPA_2', 'Business', { kind: 'authored-grouping', key: 'g-Bus1' }),
+      box('GRPT_a1', 'Business Service', { kind: 'type', inside: 'GRPA_2', rule: { type: 'business-service' } }),
+      box('GRPT_a3', 'Business Role', { kind: 'type', inside: 'GRPA_2', rule: { type: 'business-role' } }),
+    ])
+    expect(boxChanges(LISTED, now, COMPUTED, new Set(), drawn).map((row) => row.text)).toEqual([
+      'Box deleted: Application — what it held stays on the diagram',
+    ])
+  })
+
   it('lists nothing when the boxes are as they were, and one row for returning to automatic boxes', () => {
-    expect(boxChanges(LISTED, withoutRuledBoxes(owned), COMPUTED)).toEqual([])
-    expect(boxChanges(owned, withoutRuledBoxes(owned), COMPUTED).map((row) => row.text))
+    expect(boxChanges(LISTED, LISTED, COMPUTED)).toEqual([])
+    expect(boxChanges(owned, LISTED, COMPUTED).map((row) => row.text))
       .toEqual(['Returned to automatic boxes'])
-  })
-})
-
-/** A layer box holding a type box holding one element and an element of its own; an element outside both. */
-const at = (left: number, top: number, right: number, bottom: number) => ({ left, top, right, bottom })
-const element = (alias: string, extent: ReturnType<typeof at>, inside?: string) => ({
-  alias, key: `APP@1.${alias}`, label: alias, extent, inside, words: [], outside_label: undefined,
-  drawing: { tag: 'g', attributes: {}, children: [] },
-})
-const ARRANGED: LayoutGeometry = {
-  ...picture([
-    box('DOM_business', 'Business', { rule: { domain: 'business' }, extent: at(0, 0, 300, 200) }),
-    box('GRPT_role', 'Business Role', {
-      kind: 'type', inside: 'DOM_business', rule: { type: 'business-role' }, extent: at(20, 30, 180, 150),
-    }),
-  ]),
-  elements: [
-    element('a', at(40, 60, 140, 110), 'GRPT_role'), element('b', at(200, 60, 280, 110), 'DOM_business'),
-    element('c', at(400, 60, 500, 110)),
-  ],
-}
-
-describe('the boxes the session moved or sized, given back', () => {
-  const start = drawnArrangement(ARRANGED)
-
-  it('finds a box moved whole, not what it carried, and not an element moved on its own', () => {
-    expect(boxesArranged(ARRANGED, start, moved(ARRANGED, start, 'DOM_business', 40, 25))).toEqual(['DOM_business'])
-    expect(boxesArranged(ARRANGED, start, moved(ARRANGED, start, 'GRPT_role', 5, 0))).toEqual(['GRPT_role'])
-    expect(boxesArranged(ARRANGED, start, moved(ARRANGED, start, 'c', 40, 25))).toEqual([])
-  })
-
-  it('puts a moved box back with what it holds, leaving what it does not hold where it was put', () => {
-    const now = moved(ARRANGED, moved(ARRANGED, start, 'DOM_business', 40, 25), 'c', 10, 10)
-    const back = withBoxesReturned(ARRANGED, start, now)
-    expect(back.elements.get('a')).toEqual(at(40, 60, 140, 110))
-    expect(back.elements.get('c')).toEqual(at(410, 70, 510, 120))
-    expect(boxesArranged(ARRANGED, start, back)).toEqual([])
-  })
-
-  it('finds none where a picture drawn again states every box where it stands', () => {
-    const fitted = placementOf(ARRANGED, start).boxes
-    expect(boxesArranged(ARRANGED, start, { ...start, stated: new Map(fitted) })).toEqual([])
-  })
-
-  it('puts a sized box back to the size it was', () => {
-    const now = resized(ARRANGED, start, 'DOM_business', at(0, 0, 360, 260))
-    expect(boxesArranged(ARRANGED, start, now)).toEqual(['DOM_business'])
-    expect(withBoxesReturned(ARRANGED, start, now).stated.size).toBe(0)
-  })
-
-  it('differs from the automatic boxes when moved, sized, renamed, created or deleted, and not otherwise', () => {
-    const differs = (now: readonly AuthoredGrouping[] | undefined, arrangement = start) =>
-      boxesDiffer(LISTED, now, ARRANGED, start, arrangement)
-    expect(differs(undefined)).toBe(false)
-    expect(differs(LISTED)).toBe(false)
-    expect(differs(undefined, moved(ARRANGED, start, 'DOM_business', 40, 25))).toBe(true)
-    expect(differs(undefined, resized(ARRANGED, start, 'DOM_business', at(0, 0, 360, 260)))).toBe(true)
-    expect(differs(renamedBox(LISTED, [0], 'Back office'))).toBe(true)
-    expect(differs(withNewBox(LISTED, ['APP@9.z'], 'Review'))).toBe(true)
-    expect(differs([])).toBe(true)
-    expect(differs(ownedBoxes(LISTED, COMPUTED))).toBe(true)
   })
 })

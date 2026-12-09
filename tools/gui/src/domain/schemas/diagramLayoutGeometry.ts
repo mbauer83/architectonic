@@ -9,6 +9,8 @@
 import { Schema } from 'effect'
 import type { Extent, Point } from '../layout/geometry'
 import { DiagramLayoutSchema } from './diagramLayout'
+import { AuthoredGroupingSchema } from './authoredGroupingWire'
+import { NamedBoxSchema } from './namedBox'
 
 const ExtentSchema = Schema.Struct({
   left: Schema.Number,
@@ -90,6 +92,8 @@ const GeometryBoxSchema = Schema.Struct({
   /** What a box the renderer computes admits, written as a stated grouping's rule is: one of
    * `domain` or `type` to the name it selects. Absent for any other box. */
   rule: Schema.optional(Schema.Record({ key: Schema.String, value: Schema.String })),
+  /** True for a box the session keeps though nothing is in it: drawn on a preview, left out by the save. */
+  holds_nothing: Schema.optional(Schema.Boolean),
   drawing: DrawingNodeSchema,
 })
 
@@ -130,6 +134,10 @@ export const DiagramLayoutGeometrySchema = Schema.Struct({
   /** The revision of the stored diagram this picture is drawn from, which a save sends back (`base_revision`);
    * absent for a picture of no stored diagram. */
   revision: Schema.optional(Schema.String),
+  /** On a preview that turns a box switch: the groupings its save would store, and what turning it did. */
+  authored_groupings: Schema.optional(Schema.Array(AuthoredGroupingSchema)),
+  boxes_written_down: Schema.optional(Schema.Array(NamedBoxSchema)),
+  boxes_replaced: Schema.optional(Schema.Array(NamedBoxSchema)),
 })
 
 /** How far each part drawn round the diagram moves, in the order asked (`layout/surround/preview`). */

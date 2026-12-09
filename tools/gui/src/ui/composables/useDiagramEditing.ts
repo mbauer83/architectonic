@@ -9,7 +9,7 @@
  * Taking a picture over writes it down as a first layout is: PlantUML's arrangement as drawn, its lines
  * kept, the same rule the server's first layout applies.
  */
-import { ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { Effect } from 'effect'
 import type { ModelService } from '../../application/ModelService'
 import type { PictureContext } from '../../domain'
@@ -21,6 +21,9 @@ import { linesRoutedAgain } from '../../domain/layout/canvasRouting'
 import type { Point } from '../../domain/layout/geometry'
 import { occurrenceItems } from '../../domain/diagramOccurrences'
 import type { PendingChange } from '../../domain/layout/sessionChanges'
+import { rowsSpokenFor, switchChanges } from '../../domain/layout/boxSwitches'
+import { boxIds } from '../../domain/layout/canvasBoxes'
+import { useDiagramRenderingOptions } from './useDiagramRenderingOptions'
 import { addOccurrenceFor } from '../lib/diagramOccurrences'
 import { referenceOf, useSessionChanges } from './useSessionChanges'
 import type { DrawnMembership } from '../../domain/layout/diagramMembership'
@@ -35,7 +38,7 @@ import type { ArrangementState } from './useArrangementSession'
 import { useArrangementSession } from './useArrangementSession'
 import { type PictureSource, savedInto } from './pictureSource'
 import { useDiagramSave } from './useDiagramSave'
-import { failureOf, formatEffectError } from '../lib/errors'
+import { failureOf, formatEffectError, formatRefusedChange } from '../lib/errors'
 
 export type { PendingChange }
 
@@ -110,8 +113,17 @@ export function useDiagramEditing(
     const context = options.context?.()
     return context ? canvasMembers(context, state, picture) : []
   }
+  /** The box switches the diagram's type declares, and the values the diagram stores (B200). */
+  const declared = useDiagramRenderingOptions(svc, computed(() => savedMembers.value?.diagram_type))
+  const switches = computed(() => declared.offered.value.filter((option) => option.switch))
+  const storedOptions = (): Readonly<Record<string, string>> => savedMembers.value?.rendering_options ?? {}
+  const statedGroupings = (): readonly AuthoredGrouping[] => savedMembers.value?.authored_groupings ?? []
   const { changes, undoStep, redoStep, nameOf } = useSessionChanges(session, saved, {
-    members, stated: () => savedMembers.value?.authored_groupings ?? [],
+    members, stated: statedGroupings,
+    switched: (now) => ({
+      rows: switchChanges(switches.value, storedOptions(), now.options, now.groupings ?? statedGroupings()),
+      spokenFor: rowsSpokenFor(switches.value, storedOptions(), now.options, statedGroupings()),
+    }),
   })
 
   const wanted = (): ArrangedLayout | null => {
@@ -241,13 +253,17 @@ export function useDiagramEditing(
       const alias = key && picture.elements.find((one) => stableEntityId(one.key ?? '') === key)?.alias
       // Placed where it was put on a picture arranged by hand; an automatic one is PlantUML's to lay out (D15).
       const arrangement = place && alias && carried ? placedAt(picture, read, new Map([[alias, place[1]]])) : read
-      if (undoable) session.step({ ...next, picture, arrangement })
-      else session.open(picture, { ...next, arrangement })
+      // A box switch the session turned is applied by the server: its boxes are the ones the save writes. They
+      // already hold what the session's moves into and out of boxes made, which are therefore not applied again.
+      const adopted = picture.authored_groupings && next.options
+        ? { groupings: picture.authored_groupings, regroupings: [], groupingsUnder: next.options } : {}
+      if (undoable) session.step({ ...next, ...adopted, picture, arrangement })
+      else session.open(picture, { ...next, ...adopted, arrangement })
       return true
     } catch (failure) {
       // Read through the error envelope, as the save is: a preview refused for what its save would be refused
       // for (a picture drawn by hand) says the save's reason, and the session stays where it was.
-      error.value = formatEffectError(failureOf(failure))
+      error.value = formatRefusedChange(failureOf(failure))
       return false
     } finally {
       loading.value = false
@@ -299,7 +315,10 @@ export function useDiagramEditing(
     const now = session.state.value
     const drawn = session.geometry.value
     const key = drawn?.elements.find((one) => one.alias === alias)?.key
-    const into = box === null ? undefined : drawn?.boxes.find((one) => one.alias === box)?.key
+    // By the id the session's groupings state: a box made in this session has none until a save gives it one.
+    const stated = boxIds(now?.groupings ?? statedGroupings())
+    const into = box === null ? undefined
+      : drawn?.boxes.find((one) => one.alias === box && one.key !== undefined && stated.includes(one.key))?.key
     if (!now || !drawn || key === undefined || (box !== null && into === undefined)) return false
     const intent: GroupingIntent = into === undefined
       ? { intent: 'unnest', keys: [key] } : { intent: 'nest', keys: [key], grouping: into }
@@ -340,8 +359,12 @@ export function useDiagramEditing(
     relationAt, removeLine, deleteRelation,
     /** The diagram the session edits, as its context was read; null before it is. */
     diagramId: (): string | null => options.context?.()?.diagram.artifact_id ?? null,
+    /** The type of the diagram the session edits; empty before it is read. */
+    diagramType: (): string => savedMembers.value?.diagram_type ?? '',
+    /** The box switches the type declares, and the values the diagram stores (B200). */
+    switches, storedOptions,
     /** The boxes the diagram states, as last read or saved. */
-    statedGroupings: (): readonly AuthoredGrouping[] => savedMembers.value?.authored_groupings ?? [],
+    statedGroupings,
     /** What the session's arranging is counted against (`referenceOf`); null before a picture is read. */
     reference: (): Arrangement | null =>
       (saved.value && session.state.value ? referenceOf(saved.value, session.state.value) : null),

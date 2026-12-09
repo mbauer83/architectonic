@@ -12,7 +12,8 @@ from src.infrastructure.purpose_lines_wire import StatesPurposeLines
 
 
 class DiagramPreviewBody(DiagramComposition):
-    """A composition, rendered but not written. It adds nothing, which is the point."""
+    """A composition, rendered but not written, as the write it previews would draw it. A preview of an edit to
+    a stored diagram states that diagram's rendering options as `switches_from`: this route names no diagram."""
 
 
 class CreateDiagramGuiBody(DiagramComposition, FiledOnCreate, StatesPurposeLines):

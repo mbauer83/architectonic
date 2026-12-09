@@ -15,10 +15,11 @@ from src.application.mutation_authorization import MutationRejected
 from src.application.repository_confinement import LocationRefused
 from src.application.response_contract import ResponseTooLarge, observe_response_size, too_large
 from src.application.response_shaping import omit_nulls
+from src.infrastructure.diagram_body_ownership import BodyWrittenByHand
 from src.infrastructure.mcp.execution_failure import failure
 from src.infrastructure.mcp.location_parameters import confined_arguments
 from src.infrastructure.mcp.read_tool_responses import is_read_tool, tool_response
-from src.infrastructure.mcp.refusal_details import ResponseTooLargeDetails
+from src.infrastructure.mcp.refusal_details import DrawnByHandDetails, ResponseTooLargeDetails
 from src.infrastructure.mcp.retired_argument_names import ConflictingArgumentNames, current_argument_names
 from src.infrastructure.rest.routers._served import without_server_locations
 
@@ -138,6 +139,9 @@ def install_call_tool_normalizer(mcp: MCPServer) -> None:
             logger.info("Tool %r refused a location: %r", params.name, str(refused))
             return _told(str(refused))
         except ToolError as failed:
+            if isinstance(by_hand := failed.__cause__, BodyWrittenByHand):
+                logger.info("Tool %r refused the call: %r", params.name, str(by_hand))
+                return refused_in_band(_drawn_by_hand(by_hand))
             refusal = _refusal_in(failed)
             if refusal is None:
                 logger.exception("Tool %r raised an unexpected exception", params.name)
@@ -247,6 +251,16 @@ def _refused_as_too_large(refusal: ResponseTooLarge) -> CallToolResult:
         budget_bytes=refusal.budget, response_bytes=refusal.size, narrow_by=list(refusal.narrow_by),
     )
     return refused_in_band(failure("response_too_large", next(iter(refusal.narrow_by), ""), refusal.message, details))
+
+
+def _drawn_by_hand(refused: BodyWrittenByHand) -> dict[str, object]:
+    """The refusal of a write that would regenerate a picture drawn by hand, under the code and with the
+    constructs REST answers it with: the sentence unchanged, and what the hand drew as data."""
+    details = DrawnByHandDetails(
+        field=refused.field, manual_layout=refused.why.manual_layout,
+        hand_drawn=refused.why.to_mapping(),  # type: ignore[typeddict-item]
+    )
+    return failure("drawn_by_hand", refused.field, str(refused), details)
 
 
 def _told(failed: str) -> CallToolResult:

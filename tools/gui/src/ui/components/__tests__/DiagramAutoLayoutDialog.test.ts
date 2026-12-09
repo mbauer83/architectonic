@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// *Lay out automatically…* (A-02.42): the picture the diagram would have beside the one it has, and on
+// *Draw automatically…* (A-02.42): the picture the diagram would have beside the one it has, and on
 // confirming, the diagram's own replacement with `manual_layout: false` — the save the canvas makes, from
 // the membership the diagram states. A refusal is said in the dialog and nothing is reported laid out.
 
@@ -18,7 +18,7 @@ const DETAIL = {
   extra: { 'manual-layout': true }, revision: 'r-read', written_by_hand: 'it is manual-layout',
 } as unknown as DiagramDetail
 const WRITE = { artifact_id: 'ARC@1.a.goals', path: 'x', content: null, verification: null, warnings: [] }
-const PREVIEW = { puml: '', image: 'data:image/png;base64,AA==', warnings: [], derived_entities: null }
+const PREVIEW = { puml: '', image: 'data:image/png;base64,AA==', warnings: [] }
 
 let app: App | null = null
 let host: HTMLDivElement
@@ -86,7 +86,7 @@ describe('laying a hand-written diagram out automatically', () => {
     mounted({})
     await settle()
     expect(host.querySelector('[data-testid="auto-layout-why"]')).toBeNull()
-    expect(host.textContent).toContain("This diagram's picture is drawn by hand.")
+    expect(host.textContent).toContain('The picture drawn by hand is replaced by one the editor draws')
   })
 
   it('names what only the hand-drawn picture has, collapsed', async () => {

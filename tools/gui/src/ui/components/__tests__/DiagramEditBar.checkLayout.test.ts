@@ -41,7 +41,8 @@ const mounted = (
   const edit = {
     session,
     editing: {
-      session, statedGroupings: () => stated, restate: () => Promise.resolve(true), reference: () => null,
+      session, statedGroupings: () => stated, switches: ref([]), storedOptions: () => ({}),
+      restate: () => Promise.resolve(true), reference: () => null,
       changes: ref(changes), saving: ref(false), error: ref(stale ? 'The diagram changed since it was read.' : null),
       stale: ref(stale), reload,
       undoStep: ref(undoStep), redoStep: ref(null),
@@ -123,22 +124,28 @@ describe('what the bar says of the session', () => {
   })
 })
 
-describe('the boxes the bar offers back', () => {
-  const front: AuthoredGrouping = { id: 'g-Front1', label: 'Front office', 'entity-ids': ['APP@1.a'] }
-  const offered = (stated: readonly AuthoredGrouping[], groupings?: readonly AuthoredGrouping[]) =>
-    mounted([], [], null, stated, groupings).host.querySelector('[data-testid="return-to-automatic-boxes"]') !== null
+describe('the Automatic group (B200 5.1)', () => {
+  it('shows Arrange unchecked on a picture arranged by hand, and asks before discarding the positions', async () => {
+    const { host, edit } = mounted([])
+    const back = vi.spyOn(edit.editing, 'returnToAutomatic')
+    const arrange = host.querySelector<HTMLInputElement>('[data-testid="automatic-arrange"]')
+    expect(arrange?.checked).toBe(false)
+    expect(arrange?.getAttribute('aria-label')).toBe('Arrange automatically')
 
-  it('offers Return to automatic boxes while the diagram states layer or type boxes of its own', () => {
-    expect(offered([])).toBe(false)
-    expect(offered([front])).toBe(false)
-    expect(offered([{ id: 'g-Biz1', label: 'Business', 'entity-ids': [], rule: { domain: 'business' } }])).toBe(true)
+    arrange?.click()
+    await nextTick()
+
+    expect(host.querySelector('[data-testid="automatic-question"]')?.textContent)
+      .toContain('Arrange automatically again? The positions of 2 elements you placed are discarded.')
+    expect(back).not.toHaveBeenCalled()
+    ;(host.querySelector('[data-testid="automatic-question-confirm"]') as HTMLButtonElement).click()
+    expect(back).toHaveBeenCalledOnce()
   })
 
-  it('offers it too once the session renamed, created or deleted a box (A-02.39)', () => {
-    expect(offered([front], [front])).toBe(false)
-    expect(offered([front], [{ ...front, label: 'Back office' }])).toBe(true)
-    expect(offered([front], [front, { label: 'Review', 'entity-ids': ['APP@2.b'] }])).toBe(true)
-    expect(offered([front], [])).toBe(true)
+  it('replaces the state chip and Return to automatic boxes', () => {
+    const { host } = mounted([])
+    expect(host.querySelector('[data-testid="layout-state"]')).toBeNull()
+    expect(host.querySelector('[data-testid="return-to-automatic-boxes"]')).toBeNull()
   })
 })
 

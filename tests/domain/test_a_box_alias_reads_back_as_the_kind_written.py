@@ -14,6 +14,7 @@ from src.domain.diagrams.layout.box_aliases import (
     authored_grouping_alias,
     box_kind,
     domain_box_alias,
+    empty_grouping_alias,
     type_box_alias,
 )
 
@@ -41,12 +42,20 @@ def test_an_authored_grouping_reads_back_as_one(rank: int) -> None:
     assert box_kind(authored_grouping_alias(rank), element_aliases=_NO_ELEMENTS) is BoxKind.AUTHORED_GROUPING
 
 
+@pytest.mark.parametrize("grouping_id", ["g-a1B2c3", "g-", "DOM_x", "an id / with.marks"])
+def test_a_grouping_kept_though_it_holds_nothing_reads_back_as_one_an_author_made(grouping_id: str) -> None:
+    alias = empty_grouping_alias(grouping_id)
+
+    assert box_kind(alias, element_aliases=_NO_ELEMENTS) is BoxKind.AUTHORED_GROUPING
+    assert alias.replace("_", "").isalnum()
+
+
 def test_the_three_writers_never_produce_the_same_alias() -> None:
     """Two boxes of different kinds under one alias would be one box to PlantUML."""
     written = [
         domain_box_alias("business"), domain_box_alias("1"),
         type_box_alias("", 1), type_box_alias("business_", 1),
-        authored_grouping_alias(1),
+        authored_grouping_alias(1), empty_grouping_alias("1"),
     ]
     assert len(set(written)) == len(written)
 

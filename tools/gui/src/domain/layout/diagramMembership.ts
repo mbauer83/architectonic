@@ -22,6 +22,8 @@ export interface DrawnMembership extends Membership {
   readonly diagram_type: string
   readonly name: string
   readonly diagram_entities?: Readonly<Record<string, unknown>>
+  /** The rendering options the diagram stores, where the read says: what a session's switches start from. */
+  readonly rendering_options?: Readonly<Record<string, string>>
 }
 
 const endsOf =(connectionId: string): readonly string[] => {
@@ -46,7 +48,9 @@ export const membershipWithout = (membership: Membership, removed: ReadonlySet<s
 }
 
 /** What the picture a session starts from draws (a stored diagram, a candidate's start); null until read. */
-export const membershipOf = (detail: PictureContext['diagram'] | null): DrawnMembership | null =>
+export const membershipOf = (
+  detail: (PictureContext['diagram'] & { readonly rendering_options?: Readonly<Record<string, string>> }) | null,
+): DrawnMembership | null =>
   detail && {
     diagram_type: detail.diagram_type,
     name: detail.name,
@@ -54,4 +58,5 @@ export const membershipOf = (detail: PictureContext['diagram'] | null): DrawnMem
     connection_ids: detail.connection_ids_used ?? [],
     ...(detail.diagram_entities ? { diagram_entities: detail.diagram_entities } : {}),
     ...(detail.authored_groupings ? { authored_groupings: detail.authored_groupings } : {}),
+    ...(detail.rendering_options ? { rendering_options: detail.rendering_options } : {}),
   }

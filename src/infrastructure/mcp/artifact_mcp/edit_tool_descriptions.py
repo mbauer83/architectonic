@@ -41,7 +41,11 @@ RENDERING_OPTIONS_ARGUMENT = (
     "values and defaults are served beside its structure (artifact_authoring_guidance diagram_type=…, "
     "structure.rendering_options). A name or value the type does not offer is refused. On edit, values are "
     "laid over the stored ones (omit to keep them) and the body is redrawn with them, except a body kept as "
-    "written (manual-layout); a value equal to the default is not stored."
+    "written (manual-layout); a value equal to the default is not stored. An option whose two values are "
+    "automatic | own is a box switch (ArchiMate: layer_boxes, type_boxes): `own` writes the boxes of that kind "
+    "drawn now down as the diagram's own groupings, and the picture does not change; `automatic` replaces "
+    "those groupings with computed boxes, keeping every box an author drew. The answer names them "
+    "(boxes_written_down, boxes_replaced); dry_run answers the same and writes nothing."
 )
 
 EDIT_ENTITY_DESCRIPTION = (

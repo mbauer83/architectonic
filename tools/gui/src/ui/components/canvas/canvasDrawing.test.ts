@@ -55,6 +55,14 @@ describe('a breach mark', () => {
     expect(mark.frames).toEqual(ends)
   })
 
+  it('frames the area two boxes both cover, and no end of any line', () => {
+    const area = at(40, 40, 60, 80)
+    const [mark] = breachMarksOf(
+      [{ relation: -1, rule: 'boxes-overlap', tier: 'soft', at: [], boxes: ['G1', 'DOM_application'], area }], endsOf,
+    )
+    expect(mark.frames).toEqual([area])
+  })
+
   it('marks a breach found twice over the same stretch once', () => {
     const twice = [{ x: 0, y: 0 }, { x: 40, y: 0 }]
     const marks = breachMarksOf([

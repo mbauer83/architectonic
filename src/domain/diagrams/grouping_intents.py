@@ -245,11 +245,15 @@ def _deleted(tree: list[object], grouping_id: str) -> set[str]:
     return {str(found.parent.get(GROUPING_ID_KEY, ""))} if found.parent is not None else set()
 
 
-def regrouped(intent: GroupingIntent, groupings: Sequence[object], *, diagram_id: str) -> Regrouped:
+def regrouped(
+    intent: GroupingIntent, groupings: Sequence[object], *, diagram_id: str, keeps_emptied: bool = False,
+) -> Regrouped:
     """*intent* applied to *groupings*, which are left as they are. Raises `MalformedGroupings`, saying why,
     for an intent that names no grouping of the diagram or would list members in a ruled one.
 
-    *diagram_id* seeds the id a created grouping is given (`with_grouping_ids`).
+    *diagram_id* seeds the id a created grouping is given (`with_grouping_ids`). A listed box the intent
+    leaves holding nothing goes with it, unless *keeps_emptied*: an editing session keeps the box, so its
+    author can put things into it again, and the write that saves the session leaves it out.
     """
     tree: list[object] = copy.deepcopy(list(groupings))
     before = set(grouping_ids(tree))
@@ -264,7 +268,7 @@ def regrouped(intent: GroupingIntent, groupings: Sequence[object], *, diagram_id
         case DeleteGrouping(grouping=grouping_id):
             touched = _deleted(tree, grouping_id)
             removed.add(grouping_id)
-    tree, emptied = _without_emptied(tree, touched)
+    tree, emptied = (tree, set[str]()) if keeps_emptied else _without_emptied(tree, touched)
     identified = with_grouping_ids(tree, diagram_id=diagram_id)
     touched |= set(grouping_ids(identified)) - before  # the grouping a create made
     removed |= emptied

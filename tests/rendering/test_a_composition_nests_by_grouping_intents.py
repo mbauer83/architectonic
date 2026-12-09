@@ -47,6 +47,21 @@ def test_the_intents_are_applied_to_the_groupings_as_the_body_is_read() -> None:
     assert all("APP@1.x" not in grouping.get("entity-ids", []) for grouping in out.authored_groupings or [])
 
 
+def test_a_box_is_deleted_after_the_moves_that_emptied_it_and_what_it_still_holds_stays() -> None:
+    """Deleted by rewriting the groupings instead, the move would be replayed against a box no longer stated."""
+    body = _composition(
+        authored_groupings=[
+            {"id": "g-a", "label": "A", "entity-ids": ["APP@1.x"]},
+            {"id": "g-b", "label": "B", "entity-ids": ["APP@2.y"]},
+        ],
+        grouping_intents=[
+            {"intent": "unnest", "keys": ["APP@1.x"]}, {"intent": "delete_grouping", "grouping": "g-a"},
+            {"intent": "delete_grouping", "grouping": "g-b"},
+        ],
+    )
+    assert body.authored_groupings == [] and body.refit == {"g-a", "g-b"}
+
+
 def test_an_intent_that_is_not_a_regrouping_or_names_no_grouping_is_refused() -> None:
     for intents in (
         [{"intent": "create_grouping", "label": "New", "keys": ["APP@1.x"]}],

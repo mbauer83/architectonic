@@ -84,7 +84,11 @@ class Straighten(_Closed):
 
 class ReturnToAutomatic(_Closed):
     intent: Literal["return_to_automatic"]
-    keys: list[str] | None = Field(None, description="Element keys; omitted, the whole layout returns to PlantUML's.")
+    keys: list[str] | None = Field(None, description=(
+        "Element keys; omitted, the diagram is arranged automatically again: the whole stored layout is "
+        "discarded and PlantUML places everything. The answer's patch names each entry removed with the "
+        "position it held (based_on), which a dry run answers before anything is discarded."
+    ))
 
 
 class Nest(_Closed):
@@ -109,7 +113,12 @@ class CreateGrouping(_Closed):
 
 class DeleteGrouping(_Closed):
     intent: Literal["delete_grouping"]
-    grouping: str = Field(description="The grouping (`g-…`); its members and subgroups go to its parent.")
+    grouping: str = Field(description=(
+        "The grouping (`g-…`); its members and subgroups go to its parent. On the arrange route also the rule "
+        "key of an automatic box (`rule:…`, as the layout read names it): the boxes of its kind become the "
+        "diagram's own in the same write, its switch is stored off, and the box named is removed; what it held "
+        "stays on the diagram."
+    ))
 
 
 #: What an editor means, applied in order. A grouping that selects its members by a rule gains or loses
@@ -119,8 +128,9 @@ ArrangeIntent = Annotated[
     Field(discriminator="intent"),
 ]
 
-#: The intents a diagram composition (a canvas save) carries: moving members between groupings.
-RegroupIntent = Annotated[Nest | Unnest, Field(discriminator="intent")]
+#: The intents a diagram composition (a canvas save) carries: moving members between groupings, and deleting
+#: a grouping — after them, so a box the moves emptied or filled is deleted as the session left it.
+RegroupIntent = Annotated[Nest | Unnest | DeleteGrouping, Field(discriminator="intent")]
 
 
 def stated_intents(intents: list[Any]) -> list[dict[str, Any]]:

@@ -8402,6 +8402,11 @@ export interface components {
          *     addresses it by: a client sends back the id it read, and a box sent without one is new.
          */
         AuthoredGroupingResponse: {
+            /**
+             * Box-Kind
+             * @constant
+             */
+            "box-kind"?: "type";
             /** Entity-Ids */
             "entity-ids": string[];
             /** Groups */
@@ -10314,7 +10319,7 @@ export interface components {
             /** Group */
             group?: string | null;
             /** Grouping Intents */
-            grouping_intents?: (components["schemas"]["Nest"] | components["schemas"]["Unnest"])[] | null;
+            grouping_intents?: (components["schemas"]["Nest"] | components["schemas"]["Unnest"] | components["schemas"]["DeleteGrouping"])[] | null;
             /** Keywords */
             keywords?: string[] | null;
             /** Layout */
@@ -10325,7 +10330,7 @@ export interface components {
             name: string;
             /**
              * Rendering Options
-             * @description Values for the rendering options the diagram type offers (served with its structure), by option name. Absent keeps a stored diagram's own; on a replacement, values are laid over the stored ones.
+             * @description Values for the rendering options the diagram type offers (served with its structure), by option name. Absent keeps a stored diagram's own; on a replacement, values are laid over the stored ones. An option whose values are `automatic` and `own` is a box switch: `own` writes the boxes of that kind drawn now down as the diagram's own groupings, without changing the picture; `automatic` replaces those groupings with computed boxes and keeps every box an author drew. The answer names them (boxes_written_down, boxes_replaced), and a dry run or a preview answers the same without writing.
              */
             rendering_options?: {
                 [key: string]: string;
@@ -10340,6 +10345,13 @@ export interface components {
              * @default draft
              */
             status: string;
+            /**
+             * Switches From
+             * @description The rendering options the stated groupings were written under, where those are not the stored diagram's: an editor that turned a box switch off, took the boxes a preview or dry run answered (authored_groupings) and changed them states the switch as it left it here, so the write does not write the computed boxes down a second time over a box the editor deleted. Laid over the stored diagram's options, or a new diagram's defaults. A box switch turned off between these and rendering_options writes the boxes drawn now down as the diagram's own; one turned on gives them back (answered as boxes_written_down and boxes_replaced).
+             */
+            switches_from?: {
+                [key: string]: string;
+            } | null;
             /** Tlp */
             tlp?: string | null;
             /**
@@ -10957,7 +10969,7 @@ export interface components {
         DeleteGrouping: {
             /**
              * Grouping
-             * @description The grouping (`g-…`); its members and subgroups go to its parent.
+             * @description The grouping (`g-…`); its members and subgroups go to its parent. On the arrange route also the rule key of an automatic box (`rule:…`, as the layout read names it): the boxes of its kind become the diagram's own in the same write, its switch is stored off, and the box named is removed; what it held stays on the diagram.
              */
             grouping: string;
             /**
@@ -11613,10 +11625,16 @@ export interface components {
         DiagramLayoutGeometryResponse: {
             /** Artifact Id */
             artifact_id: string;
+            /** Authored Groupings */
+            authored_groupings?: components["schemas"]["AuthoredGroupingResponse"][];
             /** Backdrop */
             backdrop: components["schemas"]["DrawingNodeContract"][];
             /** Boxes */
             boxes: components["schemas"]["GeometryBoxContract"][];
+            /** Boxes Replaced */
+            boxes_replaced?: components["schemas"]["NamedBoxResponse"][];
+            /** Boxes Written Down */
+            boxes_written_down?: components["schemas"]["NamedBoxResponse"][];
             canvas: components["schemas"]["ExtentContract"];
             /** Elements */
             elements: components["schemas"]["GeometryElementContract"][];
@@ -11639,6 +11657,10 @@ export interface components {
             artifact_id: string;
             /** Authored Groupings */
             authored_groupings?: components["schemas"]["AuthoredGroupingResponse"][];
+            /** Boxes Replaced */
+            boxes_replaced?: components["schemas"]["NamedBoxResponse"][];
+            /** Boxes Written Down */
+            boxes_written_down?: components["schemas"]["NamedBoxResponse"][];
             /** Errors */
             errors: string[];
             layout: components["schemas"]["DiagramLayoutContract"];
@@ -11967,7 +11989,8 @@ export interface components {
         };
         /**
          * DiagramPreviewBody
-         * @description A composition, rendered but not written. It adds nothing, which is the point.
+         * @description A composition, rendered but not written, as the write it previews would draw it. A preview of an edit to
+         *     a stored diagram states that diagram's rendering options as `switches_from`: this route names no diagram.
          */
         DiagramPreviewBody: {
             /** Authored Groupings */
@@ -11985,14 +12008,21 @@ export interface components {
             /** Entity Ids */
             entity_ids: string[];
             /** Grouping Intents */
-            grouping_intents?: (components["schemas"]["Nest"] | components["schemas"]["Unnest"])[] | null;
+            grouping_intents?: (components["schemas"]["Nest"] | components["schemas"]["Unnest"] | components["schemas"]["DeleteGrouping"])[] | null;
             /** Name */
             name: string;
             /**
              * Rendering Options
-             * @description Values for the rendering options the diagram type offers (served with its structure), by option name. Absent keeps a stored diagram's own; on a replacement, values are laid over the stored ones.
+             * @description Values for the rendering options the diagram type offers (served with its structure), by option name. Absent keeps a stored diagram's own; on a replacement, values are laid over the stored ones. An option whose values are `automatic` and `own` is a box switch: `own` writes the boxes of that kind drawn now down as the diagram's own groupings, without changing the picture; `automatic` replaces those groupings with computed boxes and keeps every box an author drew. The answer names them (boxes_written_down, boxes_replaced), and a dry run or a preview answers the same without writing.
              */
             rendering_options?: {
+                [key: string]: string;
+            } | null;
+            /**
+             * Switches From
+             * @description The rendering options the stated groupings were written under, where those are not the stored diagram's: an editor that turned a box switch off, took the boxes a preview or dry run answered (authored_groupings) and changed them states the switch as it left it here, so the write does not write the computed boxes down a second time over a box the editor deleted. Laid over the stored diagram's options, or a new diagram's defaults. A box switch turned off between these and rendering_options writes the boxes drawn now down as the diagram's own; one turned on gives them back (answered as boxes_written_down and boxes_replaced).
+             */
+            switches_from?: {
                 [key: string]: string;
             } | null;
         };
@@ -12000,16 +12030,25 @@ export interface components {
          * DiagramPreviewResponse
          * @description What a diagram write would produce, without writing it.
          *
-         *     ``image`` is null when rendering failed and ``warnings`` says why — a preview that cannot render
-         *     is still a successful answer about the write. ``derived_entities`` is null when the diagram type
+         *     ``image`` is absent when rendering failed and ``warnings`` says why — a preview that cannot render
+         *     is still a successful answer about the write. ``derived_entities`` is absent when the diagram type
          *     derives nothing, which is not the same as deriving nothing *this time*: an empty list means the
          *     projection ran and found no candidates, and the two read differently to a user.
+         *
+         *     ``authored_groupings`` are the groupings the write would store, with the box switches it turns applied;
+         *     ``boxes_written_down`` and ``boxes_replaced`` say what turning them did.
          */
         DiagramPreviewResponse: {
+            /** Authored Groupings */
+            authored_groupings?: components["schemas"]["AuthoredGroupingResponse"][];
+            /** Boxes Replaced */
+            boxes_replaced: components["schemas"]["NamedBoxResponse"][];
+            /** Boxes Written Down */
+            boxes_written_down: components["schemas"]["NamedBoxResponse"][];
             /** Derived Entities */
-            derived_entities: components["schemas"]["DerivedViewEntityResponse"][] | null;
+            derived_entities?: components["schemas"]["DerivedViewEntityResponse"][];
             /** Image */
-            image: string | null;
+            image?: string;
             /** Puml */
             puml: string;
             /** Warnings */
@@ -12111,7 +12150,7 @@ export interface components {
             /** Group */
             group?: string | null;
             /** Grouping Intents */
-            grouping_intents?: (components["schemas"]["Nest"] | components["schemas"]["Unnest"])[] | null;
+            grouping_intents?: (components["schemas"]["Nest"] | components["schemas"]["Unnest"] | components["schemas"]["DeleteGrouping"])[] | null;
             /** Layout */
             layout?: {
                 [key: string]: unknown;
@@ -12132,7 +12171,7 @@ export interface components {
             name: string;
             /**
              * Rendering Options
-             * @description Values for the rendering options the diagram type offers (served with its structure), by option name. Absent keeps a stored diagram's own; on a replacement, values are laid over the stored ones.
+             * @description Values for the rendering options the diagram type offers (served with its structure), by option name. Absent keeps a stored diagram's own; on a replacement, values are laid over the stored ones. An option whose values are `automatic` and `own` is a box switch: `own` writes the boxes of that kind drawn now down as the diagram's own groupings, without changing the picture; `automatic` replaces those groupings with computed boxes and keeps every box an author drew. The answer names them (boxes_written_down, boxes_replaced), and a dry run or a preview answers the same without writing.
              */
             rendering_options?: {
                 [key: string]: string;
@@ -12144,6 +12183,13 @@ export interface components {
             stakeholders?: components["schemas"]["PurposeEntrySpec"][] | null;
             /** Status */
             status?: string | null;
+            /**
+             * Switches From
+             * @description The rendering options the stated groupings were written under, where those are not the stored diagram's: an editor that turned a box switch off, took the boxes a preview or dry run answered (authored_groupings) and changed them states the switch as it left it here, so the write does not write the computed boxes down a second time over a box the editor deleted. Laid over the stored diagram's options, or a new diagram's defaults. A box switch turned off between these and rendering_options writes the boxes drawn now down as the diagram's own; one turned on gives them back (answered as boxes_written_down and boxes_replaced).
+             */
+            switches_from?: {
+                [key: string]: string;
+            } | null;
             /** Tlp */
             tlp?: string | null;
             /** Version */
@@ -12917,6 +12963,18 @@ export interface components {
             tag: string;
             /** Text */
             text?: string;
+        };
+        /**
+         * DrawnByHandDetails
+         * @description ``drawn_by_hand``: the request field that gives the picture up, whether the diagram is marked as drawn
+         *     by hand, and otherwise what its picture draws that a generated one would not.
+         */
+        DrawnByHandDetails: {
+            /** Field */
+            field: string;
+            hand_drawn: components["schemas"]["HandDrawnResponse"];
+            /** Manual Layout */
+            manual_layout: boolean;
         };
         /** DrawShapesBody */
         DrawShapesBody: {
@@ -14221,9 +14279,9 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "bad_request" | "forbidden" | "not_found" | "conflict" | "validation_error" | "write_rejected" | "internal_error" | "assurance_store_locked" | "signal_mutation_denied" | "invalid_vex_assessment" | "analysis_method_mismatch" | "analysis_not_empty" | "entity_in_use" | "provenance_immutable" | "provenance_required" | "invalid_participation" | "node_legacy_invalid" | "classification_ceiling_exceeded" | "duplicate_edge" | "illegal_connection_type" | "not_a_failure_mode" | "traversal_time_budget_exceeded" | "diagram_render_limit" | "binding_cardinality_violation" | "unknown_diagram_type" | "unknown_guidance_topic" | "classification_not_publishable" | "not_configured" | "viewpoint_referenced" | "request_too_large" | "response_too_large" | "rate_limited" | "git_credentials_required" | "unauthenticated" | "credential_in_content" | "space_member_placed" | "review_moved" | "not_open" | "main_moved" | "needs_missing" | "needs_rejected" | "does_not_verify" | "reason_required" | "remainder_mismatch";
+            code: "bad_request" | "forbidden" | "not_found" | "conflict" | "validation_error" | "write_rejected" | "internal_error" | "assurance_store_locked" | "signal_mutation_denied" | "invalid_vex_assessment" | "analysis_method_mismatch" | "analysis_not_empty" | "entity_in_use" | "provenance_immutable" | "provenance_required" | "invalid_participation" | "node_legacy_invalid" | "classification_ceiling_exceeded" | "duplicate_edge" | "illegal_connection_type" | "not_a_failure_mode" | "traversal_time_budget_exceeded" | "diagram_render_limit" | "binding_cardinality_violation" | "unknown_diagram_type" | "unknown_guidance_topic" | "classification_not_publishable" | "not_configured" | "viewpoint_referenced" | "request_too_large" | "response_too_large" | "rate_limited" | "git_credentials_required" | "unauthenticated" | "credential_in_content" | "space_member_placed" | "drawn_by_hand" | "review_moved" | "not_open" | "main_moved" | "needs_missing" | "needs_rejected" | "does_not_verify" | "reason_required" | "remainder_mismatch";
             /** Details */
-            details?: components["schemas"]["ValidationErrorDetails"] | components["schemas"]["DiagramRenderLimitDetails"] | components["schemas"]["BindingCardinalityDetails"] | components["schemas"]["DenialDetails"] | components["schemas"]["MethodMismatchDetails"] | components["schemas"]["AnalysisNotEmptyDetails"] | components["schemas"]["EntityInUseDetails"] | components["schemas"]["DuplicateEdgeDetails"] | components["schemas"]["IllegalConnectionTypeDetails"] | components["schemas"]["NotAFailureModeDetails"] | components["schemas"]["UnknownDiagramTypeDetails"] | components["schemas"]["UnknownGuidanceTopicDetails"] | components["schemas"]["ClassificationNotPublishableDetails"] | components["schemas"]["NotConfiguredDetails"] | components["schemas"]["ProvenanceImmutableDetails"] | components["schemas"]["InvalidParticipationDetails"] | components["schemas"]["LegacyInvalidDetails"] | components["schemas"]["ViewpointReferencedDetails"] | components["schemas"]["RequestTooLargeDetails"] | components["schemas"]["ResponseTooLargeDetails"] | components["schemas"]["RateLimitedDetails"] | components["schemas"]["GitCredentialsRequiredDetails"] | components["schemas"]["SpaceMemberPlacedDetails"] | components["schemas"]["ReviewRefusalDetails"] | null;
+            details?: components["schemas"]["ValidationErrorDetails"] | components["schemas"]["DiagramRenderLimitDetails"] | components["schemas"]["BindingCardinalityDetails"] | components["schemas"]["DenialDetails"] | components["schemas"]["MethodMismatchDetails"] | components["schemas"]["AnalysisNotEmptyDetails"] | components["schemas"]["EntityInUseDetails"] | components["schemas"]["DuplicateEdgeDetails"] | components["schemas"]["IllegalConnectionTypeDetails"] | components["schemas"]["NotAFailureModeDetails"] | components["schemas"]["UnknownDiagramTypeDetails"] | components["schemas"]["UnknownGuidanceTopicDetails"] | components["schemas"]["ClassificationNotPublishableDetails"] | components["schemas"]["NotConfiguredDetails"] | components["schemas"]["ProvenanceImmutableDetails"] | components["schemas"]["InvalidParticipationDetails"] | components["schemas"]["LegacyInvalidDetails"] | components["schemas"]["ViewpointReferencedDetails"] | components["schemas"]["RequestTooLargeDetails"] | components["schemas"]["ResponseTooLargeDetails"] | components["schemas"]["RateLimitedDetails"] | components["schemas"]["GitCredentialsRequiredDetails"] | components["schemas"]["SpaceMemberPlacedDetails"] | components["schemas"]["DrawnByHandDetails"] | components["schemas"]["ReviewRefusalDetails"] | null;
             /** Message */
             message: string;
             /** Request Id */
@@ -14803,6 +14861,8 @@ export interface components {
             alias: string;
             drawing: components["schemas"]["DrawingNodeContract"];
             extent: components["schemas"]["ExtentContract"];
+            /** Holds Nothing */
+            holds_nothing?: boolean;
             /** Inside */
             inside?: string;
             /** Key */
@@ -14866,7 +14926,7 @@ export interface components {
             /** Entity Ids */
             entity_ids: string[];
             /** Grouping Intents */
-            grouping_intents?: (components["schemas"]["Nest"] | components["schemas"]["Unnest"])[] | null;
+            grouping_intents?: (components["schemas"]["Nest"] | components["schemas"]["Unnest"] | components["schemas"]["DeleteGrouping"])[] | null;
             /** Name */
             name: string;
             /** Proposed Elements */
@@ -14875,9 +14935,16 @@ export interface components {
             proposed_relations?: components["schemas"]["ProposedRelation"][];
             /**
              * Rendering Options
-             * @description Values for the rendering options the diagram type offers (served with its structure), by option name. Absent keeps a stored diagram's own; on a replacement, values are laid over the stored ones.
+             * @description Values for the rendering options the diagram type offers (served with its structure), by option name. Absent keeps a stored diagram's own; on a replacement, values are laid over the stored ones. An option whose values are `automatic` and `own` is a box switch: `own` writes the boxes of that kind drawn now down as the diagram's own groupings, without changing the picture; `automatic` replaces those groupings with computed boxes and keeps every box an author drew. The answer names them (boxes_written_down, boxes_replaced), and a dry run or a preview answers the same without writing.
              */
             rendering_options?: {
+                [key: string]: string;
+            } | null;
+            /**
+             * Switches From
+             * @description The rendering options the stated groupings were written under, where those are not the stored diagram's: an editor that turned a box switch off, took the boxes a preview or dry run answered (authored_groupings) and changed them states the switch as it left it here, so the write does not write the computed boxes down a second time over a box the editor deleted. Laid over the stored diagram's options, or a new diagram's defaults. A box switch turned off between these and rendering_options writes the boxes drawn now down as the diagram's own; one turned on gives them back (answered as boxes_written_down and boxes_replaced).
+             */
+            switches_from?: {
                 [key: string]: string;
             } | null;
         };
@@ -16920,6 +16987,26 @@ export interface components {
             to_index: number;
         };
         /**
+         * NamedBoxResponse
+         * @description One of a diagram's own boxes as a write that turns a box switch names it: its label, its kind (``domain``
+         *     for a layer box, ``type`` for a type box), and its rule, or its id and members where it is listed.
+         */
+        NamedBoxResponse: {
+            /** Entity-Ids */
+            "entity-ids"?: string[];
+            /** Id */
+            id?: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "domain" | "type";
+            /** Label */
+            label: string;
+            /** Rule */
+            rule?: string;
+        };
+        /**
          * NeighborInclusionSpec
          * @description An additive population term: pull in entities connected to the primary result set.
          *
@@ -17358,6 +17445,17 @@ export interface components {
             reason: string;
             /** Standing */
             standing: string;
+        };
+        /** OptionSwitchStructure */
+        OptionSwitchStructure: {
+            /** Computes */
+            computes: ("domain" | "type") | null;
+            /** Off */
+            off: string;
+            /** On */
+            on: string;
+            /** Short Label */
+            short_label: string;
         };
         /** OptionValueStructure */
         OptionValueStructure: {
@@ -19063,6 +19161,7 @@ export interface components {
             label: string;
             /** Name */
             name: string;
+            switch: components["schemas"]["OptionSwitchStructure"] | null;
             /** Values */
             values: components["schemas"]["OptionValueStructure"][];
         };
@@ -19213,7 +19312,7 @@ export interface components {
             intent: "return_to_automatic";
             /**
              * Keys
-             * @description Element keys; omitted, the whole layout returns to PlantUML's.
+             * @description Element keys; omitted, the diagram is arranged automatically again: the whole stored layout is discarded and PlantUML places everything. The answer's patch names each entry removed with the position it held (based_on), which a dry run answers before anything is discarded.
              */
             keys?: string[] | null;
         };
