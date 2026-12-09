@@ -12,8 +12,8 @@ description: >
 # Planning and deciding with an Architectonic model
 
 A question is open: what to build, which way to build it, whether a proposal is good enough. This
-skill helps a person close it and leave the result where others find it. The person decides; you
-prepare, recommend and record.
+skill helps a person close it and leave the result where others find it. The person decides. You
+prepare the ground, say what you recommend, and record the outcome.
 
 Other skills own the neighbouring work, and each is loaded only at the step that needs it:
 
@@ -156,9 +156,10 @@ and written down as a risk. Propose these; none follows automatically.
 - **Into the model.** `candidate_apply(artifact_id=…)` is a dry run by default: show what would be
   written, and write (`dry_run=false`) when the person agrees. It writes all operations or none,
   and is refused while one conflicts or has drifted.
-- **Beside the model.** `candidate_apply_as_target_state` writes the option next to the baseline:
-  added elements as drafts, changed ones as "(target)" copies, a Baseline and a Target plateau and
-  a gap between them. Later `candidate_move_into_baseline` makes it today's model, or
+- **Beside the model.** `candidate_apply_as_target_state(artifact_id=…)` writes the option next to
+  the baseline: added elements as drafts, changed ones as "(target)" copies, a Baseline and a
+  Target plateau and a gap between them. It is a dry run by default too: show what it would write
+  and ask, even when the request was plain. Later `candidate_move_into_baseline` makes it today's model, or
   `candidate_withdraw_target_state` takes it out again.
 - **The transition.** The plateaus and the gap are ordinary model content: read them with
   `architectonic-orient`, and add work packages or further plateaus with `architecture-modelling`

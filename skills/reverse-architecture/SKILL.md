@@ -1,9 +1,10 @@
 ---
 name: reverse-architecture
 description: >
-  Use to understand an existing system from its sources and bring it into an Architectonic model:
-  application code, infrastructure as code (Terraform, Pulumi, CloudFormation, Bicep, Helm) and the
-  project's own documentation. "Model this codebase", "what is the architecture of this repository,
+  Use first, before reading any file, when an existing system is to be understood from its sources
+  and brought into an Architectonic model: application code, infrastructure as code (Terraform,
+  Pulumi, CloudFormation, Bicep, Helm) and the project's own documentation. "Model this codebase",
+  "reverse-engineer the services in this repository", "what is the architecture of this repository,
   put it in the model", "map this Terraform into the model", "the infrastructure changed, update
   the model", "does the model still match the code", "model the decisions in our docs". Not for
   implementing a change, or for adding elements somebody describes without a source to read.
@@ -28,8 +29,9 @@ Three things are the person's to decide. Ask what is not already plain, in one m
   what is worth modelling. With no stated purpose, aim for the system's deployable units, its
   major parts, the external systems it talks to, its main services and the decisions its
   documentation states.
-- **How far each step goes.** Small steps with feedback suit most work: propose, hear the answer,
-  write, go on. When the person asks for larger steps or a full pass, go further on your own and
+- **How far each step goes.** Small steps with feedback are the default, and what to assume when
+  the person has not said: propose, hear the answer, write, go on. Only when the person asks for
+  larger steps or a full pass, go further on your own and
   include diagrams, so that there is something to look at and react to. The depth of a first model
   is theirs to set.
 - **Where it goes.** The repository and the group the content belongs in.
@@ -108,9 +110,11 @@ Load `architecture-modelling` for the writing itself. What this work adds:
 
 ## Keeping the model in line with the sources
 
-- **The sources changed.** Find the elements citing the changed paths, compare, and propose an
-  update per element with the new revision. A resource that is gone is a `deprecated` element or
-  a removal; ask which. Do not recreate what exists.
+- **The sources changed.** Find the elements citing the changed paths with
+  `artifact_query_list_artifacts(source_path="infra/", include_record_types=["entities", "connections"])`,
+  which matches citations of a file and of every directory above it. Compare, and propose an
+  update per element that cites the new commit as its `Source Revision`. A resource that is gone
+  is a `deprecated` element or a removal; ask which. Do not recreate what exists.
 - **The model and the code disagree.** Do not edit the model to match the code silently. For each
   disagreement say what the model states, what the code shows and where. Either may be the one
   that is wrong. Where the model's side was a decision, prepare it for the people who decide,
