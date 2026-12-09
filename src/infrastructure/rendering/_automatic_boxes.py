@@ -18,7 +18,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from src.diagram_types.archimate._rendering_options import AUTOMATIC, LAYER_BOXES, TYPE_BOXES
-from src.infrastructure.rendering._component_canvas import TypeBoxing, boxed_when_several, never_boxed
+from src.infrastructure.rendering._type_boxing import TypeBoxing, boxed_when_several, never_boxed
 
 
 @dataclass(frozen=True)
@@ -37,11 +37,11 @@ class AutomaticBoxes:
         """How every component canvas of the body decides whether a type gets a box."""
         return boxed_when_several if self.types else never_boxed
 
-    def one_canvas(self, *, single_layer: bool, states_a_ruled_grouping: bool) -> bool:
+    def one_canvas(self, *, single_layer: bool, states_a_layer_box: bool) -> bool:
         """Whether what no grouping holds is drawn as one layer's canvas rather than in boxes or loose.
 
         A one-layer diagram has always been drawn as its layer's canvas. One whose layer boxes are its own
-        is drawn so as well while it states no ruled grouping, so that unchecking the switch changes nothing
-        on a picture that had no layer box to write down.
+        is drawn so as well while it states no box ruled by layer, so that unchecking a switch changes
+        nothing on a picture that had no layer box to write down — its type boxes written down or not.
         """
-        return single_layer and (self.layers or not states_a_ruled_grouping)
+        return single_layer and (self.layers or not states_a_layer_box)

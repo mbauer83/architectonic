@@ -22,7 +22,7 @@ export interface AuthoredGroupingWire {
   /** An override the backend still honours; the look is otherwise derived from the members. */
   readonly stereotype?: string
   /** `type` on a listed box written down from a computed type box no rule could state: one of the diagram's
-   * own type boxes, which re-checking *Draw type boxes automatically* replaces. Carried through untouched. */
+   * own type boxes, which choosing *Type boxes: automatic* replaces. Carried through untouched. */
   readonly 'box-kind'?: 'type'
 }
 

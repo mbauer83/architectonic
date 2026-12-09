@@ -37,15 +37,16 @@ class OptionValue:
 class OptionSwitch:
     """An option whose two values are something drawn automatically (*on*) and the diagram's own (*off*).
 
-    A form draws such an option as one checkbox rather than a choice of values; *short_label* is what it is
-    called where space is short, the option's label being its full name. *computes* is the kind of box the
-    switch has the renderer compute while it is on — boxes addressed by a rule of that kind — where it
-    governs boxes at all.
+    Turning it off hands what is drawn now over to the diagram; it does not take anything off the picture. A
+    form therefore draws such an option as a choice between its two states, each under its value's label,
+    never as a checkbox, which reads as shown and hidden. *hint* is the one line a form puts beside the
+    choice: what the diagram may do with what is its own. *computes* is the kind of box the switch has the
+    renderer compute while it is on — boxes addressed by a rule of that kind — where it governs boxes at all.
     """
 
     on: str
     off: str
-    short_label: str
+    hint: str
     computes: RuleKind | None = None
 
 

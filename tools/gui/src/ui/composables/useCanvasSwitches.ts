@@ -1,20 +1,22 @@
 /**
- * The *Automatic* group of the canvas edit mode (B200 5.1): *Arrange automatically*, and one checkbox per box
- * switch the diagram's type declares (`switch` on a rendering option), each click one undoable step of the
- * session, written by Save.
+ * The *Automatic* group of the canvas edit mode (B200 5.1): *Arrange automatically*, and one choice between two
+ * states per box switch the diagram's type declares (`switch` on a rendering option), each change one undoable
+ * step of the session, written by Save.
  *
- * Unchecking a box switch is staged as the session's option; the preview the step draws applies it on the
- * server, which writes the boxes drawn now down as the diagram's own and answers the groupings the session
- * adopts (`useDiagramEditing.preview`). Re-checking one gives them back, and asks first where the session's own
- * boxes of that kind are not simply the ones its own uncheck wrote down. Unchecking *Arrange automatically* keeps
- * every position as it is drawn; re-checking it asks before the positions are discarded.
+ * Choosing a switch's off state hands the boxes drawn now over to the diagram: it is staged as the session's
+ * option, and the preview the step draws applies it on the server, which writes those boxes down as the
+ * diagram's own and answers the groupings the session adopts (`useDiagramEditing.preview`). Choosing its on
+ * state gives them back, and asks first where the session's own boxes of that kind are not simply the ones its
+ * own handover wrote down. Unchecking *Arrange automatically* keeps every position as it is drawn; re-checking
+ * it asks before the positions are discarded.
  *
- * Nothing here names an option: the switches come from the declaration the type serves.
+ * Nothing here names an option or a state: the switches and their words come from the declaration the type
+ * serves.
  */
 import { computed, ref, shallowRef } from 'vue'
 import type { AuthoredGrouping } from '../../domain/authoredGrouping'
 import type { RenderingOption } from '../../domain/schemas/diagramStructure'
-import { ownBoxesOf } from '../../domain/layout/boxSwitches'
+import { ownBoxesOf, stateLabel } from '../../domain/layout/boxSwitches'
 import type { DiagramEditMode } from './useDiagramEditMode'
 
 /** A question the group asks before a re-check: what it would replace, and how to go on. */
@@ -34,7 +36,6 @@ export function useCanvasSwitches(edit: DiagramEditMode) {
   const switches = editing.switches
   const valueOf = (option: RenderingOption): string =>
     session.state.value?.options?.[option.name] ?? editing.storedOptions()[option.name] ?? option.default
-  const automatic = (option: RenderingOption): boolean => valueOf(option) === option.switch?.on
   const groupingsNow = (): readonly AuthoredGrouping[] =>
     session.state.value?.groupings ?? editing.statedGroupings()
 
@@ -47,11 +48,11 @@ export function useCanvasSwitches(edit: DiagramEditMode) {
     }
   }
 
-  /** The checkbox of *option* clicked: off at once; on again, asked first where it replaces what was changed. */
-  const toggle = (option: RenderingOption): void => {
+  /** A state of *option* chosen: its off state at once; its on state asked first where it replaces a change. */
+  const choose = (option: RenderingOption, value: string): void => {
     const sw = option.switch
-    if (!sw) return
-    if (automatic(option)) {
+    if (!sw || value === valueOf(option)) return
+    if (value === sw.off) {
       void turn(option, sw.off)
       return
     }
@@ -62,7 +63,8 @@ export function useCanvasSwitches(edit: DiagramEditMode) {
       return
     }
     question.value = {
-      text: `${option.label} again? The diagram's own ${sw.short_label.toLowerCase()} are replaced: `
+      text: `${option.label} ${stateLabel(option, sw.on)} again? This diagram's own `
+        + `${option.label.toLowerCase()} are replaced by computed ones: `
         + `${own.map((one) => one.label).join(', ')}. Boxes you drew yourself stay.`,
       confirm: 'Replace them',
       answer: () => { void turn(option, sw.on) },
@@ -86,7 +88,7 @@ export function useCanvasSwitches(edit: DiagramEditMode) {
     }
   }
 
-  return { switches, automatic, toggle, byHand, toggleArrange, question }
+  return { switches, valueOf, choose, byHand, toggleArrange, question }
 }
 
 export type CanvasSwitches = ReturnType<typeof useCanvasSwitches>

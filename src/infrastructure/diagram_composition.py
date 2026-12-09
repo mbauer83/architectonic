@@ -88,9 +88,10 @@ class DiagramComposition(BaseModel):
     rendering_options: dict[str, str] | None = Field(default=None, description=(
         "Values for the rendering options the diagram type offers (served with its structure), by option name. "
         "Absent keeps a stored diagram's own; on a replacement, values are laid over the stored ones. An option "
-        "whose values are `automatic` and `own` is a box switch: `own` writes the boxes of that kind drawn now "
-        "down as the diagram's own groupings, without changing the picture; `automatic` replaces those "
-        "groupings with computed boxes and keeps every box an author drew. The answer names them "
+        "whose values are `automatic` and `own` is a box switch: `own` hands the boxes of that kind drawn now "
+        "over to the diagram as its own groupings — none is removed and the picture does not change — so that "
+        "they can be renamed, deleted and nested; `automatic` replaces those groupings with computed boxes and "
+        "keeps every box an author drew. The answer names them "
         "(boxes_written_down, boxes_replaced), and a dry run or a preview answers the same without writing."))
     switches_from: dict[str, str] | None = Field(default=None, description=(
         "The rendering options the stated groupings were written under, where those are not the stored "

@@ -181,7 +181,9 @@ const TargetDeletion = Schema.Union(
 /**
  * One way a diagram of the type may be drawn differently: its values, each with its words, and its default.
  * `switch` where its two values are something drawn automatically (`on`) and the diagram's own (`off`): a form
- * draws it as a checkbox, and `computes` names the kind of box it has computed while on.
+ * draws it as a choice between the two states, under its values' labels, with `hint` beside it — turning it off
+ * hands what is drawn over to the diagram and hides nothing. `computes` names the kind of box it has computed
+ * while on.
  */
 const RenderingOption = Schema.Struct({
   name: Schema.String,
@@ -192,7 +194,7 @@ const RenderingOption = Schema.Struct({
   switch: Schema.NullOr(Schema.Struct({
     on: Schema.String,
     off: Schema.String,
-    short_label: Schema.String,
+    hint: Schema.String,
     computes: Schema.NullOr(Schema.Literal('domain', 'type')),
   })),
 })

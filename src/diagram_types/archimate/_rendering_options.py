@@ -54,25 +54,32 @@ def archimate_rendering_options(type_markers_default: str = ICONS) -> tuple[Rend
             default=type_markers_default if type_markers_default in (ICONS, LABELS) else ICONS,
         ),
         _box_switch(
-            LAYER_BOXES, "domain", "Draw layer boxes automatically", "Layer boxes",
-            "A box round each layer's elements, computed from what the diagram draws. Off, the diagram's layer "
-            "boxes are its own groupings: an element joins one by its rule, and no layer box is added.",
+            LAYER_BOXES, "domain", "Layer boxes",
+            "Automatic layer boxes are computed: one round each layer's elements. Own layer boxes are the "
+            "diagram's groupings: choosing own hands the layer boxes drawn now over to the diagram and leaves the "
+            "picture as it is. From then on an element joins the box of its layer, and no layer box is added.",
+            "Own layer boxes are the ones drawn now, handed over to the diagram: you can rename, delete and "
+            "nest them.",
         ),
         _box_switch(
-            TYPE_BOXES, "type", "Draw type boxes automatically", "Type boxes",
-            "A box round two or more elements of one type, computed from what the diagram draws. Off, the "
-            "diagram's type boxes are its own groupings: an element joins one by its rule, and no type box is "
-            "added.",
+            TYPE_BOXES, "type", "Type boxes",
+            "Automatic type boxes are computed: one round two or more elements of one type. Own type boxes are "
+            "the diagram's groupings: choosing own hands the type boxes drawn now over to the diagram and leaves "
+            "the picture as it is. From then on an element joins the box of its type, and no type box is added.",
+            "Own type boxes are the ones drawn now, handed over to the diagram: you can rename, delete and "
+            "nest them.",
         ),
     )
 
 
-def _box_switch(name: str, computes: RuleKind, label: str, short_label: str, description: str) -> RenderingOption:
+def _box_switch(name: str, computes: RuleKind, label: str, description: str, hint: str) -> RenderingOption:
+    """A kind of box as a choice between two states, worded as states: `automatic` or `own`. The words every
+    surface shows for the choice are these — its name, the two states, what own means."""
     return RenderingOption(
         name=name,
         label=label,
         description=description,
-        values=(OptionValue(AUTOMATIC, "Automatically"), OptionValue(OWN, "The diagram's own")),
+        values=(OptionValue(AUTOMATIC, "automatic"), OptionValue(OWN, "own")),
         default=AUTOMATIC,
-        switch=OptionSwitch(on=AUTOMATIC, off=OWN, short_label=short_label, computes=computes),
+        switch=OptionSwitch(on=AUTOMATIC, off=OWN, hint=hint, computes=computes),
     )

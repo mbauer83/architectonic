@@ -14,7 +14,11 @@ export const ownBoxesOf = (groupings: readonly AuthoredGrouping[], kind: string)
     ...ownBoxesOf(one.groups ?? [], kind),
   ])
 
-/** A row of the list for every switch whose value *options* changes from *stored*. */
+/** What *option* calls one of its values. */
+export const stateLabel = (option: RenderingOption, value: string): string =>
+  option.values.find((one) => one.value === value)?.label ?? value
+
+/** A row of the list for every switch whose value *options* changes from *stored*, in the option's own words. */
 export const switchChanges = (
   switches: readonly RenderingOption[], stored: Readonly<Record<string, string>>,
   options: Readonly<Record<string, string>> | undefined, groupings: readonly AuthoredGrouping[],
@@ -25,10 +29,13 @@ export const switchChanges = (
   if (!sw || is === was) return []
   if (is === sw.off) {
     const own = sw.computes ? ownBoxesOf(groupings, sw.computes).map((one) => one.label) : []
-    const listed = own.length ? ` (${own.join(', ')})` : ''
-    return [{ key: `switch:${option.name}`, text: `${sw.short_label}: this diagram's own from now on${listed}` }]
+    const listed = own.length ? `: ${own.join(', ')}` : ''
+    return [{
+      key: `switch:${option.name}`,
+      text: `${option.label}: ${stateLabel(option, sw.off)} — handed over to this diagram as drawn${listed}`,
+    }]
   }
-  return [{ key: `switch:${option.name}`, text: `${sw.short_label}: drawn automatically again` }]
+  return [{ key: `switch:${option.name}`, text: `${option.label}: ${stateLabel(option, sw.on)} again` }]
 })
 
 /**
