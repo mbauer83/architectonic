@@ -173,12 +173,10 @@ def _check_recorded_connections_are_drawn(
         reported.add(stable_conn_id(text))
         result.issues.append(Issue(
             Severity.WARNING, "W307",
-            f"connection-ids-used lists '{text}' but this view does not draw it — either the body "
-            "declares both endpoints and draws no relation between them, or an endpoint is in "
-            "neither the body nor entity-ids-used, so nothing here could reach it. The claim that "
-            "this view shows the connection is wrong, and impact analysis reads it. Correct it by "
-            "passing connection_ids to artifact_edit_diagram — alongside puml, or alongside "
-            "puml='auto-sync' on a hand-laid diagram, which keeps the body as it is",
+            f"connection-ids-used lists '{text}' but this view does not draw it: the body declares "
+            "both endpoints and no relation between them, or an endpoint is in neither the body nor "
+            "entity-ids-used. Correct the list by passing connection_ids to artifact_edit_diagram, "
+            "beside puml, or beside puml='auto-sync' on a hand-laid diagram, which keeps its body",
             loc,
         ))
 

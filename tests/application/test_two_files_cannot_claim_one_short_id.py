@@ -239,11 +239,7 @@ class TestItSurvivesAPassThatReusesStoredState:
         real = str(created["artifact_id"])
 
         def codes(report: dict) -> set[str]:
-            return {
-                issue["code"]
-                for entry in report.get("items", [])
-                for issue in entry.get("issues", [])
-            }
+            return {finding["code"] for finding in report.get("items", []) if "code" in finding}
 
         first = asyncio.run(mcp.artifact_verify(
             repo_root=str(repo), confirm_full_pass=True, detail="full",

@@ -15,13 +15,12 @@ from src.application.verification.artifact_verifier_types import (
     count_severities,
 )
 from src.application.verification.evaluation import PassCancellation
-from src.domain.paging import PageRequest
+from src.domain.paging import MAX_LIMIT, PageRequest
 from src.domain.repository.artifact_location import ArtifactKindName, artifact_kind_at
 from src.infrastructure.app_bootstrap import repo_specializations
 from src.infrastructure.mcp.artifact_mcp.context import RepoScope, resolve_repo_roots, roots_key, verifier_for
-from src.infrastructure.mcp.artifact_mcp.formatting import as_verification_result_dict
-from src.infrastructure.mcp.artifact_mcp.verify_page import repository_names, results_page
-from src.infrastructure.mcp.read_tool_responses import FIELDS_HINT, page_size
+from src.infrastructure.mcp.artifact_mcp.verify_page import file_issues_page, findings_page, repository_names
+from src.infrastructure.mcp.read_tool_responses import ARTIFACT_VERIFICATION_PAGE_SIZE, FIELDS_HINT, page_size
 from src.infrastructure.mcp.retired_argument_names import still_accepted
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
 from src.infrastructure.verification.pass_runner import (
@@ -64,6 +63,7 @@ async def artifact_verify(
     key = roots_key(roots)
     repositories = repository_names(repo_scope, roots)
     verifier = verifier_for(key, include_registry=True)
+    request = PageRequest(page_size("artifact_verify", limit), cursor)
 
     if path is not None:
         p = Path(path).expanduser()
@@ -80,12 +80,20 @@ async def artifact_verify(
                 ),
             }
         result = verifier.verify_as(inferred, p)
-        out = as_verification_result_dict(result, roots=roots)
-        # A kind no verifier is bound to answers `unverified`, which `valid` already counts as not passed.
-        out["outcome"] = result.outcome
-        out["repositories"] = list(repositories.values())
-        out["repo_scope"] = repo_scope
-        return out
+        # One file's report grows with what the file gets wrong, so its findings are a page like any
+        # other: `limit` and `cursor` cut them, and `fields` narrows each.
+        return project_page({
+            "path": repository_path(result.path, roots),
+            "file_type": result.file_type,
+            "valid": result.valid,
+            # A kind no verifier is bound to answers `unverified`, which `valid` already counts as not passed.
+            "outcome": result.outcome,
+            "counts": {"errors": result.counts.errors, "warnings": result.counts.warnings,
+                       "advice": result.counts.advice},
+            **file_issues_page(result, roots=roots, request=request, detail=detail),
+            "repositories": list(repositories.values()),
+            "repo_scope": repo_scope,
+        }, fields, rows="issues")
 
     # A full pass re-verifies every file and takes minutes on a cold cache. Answering that with
     # silence cost an operator a 30-minute client timeout and a backend that looked hung; answering
@@ -139,8 +147,8 @@ async def artifact_verify(
             ),
             **_NO_RESULTS,
         }
-    # Advice is reported apart: the results say what is wrong, and the advice section says what may be
-    # a deliberate choice — listed by element status in the summary, every one in full.
+    # Advice is reported apart: the findings say what is wrong, and the advice that follows them says
+    # what may be a deliberate choice — listed by element status in the summary, every one in full.
     report = verify_report(results)
     counted = count_severities(i.severity for r in results for i in r.issues)
     total = len(results)
@@ -149,10 +157,10 @@ async def artifact_verify(
     files_by_type: dict[str, int] = {}
     for r in results:
         files_by_type[r.file_type] = files_by_type.get(r.file_type, 0) + 1
-    page = results_page(
+    page = findings_page(
         [r for r in report.results if r.issues or not r.valid],
-        roots=roots, repo_scope=repo_scope,
-        request=PageRequest(page_size("artifact_verify", limit), cursor),
+        report.listed_by_file("all" if detail == "full" else "by-status"),
+        roots=roots, repo_scope=repo_scope, request=request, detail=detail,
     )
     return project_page({
         "repositories": list(repositories.values()),
@@ -180,7 +188,6 @@ async def artifact_verify(
             "advice_by_status": report.advice_by_status(),
         },
         **page,
-        "advice": report.advice_payload("all" if detail == "full" else "by-status", roots=roots),
     }, fields)
 
 
@@ -248,17 +255,21 @@ def register_verify_tools(mcp: MCPServer) -> None:
             "Verify one file or all model files. "
             "Pass path= to verify a single entity/connection/diagram file "
             "(absolute or relative to repo_root; "
-            "file_type is inferred if omitted). "
+            "file_type is inferred if omitted): the answer states the file's verdict and counts, and "
+            "its findings under issues, one page at a time. "
             "Omit path to verify the entire repository — returns issue "
-            "counts and, one page at a time, the files with errors/warnings, each named by its "
-            "repository and its path inside it (limit per answer, default 50, at most 200; "
-            "next_cursor, when not null, is passed back as cursor). Each finding names its message by "
-            "message_key, and messages states each key's sentence once. "
-            "Advice (modelling heuristics that may be deliberate, codes A…) is reported apart, under "
-            "'advice', and never makes a file invalid: counts.advice and counts.advice_by_status count "
-            "it all; the summary lists only advice on active elements, 'full' lists every one. "
+            "counts and, one page at a time, the findings: each row is one finding, naming its file "
+            "by its repository and its path inside it, its message by message_key, and messages "
+            "states each key's sentence once. A file nothing verified is a row with no finding. "
+            f"On both, limit counts findings (default {ARTIFACT_VERIFICATION_PAGE_SIZE}, at most {MAX_LIMIT}); "
+            "total counts them all, and next_cursor, when not null, is passed back as cursor. "
+            "Advice (modelling heuristics that may be deliberate, codes A…) is reported apart: it never "
+            "makes a file invalid, counts.advice and counts.advice_by_status count it all, and its rows "
+            "(severity advice) follow every error and warning; the summary lists only advice on "
+            "active elements, 'full' lists every one. "
             "Acknowledge one with artifact_edit_entity(accepted_advice=[{code, reason}]). "
-            "detail='summary' (default) gives compact issue lines; 'full' gives per-issue detail. "
+            "detail='summary' (default) leaves out a finding's details where they are large and "
+            "states their size as details_omitted_bytes; 'full' gives every finding's details. "
             + FIELDS_HINT
             + still_accepted("return_mode") +
             "\n\nRepo selection: repo_scope defaults to both (engagement + enterprise)."

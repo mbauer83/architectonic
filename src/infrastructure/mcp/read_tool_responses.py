@@ -54,6 +54,12 @@ FMEA_MATRIX_PAGE_SIZE = 15
 #: whatever the page holds, and `limit` asks for more of them at once.
 VERIFICATION_PAGE_SIZE = 25
 
+#: The page of `artifact_verify`, whose row is one finding about one file. A finding names the ids it
+#: is about, so its sentence is its own and the page states each in full beside the row that names it:
+#: 0.7 to 1.3 KB a finding as the transport frames it, measured on a diagram recording entities it does
+#: not draw. Fifteen leave room for longer ids and paths than that fixture's; `limit` asks for more.
+ARTIFACT_VERIFICATION_PAGE_SIZE = 15
+
 #: A failure mode's read states its factors and the occurrence evidence about its element. The evidence
 #: is the part that grows with the element's neighbourhood, and every read states it a page of facts at
 #: a time (`fmea_occurrence_evidence.FACTS_PER_PAGE` where none is asked for), so the answer grows to
@@ -125,7 +131,7 @@ READ_TOOL_RESPONSES: Mapping[str, ResponseContract] = MappingProxyType({
     "artifact_query_diagram_layout": ITEM,
     "artifact_aibom_export": EXPORT,
     "artifact_aibom_coverage": CATALOG,
-    "artifact_verify": PAGE,
+    "artifact_verify": PAGE.with_page_size(ARTIFACT_VERIFICATION_PAGE_SIZE),
     "artifact_list_changes": PAGE,
     "artifact_list_reviews": PAGE,
     "artifact_read_review": ITEM,

@@ -1,8 +1,8 @@
 """Advice is reported apart from errors and warnings, and how loudly follows the element's status.
 
-`artifact_verify` counts it on its own (`counts.advice`, `counts.advice_by_status`) and lists it under
-its own key — in the summary only for active elements, in `full` for all — while the per-file results
-keep only what is wrong. The promotion dry run shows the open advice on what it would carry, apart
+`artifact_verify` counts it on its own (`counts.advice`, `counts.advice_by_status`) and lists it after
+everything that is wrong, as findings of severity `advice` — in the summary only for active elements,
+in `full` for all. The promotion dry run shows the open advice on what it would carry, apart
 from `schema_errors`, because advice never blocks a promotion. The entity read serves the element's
 open and acknowledged advice for its page.
 """
@@ -70,12 +70,13 @@ def test_artifact_verify_counts_advice_on_its_own_and_lists_only_an_active_eleme
     assert counts["advice"] == 2
     assert counts["advice_by_status"] == {"active": 1, "draft": 1}
     assert counts["errors"] == 0 and counts["warnings"] == 0, verified["items"]
-    listed = {issue["details"]["artifact_id"] for issue in verified["advice"]}
+    listed = {finding["details"]["artifact_id"] for finding in _advice(verified)}
     assert listed == {active}, "a draft's advice is a count in the summary, not a listing"
     assert draft not in listed
-    assert all(
-        issue["severity"] != "advice" for result in verified["items"] for issue in result["issues"]
-    ), "advice is reported apart from the per-file results"
+
+
+def _advice(verified: dict) -> list[dict]:
+    return [finding for finding in verified["items"] if finding.get("severity") == "advice"]
 
 
 def test_artifact_verify_full_lists_every_advice(repo: Path) -> None:
@@ -84,8 +85,8 @@ def test_artifact_verify_full_lists_every_advice(repo: Path) -> None:
 
     verified = _verify(repo, "full")
 
-    assert {issue["details"]["artifact_id"] for issue in verified["advice"]} == {draft, active}
-    assert {issue["details"]["status"] for issue in verified["advice"]} == {"draft", "active"}
+    assert {issue["details"]["artifact_id"] for issue in _advice(verified)} == {draft, active}
+    assert {issue["details"]["status"] for issue in _advice(verified)} == {"draft", "active"}
 
 
 def test_an_acknowledged_advice_is_neither_counted_nor_listed(repo: Path) -> None:
@@ -94,7 +95,7 @@ def test_an_acknowledged_advice_is_neither_counted_nor_listed(repo: Path) -> Non
     verified = _verify(repo, "full")
 
     assert verified["counts"]["advice"] == 0
-    assert verified["advice"] == []
+    assert _advice(verified) == []
 
 
 def _promotion_plan(repo: Path, entity_id: str):

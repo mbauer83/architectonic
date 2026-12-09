@@ -72,6 +72,11 @@ PictureReader = Callable[[str], RenderedPicture | NotReadable]
 #: How many places a message names before it counts the rest. All of them are in `details`.
 _NAMED_IN_MESSAGE = 3
 
+#: How much of a shape's label a message quotes. A note's label is its whole text, and a message that
+#: quoted three of them was most of a verification answer; a longer label is cut here, saying so, and
+#: named by its alias, which is what finds it in the diagram.
+LABEL_CHARACTERS_QUOTED = 60
+
 UNREAD_PICTURE_CODE = "W370"
 
 _CODE_OF: Mapping[PictureDefect, str] = {
@@ -119,8 +124,15 @@ class RenderedPictureChecks(Protocol):
 
 def _called(picture: RenderedPicture, alias: str) -> str:
     """What a shape is called on the picture; its alias where it carries no label, as a junction does."""
-    label = picture.label_of(alias)
-    return f"«{label}»" if label else f"the unlabelled shape {alias}"
+    label = " ".join(picture.label_of(alias).split())
+    if not label:
+        return f"the unlabelled shape {alias}"
+    if len(label) <= LABEL_CHARACTERS_QUOTED:
+        return f"«{label}»"
+    return (
+        f"«{label[:LABEL_CHARACTERS_QUOTED].rstrip()}…» "
+        f"(the first {LABEL_CHARACTERS_QUOTED} of the {len(label)} characters on the shape {alias})"
+    )
 
 
 def _place(picture: RenderedPicture, finding: PictureFinding) -> str:

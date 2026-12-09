@@ -37,25 +37,30 @@ from src.domain.verification_findings import Issue
 AdviceListing = Literal["by-status", "all"]
 
 
+def _listed(advice: Sequence[Issue], listing: AdviceListing) -> tuple[Issue, ...]:
+    match listing:
+        case "all":
+            return tuple(advice)
+        case "by-status":
+            return tuple(issue for issue in advice if issue_presentation(issue) == "listed")
+
+
 @dataclass(frozen=True)
 class VerifyReport:
     """A pass's results with advice taken out, and the advice on its own."""
 
     results: tuple[VerificationResult, ...]
     advice: tuple[Issue, ...]
-
-    def listed(self, listing: AdviceListing) -> tuple[Issue, ...]:
-        match listing:
-            case "all":
-                return self.advice
-            case "by-status":
-                return tuple(issue for issue in self.advice if issue_presentation(issue) == "listed")
+    #: The files advice is about, each holding its advice alone.
+    advised: tuple[VerificationResult, ...] = ()
 
     def advice_by_status(self) -> dict[str, int]:
         return dict(sorted(Counter(issue_status(issue) for issue in self.advice).items()))
 
-    def advice_payload(self, listing: AdviceListing, *, roots: Sequence[Path]) -> list[dict[str, Any]]:
-        return [as_issue_dict(issue, roots=roots) for issue in self.listed(listing)]
+    def listed_by_file(self, listing: AdviceListing) -> tuple[VerificationResult, ...]:
+        """The advice `listing` lists, as results holding it alone: each file with what is said of it."""
+        held = (replace(r, issues=list(_listed(r.issues, listing))) for r in self.advised)
+        return tuple(r for r in held if r.issues)
 
 
 def verify_report(results: Iterable[VerificationResult]) -> VerifyReport:
@@ -65,6 +70,7 @@ def verify_report(results: Iterable[VerificationResult]) -> VerifyReport:
     return VerifyReport(
         results=tuple(replace(r, issues=[i for i in r.issues if i.severity != "advice"]) for r in held),
         advice=tuple(issue for r in held for issue in r.advice),
+        advised=tuple(replace(r, issues=r.advice) for r in held if r.advice),
     )
 
 
