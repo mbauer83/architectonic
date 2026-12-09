@@ -17,6 +17,7 @@ how to run an upgrade safely and what the reports mean.
 - [Partial completion and resuming](#partial-completion-and-resuming)
 - [Docker: upgrade before serving](#docker-upgrade-before-serving)
 - [Reading a report](#reading-a-report)
+- [What the current rules refuse](#what-the-current-rules-refuse)
 - [What a clean report does and does not mean](#what-a-clean-report-does-and-does-not-mean)
 - [Updating from 0.11.x](#updating-from-011x)
 - [Updating from 0.12.x](#updating-from-012x)
@@ -386,6 +387,73 @@ How to read it: each operational target reports its `state` (`current` needs not
 confirms the settings document is a real migration target, not the read-only
 source-tree fallback. After a successful `--commit`, the same targets report
 `committed: true` and the applied outcomes.
+
+&nbsp;
+
+## What the current rules refuse
+
+A release can hold existing content to a verification rule that an earlier release did not apply.
+The files are already in the current format, so no upgrade step has anything to report or rewrite,
+and the content verifies with errors from then on. The upgrade report lists these, in a dry run and
+after `--commit`, under **Findings of the current rules**:
+
+```text
+Findings of the current rules
+  These are findings of this version's verification rules on content that is already there. They
+  are not format steps: the upgrade changed nothing for them, and each one is resolved by editing
+  the artifact as its sentence says.
+  /srv/arch/engagement: 1 error(s) in 1 artifact(s)
+    diagram-catalog/diagrams/ACT@1796838367.lAPPW2o.handle-a-request.puml
+      E309: entity-ids-used references 'APP@1796838367.xl6C2j9.bystander', which the diagram does
+      not draw: ... Draw it, bind a part to it (a lane, a step, a lifeline), or take it off
+      entity-ids-used
+  /srv/arch/enterprise (enterprise tier, not written): every artifact verifies without an error
+  under this version's rules
+```
+
+Each repository of the run is listed, including an enterprise tier the deployment does not write. A
+repository with nothing refused takes one line. A refused artifact is named by its path inside the
+repository, and each of its errors by rule code and the rule's sentence, which states the remedy.
+Only errors are listed; warnings and advice are read with `artifact_verify`.
+
+The upgrade never edits content for one of these findings, and they do not change its outcome or
+exit status. Resolve each with the ordinary authoring tools, then run `artifact_verify` on the file
+to confirm.
+
+`--json` carries the same rows under `rule_findings`:
+
+```json
+"rule_findings": {
+  "note": "These are findings of this version's verification rules on content that is already there. ...",
+  "content_changed": false,
+  "repositories": [
+    {
+      "repo_root": "/srv/arch/engagement",
+      "tier": "maintained",
+      "files_verified": 412,
+      "pass_mode": "full",
+      "errors": 1,
+      "unverifiable": null,
+      "artifacts": [
+        {
+          "path": "diagram-catalog/diagrams/ACT@1796838367.lAPPW2o.handle-a-request.puml",
+          "findings": [{"code": "E309", "message": "entity-ids-used references ..."}]
+        }
+      ]
+    }
+  ]
+}
+```
+
+`tier` is `maintained` or `enterprise_left_alone`. A repository that could not be verified has
+`unverifiable` set to the reason and no artifacts listed, which says nothing about its content.
+
+The pass is the one `artifact_verify` runs over a whole repository: it reads every artifact and
+renders every diagram, which takes minutes on a large repository the first time. A later run
+answers from the verifier's cache. The command says so on standard error before the pass starts.
+`--skip-rule-findings` leaves the pass out, and `rule_findings` is then `null`. The container
+entrypoint passes that flag so that a start over a current deployment stays a no-op; run
+`arch-repair upgrade` without `--commit` in the container to read the report.
 
 &nbsp;
 

@@ -160,7 +160,10 @@ if is_enabled "${ARCH_REPAIR_UPGRADE:-true}"; then
     fi
     # The enterprise tier is maintained upstream: the upgrade reports it and leaves it alone unless this
     # deployment owns it — the same ARCH_ADMIN_MODE that lets the backend write it (B81).
-    upgrade_args="--commit --settings $SETTINGS_PATH $upgrade_roots ${ARCH_ADMIN_MODE:+--admin-mode}"
+    # --skip-rule-findings: the pass that reports what the current verification rules refuse reads every
+    # artifact and renders every diagram, which a start that must stay a no-op cannot afford. Run
+    # `arch-repair upgrade` without --commit to read that report.
+    upgrade_args="--commit --skip-rule-findings --settings $SETTINGS_PATH $upgrade_roots ${ARCH_ADMIN_MODE:+--admin-mode}"
     log "Upgrading persisted formats (arch-repair upgrade $upgrade_args)"
     rc=0
     # shellcheck disable=SC2086

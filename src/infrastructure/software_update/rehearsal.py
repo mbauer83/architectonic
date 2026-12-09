@@ -79,6 +79,13 @@ def verdict_from_report(report: Mapping[str, object]) -> RehearsalVerdict:
         f"{tier.get('root', '?')}: {tier.get('pending')} finding(s)"
         for tier in _mappings(report.get("tiers_left_alone")) if tier.get("pending")
     )
+    rule_findings = report.get("rule_findings")
+    refused_by_rules = tuple(
+        f"{repository.get('repo_root', '?')}: {repository.get('errors')} error(s) in "
+        f"{len(_mappings(repository.get('artifacts')))} artifact(s)"
+        for repository in _mappings(rule_findings.get("repositories") if isinstance(rule_findings, Mapping) else None)
+        if repository.get("errors")
+    )
     return RehearsalVerdict(
         repositories=len(repos),
         operational_targets=len(targets),
@@ -87,6 +94,7 @@ def verdict_from_report(report: Mapping[str, object]) -> RehearsalVerdict:
         uninspectable=uninspectable,
         errors=errors,
         left_alone=left_alone,
+        refused_by_rules=refused_by_rules,
     )
 
 

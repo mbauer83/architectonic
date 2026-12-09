@@ -162,6 +162,7 @@ backend start).
 | `--workspace <path>` | Resolve engagement + enterprise roots from `arch-init` state instead (repositories only — never operational targets) |
 | `--commit` | Apply findings (default: dry-run report only) |
 | `--json` | Emit the stable machine-readable report contract instead of human output |
+| `--skip-rule-findings` | Leave out the pass that reports which existing artifacts this version's verification rules refuse. The pass only reads; it takes minutes on a large repository |
 | `--settings <path>` / `--deployment-root <path>` | Explicit **deployment identity** — additionally discovers the deployment's operational targets (guidance cache, signal stores, the operator-owned settings document) |
 | `--guidance-cache` / `--signals-db` / `--assurance-store` | Override one operational path within that deployment identity |
 | `--exclude-target <kind>` | Operator-run partial commands only — skip one operational target kind; the report then states deployment readiness is NOT certified. Docker startup never excludes a configured active target |
@@ -194,6 +195,8 @@ returns:
 The `--json` report contract (`report_schema_version` `2`): `repos` per repository, plus
 `operational_targets`, `deployment_preflight`, `outcome`, and `checkpoint_set` — what the commit
 recorded before its first write, or null for a dry run and for a commit with nothing to write.
+`rule_findings` lists, per repository, the artifacts that verify with an error under this version's
+rules; see [What the current rules refuse](upgrade-guide.md#what-the-current-rules-refuse).
 
 For how to run an upgrade safely — target discovery, credentials, backups,
 quarantine and blocking findings, resuming a partial apply, the Docker startup

@@ -13,6 +13,7 @@ from src.domain.repository.operational_upgrade import DeploymentUpgradeReport
 from src.domain.repository.repository_upgrade import COVERAGE_NOTE, WorkspaceUpgradeReport
 from src.infrastructure.atomic_file import sweep_stale_tmp_files
 from src.infrastructure.cli._upgrade_deployment import print_operational_reports
+from src.infrastructure.cli._upgrade_rule_findings import print_rule_findings
 from src.infrastructure.repository_upgrade.fs_adapter import FilesystemRepoUpgradeWriter
 from src.infrastructure.repository_upgrade.guard import WorktreeStatusUnreadable, conflicting_dirty_files
 from src.infrastructure.write.artifact_write.m4_transaction import (
@@ -79,6 +80,8 @@ def emit_deployment(report: DeploymentUpgradeReport, as_json: bool) -> None:
     print(f"Note: {COVERAGE_NOTE}")
     _print_repos(report.repos)
     print_operational_reports(report.operational_targets)
+    if report.rule_findings is not None:
+        print_rule_findings(report.rule_findings)
     if report.checkpoint_set is not None:
         print(
             f"\nCheckpoint set {report.checkpoint_set.id}: every target above as it was before this run "

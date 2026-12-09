@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from src.domain.repository.repository_upgrade import AppliedFinding, WorkspaceUpgradeReport
+from src.domain.repository.upgrade_rule_findings import RuleFindingsReport
 
 TargetKind = Literal[
     "repository", "deployment_settings", "guidance_cache", "signals_sqlite", "assurance_sqlcipher"
@@ -240,6 +241,8 @@ class DeploymentUpgradeReport:
     """What a commit recorded before its first write; None for a dry run or a no-op commit."""
     tiers_left_alone: tuple[TierLeftAlone, ...] = ()
     """Enterprise tiers this run evaluated but does not write, and what is pending in each."""
+    rule_findings: RuleFindingsReport | None = None
+    """What the current verification rules refuse in each repository; None when the run did not look."""
 
     def to_dict(self) -> Mapping[str, object]:
         base: dict[str, object] = dict(self.repos.to_dict())
@@ -249,6 +252,7 @@ class DeploymentUpgradeReport:
         base["outcome"] = self.outcome
         base["checkpoint_set"] = self.checkpoint_set.to_dict() if self.checkpoint_set else None
         base["tiers_left_alone"] = [{"root": tier.root, "pending": tier.pending} for tier in self.tiers_left_alone]
+        base["rule_findings"] = self.rule_findings.to_dict() if self.rule_findings else None
         return base
 
 

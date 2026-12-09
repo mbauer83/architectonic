@@ -36,6 +36,9 @@ class RehearsalVerdict:
     #: Enterprise tiers the migration will leave as they are, with what stays pending in each — said
     #: plainly before the update, since this deployment does not administer them.
     left_alone: tuple[str, ...] = ()
+    #: Repositories holding artifacts the next version's verification rules refuse, with the counts.
+    #: Never a reason to refuse the update: the content stays as it is and is corrected by its authors.
+    refused_by_rules: tuple[str, ...] = ()
 
     @classmethod
     def not_run(cls, reason: str) -> RehearsalVerdict:

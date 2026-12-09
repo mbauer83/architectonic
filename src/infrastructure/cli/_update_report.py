@@ -108,6 +108,11 @@ def render_human(
                 "not run with --admin-mode); upgrade it where it is maintained with `arch-repair upgrade --commit "
                 "--repo-root <it>` and push"
             )
+        for repository in rehearsal.refused_by_rules:
+            lines.append(
+                f"rules       {repository} that the new version's verification rules refuse — existing content, "
+                "which the update leaves as it is; `arch-repair upgrade` lists each artifact with its remedy"
+            )
     if isinstance(planning, UpToDate):
         lines.append(f"status      up to date ({planning.installed} is the newest release)")
     elif isinstance(planning, UpdateRefused):

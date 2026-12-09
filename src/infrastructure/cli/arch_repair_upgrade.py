@@ -86,6 +86,7 @@ from src.infrastructure.cli._upgrade_repo_phases import (
     sweep_and_recover,
 )
 from src.infrastructure.cli._upgrade_restore import restore_or_list
+from src.infrastructure.cli._upgrade_rule_findings import report_rule_findings
 from src.infrastructure.cli._upgrade_tiers import (
     clean_before_writing,
     commit_obstacles,
@@ -145,6 +146,13 @@ def parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--commit", action="store_true", default=False)
     p.add_argument("--json", action="store_true", default=False, dest="json_output")
+    p.add_argument(
+        "--skip-rule-findings", action="store_true", default=False,
+        help=(
+            "Do not verify the repositories against this version's rules afterwards. The pass only reads "
+            "and reports; it takes minutes on a large repository"
+        ),
+    )
     p.add_argument(
         "--restore", metavar="CHECKPOINT-SET",
         help="Return every target to the state a previous --commit recorded before it wrote (see --list-checkpoints)",
@@ -231,6 +239,7 @@ def main_upgrade(
             DeploymentUpgradeReport(
                 repos=repo_report, operational_targets=operational, preflight=side.preflight,
                 tiers_left_alone=left_alone,
+                rule_findings=None if args.skip_rule_findings else report_rule_findings(tiers),
             ),
             args.json_output,
         )
@@ -335,6 +344,8 @@ def main_upgrade(
             outcome=outcome,
             checkpoint_set=checkpoint_set,
             tiers_left_alone=left_alone,
+            # After the steps and their commit: the rules are asked about the content the upgrade left.
+            rule_findings=None if args.skip_rule_findings else report_rule_findings(tiers),
         ),
         args.json_output,
     )
