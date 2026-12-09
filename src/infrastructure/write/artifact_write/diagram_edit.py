@@ -214,7 +214,8 @@ def edit_diagram(
         diagram_entities, diagram_connections, bindings = stated.entities, stated.connections, stated.bindings
     eff_diagram_entities = diagram_entities if diagram_entities is not None else fm.get("diagram-entities")
     eff_diagram_connections = diagram_connections if diagram_connections is not None else fm.get("connections")
-    eff_manual_layout = manual_layout if manual_layout is not None else fm.get("manual-layout") is True
+    stored_manual_layout = fm.get("manual-layout") is True
+    eff_manual_layout = stored_manual_layout if manual_layout is None else manual_layout
     _existing_ag = mapping_entries(fm.get("authored-groupings"))
     stated_groupings = identified_groupings(authored_groupings, diagram_id=artifact_id, stored=_existing_ag)
     eff_authored_groupings = stated_groupings if stated_groupings is not None else _existing_ag
@@ -367,11 +368,11 @@ def edit_diagram(
             stated_groupings, drawn_as(eff_entity_ids_used, clean_entities, bound.raw_bindings), verifier=verifier,
             layout=layout, warnings=warnings)
     eff_layout = layout_for_write(
-        stated=layout, stored=fm.get(LAYOUT_KEY), manual_layout=eff_manual_layout, verifier=verifier,
-        diagram_type=diagram_type, warnings=warnings, entity_ids_used=eff_entity_ids_used,
+        artifact_id=artifact_id, stated=layout, stored=fm.get(LAYOUT_KEY), manual_layout=eff_manual_layout,
+        verifier=verifier, diagram_type=diagram_type, warnings=warnings, entity_ids_used=eff_entity_ids_used,
         connection_ids_used=eff_connection_ids_used, diagram_entities=clean_entities,
         diagram_connections=eff_diagram_conns_raw, authored_groupings=eff_authored_groupings,
-        bindings=bound.raw_bindings,
+        bindings=bound.raw_bindings, stored_manual_layout=stored_manual_layout,
     )
 
     content = format_diagram_puml(

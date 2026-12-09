@@ -15,11 +15,13 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from mcp.types import TextContent
 
 from src.application.artifacts.repository import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
 from src.domain.artifact_id import stable_id
 from src.domain.repository.frontmatter import parse_frontmatter
+from src.domain.yaml_documents import parse_yaml
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.diagram_composition import DiagramReplacement
 from src.infrastructure.mcp import mcp_artifact_server as mcp
@@ -28,6 +30,7 @@ from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers.diagrams.router import router as diagrams_router
 from tests.support.api_app import build_api_app
 from tests.support.hand_drawn_scenes import TEAM_BOX, drawn_by_hand
+from tests.support.mcp_client_session import call_as_a_client
 from tests.support.rendered_pictures import RenderedModel, plantuml_available
 from tests.support.rest_state import reset_state_for_test
 
@@ -117,6 +120,58 @@ def test_the_refusal_carries_a_code_and_what_the_hand_drew_as_the_read_names_it(
     assert error["details"]["hand_drawn"] == detail["hand_drawn"]
     assert "Team / Project A" in error["details"]["hand_drawn"]["boxes"]
     assert error["message"].endswith("state manual_layout: false to give the hand-drawn picture up.")
+
+
+@pytest.mark.parametrize("surface", ["rest-arrange", "mcp-arrange", "mcp-edit"])
+def test_a_write_that_would_redraw_the_picture_reports_its_cause(
+    model: RenderedModel, client: TestClient, monkeypatch: pytest.MonkeyPatch, surface: str,
+) -> None:
+    path = drawn_by_hand(model)
+    before = path.read_bytes()
+    detail = client.get(f"/api/diagrams/{path.stem}").json()
+    intent = {"intent": "create_grouping", "label": "Pair", "keys": [stable_id(model.ids["customer"])]}
+    if surface == "rest-arrange":
+        response = client.post(f"/api/diagrams/{path.stem}/layout/arrange", json={"intents": [intent]})
+        assert response.status_code == 400, response.text
+        error = response.json()["detail"]
+    else:
+        monkeypatch.setenv("ARCH_MCP_MODEL_REPO_ROOT", str(model.repo))
+        tool, args = (
+            ("artifact_arrange_diagram", {"intents": [intent]}) if surface == "mcp-arrange"
+            else ("artifact_edit_diagram", {"entity_ids": detail["entity_ids_used"]})
+        )
+        result = call_as_a_client(mcp.mcp_write, tool, artifact_id=path.stem, **args)
+        assert result.is_error
+        error = parse_yaml(next(block.text for block in result.content if isinstance(block, TextContent)))["error"]
+        assert error["path"] == "manual_layout"
+        assert "artifact_edit_diagram" in error["message"]
+
+    assert error["code"] == "drawn_by_hand"
+    assert error["details"] == {
+        "field": "manual_layout", "manual_layout": False, "hand_drawn": detail["hand_drawn"],
+    }
+    assert path.read_bytes() == before
+
+
+def test_arrange_reports_a_marked_hand_drawn_picture(model: RenderedModel, client: TestClient) -> None:
+    path = Path(model.scenes["top-to-bottom"].path)
+    marked = mcp.artifact_edit_diagram(
+        artifact_id=path.stem, manual_layout=True, dry_run=False, repo_root=str(model.repo),
+    )
+    assert marked["wrote"], marked
+    before = path.read_bytes()
+    response = client.post(f"/api/diagrams/{path.stem}/layout/arrange", json={"intents": [{
+        "intent": "align", "edge": "left", "keys": [stable_id(model.ids[key]) for key in ("customer", "clerk")],
+    }]})
+
+    assert response.status_code == 400, response.text
+    error = response.json()["detail"]
+    assert error["code"] == "drawn_by_hand"
+    assert error["details"] == {
+        "field": "manual_layout", "manual_layout": True,
+        "hand_drawn": {"boxes": [], "elements": [], "relations": [], "directions": []},
+    }
+    assert path.read_bytes() == before
 
 
 def test_an_mcp_canvas_save_is_refused_and_the_body_kept(model: RenderedModel) -> None:

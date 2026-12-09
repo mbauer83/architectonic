@@ -33,11 +33,6 @@ from src.domain.diagrams.layout.layout_checks import EntriesNamingNothing, prune
 from .diagram_references import diagram_entities_are_authoritative
 from .types import SyncDiagramToModelResult
 
-NEITHER_BOTH = (
-    "A diagram is either manual-layout, whose hand-written body is kept verbatim, or laid out, never "
-    "both. Pass layout={} to remove the layout, or manual_layout=false to let the body be generated."
-)
-
 
 def identified_groupings(
     stated: Sequence[dict[str, object]] | None, *, diagram_id: str, stored: object = None
@@ -81,6 +76,7 @@ def _arranged_on_canvas(verifier: ArtifactVerifier, diagram_type: str) -> bool:
 
 def layout_for_write(
     *,
+    artifact_id: str,
     stated: Mapping[str, object] | None,
     stored: object,
     manual_layout: bool,
@@ -93,6 +89,7 @@ def layout_for_write(
     diagram_connections: object,
     authored_groupings: object,
     bindings: object,
+    stored_manual_layout: bool = False,
 ) -> dict[str, object] | None:
     """The layout block this write stores, or None for none.
 
@@ -106,7 +103,17 @@ def layout_for_write(
         return None
     layout = read_layout(chosen)
     if manual_layout:
-        raise ValueError(NEITHER_BOTH)
+        if not stored_manual_layout:
+            raise ValueError(
+                "A diagram is either manual-layout or laid out, never both. "
+                "Pass layout={} in the same edit to remove the canvas layout."
+            )
+        from src.infrastructure.diagram_body_ownership import BodyWrittenByHand, HandWrittenBody  # noqa: PLC0415
+
+        raise BodyWrittenByHand(
+            artifact_id, HandWrittenBody(manual_layout=True), regenerated_by="Storing this canvas layout",
+            instead="Pass layout={} to artifact_edit_diagram to remove the canvas layout",
+        )
     if diagram_entities_are_authoritative(verifier, diagram_type) and not _arranged_on_canvas(verifier, diagram_type):
         raise ValueError(
             "Only a diagram drawn from the model, or of a type laid out on the canvas, takes a layout; this "

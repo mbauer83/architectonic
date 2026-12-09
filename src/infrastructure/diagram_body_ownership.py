@@ -23,7 +23,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Final
 
 from src.application.modeling.binding_normalize import restore_diagram_shorthand
 from src.application.modeling.diagram_identities import aliases_stated_in, entity_by_alias
@@ -130,13 +130,16 @@ class BodyWrittenByHand(CompositionRefused):
     the diagram is marked, and the constructs as the diagram read names them."""
 
     #: The code REST and MCP answer this refusal under, so an editor words it from what the hand drew.
-    code = "drawn_by_hand"
+    code: Final = "drawn_by_hand"
 
-    def __init__(self, artifact_id: str, why: HandWrittenBody) -> None:
+    def __init__(
+        self, artifact_id: str, why: HandWrittenBody, *,
+        regenerated_by: str = "Saving this replacement", instead: str = "Edit the PlantUML body instead",
+    ) -> None:
         self.why = why
         super().__init__(
             kept_by_hand(
-                artifact_id, why, regenerated_by="Saving this replacement", instead="Edit the PlantUML body instead",
+                artifact_id, why, regenerated_by=regenerated_by, instead=instead,
             ),
             field="manual_layout",
         )

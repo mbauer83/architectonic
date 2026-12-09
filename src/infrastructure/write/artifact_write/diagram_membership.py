@@ -79,7 +79,7 @@ def is_standalone(parsed: ParsedDiagram, verifier: ArtifactVerifier) -> bool:
 def membership_refusal(
     parsed: ParsedDiagram, verifier: ArtifactVerifier, *, store: object, repo_root: Path,
     manual_layout: bool | None = None,
-) -> str | None:
+) -> ValueError | None:
     """Why this diagram's membership cannot be set through ``entity_ids``, or None if it can.
 
     Each message names the operation that *does* change what the diagram draws, because a refusal
@@ -93,13 +93,13 @@ def membership_refusal(
     drawn from, to compare the stored body with.
     """
     if is_scope_bound(parsed):
-        return (
+        return ValueError(
             "This diagram is model-backed: a projector draws it from its scoped-by binding, so its "
             "membership follows the model rather than a list. Change the binding's target, or the "
             "model beneath it, and refresh with puml='auto-sync'."
         )
     if is_standalone(parsed, verifier):
-        return (
+        return ValueError(
             "This diagram's membership is its diagram-entities, which the body is rendered from — "
             "entity-ids-used only records what those entities reference. Pass diagram_entities to "
             "change what it draws."
@@ -107,9 +107,11 @@ def membership_refusal(
     return _drawn_by_hand(parsed, verifier, store=store, repo_root=repo_root) if manual_layout is not False else None
 
 
-def _drawn_by_hand(parsed: ParsedDiagram, verifier: ArtifactVerifier, *, store: object, repo_root: Path) -> str | None:
+def _drawn_by_hand(
+    parsed: ParsedDiagram, verifier: ArtifactVerifier, *, store: object, repo_root: Path,
+) -> ValueError | None:
     """Why regenerating *parsed*'s body would lose a picture drawn by hand, in the replacement's words."""
-    from src.infrastructure.diagram_body_ownership import kept_by_hand, written_by_hand  # noqa: PLC0415 - cycle
+    from src.infrastructure.diagram_body_ownership import BodyWrittenByHand, written_by_hand  # noqa: PLC0415 - cycle
 
     why = written_by_hand(
         parsed.frontmatter, parsed.puml_body, repo=store, repo_root=repo_root,
@@ -118,9 +120,9 @@ def _drawn_by_hand(parsed: ParsedDiagram, verifier: ArtifactVerifier, *, store: 
     if why is None:
         return None
     artifact_id = str(parsed.frontmatter.get("artifact-id", ""))
-    return kept_by_hand(
+    return BodyWrittenByHand(
         artifact_id, why, regenerated_by="Regenerating its body for this edit",
-        instead="Pass puml with the new body alongside the change",
+        instead="Pass puml with the new body to artifact_edit_diagram",
     )
 
 
@@ -177,7 +179,7 @@ def rendered_membership(
     parsed = _stored_diagram(repo_root, verifier, artifact_id)
     refusal = membership_refusal(parsed, verifier, store=store, repo_root=repo_root, manual_layout=manual_layout)
     if refusal is not None:
-        raise ValueError(refusal)
+        raise refusal
 
     fm = parsed.frontmatter
     # In full, where the caller's statement enters: the model's connections are found by the ids their

@@ -19,6 +19,7 @@ from src.domain.artifact_id import stable_conn_id, stable_id
 from src.domain.diagrams.authored_groupings import grouping_ids
 from src.domain.diagrams.layout.layout_block import read_layout
 from src.domain.repository.frontmatter import body_after_frontmatter, parse_frontmatter
+from src.infrastructure.diagram_body_ownership import BodyWrittenByHand
 from src.infrastructure.mcp import mcp_artifact_server as mcp
 
 
@@ -222,15 +223,17 @@ class TestRefusing:
         view = _View(repo)
         assert view.edit(manual_layout=True)["wrote"]
 
-        with pytest.raises(ValueError, match="never both"):
+        with pytest.raises(BodyWrittenByHand, match="marked manual-layout") as refused:
             view.edit(layout=view.a_layout())
+        assert refused.value.why.manual_layout
 
     def test_a_laid_out_diagram_cannot_be_made_manual_layout(self, repo: Path) -> None:
         view = _View(repo)
         assert view.edit(layout=view.a_layout())["wrote"]
 
-        with pytest.raises(ValueError, match="never both"):
+        with pytest.raises(ValueError, match="never both") as refused:
             view.edit(manual_layout=True)
+        assert not isinstance(refused.value, BodyWrittenByHand)
 
         assert view.edit(manual_layout=True, layout={})["wrote"], "removing the layout in the same call is allowed"
 

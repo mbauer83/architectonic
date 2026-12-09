@@ -223,6 +223,8 @@ def sync_diagram_to_model_gui(artifact_id: str, body: SyncDiagramToModelBody,
             artifact_id=artifact_id,
             dry_run=body.dry_run,
         )
+    except BodyWrittenByHand as refused:
+        raise drawn_by_hand(refused) from refused
     except ValueError as e:
         raise HTTPException(400, str(e))
     d = s.write_result_to_dict(result)

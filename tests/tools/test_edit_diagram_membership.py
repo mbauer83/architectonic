@@ -391,7 +391,7 @@ class TestWhichDiagramsOwnTheirMembershipElsewhere:
         self.repo = repo
         self.store = ArtifactRepository(shared_artifact_index([repo]), scope=UNRESTRICTED)
 
-    def _refusal(self, frontmatter: dict, **stated: bool | None) -> str | None:
+    def _refusal(self, frontmatter: dict, **stated: bool | None) -> ValueError | None:
         return membership_refusal(
             self._parsed(frontmatter), self._VERIFIER,  # type: ignore[arg-type]
             store=self.store, repo_root=self.repo, **stated,
@@ -420,7 +420,7 @@ class TestWhichDiagramsOwnTheirMembershipElsewhere:
         refusal = self._refusal({"diagram-type": "activity", "diagram-entities": {"step": []}})
 
         assert refusal is not None
-        assert "diagram_entities" in refusal
+        assert "diagram_entities" in str(refusal)
 
     def test_a_model_backed_diagram_is_pointed_at_its_binding(self) -> None:
         refusal = self._refusal(
@@ -428,13 +428,13 @@ class TestWhichDiagramsOwnTheirMembershipElsewhere:
         )
 
         assert refusal is not None
-        assert "scoped-by" in refusal
+        assert "scoped-by" in str(refusal)
 
     def test_a_manual_layout_diagram_is_pointed_at_puml(self) -> None:
         refusal = self._refusal({"diagram-type": "archimate-motivation", "manual-layout": True})
 
         assert refusal is not None
-        assert "puml" in refusal
+        assert "puml" in str(refusal)
 
     def test_the_body_is_asked_the_replacements_question(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """One ownership question for every regenerating write: the edit delegates to `written_by_hand`, the
@@ -451,8 +451,8 @@ class TestWhichDiagramsOwnTheirMembershipElsewhere:
         refusal = self._refusal(frontmatter)
 
         assert asked == [""]
-        assert refusal is not None
-        assert refusal.startswith("Diagram 'ARC@1.aa.view' has a picture drawn by hand: ")
-        assert '"Kept By Hand"' in refusal and "manual_layout: false" in refusal
+        assert isinstance(refusal, diagram_body_ownership.BodyWrittenByHand)
+        assert str(refusal).startswith("Diagram 'ARC@1.aa.view' has a picture drawn by hand: ")
+        assert '"Kept By Hand"' in str(refusal) and "manual_layout: false" in str(refusal)
         assert self._refusal(frontmatter, manual_layout=False) is None, "giving the body up is not asked"
         assert asked == [""]

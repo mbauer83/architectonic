@@ -260,7 +260,7 @@ def _drawn_by_hand(refused: BodyWrittenByHand) -> dict[str, object]:
         field=refused.field, manual_layout=refused.why.manual_layout,
         hand_drawn=refused.why.to_mapping(),  # type: ignore[typeddict-item]
     )
-    return failure("drawn_by_hand", refused.field, str(refused), details)
+    return failure(refused.code, refused.field, str(refused), details)
 
 
 def _told(failed: str) -> CallToolResult:

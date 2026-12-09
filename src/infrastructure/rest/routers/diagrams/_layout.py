@@ -279,6 +279,8 @@ def _written_layout(
         raise HTTPException(409, str(conflict)) from conflict
     except NotDrawn as refusal:
         raise HTTPException(422, str(refusal)) from refusal
+    except BodyWrittenByHand as refused:
+        raise drawn_by_hand(refused) from refused
     except (MalformedLayout, ValueError) as refusal:
         raise HTTPException(400, str(refusal)) from refusal
     return result.as_answer(with_patch=with_patch)

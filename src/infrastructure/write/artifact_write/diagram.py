@@ -160,7 +160,8 @@ def create_diagram(
             authored_groupings, drawn_as(entity_ids_used, clean_entities, bound.raw_bindings), verifier=verifier,
             layout=layout, warnings=warnings)
     stated_layout = layout_for_write(
-        stated=layout, stored=None, manual_layout=False, verifier=verifier, diagram_type=diagram_type,
+        artifact_id=effective_id, stated=layout, stored=None, manual_layout=False,
+        verifier=verifier, diagram_type=diagram_type,
         warnings=warnings, entity_ids_used=entity_ids_used, connection_ids_used=connection_ids_used,
         diagram_entities=clean_entities, diagram_connections=diagram_connections,
         authored_groupings=authored_groupings, bindings=bound.raw_bindings,
