@@ -17,11 +17,13 @@ from src.application.modeling.artifact_write_formatting import format_entity_mar
 from src.domain.ontology_representation.display_block import (
     DisplayBlock,
     UnreadableDisplayBlock,
+    fenced_display_body,
     read_display_block,
     relabelled_display_block,
     render_display_block,
 )
 from src.domain.ontology_representation.ontology_protocol import OntologyModule
+from src.domain.yaml_documents import parse_yaml
 from src.infrastructure.write.artifact_write.parse_existing import parse_entity_file
 from src.ontologies.archimate_4 import module as archimate
 from src.ontologies.assurance import module as assurance
@@ -81,6 +83,14 @@ def _assert_display_reads_back(module_name: str, block: str, name: str) -> None:
 @pytest.mark.parametrize("name", KNOWN)
 def test_a_named_element_reads_back(module_name: str, name: str) -> None:
     _assert_display_reads_back(module_name, _stored_block(MODULES[module_name], name), name)
+
+
+@pytest.mark.parametrize("name", KNOWN)
+def test_archimate_writes_a_label_that_yaml_reads_as_text(name: str) -> None:
+    block = _stored_block(archimate, name)
+    body = fenced_display_body(block)
+    assert body is not None
+    assert parse_yaml(body) == {"label": _expected(name), "alias": ALIAS}
 
 
 @pytest.mark.parametrize("module_name", MODULES)
