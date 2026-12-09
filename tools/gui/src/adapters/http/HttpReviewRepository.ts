@@ -1,5 +1,6 @@
 import {
   AcceptOutcomeSchema, ChangeNoticeListSchema, ChangeNoticeSchema, RejectOutcomeSchema, ReviewListSchema, ReviewSchema,
+  TakeBackOutcomeSchema,
 } from '../../domain/schemas/reviews'
 import { encodeIdentitySegment } from '../../domain/identitySegments'
 import { Effect, Schema } from 'effect'
@@ -29,4 +30,8 @@ export const makeHttpReviewRepository = (): ReviewRepository => ({
   countChangeNotices: () => totalOf('/change-notices'),
   clearChangeNotice: (noticeId) =>
     deleteReq(buildUrl(`/change-notices/${encodeIdentitySegment(noticeId)}`), ChangeNoticeSchema),
+  takeBackPromotions: (noticeId, { dryRun }) => postJson(
+    buildUrl(`/change-notices/${encodeIdentitySegment(noticeId)}/take-back`), { dry_run: dryRun },
+    TakeBackOutcomeSchema,
+  ),
 })

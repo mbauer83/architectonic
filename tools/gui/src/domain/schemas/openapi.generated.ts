@@ -3020,6 +3020,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/change-notices/{notice_id}/take-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take the rejected promotions of a notice back into this engagement
+         * @description Restore every artifact the notice names as a rejected promotion to where it lay in the engagement, with
+         *     the relations it had, name it again wherever its reference was named, and remove the reference. Both
+         *     repositories are verified whole; a finding the act introduced undoes all of it.
+         */
+        post: operations["changes_take_back_promotions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/changes": {
         parameters: {
             query?: never;
@@ -17253,6 +17275,16 @@ export interface components {
             verdict?: components["schemas"]["LinkVerdictWire"];
         };
         /**
+         * NotRestoredRelation
+         * @description A relation taking a promotion back could not restore, and why.
+         */
+        NotRestoredRelation: {
+            /** Connection Id */
+            connection_id: string;
+            /** Reason */
+            reason: string;
+        };
+        /**
          * OAuthAnswerResponse
          * @description Where the browser goes with the user's answer.
          */
@@ -20361,6 +20393,16 @@ export interface components {
             server_time: number;
         };
         /**
+         * SkippedRejection
+         * @description A rejected artifact of the notice nothing was done for, and why.
+         */
+        SkippedRejection: {
+            /** Artifact Id */
+            artifact_id: string;
+            /** Reason */
+            reason: string;
+        };
+        /**
          * SnapshotRecord
          * @description One snapshot row, as the store holds it.
          */
@@ -20907,6 +20949,62 @@ export interface components {
             authority: components["schemas"]["SyncAuthorityResponse"];
             engagement: components["schemas"]["EngagementSyncStateResponse"] | null;
             enterprise: components["schemas"]["EnterpriseSyncStateResponse"] | null;
+        };
+        /** TakeBackBody */
+        TakeBackBody: {
+            /**
+             * Dry Run
+             * @description Answer what taking back would do, verified, and change nothing. False carries it out.
+             * @default true
+             */
+            dry_run: boolean;
+        };
+        /**
+         * TakeBackResponse
+         * @description What taking the rejected promotions of a notice back did, or with `dry_run` would do.
+         */
+        TakeBackResponse: {
+            /** Dry Run */
+            dry_run: boolean;
+            /** Executed */
+            executed: boolean;
+            /** Notice Id */
+            notice_id: string;
+            /** Skipped */
+            skipped: components["schemas"]["SkippedRejection"][];
+            /** Taken Back */
+            taken_back: components["schemas"]["TakenBackPromotion"][];
+            /** Verification Errors */
+            verification_errors: string[];
+        };
+        /**
+         * TakenBackPromotion
+         * @description One promotion taken back: where the artifact lies again and what became of its relations.
+         */
+        TakenBackPromotion: {
+            /** Artifact Id */
+            artifact_id: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Not Restored */
+            not_restored: components["schemas"]["NotRestoredRelation"][];
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "recorded" | "history" | "enterprise_path";
+            /** Reference Id */
+            reference_id: string;
+            /** Relations Restored */
+            relations_restored: string[];
+            /** Removed From Enterprise Checkout */
+            removed_from_enterprise_checkout: boolean;
+            /** Restored To */
+            restored_to: string;
+            /** Stand Ins Removed */
+            stand_ins_removed: string[];
         };
         /**
          * TargetPopulationSummaryResponse
@@ -32257,6 +32355,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChangeNoticeResponse"];
+                };
+            };
+            /** @description Validation error (bad or ambiguous write) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Write forbidden (e.g. admin mode not enabled, or mutation denied) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Write conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request body larger than the operation accepts; the details carry the limit */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Write temporarily rejected by the workspace gate (retryable) */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `rate_limited`: where accounts are served, the caller — or, before sign-in, its client address or every address together — is over a limit of the `limits:` settings for this operation; `Retry-After` and the details say when to ask again */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before asking again */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    changes_take_back_promotions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TakeBackBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TakeBackResponse"];
                 };
             };
             /** @description Validation error (bad or ambiguous write) */

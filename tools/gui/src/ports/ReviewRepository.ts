@@ -1,6 +1,6 @@
 import type { Effect } from 'effect'
 import type {
-  AcceptOutcome, ChangeChoice, ChangeNoticeList, ChangeNotice, RejectOutcome, Review, ReviewList,
+  AcceptOutcome, ChangeChoice, ChangeNoticeList, ChangeNotice, RejectOutcome, Review, ReviewList, TakeBackOutcome,
 } from '../domain/schemas/reviews'
 import type { RepoError } from './repositoryErrors'
 
@@ -29,4 +29,9 @@ export interface ReviewRepository {
   readonly countChangeNotices: () => Effect.Effect<number, RepoError>
   /** Dismiss a notice for the engagement; answers it as it was. */
   readonly clearChangeNotice: (noticeId: string) => Effect.Effect<ChangeNotice, RepoError>
+  /** Take the rejected promotions a notice names back into the engagement; `dryRun` answers what that would
+   * do and changes nothing. */
+  readonly takeBackPromotions: (
+    noticeId: string, options: { readonly dryRun: boolean },
+  ) => Effect.Effect<TakeBackOutcome, RepoError>
 }

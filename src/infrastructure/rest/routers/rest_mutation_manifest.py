@@ -121,6 +121,9 @@ REST_MUTATION_MANIFEST: dict[str, MutationIntent] = {
     "changes_accept_changes": _ADMIN_INTENT,
     "changes_reject_changes": _ADMIN_INTENT,
     "promotion_execute_promotion": "promotion",
+    # The inverse of a promotion over the same two roots: the engagement gets the artifact back and the
+    # enterprise checkout stops holding it.
+    "changes_take_back_promotions": "promotion",
     "sync_save_enterprise": "enterprise_save",
     "sync_submit_enterprise": "enterprise_submit",
     "sync_withdraw_enterprise": "enterprise_discard",

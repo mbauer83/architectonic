@@ -180,6 +180,7 @@ MUTATION_TOOL_MANIFEST: dict[str, MutationToolManifestRow] = {
     "artifact_bulk_write": _ENGAGEMENT_ROW,
     "artifact_bulk_delete": _ENGAGEMENT_ROW,
     "artifact_promote_to_enterprise": MutationToolManifestRow(intents=("promotion",), build_request=_promotion),
+    "artifact_take_back_promotions": MutationToolManifestRow(intents=("promotion",), build_request=_promotion),
     "artifact_save_changes": MutationToolManifestRow(
         intents=("engagement_authoring", "enterprise_save"), build_request=_save_changes
     ),

@@ -85,7 +85,11 @@ def parse_entity_file(path: Path) -> ParsedEntity:
 
 def parse_outgoing_file(path: Path) -> ParsedOutgoing:
     """Parse an .outgoing.md file into structured components."""
-    text = path.read_text(encoding="utf-8")
+    return parse_outgoing_text(path.read_text(encoding="utf-8"))
+
+
+def parse_outgoing_text(text: str) -> ParsedOutgoing:
+    """`parse_outgoing_file` for a relations file held as text: one read from history, or from another branch."""
     frontmatter = _parse_frontmatter(text)
 
     connections_section = _extract_after(text, "<!-- §connections -->")

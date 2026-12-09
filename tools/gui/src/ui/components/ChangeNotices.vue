@@ -9,6 +9,7 @@ import { Effect } from 'effect'
 import { reviewRepositoryKey } from '../keys'
 import type { ChangeNotice } from '../../domain/schemas/reviews'
 import { useChangeAttention } from '../composables/useChangeAttention'
+import NoticeTakeBack from './NoticeTakeBack.vue'
 
 const repo = inject(reviewRepositoryKey)!
 const attention = useChangeAttention()
@@ -70,6 +71,11 @@ onMounted(() => { void load() })
     >
       Promotions: {{ named(notice, 'promotion') }}
     </p>
+    <NoticeTakeBack
+      v-if="named(notice, 'promotion')"
+      :notice-id="notice.notice_id"
+      @taken-back="attention.refresh()"
+    />
     <p class="change-notice__expiry">
       This notice goes on {{ notice.expires_at.slice(0, 10) }}.
     </p>

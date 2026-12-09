@@ -127,6 +127,7 @@ looking entirely normal. See
 | Local changes | `artifact_submit_changes` | Write | Submit local changes for review upstream, naming them by their own artifact_ids (from artifact_list_changes) in the order they are to be replayed. |
 | Local changes | `artifact_discard_change` | Destructive | Take back a local change, naming it by its own artifact_id (from artifact_list_changes) — an artifact may carry more than one. |
 | Local changes | `artifact_clear_change_notice` | Write | Dismiss a notice of a rejection for this engagement (not only for the caller), answering it as it was. |
+| Local changes | `artifact_take_back_promotions` | Destructive | Take the rejected promotions a notice names back into this engagement, all of them in one act. |
 | Enterprise review | `artifact_accept_changes` | Write | Accept changes of an enterprise review into the enterprise repository's main: one new commit, verified as every enterprise save is, pushed without force, and recorded as a decision. |
 | Enterprise review | `artifact_reject_changes` | Write | Reject everything left open on an enterprise review, with a reason the proposing engagement is shown. |
 | Guidance & ops | `artifact_authoring_guidance` | Read-only | Return authoring guidance before creating entities or diagrams. |

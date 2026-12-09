@@ -254,6 +254,8 @@ def test_architecture_write_mount_annotations_match_expected_intent() -> None:
         "artifact_reject_changes": (False, False, False, True),
         # Local and idempotent: a dismissal is this deployment's own state for the engagement.
         "artifact_clear_change_notice": (False, False, True, False),
+        # Removes the reference and the enterprise checkout's copy of each artifact it restores.
+        "artifact_take_back_promotions": (False, True, False, False),
         "artifact_authoring_guidance": (True, False, True, False),
         "artifact_help": (True, False, True, False),
         "artifact_get_operation": (True, False, True, False),

@@ -150,6 +150,32 @@ export const ChangeNoticeSchema = Schema.Struct({
 })
 export type ChangeNotice = typeof ChangeNoticeSchema.Type
 
+/** One promotion taken back: where the artifact lies again and what became of its relations. */
+export const TakenBackPromotionSchema = Schema.Struct({
+  artifact_id: Schema.String,
+  kind: Schema.String,
+  name: Schema.String,
+  reference_id: Schema.String,
+  restored_to: Schema.String,
+  origin: Schema.Literal('recorded', 'history', 'enterprise_path'),
+  relations_restored: Schema.Array(Schema.String),
+  stand_ins_removed: Schema.Array(Schema.String),
+  not_restored: Schema.Array(Schema.Struct({ connection_id: Schema.String, reason: Schema.String })),
+  removed_from_enterprise_checkout: Schema.Boolean,
+})
+export type TakenBackPromotion = typeof TakenBackPromotionSchema.Type
+
+/** What taking the rejected promotions of a notice back did, or as a dry run would do. */
+export const TakeBackOutcomeSchema = Schema.Struct({
+  notice_id: Schema.String,
+  dry_run: Schema.Boolean,
+  executed: Schema.Boolean,
+  taken_back: Schema.Array(TakenBackPromotionSchema),
+  skipped: Schema.Array(Schema.Struct({ artifact_id: Schema.String, reason: Schema.String })),
+  verification_errors: Schema.Array(Schema.String),
+})
+export type TakeBackOutcome = typeof TakeBackOutcomeSchema.Type
+
 export const ChangeNoticeListSchema = Schema.Struct({ ...pageFields(ChangeNoticeSchema) })
 export type ChangeNoticeList = typeof ChangeNoticeListSchema.Type
 

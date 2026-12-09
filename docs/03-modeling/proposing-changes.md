@@ -128,6 +128,33 @@ reason, and the changes and promotions concerned. **Dismiss** removes it for the
 otherwise it goes after 90 days, or the number the deployment sets in
 `reviews.rejection_notice_days`. **Changes** in the header counts the notices still shown.
 
+### Taking a rejected promotion back
+
+A rejected promotion leaves the engagement holding a reference to an artifact that will not reach
+the enterprise baseline. **Take back into this engagement** on the notice undoes every promotion
+the notice names in one act:
+
+- each artifact is restored from the rejected branch to the place it lay before it was promoted;
+- its relations are restored as they were: a relation that had been stored with another engagement
+  entity returns to it, an association that stood for a downgraded relation is replaced by the
+  relation itself, and a relation left behind is stated again;
+- every relation that named the reference names the artifact again, and the reference is removed;
+- the artifact leaves the enterprise checkout where its working branch still holds it.
+
+The button first shows what would be restored and where, and writes only when you confirm. Both
+repositories are verified as a whole, and a finding the act would introduce stops it with nothing
+changed. A relation whose target the engagement no longer holds is named as not restored. A
+rejected change to an artifact the enterprise repository already held is not a promotion and stays
+as it is.
+
+A reference written by an earlier release records no origin. For it the place and the relations
+are read from the engagement's git history, from the commit the promotion was made on. Where the
+history does not hold them either, the artifact returns to the path the enterprise repository gave
+it.
+
+Over REST this is `POST /api/change-notices/{notice_id}/take-back`, and over MCP
+`artifact_take_back_promotions`. Both answer a dry run unless `dry_run` is `false`.
+
 &nbsp;
 
 ## Where this does not apply
@@ -138,7 +165,8 @@ holds no authority over enterprise content, which is the ordinary engagement.
 
 Every operation is available on all three surfaces — the GUI, the REST API, and the MCP tools
 (`artifact_list_changes`, `artifact_submit_changes`, `artifact_rebase_change`,
-`artifact_discard_change`, `artifact_list_change_notices`, `artifact_clear_change_notice`).
+`artifact_discard_change`, `artifact_list_change_notices`, `artifact_clear_change_notice`,
+`artifact_take_back_promotions`).
 
 &nbsp;
 

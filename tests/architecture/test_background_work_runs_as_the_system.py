@@ -255,6 +255,8 @@ _UNRESTRICTED: dict[str, Unrestricted] = {
         _THE_WHOLE, "repo_for narrows it with read_as(reader_scope())"),
     f"{_WRITE}/_artifact_deduplication.py::get_repository": Unrestricted(
         _WRITE_INTEGRITY, "an id or name is unique over everything, seen or not"),
+    f"{_WRITE}/promotion_take_back.py::take_back_promotions": Unrestricted(
+        _WRITE_INTEGRITY, "every reference the engagement holds decides how a restored relation names its target"),
     f"{_WRITE}/promote_execute.py::execute_promotion": Unrestricted(
         _WRITE_INTEGRITY, "a promotion moves the engagement's content whole"),
     f"{_WRITE}/cleanup_broken_refs.py::_prepare_cleanup": Unrestricted(

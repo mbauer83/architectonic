@@ -47,6 +47,8 @@ _ACTION_SEGMENTS: dict[str, frozenset[str]] = {
     "apply": frozenset({"POST"}),
     # Rejects everything left open on a review, with a reason.
     "reject": frozenset({"POST"}),
+    # Takes the rejected promotions a notice names back into the engagement.
+    "take-back": frozenset({"POST"}),
     # Writes a candidate into the model as a target state beside the baseline, which it leaves as it is.
     "apply-as-target-state": frozenset({"POST"}),
     "archive": frozenset({"POST"}),

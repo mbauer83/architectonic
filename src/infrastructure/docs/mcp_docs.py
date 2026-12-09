@@ -133,7 +133,8 @@ _ARCH_WRITE_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     # Beside promotion, which is what these are about: an edit to an artifact this repository
     # promoted away is recorded as a change and travels back the same road.
     ("Local changes", ("artifact_list_changes", "artifact_rebase_change", "artifact_submit_changes",
-                       "artifact_discard_change", "artifact_list_change_notices", "artifact_clear_change_notice")),
+                       "artifact_discard_change", "artifact_list_change_notices", "artifact_clear_change_notice",
+                       "artifact_take_back_promotions")),
     ("Enterprise review", (
         "artifact_list_reviews", "artifact_read_review", "artifact_accept_changes", "artifact_reject_changes",
     )),
