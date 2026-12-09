@@ -500,6 +500,9 @@ WRITE_CALLS: tuple[WriteCall, ...] = (
         lambda c: {
             "entity_id": c.created["entity"],
             "enterprise_root": str(c.workspace.enterprise_root),
+            # The relation the walk authored points at an entity that stays, so it cannot go along and
+            # a promotion that states nothing for it is refused.
+            "relation_outcomes": {c.created["connection"]: "leave_behind"},
             "dry_run": False,
         },
         mutates=False,
