@@ -257,9 +257,7 @@ _UNRESTRICTED: dict[str, Unrestricted] = {
         _WRITE_INTEGRITY, "an id or name is unique over everything, seen or not"),
     f"{_WRITE}/promote_execute.py::execute_promotion": Unrestricted(
         _WRITE_INTEGRITY, "a promotion moves the engagement's content whole"),
-    f"{_WRITE}/cleanup_broken_refs.py::plan_cleanup": Unrestricted(
-        _WRITE_INTEGRITY, "a broken reference is broken whoever can see it"),
-    f"{_WRITE}/cleanup_broken_refs.py::execute_cleanup": Unrestricted(
+    f"{_WRITE}/cleanup_broken_refs.py::_prepare_cleanup": Unrestricted(
         _WRITE_INTEGRITY, "a broken reference is broken whoever can see it"),
     f"{_WRITE}/cleanup_broken_refs.py::cleanup_broken_refs": Unrestricted(
         _WRITE_INTEGRITY, "a broken reference is broken whoever can see it"),

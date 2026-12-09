@@ -7,8 +7,8 @@ the engagement repo).
 This tool:
 1. Scans all GRFs in the engagement repo
 2. Checks whether each referenced enterprise entity still exists
-3. For each broken GRF: removes all connections that point to it, then deletes
-   the GRF file itself
+3. For each broken GRF: removes connections that point to it or that it owns,
+   then deletes the reference itself
 
 dry_run=True (default) reports every removal without touching any files.
 
@@ -20,7 +20,6 @@ Entry points:
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -31,15 +30,19 @@ from src.application.modeling.enterprise_reference import (
     GLOBAL_ARTIFACT_REFERENCE_TYPE,
 )
 from src.application.repository_confinement import repository_path
-from src.config.repo_paths import MODEL
+from src.domain.repository.artifact_location import artifact_kind, source_globs
+from src.domain.repository.connection_declaration import connection_sections
+from src.domain.repository.frontmatter import Frontmatter, read_frontmatter
+from src.domain.repository.repo_layout import OUTGOING_SUFFIX
 from src.infrastructure.artifact_index import shared_artifact_index
+from src.infrastructure.write.artifact_write.repository_files import remove_file, write_file_atomically
 
-_GRF_CONN_HEADER = re.compile(r"^### .+ → (.+)$", re.MULTILINE)
+_CONNECTION = artifact_kind("connection")
 
 
 @dataclass
 class CleanupAction:
-    kind: str  # "remove_connection" | "delete_grf"
+    kind: str  # "remove_connection" | "delete_outgoing" | "delete_grf"
     path: str
     detail: str  # human-readable description
 
@@ -68,101 +71,109 @@ def find_broken_grfs(
     return broken
 
 
-def _outgoing_files_referencing(grf_id: str, model_root: Path) -> list[tuple[Path, int]]:
-    """Return [(outgoing_path, count)] for files containing connections to grf_id."""
-    results = []
-    for f in model_root.rglob("*.outgoing.md"):
-        text = f.read_text(encoding="utf-8")
-        count = len(re.findall(rf"^### .+ → {re.escape(grf_id)}$", text, re.MULTILINE))
-        if count:
-            results.append((f, count))
-    return results
+@dataclass(frozen=True)
+class _OutgoingEdit:
+    path: Path
+    original: bytes
+    updated: str | None
+
+    def apply(self) -> None:
+        if self.path.read_bytes() != self.original:
+            raise OSError("the outgoing file changed while cleanup was being planned")
+        if self.updated is None:
+            remove_file(self.path)
+        else:
+            write_file_atomically(self.path, self.updated)
 
 
-def _remove_connections_to_grf(grf_id: str, outgoing_path: Path) -> str:
-    """Return the outgoing file content with all connections to grf_id removed."""
-    lines = outgoing_path.read_text(encoding="utf-8").splitlines(keepends=True)
-    out: list[str] = []
-    drop = False
-    for line in lines:
-        if line.startswith("### ") and " → " in line:
-            tgt = line.split(" → ", 1)[1].strip()
-            drop = tgt == grf_id
-        elif drop and (not line.strip() or not line.startswith("### ")):
-            if not line.strip():
-                continue
-        if not drop:
-            out.append(line)
-    return "".join(out)
+def _plan_outgoing_edit(
+    path: Path, relative_path: str, owner: str | None, broken_ids: set[str], report: CleanupReport,
+) -> _OutgoingEdit | None:
+    original = path.read_bytes()
+    text = original.decode("utf-8")
+    reading = read_frontmatter(text)
+    sections = connection_sections(text, start=reading.end if isinstance(reading, Frontmatter) else 0)
+    removed = [section for section in sections if owner is not None or section.declaration.target_id in broken_ids]
+    if owner is None and not removed:
+        return None
+
+    source = owner or _CONNECTION.file_identity(path)
+    for section in removed:
+        decl = section.declaration
+        report.actions.append(CleanupAction(
+            kind="remove_connection",
+            path=relative_path,
+            detail=f"Remove {decl.conn_type} from {source} to {decl.target_id}",
+        ))
+
+    if len(removed) == len(sections):
+        report.actions.append(CleanupAction("delete_outgoing", relative_path, f"Delete outgoing file for {source}"))
+        return _OutgoingEdit(path, original, None)
+
+    parts: list[str] = []
+    cursor = 0
+    for section in removed:
+        parts.append(text[cursor:section.start])
+        cursor = section.end
+    parts.append(text[cursor:])
+    return _OutgoingEdit(path, original, "".join(parts))
 
 
-def plan_cleanup(
-    engagement_root: Path,
-    enterprise_entity_ids: set[str],
-) -> CleanupReport:
-    """Compute what a cleanup run would do — no files are modified."""
+def _prepare_cleanup(
+    engagement_root: Path, enterprise_entity_ids: set[str],
+) -> tuple[CleanupReport, list[_OutgoingEdit], list[tuple[str, Path]]]:
     eng_repo = ArtifactRepository(shared_artifact_index(engagement_root), scope=UNRESTRICTED)
     broken = find_broken_grfs(eng_repo, engagement_root, enterprise_entity_ids)
+    report = CleanupReport(broken_grfs=[grf_id for grf_id, _ in broken])
+    edits: list[_OutgoingEdit] = []
+    if not broken:
+        return report, edits, broken
 
-    report = CleanupReport(broken_grfs=[b[0] for b in broken])
-    model_root = engagement_root / MODEL
+    owned = {
+        outgoing: grf_id
+        for grf_id, path in broken
+        if (outgoing := path.with_suffix(OUTGOING_SUFFIX)).is_file()
+    }
+    outgoing_paths = {
+        path for pattern in source_globs(_CONNECTION) for path in engagement_root.glob(pattern)
+    }
+    broken_ids = set(report.broken_grfs)
+    for path in sorted(outgoing_paths | owned.keys()):
+        relative_path = repository_path(path, (engagement_root,))
+        edit = _plan_outgoing_edit(path, relative_path, owned.get(path), broken_ids, report)
+        if edit is not None:
+            edits.append(edit)
+    for grf_id, path in broken:
+        report.actions.append(CleanupAction(
+            kind="delete_grf",
+            path=repository_path(path, (engagement_root,)),
+            detail=f"Delete broken GRF {grf_id}",
+        ))
+    return report, edits, broken
 
-    for grf_id, grf_path in broken:
-        # Find outgoing files that connect to this GRF
-        for out_path, count in _outgoing_files_referencing(grf_id, model_root):
-            report.actions.append(
-                CleanupAction(
-                    kind="remove_connection",
-                    path=repository_path(out_path, (engagement_root,)),
-                    detail=f"Remove {count} connection(s) → {grf_id}",
-                )
-            )
-        # Mark GRF for deletion
-        report.actions.append(
-            CleanupAction(
-                kind="delete_grf",
-                path=repository_path(grf_path, (engagement_root,)),
-                detail=f"Delete broken GRF {grf_id}",
-            )
-        )
 
+def plan_cleanup(engagement_root: Path, enterprise_entity_ids: set[str]) -> CleanupReport:
+    """Compute what a cleanup run would do."""
+    report, _, _ = _prepare_cleanup(engagement_root, enterprise_entity_ids)
     return report
 
 
-def execute_cleanup(
-    engagement_root: Path,
-    enterprise_entity_ids: set[str],
-) -> CleanupReport:
-    """Execute the cleanup plan — modifies files in the engagement repo."""
-    report = plan_cleanup(engagement_root, enterprise_entity_ids)
+def execute_cleanup(engagement_root: Path, enterprise_entity_ids: set[str]) -> CleanupReport:
+    """Apply the file changes and report the relations enumerated in the same plan."""
+    report, edits, broken = _prepare_cleanup(engagement_root, enterprise_entity_ids)
     report.executed = True
-
-    eng_repo = ArtifactRepository(shared_artifact_index(engagement_root), scope=UNRESTRICTED)
-    broken = find_broken_grfs(eng_repo, engagement_root, enterprise_entity_ids)
-    model_root = engagement_root / MODEL
-
-    for grf_id, grf_path in broken:
-        # Remove connections first
-        for out_path, _ in _outgoing_files_referencing(grf_id, model_root):
-            try:
-                new_content = _remove_connections_to_grf(grf_id, out_path)
-                # If outgoing file becomes empty of connections, delete it
-                has_connections = bool(re.search(r"^### ", new_content, re.MULTILINE))
-                if has_connections:
-                    out_path.write_text(new_content, encoding="utf-8")
-                else:
-                    out_path.unlink()
-            except Exception as exc:  # noqa: BLE001
-                report.errors.append(f"Error updating {out_path}: {exc}")
-
-        # Delete GRF entity file + its outgoing if present
+    for edit in edits:
         try:
-            grf_path.unlink(missing_ok=True)
-            grf_outgoing = grf_path.with_suffix(".outgoing.md")
-            grf_outgoing.unlink(missing_ok=True)
-        except Exception as exc:  # noqa: BLE001
-            report.errors.append(f"Error deleting {grf_path}: {exc}")
-
+            edit.apply()
+        except OSError as exc:
+            report.errors.append(f"Error updating {edit.path}: {exc}")
+    for _, path in broken:
+        try:
+            if path.with_suffix(OUTGOING_SUFFIX).exists():
+                raise OSError("its outgoing file is still present")
+            remove_file(path, missing_ok=True)
+        except OSError as exc:
+            report.errors.append(f"Error deleting {path}: {exc}")
     return report
 
 

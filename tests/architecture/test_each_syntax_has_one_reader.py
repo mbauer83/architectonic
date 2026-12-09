@@ -663,21 +663,10 @@ SYNTAX_READERS: tuple[SyntaxReader, ...] = (
             "functions of the same shape would have transposed target and type with nothing to catch it"
         ),
         literal_probe=_CONNECTION_SECTION,
-        #: **Shrink-only.** Eight second readers were measured; five are gone, three are here with a
-        #: reason. Adding a ninth fails this test, which is the point.
-        #:
-        #: The three that remain **rewrite** files rather than read them: cascade delete removes the
-        #: sections naming a deleted entity, promotion retargets a header in place
-        #: (`re.sub(rf"(^### .+? → ){{re.escape(old_id)}}$", …)`), and cleanup counts and strips
-        #: broken ones. The owner exposes `parse` and `format`, not "retarget a declaration" or
-        #: "remove those naming X" — so converting them means designing those primitives onto the
-        #: aggregate, and getting one wrong corrupts model files rather than failing a test. That is
-        #: its own change with its own tests, not a line in a defect release.
-        #:
+        #: **Shrink-only.** Cascade delete still has a private section rewrite.
+        #: Promotion and cleanup now use the owner's lossless section spans.
         exempt=frozenset({
             Path("src/infrastructure/write/artifact_write/_cascade_helpers.py"),
-            Path("src/infrastructure/write/artifact_write/_promote_file_ops.py"),
-            Path("src/infrastructure/write/artifact_write/cleanup_broken_refs.py"),
         }),
     ),
     SyntaxReader(
@@ -1061,7 +1050,7 @@ _EXEMPTION_BUDGET: dict[str, int] = {
     "a markdown table — where one is, its rows, and the cells of a row": 2,
     "what a document's prose refers to — a markdown link and the file it addresses": 1,
     "what it means for a PUML line to declare an alias": 1,
-    "the arrow form of a connection — a `###` section, or a standalone reference": 3,
+    "the arrow form of a connection — a `###` section, or a standalone reference": 1,
     "which spelling of an artifact id is its identity — the short form, or the id with its slug": 2,
     "a purpose line — the `stakeholders` and `concerns` lists, each entry prose or `{ref: <id>}`": 1,
 }

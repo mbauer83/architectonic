@@ -369,8 +369,6 @@ def cleanup_broken_refs(body: CleanupBrokenRefsBody) -> dict[str, Any]:
     A GRF is broken when the enterprise entity it points to no longer exists.
     dry_run=true (default) returns the plan without modifying files.
     """
-    import dataclasses
-
     from src.infrastructure.write.artifact_write.cleanup_broken_refs import cleanup_broken_refs as _cleanup
 
     eng_root = s.maybe_engagement_root()
@@ -383,7 +381,7 @@ def cleanup_broken_refs(body: CleanupBrokenRefsBody) -> dict[str, Any]:
     return {
         "dry_run": body.dry_run,
         "broken_grfs": report.broken_grfs,
-        "actions": [dataclasses.asdict(a) for a in report.actions],
+        "actions": [{"action": a.kind, "path": a.path, "detail": a.detail} for a in report.actions],
         "executed": report.executed,
         "errors": report.errors,
     }

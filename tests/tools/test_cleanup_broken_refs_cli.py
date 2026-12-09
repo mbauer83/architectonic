@@ -195,3 +195,53 @@ class TestCleanupBrokenRefs:
         assert report.executed is False
         # Dry run doesn't remove files
         assert (eng / "model" / "motivation" / "global-artifact-reference" / f"{grf_id}.md").exists()
+
+
+@pytest.mark.parametrize("surface", ["cli", "rest"])
+def test_cleanup_lists_the_reference_owned_association(tmp_path: Path, capsys, monkeypatch, surface: str) -> None:
+    from src.application.modeling.artifact_write_formatting import format_outgoing_markdown
+    from src.infrastructure.rest.contracts.connections import BrokenReferenceCleanupResponse
+    from src.infrastructure.rest.routers import state
+    from src.infrastructure.rest.routers.connections.router import CleanupBrokenRefsBody
+    from src.infrastructure.rest.routers.connections.router import cleanup_broken_refs as rest_cleanup
+
+    eng = _engagement_root(tmp_path)
+    ent = _enterprise_root(tmp_path)
+    gar_id = "GAR@1000000103.BrkGrf.broken-gar"
+    target = "REQ@1000000104.LocalX.local-entity"
+    ref_path = eng / "model" / "common" / "global-artifact-reference" / f"{gar_id}.md"
+    owned = ref_path.with_suffix(".outgoing.md")
+    _write(ref_path, _grf_md(gar_id, "REQ@9.ZZZ.missing-enterprise"))
+    _write(owned, format_outgoing_markdown(
+        source_entity=gar_id,
+        version="0.1.0",
+        status="active",
+        last_updated="2026-12-09",
+        connections=[{"connection_type": "archimate-association", "target_entity": target, "tgt_multiplicity": "*"}],
+    ))
+    monkeypatch.setattr(state, "maybe_engagement_root", lambda: eng)
+    monkeypatch.setattr(state, "maybe_enterprise_root", lambda: ent)
+
+    def actions(dry_run: bool) -> set[tuple[str, str, str]]:
+        if surface == "cli":
+            args = ["--repo-root", str(eng), "--enterprise-root", str(ent), "--json"]
+            main(args if dry_run else [*args, "--execute"])
+            data = json.loads(capsys.readouterr().out)
+        else:
+            body = rest_cleanup(CleanupBrokenRefsBody(dry_run=dry_run))
+            assert any(row["path"] == owned.relative_to(eng).as_posix() for row in body["actions"])
+            data = BrokenReferenceCleanupResponse.model_validate(body).model_dump()
+        assert not data["errors"]
+        return {(row.get("action") or row["kind"], row["path"], row["detail"]) for row in data["actions"]}
+
+    planned = actions(dry_run=True)
+    owned_path = owned.relative_to(eng).as_posix()
+    assert any(kind == "delete_outgoing" and path == owned_path for kind, path, _ in planned)
+    assert any(
+        kind == "remove_connection" and path == owned_path
+        and all(value in detail for value in (gar_id, "archimate-association", target))
+        for kind, path, detail in planned
+    )
+    assert ref_path.exists() and owned.exists()
+    assert actions(dry_run=False) == planned
+    assert not ref_path.exists() and not owned.exists()
