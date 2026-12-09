@@ -68,7 +68,12 @@ from src.domain.repository.repo_layout import ARTIFACT_SOURCE_SUFFIXES
 #: may name, which is the join: a term of one kind is satisfied only by a link of that kind.
 ArtifactLinkKind = Literal["entity", "document", "diagram"]
 
-MARKDOWN_LINK_RE = re.compile(r"(\[([^\]]*)\]\()([^)\s]+)(\))")
+# Capture padding and an optional title with the delimiters so a relocation can
+# replace the href without rewriting the surrounding authored text.
+MARKDOWN_LINK_RE = re.compile(
+    r"(\[([^\]]*)\]\([ \t]*)([^)\s]+)"
+    r"""((?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\)))?[ \t]*\))"""
+)
 SECTION_HEADING_RE = re.compile(r"^##\s+(.+)$", re.MULTILINE)
 #: A section's heading or one beneath it: its level, then its title. The same reading as the line
 #: above at level two, so what is a section does not depend on which of the two was asked.

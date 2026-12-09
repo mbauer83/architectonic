@@ -2,16 +2,23 @@
 
 from __future__ import annotations
 
-import re
 import shutil
 from pathlib import Path
 from typing import Any, Callable
 
 import yaml  # type: ignore[import-untyped]
 
-from src.config.repo_paths import DOCS, MODEL
+from src.application.document_links import iter_markdown_links
+from src.application.repo_path_helpers import all_model_roots
+from src.config.repo_paths import DOCS
 from src.domain.artifact_id import connection_id
-from src.domain.repository.frontmatter import Frontmatter, read_frontmatter, replace_frontmatter_text
+from src.domain.repository.connection_declaration import connection_sections
+from src.domain.repository.frontmatter import (
+    Frontmatter,
+    parse_frontmatter,
+    read_frontmatter,
+    replace_frontmatter_text,
+)
 from src.domain.yaml_documents import parse_yaml
 
 TargetResolver = Callable[[str], str | None]
@@ -75,7 +82,7 @@ def copy_entity(
         dest_out.parent.mkdir(parents=True, exist_ok=True)
         dest_out.write_text(
             rewrite_outgoing(
-                outgoing.read_text(encoding="utf-8"),
+                outgoing.read_bytes().decode("utf-8"),
                 resolve_target=resolve_target,
                 result=result,
                 conn_ids=None,
@@ -136,29 +143,44 @@ def copy_simple(
     result.copied_files.append(str(dest_rel))
 
 
+def retarget_outgoing_references(old_id: str, new_id: str, eng_root: Path) -> list[tuple[Path, int]]:
+    """Retarget an exact relation endpoint throughout the engagement model."""
+    updated: list[tuple[Path, int]] = []
+    if old_id == new_id:
+        return updated
+    outgoing_paths = (path for root in all_model_roots(eng_root) for path in root.rglob("*.outgoing.md"))
+    for path in outgoing_paths:
+        content = path.read_bytes().decode("utf-8")
+        reading = read_frontmatter(content)
+        start = reading.end if isinstance(reading, Frontmatter) else 0
+        matches = [s for s in connection_sections(content, start=start) if s.declaration.target_id == old_id]
+        if not matches:
+            continue
+        parts: list[str] = []
+        cursor = 0
+        for section in matches:
+            parts.extend((content[cursor:section.start], section.format_with_target(content, new_id)))
+            cursor = section.end
+        parts.append(content[cursor:])
+        path.write_bytes("".join(parts).encode("utf-8"))
+        updated.append((path, len(matches)))
+    return updated
+
+
 def update_outgoing_references(old_id: str, new_id: str, eng_root: Path, result: Any) -> None:
-    model_dir = eng_root / MODEL
-    if not model_dir.is_dir():
-        return
-    pattern = re.compile(rf"(^### .+? → ){re.escape(old_id)}$", re.MULTILINE)
-    for f in model_dir.rglob("*.outgoing.md"):
-        content = f.read_text(encoding="utf-8")
-        updated, n = pattern.subn(rf"\g<1>{new_id}", content)
-        if n > 0:
-            f.write_text(updated, encoding="utf-8")
-            result.updated_files.append(f"[ref-updated ×{n}] {f.relative_to(eng_root)}")
+    for path, count in retarget_outgoing_references(old_id, new_id, eng_root):
+        result.updated_files.append(f"[ref-updated ×{count}] {path.relative_to(eng_root)}")
 
 
 def update_body_references(old_id: str, eng_root: Path, result: Any) -> None:
     docs_dir = eng_root / DOCS
     if not docs_dir.is_dir():
         return
-    pat = re.compile(rf"\]\(\s*([^)]*?{re.escape(old_id)}[^)]*?)\s*\)")
     for f in docs_dir.rglob("*.md"):
         content = f.read_text(encoding="utf-8")
         if old_id not in content:
             continue
-        _, n = pat.subn(f"](GAR-proxy-for-{old_id})", content)
+        n = sum(old_id in link.href for link in iter_markdown_links(content))
         if n > 0:
             result.updated_files.append(
                 f"[link-stale ×{n}] {f.relative_to(eng_root)} — links to promoted artifact {old_id} may need updating"
@@ -172,45 +194,26 @@ def rewrite_outgoing(
     result: Any,
     conn_ids: set[str] | None = None,
 ) -> str:
-    _CONN_HEADER = re.compile(r"^### (.+?) → (.+)$")
-    _SOURCE_ENTITY = re.compile(r"^source-entity:\s*(.+?)\s*$")
-    lines = content.splitlines(keepends=True)
-    out: list[str] = []
-    drop_section = False
-    source_entity_id: str | None = None
+    reading = read_frontmatter(content)
+    start = reading.end if isinstance(reading, Frontmatter) else 0
+    source = parse_frontmatter(content).get("source-entity") if conn_ids is not None else None
+    sections = connection_sections(content, start=start)
+    if not sections:
+        return content
 
-    for line in lines:
-        stripped = line.rstrip("\n")
-        if source_entity_id is None:
-            m = _SOURCE_ENTITY.match(stripped)
-            if m:
-                source_entity_id = m.group(1).strip()
-        m = _CONN_HEADER.match(stripped)
-        if m:
-            # Every heading re-decides for its own section — including one that directly
-            # follows a dropped section, which must still be resolved or dropped itself.
-            drop_section = False
-            conn_type, target_id = m.group(1).strip(), m.group(2).strip()
-            conn_aid = connection_id(source_entity_id, target_id, conn_type) if source_entity_id else None
-            if conn_ids is not None and conn_aid is not None and conn_aid not in conn_ids:
-                drop_section = True
+    out = [content[:sections[0].start]]
+    for section in sections:
+        target_id = section.declaration.target_id
+        if conn_ids is not None and isinstance(source, str):
+            if connection_id(source, target_id, section.declaration.conn_type) not in conn_ids:
                 continue
-            resolved = resolve_target(target_id)
-            if resolved is None:
-                result.plan.warnings.append(
-                    f"Dropped connection → {target_id!r}: engagement-only entity not in promotion set"
-                )
-                drop_section = True
-                continue
-            if resolved != target_id:
-                line = line.replace(target_id, resolved, 1)
-        elif drop_section:
-            # A dropped section is dropped WHOLE — description paragraphs and blank
-            # lines included — until the next heading re-decides. Ending the drop at the
-            # first blank line leaked dropped connections' descriptions into the
-            # promoted file as floating prose.
+        resolved = resolve_target(target_id)
+        if resolved is None:
+            result.plan.warnings.append(
+                f"Dropped connection → {target_id!r}: engagement-only entity not in promotion set"
+            )
             continue
-        out.append(line)
+        out.append(section.format_with_target(content, resolved))
     return "".join(out)
 
 

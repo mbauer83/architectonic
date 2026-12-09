@@ -51,15 +51,56 @@ def parse_connection_header(header: str) -> ConnectionDeclaration | None:
 
     Returns ``None`` when *header* does not match the grammar.
     """
-    m = _HEADER_RE.match(header.strip())
-    if not m:
-        return None
+    m = _HEADER_RE.fullmatch(header.strip())
+    return _header_declaration(m) if m is not None else None
+
+
+def _header_declaration(m: re.Match[str]) -> ConnectionDeclaration:
     return ConnectionDeclaration(
         conn_type=m.group("conn_type"),
         target_id=m.group("target_id"),
         src_multiplicity=m.group("src_mult") or "",
         tgt_multiplicity=m.group("tgt_mult") or "",
     )
+
+
+@dataclass(frozen=True, slots=True)
+class ConnectionSection:
+    """A declaration header and its source spans for lossless section edits."""
+
+    declaration: ConnectionDeclaration
+    start: int
+    end: int
+    target_start: int
+    target_end: int
+
+    def format_with_target(self, text: str, target_id: str) -> str:
+        """Format the section with a new target, retaining its original spelling elsewhere."""
+        return text[self.start:self.target_start] + target_id + text[self.target_end:self.end]
+
+
+def connection_sections(text: str, *, start: int = 0) -> list[ConnectionSection]:
+    """Recognized connection sections, using offsets into the original text.
+
+    A section for editing extends to the next declaration, so removing one also removes
+    its prose, including any H3 headings that do not declare connections.
+    """
+    headers: list[tuple[re.Match[str], re.Match[str], int]] = []
+    for heading in _HEADING_RE.finditer(text, start):
+        stated = heading.group(1)
+        if (header := _HEADER_RE.fullmatch(stated.strip())) is not None:
+            offset = heading.start(1) + len(stated) - len(stated.lstrip())
+            headers.append((heading, header, offset))
+    return [
+        ConnectionSection(
+            declaration=_header_declaration(header),
+            start=heading.start(),
+            end=headers[i + 1][0].start() if i + 1 < len(headers) else len(text),
+            target_start=offset + header.start("target_id"),
+            target_end=offset + header.end("target_id"),
+        )
+        for i, (heading, header, offset) in enumerate(headers)
+    ]
 
 
 @dataclass(frozen=True)
