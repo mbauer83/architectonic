@@ -19,9 +19,9 @@ from src.application.repository_upgrade.registry import FORMAT_CONTRACT_VERSION,
 from src.infrastructure.artifact_index.bootstrap import close_shared_indexes_under
 from src.infrastructure.git._git_command import ask_origin, push_to_origin, run_repo_git
 from src.infrastructure.git.git_work_commits import commit_format_upgrade
+from src.infrastructure.product_version import product_version
 from src.infrastructure.repository_upgrade.config_store import read_format_contract_version
 from src.infrastructure.repository_upgrade.fs_adapter import FilesystemRepoUpgradeView, FilesystemRepoUpgradeWriter
-from src.infrastructure.workspace.engagement_inspector import software_version
 
 _GIT = ".git"
 _STAMP = "format-contract-stamp"
@@ -51,7 +51,7 @@ def _apply(root: Path) -> dict[str, tuple[str, str]]:
     """Apply every due step to `root`; which step, and how described, named each location it wrote."""
     report = apply_repository(
         FilesystemRepoUpgradeView(root), FilesystemRepoUpgradeWriter(root), registry=build_registry(),
-        software_version=software_version(),
+        software_version=product_version(),
     )
     if report.has_errors:
         detail = "; ".join(result.detail or result.finding.description for result in report.results

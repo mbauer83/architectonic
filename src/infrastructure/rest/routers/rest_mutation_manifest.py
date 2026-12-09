@@ -34,6 +34,7 @@ from src.application.mutation_authorization import (
 ASSURANCE_ROUTE_PREFIX = "/api/assurance"
 
 _ENGAGEMENT_OPERATIONS: tuple[str, ...] = (
+    "changes_clear_notice",
     "changes_discard_change",
     "connections_cleanup_broken_references",
     "connections_create_connection",
@@ -115,6 +116,10 @@ REST_MUTATION_MANIFEST: dict[str, MutationIntent] = {
     # draft touches nothing upstream, but the intent is the operation's, not the argument's.
     "changes_rebase_change": "enterprise_proposal",
     "changes_submit_changes": "enterprise_proposal",
+    # Decided on the deployment that holds authority over the enterprise repository, in admin mode: an accept
+    # commits to its `main` and both record the decision on its remote.
+    "changes_accept_changes": _ADMIN_INTENT,
+    "changes_reject_changes": _ADMIN_INTENT,
     "promotion_execute_promotion": "promotion",
     "sync_save_enterprise": "enterprise_save",
     "sync_submit_enterprise": "enterprise_submit",

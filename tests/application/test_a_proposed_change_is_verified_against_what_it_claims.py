@@ -130,9 +130,9 @@ class TestTheLifecycle:
     def test_every_declared_state_is_accepted(self, state: str) -> None:
         assert _codes(_check(_frontmatter(**{PROPOSAL_STATE: state}))) == []
 
-    @pytest.mark.parametrize("state", ["rejected", "prepared", "pushed", "", None])
+    @pytest.mark.parametrize("state", ["declined", "prepared", "pushed", "", None])
     def test_anything_else_is_refused(self, state: object) -> None:
-        """`rejected` among them: nothing can enter it, and a state nothing enters is not a state.
+        """A word the lifecycle does not declare is refused, however close to one it does.
 
         `prepared` and `pushed` are a submission attempt's phases, not a proposal's — a proposal is
         never in a saga phase.
@@ -144,7 +144,7 @@ class TestEachFieldIsCheckedIndependently:
     def test_three_faults_are_reported_as_three(self) -> None:
         """Stopping at the first would make the second round of corrections a surprise."""
         result = _check(
-            _frontmatter(**{PROPOSES_CHANGE_TO: "", BASE_REVISION: "", PROPOSAL_STATE: "rejected"})
+            _frontmatter(**{PROPOSES_CHANGE_TO: "", BASE_REVISION: "", PROPOSAL_STATE: "declined"})
         )
         assert _codes(result) == ["E145", "E148", "E149"]
         assert all(issue.severity == Severity.ERROR for issue in result.issues)

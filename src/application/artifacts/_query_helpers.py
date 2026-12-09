@@ -89,8 +89,8 @@ def matches_entity_sets(rec: EntityRecord, types: set[str], domains: set[str], s
     )
 
 
-def matches_connection_sets(rec: ConnectionRecord, statuses: set[str]) -> bool:
-    return not statuses or rec.status in statuses
+def matches_connection_sets(rec: ConnectionRecord, types: set[str], statuses: set[str]) -> bool:
+    return (not types or rec.conn_type in types) and (not statuses or rec.status in statuses)
 
 
 def matches_diagram_sets(rec: DiagramRecord, types: set[str], statuses: set[str]) -> bool:

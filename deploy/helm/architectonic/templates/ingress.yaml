@@ -1,0 +1,34 @@
+{{- if .Values.ingress.enabled }}
+{{- $hosts := required "ingress.hosts must contain a host" .Values.ingress.hosts }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "architectonic.name" . }}
+  annotations:
+    nginx.org/proxy-buffering: "false"
+    nginx.org/proxy-read-timeout: {{ .Values.ingress.streamTimeout | quote }}
+    nginx.org/proxy-send-timeout: {{ .Values.ingress.streamTimeout | quote }}
+    nginx.org/ssl-redirect: "true"
+    {{- with .Values.ingress.clusterIssuer }}
+    cert-manager.io/cluster-issuer: {{ . | quote }}
+    {{- end }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  tls:
+    - hosts:
+        {{- toYaml $hosts | nindent 8 }}
+      secretName: {{ default (printf "%s-tls" .Release.Name) .Values.ingress.tlsSecret }}
+  rules:
+    {{- range $hosts }}
+    - host: {{ . | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "architectonic.name" $ }}
+                port:
+                  name: http
+    {{- end }}
+{{- end }}

@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from src.infrastructure.assurance import _credential_accounts as accounts
-from src.infrastructure.cli._config_helpers import write_storage_config
+from src.infrastructure.cli._config_helpers import command_store_path, write_storage_config
 
 
 def _workspace_root() -> Path:
@@ -37,9 +37,13 @@ def cmd_init(args: argparse.Namespace) -> int:
     from src.infrastructure.assurance.lifecycle import init_store  # noqa: PLC0415
 
     backend = getattr(args, "backend", None) or "sqlcipher"
-    signals = getattr(args, "signals", None) or "sqlcipher-colocated"
+    signals = getattr(args, "signals", None) or _default_signals_for(backend)
     archive = getattr(args, "archive_backend", None)
-    db_path = Path(args.db_path) if args.db_path else _default_db_path()
+    try:
+        db_path = command_store_path(backend, args.db_path)
+    except ValueError as exc:
+        print(f"Config error: {exc}", file=sys.stderr)
+        return 2
 
     if backend == "private-git":
         from src.infrastructure.cli._private_git_commands import init_private_git  # noqa: PLC0415
@@ -66,11 +70,13 @@ def cmd_init(args: argparse.Namespace) -> int:
         result["archive_backend"] = archive
     if _running_backend_url() is not None:
         # Modules register when a backend starts; one already running took no assurance module.
-        result["restart_required"] = (
+        restart_notice = (
             "This workspace's backend is running and started without this store, so it has no "
-            "assurance module. Restart it with `arch-backend --restart --daemon`, then run "
-            "`arch-assurance unlock`."
+            "assurance module. Restart it with `arch-backend --restart --daemon`."
         )
+        if backend != "private-git":
+            restart_notice += " Then run `arch-assurance unlock`."
+        result["restart_required"] = restart_notice
     _print_yaml(result)
     return 0
 
@@ -109,8 +115,6 @@ def cmd_status(args: argparse.Namespace) -> int:
         storage_assurance_store_backend,
     )
 
-    db_path = Path(args.db_path) if args.db_path else _default_db_path()
-
     try:
         from src.config.storage_settings import (  # noqa: PLC0415
             storage_assurance_activation_policy,
@@ -122,6 +126,7 @@ def cmd_status(args: argparse.Namespace) -> int:
         archive_backend = storage_assurance_archive_backend()
         max_cls = storage_assurance_max_classification()
         activation_policy = storage_assurance_activation_policy()
+        db_path = command_store_path(store_backend, args.db_path)
     except ValueError as exc:
         print(f"Config error: {exc}", file=sys.stderr)
         return 2
@@ -145,7 +150,6 @@ def cmd_status(args: argparse.Namespace) -> int:
         db_path=db_path,
         key_present=key_present,
         setup_confirmed=setup_confirmed,
-        workspace_root=_workspace_root(),
     )
 
     _print_yaml({
@@ -166,12 +170,17 @@ def cmd_status(args: argparse.Namespace) -> int:
 
 
 def cmd_unlock(args: argparse.Namespace) -> int:
+    from src.config.storage_settings import storage_assurance_store_backend  # noqa: PLC0415
     from src.infrastructure.assurance.activation import activate_store  # noqa: PLC0415
 
-    db_path = Path(args.db_path) if args.db_path else _default_db_path()
     try:
+        backend = storage_assurance_store_backend()
+        db_path = command_store_path(backend, args.db_path)
+        if backend == "private-git":
+            print(f"Error: CLI activation is unavailable for the private-git store at {db_path}.", file=sys.stderr)
+            return 1
         activation = activate_store(db_path)
-    except RuntimeError as exc:
+    except (RuntimeError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
     if activation.backend_unlocked is False:
@@ -361,7 +370,12 @@ def cmd_verify(args: argparse.Namespace) -> int:
     if store_backend == "private-git":
         from src.infrastructure.cli._private_git_commands import verify_private_git  # noqa: PLC0415
 
-        return verify_private_git(args)
+        try:
+            db_path = command_store_path(store_backend, args.db_path)
+        except ValueError as exc:
+            print(f"Config error: {exc}", file=sys.stderr)
+            return 2
+        return verify_private_git(db_path)
 
     if archive_backend in ("s3-worm", "azure-blob-worm"):
         from src.infrastructure.assurance.store_factory import get_assurance_bundle  # noqa: PLC0415

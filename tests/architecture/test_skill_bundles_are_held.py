@@ -4,7 +4,7 @@ no id of this repository's own model.
 Three rules of the skills rework (B166), each against the product's own declaration:
 
 * **An untested bundled file is not shipped.** A worked example, a script or a reference states facts
-  about the product that the tool-name gate cannot read. Each file under `skills/` other than a
+  about the product that the tool-name gate cannot read. Each file under `skills/` or `skills-contrib/` other than a
   `SKILL.md` is named by a test under `tests/skills/`, or stands in the register below of files that
   predate the rule. The register only shrinks: a file it names that is gone, or that a test now
   holds, fails here until its row is removed.
@@ -21,11 +21,20 @@ import re
 from pathlib import Path
 
 from src.domain.artifact_id import is_entity_id, stable_id
+from src.infrastructure.skills.catalog import (
+    CONTRIBUTOR_SKILLS,
+    SERVED_SKILLS,
+    SHARED_DIRECTORY,
+    shared_reference_copies,
+    stale_shared_copies,
+)
 from src.infrastructure.viewpoint_declarations import load_module_viewpoint_catalog
 from src.ontologies.archimate_4._loader import _PACKAGE_DIR as ARCHIMATE_PACKAGE
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SKILLS = REPO_ROOT / "skills"
+#: A contributor skill is not served, but its bundled files are followed as literally; paths below are relative to
+#: whichever of the two directories holds the skill, and a skill's name is unique across both.
+SKILL_ROOTS = (SERVED_SKILLS, CONTRIBUTOR_SKILLS)
 SKILL_TESTS = REPO_ROOT / "tests" / "skills"
 SELF_MODEL = REPO_ROOT / "engagements"
 
@@ -33,18 +42,6 @@ SELF_MODEL = REPO_ROOT / "engagements"
 UNTESTED_BEFORE_THE_RULE = frozenset({
     "architecture-modelling/references/task-sequences.md",
     "architecture-modelling/references/tool-examples.md",
-    "assurance-case/assets/assurance-case-template.md",
-    "assurance-case/references/gsn-method.md",
-    "assurance-case/scripts/completeness_check.md",
-    "assurance-case/scripts/draft_gsn_from_hazards.md",
-    "cast-investigation/assets/cast-investigation-template.md",
-    "cast-investigation/references/cast-method.md",
-    "grc-management/assets/compliance-statement-template.md",
-    "grc-management/assets/risk-assessment-template.md",
-    "grc-management/references/grc-method.md",
-    "grc-management/scripts/sbom_cve_context_pull.md",
-    "stpa-analysis/assets/stpa-analysis-template.md",
-    "stpa-analysis/references/stpa-method.md",
     "usability-scenario-run/harness-setup.md",
     "usability-scenario-run/method.md",
 })
@@ -59,19 +56,29 @@ _SLUG_ARGUMENT = re.compile(r"""\bslug\s*=\s*["']([a-z0-9-]+)["']""")
 _ARTIFACT_SUFFIXES = (".outgoing.md", ".md", ".puml")
 
 
-def _bundled() -> set[str]:
+def _skill_files() -> dict[str, Path]:
     return {
-        path.relative_to(SKILLS).as_posix()
-        for path in SKILLS.rglob("*")
-        if path.is_file() and path.name != "SKILL.md" and "__pycache__" not in path.parts
+        path.relative_to(root).as_posix(): path
+        for root in SKILL_ROOTS
+        for path in sorted(root.rglob("*"))
+        if path.is_file() and "__pycache__" not in path.parts
     }
+
+
+def _shared_copies() -> set[str]:
+    """Copies of a shared file: held through their source, which `test_a_shared_file_is_held_once` asks for."""
+    return {path.relative_to(root).as_posix() for root in SKILL_ROOTS for path in shared_reference_copies(root)}
+
+
+def _bundled() -> set[str]:
+    return {name for name, path in _skill_files().items() if path.name != "SKILL.md"} - _shared_copies()
 
 
 def _skill_texts() -> dict[str, str]:
     return {
-        path.relative_to(SKILLS).as_posix(): path.read_text(encoding="utf-8")
-        for path in sorted(SKILLS.rglob("*"))
-        if path.is_file() and path.suffix in {".md", ".py"} and "__pycache__" not in path.parts
+        name: path.read_text(encoding="utf-8")
+        for name, path in _skill_files().items()
+        if path.suffix in {".md", ".py"}
     }
 
 
@@ -89,6 +96,42 @@ def _self_model_stems() -> set[str]:
         if is_entity_id(name):
             stems.add(stable_id(name))
     return stems
+
+
+def test_a_skill_name_is_held_by_one_directory() -> None:
+    names = [path.parent.name for root in SKILL_ROOTS for path in root.glob("*/SKILL.md")]
+
+    assert names and len(names) == len(set(names))
+
+
+_BUNDLED_PATH = re.compile(r"\b((?:references|scripts|assets)/[A-Za-z0-9_./-]+\.[a-z]+)\b")
+
+
+def test_every_file_a_skill_names_is_in_the_skill() -> None:
+    """A skill is installed and served as its own directory: a file it names must be in it."""
+    unresolved = {
+        (skill_file.parent.name, named)
+        for root in SKILL_ROOTS
+        for skill_file in root.glob("*/SKILL.md")
+        for named in _BUNDLED_PATH.findall(skill_file.read_text(encoding="utf-8"))
+        if not (skill_file.parent / named).is_file()
+    }
+
+    assert unresolved == set()
+
+
+def test_every_skill_naming_a_shared_file_holds_it_as_written_once() -> None:
+    """The change routes, and any other shared file, are one source; each skill holds the copy generator 5 wrote."""
+    assert any(shared_reference_copies(SERVED_SKILLS)), "no skill names a shared file: the check reads nothing"
+    assert [path for root in SKILL_ROOTS for path in stale_shared_copies(root)] == [], (
+        "run uv run tools/docs/generate_mcp_docs.py"
+    )
+
+
+def test_a_shared_file_is_held_once() -> None:
+    shared = {f"{SHARED_DIRECTORY}/{path.name}" for path in (SERVED_SKILLS / SHARED_DIRECTORY).glob("*")}
+
+    assert shared and shared <= _bundled()
 
 
 def test_every_bundled_file_is_held_by_a_test() -> None:

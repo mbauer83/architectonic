@@ -46,6 +46,10 @@ class MutationToolManifestRow:
 
     intents: tuple[MutationIntent, ...]
     build_request: Callable[[ToolArguments], MutationRequest]
+    #: Why the tool cannot be answered on this deployment at all, as its in-band refusal; None where it can.
+    #: Asked before the write is queued, as a REST route asks before `authorized_write`: a statement about
+    #: the deployment is answered as one, never as the write policy's refusal of a request.
+    unavailable: Callable[[], dict[str, object] | None] | None = None
 
 
 def _repo_root_argument(arguments: ToolArguments) -> str | None:
@@ -117,12 +121,35 @@ def _enterprise_proposal(arguments: ToolArguments) -> MutationRequest:
     )
 
 
+def _review_decision(arguments: ToolArguments) -> MutationRequest:
+    """A decision on a review commits to the enterprise repository's `main` under admin authority."""
+    return MutationRequest("enterprise_admin_authoring", RepositoryWrite(_configured_enterprise_root()))
+
+
+def _without_enterprise_authority() -> dict[str, object] | None:
+    """The `not_configured` refusal of a review decision on a deployment holding no enterprise authority."""
+    from src.infrastructure.enterprise_review.authority import (  # noqa: PLC0415
+        NoEnterpriseAuthority,
+        reviewed_repository,
+    )
+    from src.infrastructure.mcp.execution_failure import not_configured  # noqa: PLC0415
+
+    try:
+        reviewed_repository()
+    except NoEnterpriseAuthority as elsewhere:
+        return not_configured(elsewhere.capability, elsewhere.remedy, str(elsewhere))
+    return None
+
+
 def _maintenance(arguments: ToolArguments) -> MutationRequest:
     root = resolve_repo_root(repo_root=_repo_root_argument(arguments), repo_preset=None)
     return MutationRequest("maintenance", RepositoryWrite(root))
 
 
 _ENGAGEMENT_ROW = MutationToolManifestRow(intents=("engagement_authoring",), build_request=_engagement_authoring)
+_REVIEW_DECISION_ROW = MutationToolManifestRow(
+    intents=("enterprise_admin_authoring",), build_request=_review_decision, unavailable=_without_enterprise_authority,
+)
 
 MUTATION_TOOL_MANIFEST: dict[str, MutationToolManifestRow] = {
     "artifact_create_entity": _ENGAGEMENT_ROW,
@@ -146,6 +173,7 @@ MUTATION_TOOL_MANIFEST: dict[str, MutationToolManifestRow] = {
     "artifact_edit_connection_associations": _ENGAGEMENT_ROW,
     "artifact_delete_entity": _ENGAGEMENT_ROW,
     "artifact_discard_change": _ENGAGEMENT_ROW,
+    "artifact_clear_change_notice": _ENGAGEMENT_ROW,
     "artifact_delete_diagram": _ENGAGEMENT_ROW,
     "artifact_group": _ENGAGEMENT_ROW,
     "artifact_viewpoint": _ENGAGEMENT_ROW,
@@ -168,6 +196,8 @@ MUTATION_TOOL_MANIFEST: dict[str, MutationToolManifestRow] = {
         intents=("enterprise_discard",), build_request=_enterprise_discard
     ),
     "artifact_admin_reindex": MutationToolManifestRow(intents=("maintenance",), build_request=_maintenance),
+    "artifact_accept_changes": _REVIEW_DECISION_ROW,
+    "artifact_reject_changes": _REVIEW_DECISION_ROW,
     "candidate_create": _ENGAGEMENT_ROW,
     "candidate_record": _ENGAGEMENT_ROW,
     "candidate_edit": _ENGAGEMENT_ROW,
@@ -219,6 +249,8 @@ def register_mutation_tool(
 
     @wraps(fn)
     async def executed(*args: object, **kwargs: object) -> object:
+        if row.unavailable is not None and (refusal := row.unavailable()) is not None:
+            return refusal
         bound = signature.bind(*args, **kwargs)
         bound.apply_defaults()
         request = row.build_request(bound.arguments)

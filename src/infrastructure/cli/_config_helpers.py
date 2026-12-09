@@ -1,14 +1,25 @@
-"""Config-write helpers for arch-assurance CLI commands."""
+"""Deployment configuration for arch-assurance CLI commands."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
+from src.domain.deployment.layout import CliSelectors
 from src.domain.yaml_documents import parse_yaml
 
 
 def _workspace_root() -> Path:
     return Path(__file__).resolve().parents[3]
+
+
+def command_store_path(backend: str, db_path: str | None) -> Path:
+    from src.infrastructure.deployment.layout import resolve_manifest  # noqa: PLC0415
+
+    if db_path and backend != "private-git":
+        return Path(db_path)
+    return resolve_manifest(CliSelectors(
+        assurance_store=db_path, assurance_store_backend=backend,
+    )).assurance_db_path.path
 
 
 def write_storage_config(

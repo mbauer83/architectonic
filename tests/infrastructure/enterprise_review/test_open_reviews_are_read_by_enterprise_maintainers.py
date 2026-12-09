@@ -8,59 +8,14 @@ deployment that does not serve the enterprise repository in admin mode says it r
 from __future__ import annotations
 
 import json
-from pathlib import Path
 from typing import Any
 
-import pytest
-
-from src.application.access.default_policies import ENTERPRISE_MAINTAINER, WRITER
-from src.application.access.grants import Grant
-from src.application.identity.roles import assign_role
-from src.application.identity.tokens import mint_token, principal_of_token
-from src.domain.identity.grant_scope import DEPLOYMENT_SCOPE
-from src.domain.identity.token_scope import TokenScope
 from src.infrastructure.mcp import mcp_artifact_server as mcp
 from src.infrastructure.rest.routers import state
-from tests.support.access_fixtures import ENGAGEMENT, ServedAccounts, out_of_the_way_of_the_limits, serving_accounts
-from tests.support.change_submission_fixtures import (
-    record_a_change,
-    reviewer_clone,
-    submit,
-)
 from tests.support.git_workflow_fixtures import ENT_ENTITY_ID
-from tests.support.identity_fixtures import NOW, account
+from tests.support.review_access_fixtures import WORDING as _WORDING
+from tests.support.review_access_fixtures import browser as _browser
 from tests.support.tool_calls import called_as
-
-_WORDING = "Wording the engagement proposes"
-
-
-@pytest.fixture
-def reviewing(submission_workspace, tmp_path: Path) -> dict[str, Any]:
-    engagement, enterprise, repo = submission_workspace
-    submit(engagement, enterprise, repo, record_a_change(engagement, repo, _WORDING))
-    reviewer = reviewer_clone(enterprise, tmp_path)
-    served = out_of_the_way_of_the_limits(serving_accounts(tmp_path / "accounts"))
-    maintainer = account(served.identity, "mia", role=None)
-    assign_role(served.identity, Grant("account", maintainer.id, ENTERPRISE_MAINTAINER, DEPLOYMENT_SCOPE),
-                actor="test", now=NOW)
-    account(served.identity, "sam", administrator=True, role=None)
-    wendy = account(served.identity, "wendy", role=None)
-    assign_role(served.identity, Grant("account", wendy.id, WRITER, DEPLOYMENT_SCOPE), actor="test", now=NOW)
-    minted = mint_token(
-        served.identity, maintainer.id, name="agent",
-        scope=TokenScope(engagements=frozenset({ENGAGEMENT}), write=False), now=NOW,
-    )
-    state.init_state(repo, engagement, reviewer, admin_mode=True)
-    return {
-        "served": served, "engagement": engagement, "repo": repo, "reviewer": reviewer,
-        "mia": principal_of_token(served.identity, minted.text, source=None, now=NOW),
-    }
-
-
-def _browser(served: ServedAccounts, login: str) -> Any:
-    browser = served.client()
-    assert served.log_in(browser, login).status_code == 200
-    return browser
 
 
 def test_a_maintainer_reads_the_open_reviews_over_rest(reviewing: dict[str, Any]) -> None:
@@ -121,3 +76,38 @@ def test_mcp_answers_a_deployment_without_enterprise_authority_as_rest_does(revi
     assert "authority over the enterprise repository" in error["message"], said
     rest = _browser(served, "mia").get("/api/reviews").json()["detail"]
     assert rest["details"] == error["details"], (rest, error)
+
+
+def test_a_maintainer_reads_one_review_with_its_standings_and_needs(reviewing: dict[str, Any]) -> None:
+    browser = _browser(reviewing["served"], "mia")
+    (listed,) = browser.get("/api/reviews").json()["items"]
+
+    answer = browser.get(f"/api/reviews/{listed['review_id']}")
+
+    assert answer.status_code == 200, answer.text
+    (change,) = answer.json()["changes"]
+    assert (change["artifact_id"], change["standing"], change["needs"]) == (ENT_ENTITY_ID, "open", [])
+    assert listed["counts"]["open"] == 1
+
+
+def test_a_review_no_branch_holds_is_not_found(reviewing: dict[str, Any]) -> None:
+    assert _browser(reviewing["served"], "mia").get("/api/reviews/no-such-review").status_code == 404
+
+
+def test_one_review_is_refused_to_an_ordinary_role(reviewing: dict[str, Any]) -> None:
+    review_id = _browser(reviewing["served"], "mia").get("/api/reviews").json()["items"][0]["review_id"]
+
+    assert _browser(reviewing["served"], "wendy").get(f"/api/reviews/{review_id}").status_code == 403
+
+
+def test_mcp_reads_one_review_as_rest_does(reviewing: dict[str, Any]) -> None:
+    served = reviewing["served"]
+    rest = _browser(served, "mia").get("/api/reviews").json()["items"][0]
+
+    said = json.loads(called_as(
+        served, reviewing["mia"], mcp.mcp_read, "artifact_read_review", {"review_id": rest["review_id"]},
+        reviewing["engagement"],
+    ))
+
+    assert said["isError"] is False, said
+    assert said["structuredContent"]["changes"][0]["digest"] == rest["changes"][0]["digest"]

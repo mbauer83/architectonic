@@ -1,0 +1,155 @@
+{{- $files := include "architectonic.secretFiles" . | fromYaml }}
+{{- $auth := .Values.settings.auth | default dict }}
+{{- $subPaths := dict "/data" "repos" "/app/.arch" "state" "/home/arch" "home" "/app/.arch-identity" "identity" "/app/.arch-identity-journal" "revocations" "/app/models" "models" }}
+{{- if not .Values.persistence.assurance.separate }}
+{{- $_ := set $subPaths "/app/.arch-assurance" "assurance" }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "architectonic.name" . }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  progressDeadlineSeconds: {{ add 300 (mul .Values.probes.startupFailureThreshold .Values.probes.startupPeriodSeconds) }}
+  selector:
+    matchLabels:
+      {{- include "architectonic.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "architectonic.selector" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "architectonic.podSecurity" . | nindent 8 }}
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      initContainers:
+        - name: prepare-data
+          image: {{ include "architectonic.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: [/bin/sh, -ec]
+          args:
+            - mkdir -p {{ range $path := values $subPaths | sortAlpha }}/persistent/{{ $path }} {{ end }}
+          securityContext:
+            {{- include "architectonic.containerSecurity" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /persistent
+      containers:
+        - name: backend
+          image: {{ include "architectonic.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8000
+          securityContext:
+            {{- include "architectonic.containerSecurity" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          env:
+            - name: ARCH_PORT
+              value: "8000"
+            - name: ARCH_ENABLE_ASSURANCE
+              value: {{ .Values.assurance.enabled | quote }}
+            {{- if .Values.ingress.enabled }}
+            - name: ARCH_ALLOWED_HOSTS
+              {{- $hosts := list }}
+              {{- range .Values.ingress.hosts }}
+              {{- $hosts = append $hosts (printf "%s:*" .) }}
+              {{- end }}
+              value: {{ $hosts | join "," | quote }}
+            {{- end }}
+            {{- if eq $auth.mode "none" }}
+            - name: ARCH_AUTH_MODE
+              value: "none"
+            - name: ARCH_ALLOW_REMOTE_WITHOUT_AUTH
+              value: {{ get (default dict .Values.settings.backend) "allow_remote_without_auth" | default false | quote }}
+            {{- end }}
+            {{- range $env, $key := $files }}
+            - name: {{ $env }}
+              value: {{ printf "/run/secrets/%s" $key | quote }}
+            {{- end }}
+          startupProbe:
+            httpGet: &health
+              path: /health
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: localhost
+            failureThreshold: {{ .Values.probes.startupFailureThreshold }}
+            periodSeconds: {{ .Values.probes.startupPeriodSeconds }}
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet: *health
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: *health
+            timeoutSeconds: 5
+          volumeMounts:
+            {{- range $mount, $path := $subPaths }}
+            - name: data
+              mountPath: {{ $mount }}
+              subPath: {{ $path }}
+            {{- end }}
+            {{- if .Values.persistence.assurance.separate }}
+            - name: assurance
+              mountPath: /app/.arch-assurance
+            {{- end }}
+            - name: configuration
+              mountPath: /app/config/settings.yaml
+              subPath: settings.yaml
+              readOnly: true
+            - name: configuration
+              mountPath: /app/arch-workspace.yaml
+              subPath: arch-workspace.yaml
+              readOnly: true
+            - name: runtime
+              mountPath: /run/arch
+            - name: tmp
+              mountPath: /tmp
+            {{- if $files }}
+            - name: secrets
+              mountPath: /run/secrets
+              readOnly: true
+            {{- end }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ default (printf "%s-data" .Release.Name) .Values.persistence.data.existingClaim }}
+        {{- if .Values.persistence.assurance.separate }}
+        - name: assurance
+          persistentVolumeClaim:
+            claimName: {{ default (printf "%s-assurance" .Release.Name) .Values.persistence.assurance.existingClaim }}
+        {{- end }}
+        - name: configuration
+          configMap:
+            name: {{ include "architectonic.name" . }}
+        - name: runtime
+          emptyDir:
+            medium: Memory
+            sizeLimit: 16Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 512Mi
+        {{- if $files }}
+        - name: secrets
+          secret:
+            secretName: {{ include "architectonic.secretName" . }}
+            defaultMode: 0440
+            items:
+              {{- range $key := values $files | uniq | sortAlpha }}
+              - key: {{ $key | quote }}
+                path: {{ $key | quote }}
+              {{- end }}
+        {{- end }}

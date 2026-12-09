@@ -205,6 +205,12 @@ exchange:
   max_document_bytes: 10000000         # largest model-exchange document an import reads
   portable_file_names_exporter: true   # the foot of a portable diagram file names the account that
                                        # exported it, by display name; false leaves the name out
+
+reviews:
+  rejection_notice_days: 90            # days an engagement is shown a rejection of its proposed work
+                                       # it has not dismissed (proposing deployments)
+  decision_retention_days: 365         # days a review decision is kept on arch/review-decisions
+                                       # before the reviewing deployment compacts it away
 ```
 
 These apply globally and are read at startup; they are not configurable via
@@ -218,6 +224,8 @@ reference](viewpoints-schema.md#execution-result--bounds); `guidance.default_sou
 [Authoring guidance](../05-extensibility/guidance.md#importing).
 `exchange.portable_file_names_exporter` applies only where accounts are served; see
 [the export stamp](access-configuration.md#the-export-stamp-on-a-portable-file).
+The `reviews:` settings are described in
+[Reviewing proposed changes](../03-modeling/reviewing-changes.md#settings).
 `storage.read_model.semantic_search` adds a second retriever to search, fusing its ranking with
 the term-based one rather than appending to it — see [Search](../03-modeling/views-and-exploration.md#search).
 The asset it needs is acquired once per machine and is not shipped in the image; a deployment

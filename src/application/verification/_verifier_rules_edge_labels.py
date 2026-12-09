@@ -2,27 +2,19 @@
 
 from __future__ import annotations
 
-import re
-
 from src.application.modeling.diagram_identities import StatedAlias, alias_by_instance, drawn_relation_ends
+from src.application.puml_relation_parsing import visible_arrow_ends
 from src.application.verification.artifact_verifier_types import Issue, Severity, VerificationResult
 from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.diagrams.relation_key import MalformedRelationKey, read_relation_key
 
-_ARROW_LINE = re.compile(r"^\s*([\w-]+)\s+[-.*|o<>][^\n:]*?[-.*|o<>]\s+([\w-]+)", re.MULTILINE)
-
 
 def _pairs_drawn(body: str) -> set[frozenset[str]]:
     """The alias pairs a body joins with a visible arrow, either way round."""
-    pairs: set[frozenset[str]] = set()
-    for line in body.splitlines():
-        stripped = line.strip()
-        if stripped.startswith("'") or "[hidden]" in stripped:
-            continue
-        match = _ARROW_LINE.match(line)
-        if match:
-            pairs.add(frozenset((normalize_puml_alias(match.group(1)), normalize_puml_alias(match.group(2)))))
-    return pairs
+    return {
+        frozenset((normalize_puml_alias(source), normalize_puml_alias(target)))
+        for source, target in visible_arrow_ends(body)
+    }
 
 
 def check_edge_label_overrides(

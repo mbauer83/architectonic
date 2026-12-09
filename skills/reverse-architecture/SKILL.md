@@ -1,18 +1,16 @@
 ---
 name: reverse-architecture
 description: >
-  Use this skill whenever the user wants to reverse-engineer infrastructure-as-code (Terraform,
-  Pulumi, CloudFormation, Bicep, etc.) into ArchiMate 4.0 model entities, connections, and
-  diagrams. Trigger on phrases like "map terraform to the model", "reverse architect this
-  infrastructure", "analyse the terraform and update the architecture", "what ArchiMate entities
-  should I create for this terraform", "sync the architecture with the infra code",
-  "create technology domain entities from the terraform", "model this cloud infrastructure",
-  or any request that combines reading IaC code with creating or updating architectural model
-  content. Also trigger when the user gives a path to a terraform project and asks what to
-  do with it architecturally, or when they say "the terraform has changed, update the model".
+  Turn infrastructure as code (Terraform, Pulumi, CloudFormation, Bicep) into technology-domain
+  content of an Architectonic model, or bring the model back in line after the infrastructure
+  changed. Use when given an infrastructure project and asked to model it, map it to the
+  architecture, or check the model against it ("the terraform has changed, update the model").
+  Not for application code, which architecture-for-implementers covers.
 ---
 
 # Reverse Architecture — IaC → ArchiMate 4.0
+
+Reading the model, paging and answering follow `architectonic-orient`. Writing needs a writer role in the engagement (`artifact_query_caller_access`).
 
 ## Phase 1 — Get live authoring guidance
 
@@ -75,14 +73,18 @@ Terraform backend state storage, role assignments, tags, lifecycle rules, diagno
 
 ## Phase 3 — Check the existing model
 
-Before proposing anything:
+Before proposing anything, list what the model already holds, page by page to the end (a listing answers 50 rows and a `next_cursor`; pass it back as `cursor` until it is null):
 
 ```
-artifact_query_list_artifacts(domain="technology")
-artifact_query_list_artifacts(domain="common")
+artifact_query_list_artifacts(domain="technology", fields=["artifact_id", "name", "artifact_type"])
+artifact_query_list_artifacts(domain="common", fields=["artifact_id", "name", "artifact_type"])
 ```
 
-Then run 2–3 targeted searches per proposed entity using different terms (resource name, provider shorthand, functional role synonym). Read any partial matches in full. Decide: exact match (reuse), partial match (update), name collision (new), or no match (new).
+An element that cites this repository is found directly: `artifact_query_list_artifacts(source_repository="https://github.com/acme/infra.git")`.
+
+Then run 2–3 targeted searches per proposed entity using different terms (resource name, provider shorthand, functional role synonym), with `include_record_types=["entities"]`. Read any partial matches in full. Decide: exact match (reuse), partial match (update), name collision (new), or no match (new). An element found only outside the engagement (`repo_scope="engagement"` does not find it) is enterprise content: an edit of it is recorded as a change (`references/change-routes.md`).
+
+A large or contested change (a new cluster topology, a move between regions) can be held as a candidate architecture first, for the architect to compare and apply; see `architecture-decisions`.
 
 ---
 
@@ -115,17 +117,15 @@ Ask for confirmation before Phase 5. A small change (2–3 entities) can proceed
 
 ## Phase 5 — Execute approved changes
 
-1. Dry-run each entity/connection (`dry_run=true`). Read the preview.
-2. Batch with `artifact_bulk_write` for multi-entity creates.
-3. Search for duplicates before each create.
-4. Commit (`dry_run=false`). Report artifact IDs.
-5. Create each approved diagram with its purpose line: pass the audience as `stakeholders` and the question
+1. Batch with `artifact_bulk_write`: name each created entity with `_ref` and use `$ref:<alias>` in the connections of the same batch. Every write is a dry run until `dry_run=false`; read the dry run at `detail="full"`, which shows each file.
+2. Write (`dry_run=false`). Report the elements by name, with their artifact ids.
+3. Create each approved diagram with its purpose line: pass the audience as `stakeholders` and the question
    as `concerns` to `artifact_create_diagram` — each entry prose (`"Platform operations team"`) or a
    reference (`{ref: "STK@…"}`). Where the diagram applies a viewpoint whose stakeholders and concerns
    already say the same, omit the list and let the diagram inherit it. A reference to a missing or
    unsuitable element is refused (E186/E187): state it in words instead, or create the Stakeholder first.
-6. Verify: `artifact_verify(repo_scope="engagement", detail="full")`. Fix errors.
-7. Save: `artifact_save_changes(message="…")`, with a message that says what was modelled.
+4. Verify: `artifact_verify(repo_scope="engagement", detail="full")`. Fix errors.
+5. Save only when the person asks, with a message that says what was modelled and from which revision: `artifact_save_changes(message="…")`. A save pushes by default. Saving, proposing changes to enterprise content and promotion are in `references/change-routes.md`.
 
 ---
 

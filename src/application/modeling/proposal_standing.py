@@ -35,6 +35,7 @@ from src.application.modeling.proposed_change import (
     PROPOSED_CHANGE_TYPE,
     PROPOSES_CHANGE_TO,
     RECORDED_EDIT,
+    REJECTED_STATE,
     SUBMITTED_STATE,
     UNKNOWN_BASE,
 )
@@ -173,12 +174,30 @@ def _condition(proposals: tuple[PendingProposal, ...], current: str | None) -> C
     return "current" if all(base == current for base in known) else "stale"
 
 
-def _decode(record: EntityRecord) -> PendingProposal | None:
+def proposal_target(record: EntityRecord) -> str | None:
+    """The enterprise artifact a change of any state is against, from its recorded edit; None where unreadable."""
+    edit = record.extra.get(RECORDED_EDIT)
+    try:
+        return from_mapping(edit).artifact_id if isinstance(edit, Mapping) else None
+    except (UnproposableEdit, KeyError, TypeError, ValueError):
+        return None
+
+
+def rejected_proposals(entities: Iterable[EntityRecord]) -> tuple[PendingProposal, ...]:
+    """Every change a reviewer rejected, decoded as a live one is: a terminal record a reader still sees."""
+    decoded = (
+        _decode(record, states=frozenset({REJECTED_STATE}))
+        for record in entities if record.artifact_type == PROPOSED_CHANGE_TYPE
+    )
+    return tuple(sorted((one for one in decoded if one is not None), key=lambda one: one.proposal_id))
+
+
+def _decode(record: EntityRecord, *, states: frozenset[str] = PENDING_STATES) -> PendingProposal | None:
     reference = record.extra.get(PROPOSES_CHANGE_TO)
     if not isinstance(reference, str) or not reference.strip():
         return None
     state = str(record.extra.get(PROPOSAL_STATE, ""))
-    if state not in PENDING_STATES:
+    if state not in states:
         return None
     edit = record.extra.get(RECORDED_EDIT)
     if not isinstance(edit, Mapping):

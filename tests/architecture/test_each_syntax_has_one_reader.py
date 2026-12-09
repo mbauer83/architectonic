@@ -111,6 +111,12 @@ _ICON_RENDER_FENCE = re.compile(r"png-base64")
 #: The `data:` URI of an embedded image, as something a value is tested for.
 _DATA_IMAGE_URI = re.compile(r"data:image")
 
+#: A commit trailer's key, as something a message is searched for.
+_TRAILER_KEY = re.compile(r"^(?:Requested-by|Engagement|Reviewed-from|Decision|Changed-by|Maintained-for):")
+
+#: A key only a review decision record states.
+_DECISION_RECORD_KEY = re.compile(r"^decided_by$")
+
 #: The outgoing-connections file name, as a test of what a file is. Writers compose the name
 #: (`with_suffix`, a glob) and are not readings; asking a name whether it ends so is.
 _OUTGOING_FILE = re.compile(r"^\.outgoing\.md$")
@@ -134,9 +140,12 @@ _ALIAS_DECLARATION = re.compile(r"\\bas\\s|\bas\\s\+|\bas\s\+")
 #: one. A second implementation cannot avoid spelling it.
 _ARROW_DIRECTION = re.compile(r"up\|down\|left\|right")
 
-#: A markdown inline link. The bracket-then-paren shape is what every reading of one spells, and
-#: nothing else in these formats does: a literal carrying `](` is reading a link.
-_MARKDOWN_LINK = re.compile(r"\]\\?\(")
+#: The glyph class used to recognise the arrow between two aliases.
+_RELATION_ARROW = re.compile(r"\[-\.\*\|o<>\]")
+
+#: A markdown inline link opens its destination with a literal parenthesis. A regex group
+#: beginning with `(?` after a character class opens a group in the pattern.
+_MARKDOWN_LINK = re.compile(r"\](?:\\\(|\((?!\?))")
 
 #: The sentinel link's opening. Anchored to the scheme, which is what any reading of one must spell:
 #: a literal carrying `arch://` handed to a locating call is deciding where a step's id begins.
@@ -572,6 +581,16 @@ SYNTAX_READERS: tuple[SyntaxReader, ...] = (
         call_probe=_normalizes_puml_alias,
     ),
     SyntaxReader(
+        syntax="the arrow joining two aliases in a PUML body",
+        owners=(Path("src/application/puml_relation_parsing.py"),),
+        instead="`src.application.puml_relation_parsing` for line spans and explicit relation endpoints",
+        incident=(
+            "the edge-label verifier treated the word [hidden] in an ordinary label as if it were "
+            "a layout style, so it rejected an override on a visible arrow"
+        ),
+        literal_probe=_RELATION_ARROW,
+    ),
+    SyntaxReader(
         syntax="where a direction or line style goes inside a PUML arrow token",
         owners=(Path("src/application/puml_arrow_tokens.py"),),
         instead=(
@@ -1005,6 +1024,34 @@ SYNTAX_READERS: tuple[SyntaxReader, ...] = (
         ),
         literal_probe=_PATH_KEY_ORIENTATION,
     ),
+    SyntaxReader(
+        syntax="a commit trailer — a `Key: value` line of the block below a commit message",
+        owners=(Path("src/infrastructure/git/commit_trailers.py"),),
+        instead=(
+            "`src.infrastructure.git.commit_trailers`: `with_trailers` and `trailer` to write them, `trailer_values` "
+            "for what a message's trailer block gives one key"
+        ),
+        incident=(
+            "registered with its owner, before a second reader: a review of the enterprise repository names who "
+            "proposed it and from which engagement by its commits' `Requested-by` and `Engagement` trailers, and a "
+            "reading that disagreed with the writer about where the block begins would name the wrong proposer"
+        ),
+        literal_probe=_TRAILER_KEY,
+    ),
+    SyntaxReader(
+        syntax="a review decision record — one file per decision on the `arch/review-decisions` branch",
+        owners=(Path("src/infrastructure/enterprise_review/decision_records.py"),),
+        instead=(
+            "`src.infrastructure.enterprise_review.decision_records`: `recorded_decisions` to read them, "
+            "`record_decision` to add one, `written` and `read` for one file"
+        ),
+        incident=(
+            "registered with its owner, before a second reader: the reviewing deployment writes the record and "
+            "the proposing deployment reads a rejection from it, so the two ends must read one format one way"
+        ),
+        literal_probe=_DECISION_RECORD_KEY,
+        also_located_by=_ATTRIBUTE_LOOKUPS,
+    ),
 )
 
 #: What each row's exemptions cost today. A ratchet in the spirit of the project's other shrink-only
@@ -1283,6 +1330,11 @@ class TestTheDetectorsCatchWhatTheyClaim:
         ]
 
         assert decisions, reading
+
+    def test_a_regex_group_after_a_character_class_is_not_a_markdown_destination(self) -> None:
+        assert _MARKDOWN_LINK.search("](")
+        assert _MARKDOWN_LINK.search(r"\]\(")
+        assert not _MARKDOWN_LINK.search(r"[-.*|o<>](?:[^\s]+)")
 
     @pytest.mark.parametrize(
         ("source", "decides"),

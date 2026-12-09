@@ -2980,6 +2980,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/change-notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the rejections of this engagement's proposed work it is shown
+         * @description One page of the rejections still shown: not dismissed and not expired, in the order they were decided.
+         */
+        get: operations["changes_list_notices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/change-notices/{notice_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Dismiss a notice of a rejection for this engagement
+         * @description Stop showing the notice to this engagement, answering it as it was. The rejected changes keep the reason.
+         */
+        delete: operations["changes_clear_notice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/changes": {
         parameters: {
             query?: never;
@@ -3069,7 +3109,7 @@ export interface paths {
         };
         /**
          * List connections (AND-filtered)
-         * @description One page of the connections touching `entity_id`, by artifact id.
+         * @description One page of the connections touching `entity_id`, by artifact id. `conn_type` filters by connection type.
          */
         get: operations["connections_list_connections"];
         put?: never;
@@ -4756,11 +4796,75 @@ export interface paths {
         };
         /**
          * List the open reviews of the enterprise repository
-         * @description One page of the open review branches, as last fetched, each with what it changes against upstream.
+         * @description One page of the reviews with anything left to decide, as last fetched, oldest submission first.
          */
         get: operations["changes_list_reviews"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reviews/{review_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one review of the enterprise repository
+         * @description One review read where it forked, at its tip and against `main` now: each change with its standing, what
+         *     it needs and what needs it, and every decision recorded on it.
+         */
+        get: operations["changes_read_review"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reviews/{review_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept a consistent selection of a review's changes into the enterprise repository
+         * @description One new commit on `main` carrying the chosen changes, and with `include_needed` what they need; verified
+         *     as every enterprise save is, pushed without force, and recorded as a decision. `dry_run` answers what would
+         *     be committed and changes nothing.
+         */
+        post: operations["changes_accept_changes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reviews/{review_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject everything left open on a review, with a reason
+         * @description Record the rejection of everything open, as the caller read it, with the reason the proposing engagement
+         *     is shown; delete the branch, which has nothing left open.
+         */
+        post: operations["changes_reject_changes"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5455,6 +5559,49 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AcceptChangesRequest
+         * @description The changes to accept, and how.
+         */
+        AcceptChangesRequest: {
+            /** Changes */
+            changes: components["schemas"]["ChangeChoice"][];
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run: boolean;
+            /**
+             * Include Needed
+             * @default false
+             */
+            include_needed: boolean;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /**
+         * AcceptChangesResponse
+         * @description What an accept did, or with `dry_run` would do.
+         */
+        AcceptChangesResponse: {
+            /** Accepted */
+            accepted: components["schemas"]["DecidedChangeSummary"][];
+            /** Closed */
+            closed: boolean;
+            /** Commit */
+            commit: string | null;
+            /** Decision Id */
+            decision_id: string | null;
+            /** Dry Run */
+            dry_run: boolean;
+            /** Main */
+            main: string;
+            /** Review Id */
+            review_id: string;
+        };
         /**
          * AcceptedAdviceEntry
          * @description One acknowledged advice: the code, and why the element is right as it stands.
@@ -9229,6 +9376,22 @@ export interface components {
             /** Reason */
             reason: string | null;
         };
+        /**
+         * ChangeChoice
+         * @description A change as the caller read it: its kind, its id, and its digest then. A change whose digest has moved
+         *     since is refused (`review_moved`), so nothing is decided that the caller did not see.
+         */
+        ChangeChoice: {
+            /** Artifact Id */
+            artifact_id: string;
+            /** Digest */
+            digest: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "entity" | "relation" | "document" | "diagram" | "icon" | "file";
+        };
         /** ChangedField */
         ChangedField: {
             after: components["schemas"]["JsonValue"];
@@ -9267,8 +9430,21 @@ export interface components {
             state: "abandoned";
         };
         /**
+         * ChangeKeyResponse
+         * @description Which change: its kind and the id the index records it under (a path, for a repository file).
+         */
+        ChangeKeyResponse: {
+            /** Artifact Id */
+            artifact_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "entity" | "relation" | "document" | "diagram" | "icon" | "file";
+        };
+        /**
          * ChangeListResponse
-         * @description One page of the live changes, ordered by the artifact each one changes.
+         * @description One page of the live changes and the rejected ones, ordered by the artifact each one changes.
          */
         ChangeListResponse: {
             /** Items */
@@ -9277,6 +9453,38 @@ export interface components {
             next_cursor: string | null;
             /** Total */
             total: number;
+        };
+        /**
+         * ChangeNoticeListResponse
+         * @description One page of the notices shown, in the order the rejections were decided.
+         */
+        ChangeNoticeListResponse: {
+            /** Items */
+            items: components["schemas"]["ChangeNoticeResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+        };
+        /**
+         * ChangeNoticeResponse
+         * @description One rejection of this engagement's work, shown until dismissed or until it expires.
+         */
+        ChangeNoticeResponse: {
+            /** Changes */
+            changes: components["schemas"]["RejectedChangeResponse"][];
+            /** Decided At */
+            decided_at: string;
+            /** Decided By */
+            decided_by: string;
+            /** Expires At */
+            expires_at: string;
+            /** Notice Id */
+            notice_id: string;
+            /** Reason */
+            reason: string;
+            /** Review Id */
+            review_id: string;
         };
         /**
          * ChangeRebasedResponse
@@ -9289,6 +9497,18 @@ export interface components {
             republished_branch: string | null;
             /** Summary */
             summary: string;
+        };
+        /**
+         * ChangeRejection
+         * @description Why a reviewer rejected a change, who decided, and when: kept after the engagement's notice goes.
+         */
+        ChangeRejection: {
+            /** Decided At */
+            decided_at: string;
+            /** Decided By */
+            decided_by: string;
+            /** Reason */
+            reason: string;
         };
         /** ChangeRowBody */
         ChangeRowBody: {
@@ -9377,11 +9597,12 @@ export interface components {
              * @enum {string}
              */
             kind: "entity" | "document" | "diagram";
+            rejection: components["schemas"]["ChangeRejection"] | null;
             /**
              * State
              * @enum {string}
              */
-            state: "draft" | "submitted";
+            state: "draft" | "submitted" | "rejected";
             /** Target Id */
             target_id: string;
             /** Target Name */
@@ -10651,6 +10872,42 @@ export interface components {
             engagement: string;
             /** Since */
             since: number;
+        };
+        /**
+         * DecidedChangeResponse
+         * @description One change a decision names, at the digest it decided.
+         */
+        DecidedChangeResponse: {
+            /** Artifact Id */
+            artifact_id: string;
+            /** Digest */
+            digest: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "entity" | "relation" | "document" | "diagram" | "icon" | "file";
+            /** Name */
+            name: string;
+        };
+        /**
+         * DecidedChangeSummary
+         * @description One change a decision took: to `main` for an accept, off the review for a rejection.
+         */
+        DecidedChangeSummary: {
+            /** Artifact Id */
+            artifact_id: string;
+            /** Included */
+            included: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "entity" | "relation" | "document" | "diagram" | "icon" | "file";
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
         };
         /**
          * DecisionPageResponse
@@ -14006,9 +14263,9 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "bad_request" | "forbidden" | "not_found" | "conflict" | "validation_error" | "write_rejected" | "internal_error" | "assurance_store_locked" | "signal_mutation_denied" | "invalid_vex_assessment" | "analysis_method_mismatch" | "analysis_not_empty" | "entity_in_use" | "provenance_immutable" | "provenance_required" | "invalid_participation" | "node_legacy_invalid" | "classification_ceiling_exceeded" | "duplicate_edge" | "illegal_connection_type" | "not_a_failure_mode" | "traversal_time_budget_exceeded" | "diagram_render_limit" | "binding_cardinality_violation" | "unknown_diagram_type" | "unknown_guidance_topic" | "classification_not_publishable" | "not_configured" | "viewpoint_referenced" | "request_too_large" | "response_too_large" | "rate_limited" | "git_credentials_required" | "unauthenticated" | "credential_in_content" | "space_member_placed";
+            code: "bad_request" | "forbidden" | "not_found" | "conflict" | "validation_error" | "write_rejected" | "internal_error" | "assurance_store_locked" | "signal_mutation_denied" | "invalid_vex_assessment" | "analysis_method_mismatch" | "analysis_not_empty" | "entity_in_use" | "provenance_immutable" | "provenance_required" | "invalid_participation" | "node_legacy_invalid" | "classification_ceiling_exceeded" | "duplicate_edge" | "illegal_connection_type" | "not_a_failure_mode" | "traversal_time_budget_exceeded" | "diagram_render_limit" | "binding_cardinality_violation" | "unknown_diagram_type" | "unknown_guidance_topic" | "classification_not_publishable" | "not_configured" | "viewpoint_referenced" | "request_too_large" | "response_too_large" | "rate_limited" | "git_credentials_required" | "unauthenticated" | "credential_in_content" | "space_member_placed" | "review_moved" | "not_open" | "main_moved" | "needs_missing" | "needs_rejected" | "does_not_verify" | "reason_required" | "remainder_mismatch";
             /** Details */
-            details?: components["schemas"]["ValidationErrorDetails"] | components["schemas"]["DiagramRenderLimitDetails"] | components["schemas"]["BindingCardinalityDetails"] | components["schemas"]["DenialDetails"] | components["schemas"]["MethodMismatchDetails"] | components["schemas"]["AnalysisNotEmptyDetails"] | components["schemas"]["EntityInUseDetails"] | components["schemas"]["DuplicateEdgeDetails"] | components["schemas"]["IllegalConnectionTypeDetails"] | components["schemas"]["NotAFailureModeDetails"] | components["schemas"]["UnknownDiagramTypeDetails"] | components["schemas"]["UnknownGuidanceTopicDetails"] | components["schemas"]["ClassificationNotPublishableDetails"] | components["schemas"]["NotConfiguredDetails"] | components["schemas"]["ProvenanceImmutableDetails"] | components["schemas"]["InvalidParticipationDetails"] | components["schemas"]["LegacyInvalidDetails"] | components["schemas"]["ViewpointReferencedDetails"] | components["schemas"]["RequestTooLargeDetails"] | components["schemas"]["ResponseTooLargeDetails"] | components["schemas"]["RateLimitedDetails"] | components["schemas"]["GitCredentialsRequiredDetails"] | components["schemas"]["SpaceMemberPlacedDetails"] | null;
+            details?: components["schemas"]["ValidationErrorDetails"] | components["schemas"]["DiagramRenderLimitDetails"] | components["schemas"]["BindingCardinalityDetails"] | components["schemas"]["DenialDetails"] | components["schemas"]["MethodMismatchDetails"] | components["schemas"]["AnalysisNotEmptyDetails"] | components["schemas"]["EntityInUseDetails"] | components["schemas"]["DuplicateEdgeDetails"] | components["schemas"]["IllegalConnectionTypeDetails"] | components["schemas"]["NotAFailureModeDetails"] | components["schemas"]["UnknownDiagramTypeDetails"] | components["schemas"]["UnknownGuidanceTopicDetails"] | components["schemas"]["ClassificationNotPublishableDetails"] | components["schemas"]["NotConfiguredDetails"] | components["schemas"]["ProvenanceImmutableDetails"] | components["schemas"]["InvalidParticipationDetails"] | components["schemas"]["LegacyInvalidDetails"] | components["schemas"]["ViewpointReferencedDetails"] | components["schemas"]["RequestTooLargeDetails"] | components["schemas"]["ResponseTooLargeDetails"] | components["schemas"]["RateLimitedDetails"] | components["schemas"]["GitCredentialsRequiredDetails"] | components["schemas"]["SpaceMemberPlacedDetails"] | components["schemas"]["ReviewRefusalDetails"] | null;
             /** Message */
             message: string;
             /** Request Id */
@@ -17125,7 +17382,7 @@ export interface components {
         };
         /**
          * OpenReviewListResponse
-         * @description One page of the open reviews, by branch.
+         * @description One page of the reviews with anything left to decide, oldest submission first.
          */
         OpenReviewListResponse: {
             /** Items */
@@ -17137,13 +17394,26 @@ export interface components {
         };
         /**
          * OpenReviewSummary
-         * @description One open review branch on the enterprise remote, as last fetched, and what it changes.
+         * @description One open review on the enterprise remote, as last fetched, and what it changes.
          */
         OpenReviewSummary: {
             /** Branch */
             branch: string;
             /** Changes */
             changes: components["schemas"]["ReviewedChangeSummary"][];
+            counts: components["schemas"]["StandingCounts"];
+            /** Engagement */
+            engagement: string;
+            /** Kinds */
+            kinds: {
+                [key: string]: number;
+            };
+            /** Review Id */
+            review_id: string;
+            /** Submitted At */
+            submitted_at: string;
+            /** Submitted By */
+            submitted_by: string;
             /** Tip */
             tip: string;
         };
@@ -18644,6 +18914,50 @@ export interface components {
             ref_type: string;
         };
         /**
+         * RejectChangesRequest
+         * @description Everything open on the review, as the caller read it, and why it is rejected.
+         */
+        RejectChangesRequest: {
+            /** Reason */
+            reason: string;
+            /** Remainder */
+            remainder: components["schemas"]["ChangeChoice"][];
+        };
+        /**
+         * RejectChangesResponse
+         * @description What a rejection decided.
+         */
+        RejectChangesResponse: {
+            /** Closed */
+            closed: boolean;
+            /** Decision Id */
+            decision_id: string;
+            /** Rejected */
+            rejected: components["schemas"]["DecidedChangeSummary"][];
+            /** Review Id */
+            review_id: string;
+        };
+        /**
+         * RejectedChangeResponse
+         * @description One artifact a rejection named, and how this engagement had put it forward.
+         */
+        RejectedChangeResponse: {
+            /** Artifact Id */
+            artifact_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "entity" | "relation" | "document" | "diagram" | "icon" | "file";
+            /** Name */
+            name: string;
+            /**
+             * Rejected As
+             * @enum {string}
+             */
+            rejected_as: "change" | "promotion";
+        };
+        /**
          * RelationNotation
          * @description How one relationship type is drawn: the line, and the marker at each end.
          *
@@ -18984,21 +19298,100 @@ export interface components {
             keys?: string[] | null;
         };
         /**
-         * ReviewedChangeSummary
-         * @description One artifact a review branch adds, changes or removes, by its name.
+         * ReviewConcernResponse
+         * @description One change a refused review decision concerns (kind and id null: none in particular), and what is said.
          */
-        ReviewedChangeSummary: {
+        ReviewConcernResponse: {
+            /** Artifact Id */
+            artifact_id: string | null;
+            /** Kind */
+            kind: string | null;
+            /** Said */
+            said: string;
+        };
+        /**
+         * ReviewDecisionResponse
+         * @description One decision recorded on a review.
+         */
+        ReviewDecisionResponse: {
+            /** Changes */
+            changes: components["schemas"]["DecidedChangeResponse"][];
+            /** Commit */
+            commit: string | null;
+            /** Decided At */
+            decided_at: string;
+            /** Decided By */
+            decided_by: string;
+            /** Decision Id */
+            decision_id: string;
+            /** Reason */
+            reason: string | null;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "accept" | "reject";
+        };
+        /**
+         * ReviewedChange
+         * @description One change, with the changes it needs, those that need it, and those it moves together with.
+         */
+        ReviewedChange: {
             /** Artifact Id */
             artifact_id: string;
+            /** Blocked By */
+            blocked_by: string | null;
+            /** Digest */
+            digest: string;
             /** Fields */
             fields: components["schemas"]["ReviewedField"][];
             /**
              * Kind
              * @enum {string}
              */
-            kind: "entity" | "document" | "diagram";
+            kind: "entity" | "relation" | "document" | "diagram" | "icon" | "file";
+            /** Moves With */
+            moves_with: components["schemas"]["ChangeKeyResponse"][];
             /** Name */
             name: string;
+            /** Needed By */
+            needed_by: components["schemas"]["ChangeKeyResponse"][];
+            /** Needs */
+            needs: components["schemas"]["ChangeKeyResponse"][];
+            /**
+             * Standing
+             * @enum {string}
+             */
+            standing: "open" | "upstream" | "moved_upstream" | "accepted" | "rejected";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "added" | "changed" | "removed";
+        };
+        /**
+         * ReviewedChangeSummary
+         * @description One change a review branch makes since it forked, by its name, with where it stands.
+         */
+        ReviewedChangeSummary: {
+            /** Artifact Id */
+            artifact_id: string;
+            /** Digest */
+            digest: string;
+            /** Fields */
+            fields: components["schemas"]["ReviewedField"][];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "entity" | "relation" | "document" | "diagram" | "icon" | "file";
+            /** Name */
+            name: string;
+            /**
+             * Standing
+             * @enum {string}
+             */
+            standing: "open" | "upstream" | "moved_upstream" | "accepted" | "rejected";
             /**
              * Status
              * @enum {string}
@@ -19016,6 +19409,45 @@ export interface components {
             before: string | null;
             /** Field */
             field: string;
+        };
+        /**
+         * ReviewRefusalDetails
+         * @description The refusals of a review decision: the changes concerned, each with what is said of it.
+         */
+        ReviewRefusalDetails: {
+            /** Concerns */
+            concerns: components["schemas"]["ReviewConcernResponse"][];
+        };
+        /**
+         * ReviewResponse
+         * @description One review read on three sides: where it forked, its tip, and `main` now.
+         */
+        ReviewResponse: {
+            /** Base */
+            base: string;
+            /** Branch */
+            branch: string;
+            /** Changes */
+            changes: components["schemas"]["ReviewedChange"][];
+            counts: components["schemas"]["StandingCounts"];
+            /** Decisions */
+            decisions: components["schemas"]["ReviewDecisionResponse"][];
+            /** Engagement */
+            engagement: string;
+            /** Kinds */
+            kinds: {
+                [key: string]: number;
+            };
+            /** Main */
+            main: string;
+            /** Review Id */
+            review_id: string;
+            /** Submitted At */
+            submitted_at: string;
+            /** Submitted By */
+            submitted_by: string;
+            /** Tip */
+            tip: string;
         };
         /** RolePageResponse */
         RolePageResponse: {
@@ -19989,6 +20421,22 @@ export interface components {
             based_on?: number;
             /** Value */
             value?: number;
+        };
+        /**
+         * StandingCounts
+         * @description How many of a review's changes stand where.
+         */
+        StandingCounts: {
+            /** Accepted */
+            accepted: number;
+            /** Moved Upstream */
+            moved_upstream: number;
+            /** Open */
+            open: number;
+            /** Rejected */
+            rejected: number;
+            /** Upstream */
+            upstream: number;
         };
         /** Straighten */
         Straighten: {
@@ -31661,6 +32109,154 @@ export interface operations {
             };
         };
     };
+    changes_list_notices: {
+        parameters: {
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeNoticeListResponse"];
+                };
+            };
+            /** @description Artifact not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    changes_clear_notice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeNoticeResponse"];
+                };
+            };
+            /** @description Validation error (bad or ambiguous write) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Write forbidden (e.g. admin mode not enabled, or mutation denied) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Write conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request body larger than the operation accepts; the details carry the limit */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Write temporarily rejected by the workspace gate (retryable) */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `rate_limited`: where accounts are served, the caller — or, before sign-in, its client address or every address together — is over a limit of the `limits:` settings for this operation; `Retry-After` and the details say when to ask again */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before asking again */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     changes_list_changes: {
         parameters: {
             query?: {
@@ -39163,6 +39759,293 @@ export interface operations {
             };
         };
     };
+    changes_read_review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                review_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewResponse"];
+                };
+            };
+            /** @description Artifact not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment holds no authority over the enterprise repository */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `rate_limited`: where accounts are served, the caller — or, before sign-in, its client address or every address together — is over a limit of the `limits:` settings for this operation; `Retry-After` and the details say when to ask again */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before asking again */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    changes_accept_changes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                review_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptChangesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcceptChangesResponse"];
+                };
+            };
+            /** @description Validation error (bad or ambiguous write) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Write forbidden (e.g. admin mode not enabled, or mutation denied) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No open review has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment holds no authority over the enterprise repository */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request body larger than the operation accepts; the details carry the limit */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Write temporarily rejected by the workspace gate (retryable) */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `rate_limited`: where accounts are served, the caller — or, before sign-in, its client address or every address together — is over a limit of the `limits:` settings for this operation; `Retry-After` and the details say when to ask again */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before asking again */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    changes_reject_changes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                review_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectChangesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RejectChangesResponse"];
+                };
+            };
+            /** @description Validation error (bad or ambiguous write) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Write forbidden (e.g. admin mode not enabled, or mutation denied) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No open review has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment holds no authority over the enterprise repository */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request body larger than the operation accepts; the details carry the limit */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Write temporarily rejected by the workspace gate (retryable) */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `rate_limited`: where accounts are served, the caller — or, before sign-in, its client address or every address together — is over a limit of the `limits:` settings for this operation; `Retry-After` and the details say when to ask again */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before asking again */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     scratchpads_list_scratchpads: {
         parameters: {
             query?: {
@@ -39792,7 +40675,7 @@ export interface operations {
     entities_search_artifacts: {
         parameters: {
             query: {
-                /** @description Match entities, diagrams and documents with these types (a diagram's type is its diagram_type, and 'diagram' names every diagram; a document's type is its doc_type), as the artifact listing does. Scratchpads, their notes and candidate architectures have no type, so naming one leaves them out. */
+                /** @description Match entities, connections, diagrams and documents with these types, as the artifact listing does. A connection's type is its conn_type. A diagram's type is its diagram_type, and 'diagram' names every diagram. A document's type is its doc_type. Scratchpads, their notes and candidate architectures have no type, so naming one leaves them out. */
                 artifact_type?: string[] | null;
                 /** @description The `next_cursor` of the previous page; omitted for the first. */
                 cursor?: string | null;

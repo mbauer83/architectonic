@@ -11,6 +11,7 @@ const change = (over: Partial<ChangeSummary> = {}): ChangeSummary => ({
   state: 'draft',
   condition: 'current',
   divergence: [],
+  rejection: null,
   ...over,
 })
 
@@ -33,5 +34,13 @@ describe('the changes shown on one artifact', () => {
     const both = [change(), change({ artifact_id: 'PCH@2.a.change' })]
 
     expect(changesAgainst(both, 'STD@1.b.guidelines')).toHaveLength(2)
+  })
+})
+
+describe('a rejected change on the artifact it was against', () => {
+  it('is not pending there', () => {
+    const rejected = change({ state: 'rejected', rejection: { reason: 'No.', decided_by: 'r', decided_at: '2026-12-08' } })
+
+    expect(changesAgainst([rejected], rejected.target_id)).toEqual([])
   })
 })

@@ -28,6 +28,7 @@ from src.domain.repository.engagement_inspection import (
 )
 from src.domain.repository.repo_layout import ARCH_REPO, MODEL
 from src.infrastructure.artifact_index.bootstrap import close_shared_indexes_under
+from src.infrastructure.product_version import product_version
 from src.infrastructure.repository_upgrade.config_store import read_format_contract_version
 from src.infrastructure.repository_upgrade.fs_adapter import FilesystemRepoUpgradeView
 
@@ -35,16 +36,6 @@ _GIT = ".git"
 #: Git configuration that names a program for git to run. Inert under this product's git processes, and
 #: reported, so that whoever attaches the repository knows it was there.
 _RUNS_A_PROGRAM = ("fsmonitor", "hookspath", "sshcommand", "askpass", "editor", "pager")
-
-
-def software_version() -> str:
-    """The version of this product, as an upgrade report records it."""
-    from importlib.metadata import PackageNotFoundError, version  # noqa: PLC0415
-
-    try:
-        return version("architectonic")
-    except PackageNotFoundError:
-        return "unknown"
 
 
 def _entries(root: Path) -> Iterator[tuple[Path, bool]]:
@@ -67,7 +58,7 @@ def _format(root: Path) -> FormatReading:
         return FormatReading("too_new", recorded, reason=reason)
     try:
         report = evaluate_repository(
-            FilesystemRepoUpgradeView(root), registry=build_registry(), software_version=software_version(),
+            FilesystemRepoUpgradeView(root), registry=build_registry(), software_version=product_version(),
         )
     finally:
         close_shared_indexes_under(root)

@@ -1,4 +1,3 @@
-from dataclasses import asdict
 from typing import Literal
 
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
@@ -13,6 +12,7 @@ from src.application.modeling.proposal_standing import (
     standing_subject_by_id,
 )
 from src.application.record_sorting import SUMMARY_SORT_ATTRS, ordered_listing
+from src.application.repository_confinement import is_enterprise_owned
 from src.application.response_contract import Detail
 from src.application.response_shaping import hoisted_page_body
 from src.domain.baseline_standing import BASELINE_STANDING
@@ -26,9 +26,10 @@ from src.infrastructure.mcp.artifact_mcp.context import (
     expand_artifact_id,
     repo_cached,
     resolve_repo_roots,
+    resolve_repo_selection,
     roots_key,
 )
-from src.infrastructure.mcp.artifact_mcp.record_projection import project_artifact_record
+from src.infrastructure.mcp.artifact_mcp.record_projection import artifact_summary_fields, project_artifact_record
 from src.infrastructure.mcp.read_tool_responses import page_size
 from src.infrastructure.mcp.retired_argument_names import still_accepted
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
@@ -84,9 +85,9 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
         description=(
             "List artifacts (metadata-only) with AND-semantics filters, one page at a time, by "
             "artifact_id unless sort names a field. include_record_types defaults to ['entities']. "
-            "artifact_type narrows every kind listed: an entity's type, a diagram's diagram type "
-            "(c4-container, …; 'diagram' names every diagram), a document's type (adr, standard, …); "
-            "a kind holding none of the named types lists nothing. "
+            "artifact_type filters each listed kind by its type, including a connection's conn_type. "
+            "Use a diagram type (c4-container, …; 'diagram' matches every diagram) or a document type "
+            "(adr, standard, …) to filter those kinds. "
             "sort: name, type, status, record_type or last_updated; order: asc or desc. "
             "updated_since: only what was written at or after that moment (UTC), YYYY-MM-DD or "
             "YYYY-MM-DDTHH:MM:SSZ — 'what changed since'; an artifact with no write stamp is left out. "
@@ -95,7 +96,8 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
             "A field every row on the page has alike is stated once in every_row instead of on each "
             "row. Pass fields=[...] to project only the keys you need. "
             "Canonical field names: artifact_id (also accepts 'id'), artifact_type, name, version, "
-            "status, record_type, host_diagram_id, group, last_updated, baseline_standing. "
+            "status, record_type, host_diagram_id, group, last_updated, baseline_standing, is_global. "
+            "For an entity, is_global is true when the enterprise repository owns it. "
             "A row names the artifact; artifact_query_read_artifact describes it, file path included. "
             "Domain values (case-insensitive): 'common', 'motivation', 'strategy', 'business', "
             "'application', 'technology', 'implementation'; "
@@ -111,7 +113,8 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
             "\n\nhost_diagram_id in results: null = model entity (standalone file, shareable). "
             "non-null = diagram-only entity (no file; lives in that diagram's diagram-entities; "
             "edit via artifact_edit_diagram)."
-            "\n\nrepo_scope defaults to both (engagement + enterprise)."
+            "\n\nrepo_scope echoes the selection and defaults to both (engagement + enterprise). "
+            "For an entity, is_global is true when the enterprise repository owns it."
         ),
         annotations=READ_ONLY,
         structured_output=True,
@@ -136,7 +139,7 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
     ) -> dict[str, object]:
         _validate_group_scope(group, include_record_types)
         cited = citation_query_asked(source_path, source_repository)
-        roots = resolve_repo_roots(
+        roots, enterprise_root = resolve_repo_selection(
             repo_scope=repo_scope,
             repo_root=repo_root,
             repo_preset=None,
@@ -182,7 +185,7 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
         standing_of = standing_reader(repo)
         rows = [
             project_artifact_record({
-                **{k: v for k, v in asdict(s).items() if k != "path"},
+                **artifact_summary_fields(s, enterprise_root),
                 # A summary is built from one record and cannot know what is proposed against it, so
                 # the standing is added where the repository is in scope rather than inside it.
                 BASELINE_STANDING: standing_of(standing_subject_by_id(repo, s.artifact_id)).to_mapping(),
@@ -218,7 +221,7 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
         repo_root: str | None = None,
         repo_scope: RepoScope = "both",
     ) -> dict[str, object] | None:
-        roots = resolve_repo_roots(
+        roots, enterprise_root = resolve_repo_selection(
             repo_scope=repo_scope,
             repo_root=repo_root,
             repo_preset=None,
@@ -233,6 +236,10 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
                 "error": f"Artifact '{artifact_id}' not found (scope {repo_scope})",
                 "repo_scope": repo_scope,
             }
+        if result.get("record_type") == "entity":
+            entity = repo.get_entity(str(result["artifact_id"]))
+            if entity is not None:
+                result["is_global"] = is_enterprise_owned(entity.path, enterprise_root)
         if result.get("record_type") == "connection":
             # Both ends as REST shows them: an end at a promoted element's proxy is the element it stands for.
             for end in ("source", "target"):

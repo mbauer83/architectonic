@@ -11,7 +11,10 @@ Architectonic is a single-maintainer project.
 - **Security findings** must not be filed as public issues — see [SECURITY.md](SECURITY.md).
 - **Working with a coding agent?** The repository's conventions and quality gates are
   encoded tool-agnostically in [AGENTS.md](AGENTS.md) (`CLAUDE.md` symlinks to it), so an
-  agent lands with the same rules a human reads here.
+  agent lands with the same rules a human reads here. The agent skills for work on this
+  source tree (scaffolding a diagram type or an ontology module, writing and running a
+  usability scenario) are in `skills-contrib/`; link the ones you want into your agent's
+  skills directory. `skills/` holds the product's skills, which deployments serve.
 
 ## Changing a dependency
 

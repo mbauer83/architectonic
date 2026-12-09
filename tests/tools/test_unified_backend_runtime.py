@@ -47,6 +47,7 @@ def _port_level_lifecycle(monkeypatch, tmp_path: Path) -> None:
     Multi-instance behaviour is covered in `test_backend_multi_instance.py`, against stated claims.
     """
     monkeypatch.setenv("ARCH_BACKEND_STATE_DIR", str(tmp_path / ".arch"))
+    monkeypatch.setenv("ARCH_ASSURANCE_DB_PATH", str(tmp_path / "assurance" / "store.db"))
     monkeypatch.setattr(backend_control, "workspace_claim", lambda start=None: None)
     monkeypatch.setattr(
         _lifecycle_cli,

@@ -178,7 +178,7 @@ def _child_env(workspace: FixtureWorkspace) -> dict[str, str]:
     browser suite requires. And with no dev backend, the guard passed and the child *overwrote* that
     file with its own pid and port for the length of the walk, then deleted it on the way out.
 
-    The seam was already there: `backend_state._state_dir` checks this variable before anything else.
+    The seam was already there: `backend_state.backend_state_dir` checks this variable before anything else.
 
     The assurance seams — settings document, store path, credential directory, master password, and the
     state directory above — come from `fixture_workspace.assurance_child_env`, which is also what the

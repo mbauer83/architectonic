@@ -1,10 +1,12 @@
-"""An open review of the enterprise repository, as someone deciding it needs to read it.
+"""What a reviewer of the enterprise repository is shown of one changed artifact, field by field.
 
 A review branch changes artifacts of the enterprise repository. What a reviewer is shown of each is what
 the proposer was shown of their change (`change_overview`): the artifact by its name, and per field what
 upstream says now beside what the branch would make it say, compared through `comparable`, the one
 normalisation the change lifecycle decides "differs" by. A field with no single line to show is named,
-with no value invented for it; a diagram, whose fields are nested documents, is named as changed.
+with no value invented for it; a diagram, whose fields are nested documents, is named as changed. A field
+neither side says anything in — absent on one, empty on the other — is no change: an added artifact is
+shown by what it says, not by every field it could have filled.
 """
 
 from __future__ import annotations
@@ -30,36 +32,9 @@ class FieldChange:
     after: str | None
 
 
-@dataclass(frozen=True, slots=True)
-class ReviewedChange:
-    """One artifact a review branch adds, changes or removes."""
-
-    artifact_id: str
-    name: str
-    kind: str
-    status: ChangeStatus
-    fields: tuple[FieldChange, ...]
-
-
-@dataclass(frozen=True, slots=True)
-class OpenReview:
-    """One review branch and what it changes, artifact by artifact."""
-
-    branch: str
-    tip: str
-    changes: tuple[ReviewedChange, ...]
-
-
-def reviewed_change(before: ReviewedRecord | None, after: ReviewedRecord | None) -> ReviewedChange | None:
-    """What the branch does to one artifact, read on both sides; None where it is on neither."""
-    either = after or before
-    if either is None:
-        return None
-    status: ChangeStatus = "added" if before is None else "removed" if after is None else "changed"
-    return ReviewedChange(
-        artifact_id=either.artifact_id, name=_name_of(either), kind=_kind_of(either), status=status,
-        fields=_fields(_values(before), _values(after)),
-    )
+def changed_fields(before: ReviewedRecord | None, after: ReviewedRecord | None) -> tuple[FieldChange, ...]:
+    """Per field the branch changes, what `before` says beside what `after` would make it say."""
+    return _fields(_values(before), _values(after))
 
 
 def _values(record: ReviewedRecord | None) -> Mapping[str, Any]:
@@ -71,43 +46,16 @@ def _fields(before: Mapping[str, Any], after: Mapping[str, Any]) -> tuple[FieldC
     return tuple(
         FieldChange(field, _as_text(before.get(field)), _as_text(after.get(field)))
         for field in sorted({*before, *after})
-        if comparable(before.get(field)) != comparable(after.get(field))
+        if _said(before.get(field)) != _said(after.get(field))
     )
 
 
-def _name_of(record: ReviewedRecord) -> str:
-    return record.title if isinstance(record, DocumentRecord) else record.name
-
-
-def _kind_of(record: ReviewedRecord) -> str:
-    match record:
-        case EntityRecord():
-            return "entity"
-        case DocumentRecord():
-            return "document"
-        case DiagramRecord():
-            return "diagram"
+def _said(value: Any) -> Any:
+    """What a field says, for comparison: None where it is absent or empty, so the two read as one."""
+    normal = comparable(value)
+    return None if normal in ("", ()) else normal
 
 
 def _as_text(value: Any) -> str | None:
     return value if isinstance(value, str) else None
 
-
-def review_position(review: OpenReview) -> tuple[str]:
-    """Where a review sits in the order both surfaces list them: by its branch, which names when it was opened."""
-    return (review.branch,)
-
-
-def review_row(review: OpenReview) -> dict[str, object]:
-    """A review as both surfaces list it."""
-    return {
-        "branch": review.branch,
-        "tip": review.tip,
-        "changes": [
-            {
-                "artifact_id": change.artifact_id, "name": change.name, "kind": change.kind, "status": change.status,
-                "fields": [{"field": f.field, "before": f.before, "after": f.after} for f in change.fields],
-            }
-            for change in review.changes
-        ],
-    }

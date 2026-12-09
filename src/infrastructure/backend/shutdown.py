@@ -30,6 +30,9 @@ So the three clauses below are one design, not three fixes:
 3. :func:`run_teardown` releases resources in a declared order, isolating each step, so a failure in
    one cannot skip the ones after it — the durability step included.
 
+The foreground entry point holds the data-directory locks through lifespan teardown and removes
+its PID record before it releases the locks. A startup failure also releases any acquired locks.
+
 And :data:`STOP_DEADLINE_SECONDS` is *derived* from the first two rather than tuned beside them: an
 external stopper has to wait longer than the process is permitted to take, or its escalation lands
 mid-teardown and undoes the point of having one.

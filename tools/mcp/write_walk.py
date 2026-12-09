@@ -730,8 +730,25 @@ WRITE_CALLS: tuple[WriteCall, ...] = (
 #: directories rather than a pair of git repositories, so save, submit, withdraw and promote had no
 #: branch, no upstream and — for promotion, which opens a working branch before it copies anything —
 #: not even a `.git`. They left together, when the fixture grew both, each with a throwaway bare remote
-#: beside it. All 25 tools on this mount are now invoked over the transport.
-WRITE_UNEXERCISED: Mapping[str, str] = {}
+#: beside it.
+#:
+#: The three it holds now are the review's: each needs a second deployment the fixture does not have.
+WRITE_UNEXERCISED: Mapping[str, str] = {
+    "artifact_accept_changes": (
+        "decides a review on the deployment that serves the enterprise repository in admin mode, pushing to its "
+        "main; the fixture backend serves an engagement. test_reviews_are_decided_by_enterprise_maintainers and "
+        "test_accepting_a_consistent_subset call it against a local bare remote."
+    ),
+    "artifact_reject_changes": (
+        "decides a review on the deployment that serves the enterprise repository in admin mode; the fixture "
+        "backend serves an engagement. test_reviews_are_decided_by_enterprise_maintainers calls it through MCP."
+    ),
+    "artifact_clear_change_notice": (
+        "dismisses a notice that exists only once a reviewer has rejected this engagement's work on another "
+        "deployment; the fixture backend has no such decision. test_the_proposer_is_shown_its_rejections "
+        "dismisses one over REST."
+    ),
+}
 
 #: Which FMEA factor the assurance walk judges, named once because the read and the write must agree.
 #:

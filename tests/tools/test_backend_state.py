@@ -1,6 +1,6 @@
 """Tests for backend_state.py I/O functions.
 
-Covers: _state_dir (env var, file-based start), backend_log_path,
+Covers: backend_state_dir (env var, file-based start), backend_log_path,
 read_backend_state (missing file, valid, invalid JSON, wrong types),
 process_exists, write_backend_state, remove_backend_state.
 """
@@ -16,8 +16,8 @@ from unittest.mock import patch
 
 from src.infrastructure.backend.backend_process import _read_process_state
 from src.infrastructure.backend.backend_state import (
-    _state_dir,
     backend_log_path,
+    backend_state_dir,
     backend_state_path,
     process_exists,
     read_backend_state,
@@ -26,26 +26,26 @@ from src.infrastructure.backend.backend_state import (
     write_backend_state,
 )
 
-# ── _state_dir ────────────────────────────────────────────────────────────────
+# ── backend_state_dir ─────────────────────────────────────────────────────────
 
 
 class TestStateDir:
     def test_uses_env_var_when_set(self, tmp_path: Path, monkeypatch) -> None:
         target = tmp_path / "custom-state"
         monkeypatch.setenv("ARCH_BACKEND_STATE_DIR", str(target))
-        result = _state_dir()
+        result = backend_state_dir()
         assert result == target.expanduser().resolve()
 
     def test_uses_workspace_root_arch_dir(self, tmp_path: Path, monkeypatch) -> None:
         monkeypatch.delenv("ARCH_BACKEND_STATE_DIR", raising=False)
         with patch("src.infrastructure.backend.backend_state.workspace_root", return_value=tmp_path):
-            result = _state_dir()
+            result = backend_state_dir()
         assert result == tmp_path / ".arch"
 
     def test_falls_back_to_cwd_arch(self, tmp_path: Path, monkeypatch) -> None:
         monkeypatch.delenv("ARCH_BACKEND_STATE_DIR", raising=False)
         with patch("src.infrastructure.backend.backend_state.workspace_root", return_value=None):
-            result = _state_dir(start=tmp_path)
+            result = backend_state_dir(start=tmp_path)
         assert result == tmp_path / ".arch"
 
     def test_file_path_uses_parent(self, tmp_path: Path, monkeypatch) -> None:
@@ -53,7 +53,7 @@ class TestStateDir:
         fake_file = tmp_path / "somefile.txt"
         fake_file.touch()
         with patch("src.infrastructure.backend.backend_state.workspace_root", return_value=None):
-            result = _state_dir(start=fake_file)
+            result = backend_state_dir(start=fake_file)
         assert result == tmp_path / ".arch"
 
 

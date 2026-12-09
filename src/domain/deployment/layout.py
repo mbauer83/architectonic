@@ -28,8 +28,16 @@ ENV_SIGNALS_DB_PATH = "ARCH_SECURITY_SIGNALS_DB_PATH"
 
 ASSURANCE_DIRNAME = ".arch-assurance"
 ASSURANCE_STORE_FILENAME = "store.db"
+PRIVATE_GIT_STORE_DIRNAME = ".arch-assurance-git"
 SIGNALS_DB_FILENAME = "security-signals.db"
 GUIDANCE_CACHE_DIRNAME = "guidance-cache"
+
+
+def default_assurance_store_path(root: Path, backend: str) -> Path:
+    """The local path used when an installation supplies no store override."""
+    if backend == "private-git":
+        return root / PRIVATE_GIT_STORE_DIRNAME
+    return root / ASSURANCE_DIRNAME / ASSURANCE_STORE_FILENAME
 
 
 @dataclass(frozen=True)
@@ -84,6 +92,7 @@ class CliSelectors:
     assurance_store: str | None = None
     signals_db: str | None = None
     guidance_cache: str | None = None
+    assurance_store_backend: str | None = None
 
 
 #: The settings of the `deployment` section: where this installation keeps what is its own. `archive`

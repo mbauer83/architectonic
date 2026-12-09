@@ -21,11 +21,12 @@ read cannot arrive without saying how large its answer may be.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from contextlib import AbstractContextManager, nullcontext
 from typing import Any
 
-from mcp.server.context import CallNext, HandlerResult, ServerRequestContext
+from mcp.server.context import CallNext, HandlerResult, ServerMiddleware, ServerRequestContext
+from mcp.server.extension import Extension
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 from mcp.shared.exceptions import MCPError
 from mcp.types import CallToolResult
@@ -161,6 +162,47 @@ def _held_to_rate_limits(
     return refused_in_band(failure("rate_limited", "", admitted.message, details))
 
 
+#: The methods that read what a mount serves besides tools: the skills extension's two and the resources a skill's
+#: files are. Each is decided for the principal of the message, as a tool call is.
+RESOURCE_METHODS = frozenset({
+    "skills/list", "skills/get", "resources/list", "resources/read", "resources/templates/list",
+    "resources/subscribe", "resources/unsubscribe", "resources/directory/read",
+})
+
+
+def decide_resource_reads(operation_id: str | None) -> ServerMiddleware[Any]:
+    """The middleware deciding a mount's resource and skill methods by the one operation that reads them.
+
+    A mount that serves nothing but tools names none, and refuses every such method: nothing is answered
+    without a decision.
+    """
+    operation = CATALOG.by_id[operation_id] if operation_id is not None else None
+
+    async def decide(ctx: ServerRequestContext[Any, Any], call_next: CallNext) -> HandlerResult:
+        if ctx.method not in RESOURCE_METHODS:
+            return await call_next(ctx)
+        if operation is None:
+            raise MCPError(ACCESS_REFUSED, "This mount serves no resources.", {"code": "forbidden"})
+        decision, principal = _decided(ctx, operation)
+        if isinstance(decision, Denied):
+            raise _refuse(decision)
+        with acting_as(principal):
+            return await call_next(ctx)
+
+    return decide
+
+
+def _decided(ctx: ServerRequestContext[Any, Any], operation: Operation) -> tuple[Decision, Principal]:
+    """The decision on `operation` for the principal of this message, about the engagement its request addressed."""
+    from src.infrastructure.backend.engagement_address import engagement_of  # noqa: PLC0415
+
+    principal, decide_for, _would_permit, _scopes = _served_by(ctx)
+    if ctx.request is None:
+        return decide_for(principal, operation, _unaddressed(operation)), principal
+    with addressing(engagement_of(ctx.request.scope)):
+        return decide_for(principal, operation, _unaddressed(operation)), principal
+
+
 def _wire(result: HandlerResult) -> dict[str, Any] | None:
     """A handler's result in the form it goes on the wire: the chain hands middleware that form already, a
     middleware further in may hand a model."""
@@ -204,10 +246,17 @@ CONTENT_TRUST_META_VALUE = "untrusted-data"
 
 
 class OperationServer(MCPServer):
-    def __init__(self, name: str, *, instructions: str = "", log_level: Any = "INFO") -> None:
+    def __init__(
+        self, name: str, *, instructions: str = "", log_level: Any = "INFO",
+        extensions: Sequence[Extension] = (), resource_operation: str | None = None,
+    ) -> None:
+        """`resource_operation` decides every resource and skill method; a mount serving an extension's
+        resources names one, and one that names none refuses those methods."""
         stated = f"{instructions}\n\n{CONTENT_IS_DATA}".strip()
-        super().__init__(name=name, instructions=stated, log_level=log_level)
+        super().__init__(name=name, instructions=stated, log_level=log_level, extensions=list(extensions))
         self.middleware.append(enforce_tool_access)
+        self.resource_operation = resource_operation
+        self.middleware.append(decide_resource_reads(resource_operation))
 
     def add_tool(
         self,

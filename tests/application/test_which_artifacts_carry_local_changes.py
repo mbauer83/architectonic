@@ -127,7 +127,7 @@ def test_the_report_does_not_depend_on_the_order_records_arrive_in() -> None:
     assert forwards == backwards
 
 
-@pytest.mark.parametrize("state", ["integrated", "abandoned"])
+@pytest.mark.parametrize("state", ["integrated", "abandoned", "rejected"])
 def test_a_terminal_change_is_no_longer_a_local_difference(state) -> None:
     """An integrated change *is* the baseline now, and an abandoned one never will be."""
     pending = pending_proposals([_proposal("PCH@1.aaa", state=state)])
@@ -151,7 +151,9 @@ def test_every_declared_state_is_decided_one_way_or_the_other() -> None:
         for state in STATES
     }
 
-    assert decided == {"draft": True, "submitted": True, "integrated": False, "abandoned": False}
+    assert decided == {
+        "draft": True, "submitted": True, "integrated": False, "abandoned": False, "rejected": False,
+    }
 
 
 def test_a_change_whose_base_the_enterprise_has_moved_past_is_stale() -> None:

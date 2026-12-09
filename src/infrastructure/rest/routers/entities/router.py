@@ -23,6 +23,7 @@ from src.application.verification.advice_report import element_advice
 from src.application.viewpoints.diagram_purpose import diagrams_addressing
 from src.domain.baseline_standing import BASELINE_STANDING
 from src.domain.ontology_representation.artifact_types import EntityRecord
+from src.infrastructure.product_version import product_version
 from src.infrastructure.rest.contracts.catalog import (
     BackendIdentityResponse,
     RepositoryStatsResponse,
@@ -73,18 +74,11 @@ def get_backend_identity(request: Request) -> dict[str, Any]:
     administers the deployment — as `/admin/api/server-info` tells them (row 9.1). Anyone else is
     answered null, which every consumer reads as "cannot confirm" and refuses on.
     """
-    from importlib.metadata import PackageNotFoundError  # noqa: PLC0415
-    from importlib.metadata import version as _pkg_version  # noqa: PLC0415
-
-    try:
-        software_version = _pkg_version("architectonic")
-    except PackageNotFoundError:
-        software_version = "unknown"
     return {
         "repo_roots": (
             [str(root) for root in s.configured_roots()] if caller_administers_the_deployment(request) else None
         ),
-        "software_version": software_version,
+        "software_version": product_version(),
     }
 
 

@@ -248,6 +248,12 @@ def test_architecture_write_mount_annotations_match_expected_intent() -> None:
         "artifact_save_changes": (False, False, False, True),
         "artifact_submit_for_review": (False, False, False, True),
         "artifact_withdraw_changes": (False, True, False, True),
+        # Open-world: an accept pushes a commit to the enterprise main, and both record the decision on the
+        # shared remote. Neither destroys: a rejection closes changes and keeps their records.
+        "artifact_accept_changes": (False, False, False, True),
+        "artifact_reject_changes": (False, False, False, True),
+        # Local and idempotent: a dismissal is this deployment's own state for the engagement.
+        "artifact_clear_change_notice": (False, False, True, False),
         "artifact_authoring_guidance": (True, False, True, False),
         "artifact_help": (True, False, True, False),
         "artifact_get_operation": (True, False, True, False),

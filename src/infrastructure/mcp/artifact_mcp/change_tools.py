@@ -39,7 +39,8 @@ _LIST_DESCRIPTION = (
     "enterprise repository, which cannot be written here and are recorded as local changes "
     "instead. Each row names the artifact by name and by the local reference that stands for it — "
     "the enterprise id is what the change is against, not something this repository can open. "
-    "\n\nstate: 'draft' has been put to nobody yet; 'submitted' is under review. "
+    "\n\nstate: 'draft' has been put to nobody yet; 'submitted' is under review; 'rejected' was rejected by a "
+    "reviewer of the enterprise repository, and rejection then carries the reason, who decided and when. "
     "\n\ncondition: 'stale' means the enterprise artifact has moved since the change was written; "
     "divergence then carries, per field, what the change asks for and what the artifact says now."
     "\n\nOne page at a time, by the changed artifact's name: limit per answer (default 50, at most "
@@ -251,45 +252,3 @@ def register_change_write_tools(mcp: MCPServer) -> None:
         annotations=OPEN_WORLD_WRITE,
     )
 
-
-_LIST_REVIEWS_DESCRIPTION = (
-    "List the open reviews of the enterprise repository: each review branch an engagement published, as last "
-    "fetched, and per artifact it adds, changes or removes what upstream says beside what the branch would make "
-    "it say. Answered on the deployment that holds authority over the enterprise repository, to an enterprise "
-    "maintainer; anywhere else it is refused."
-)
-
-
-def artifact_list_reviews(
-    *, limit: int | None = None, cursor: str | None = None, fields: list[str] | None = None,
-    repo_root: str | None = None,
-) -> dict[str, Any]:
-    """`repo_root` is accepted as on every tool and not read: reviews are read in the enterprise repository the
-    deployment holds authority over."""
-    del repo_root
-    from src.application.modeling.enterprise_review import review_position, review_row  # noqa: PLC0415
-    from src.domain.paging import page_after  # noqa: PLC0415
-    from src.infrastructure.enterprise_review.authority import (  # noqa: PLC0415
-        NoEnterpriseAuthority,
-        reviewed_repository,
-    )
-    from src.infrastructure.enterprise_review.open_reviews import open_reviews  # noqa: PLC0415
-    from src.infrastructure.mcp.execution_failure import not_configured  # noqa: PLC0415
-
-    try:
-        root = reviewed_repository()
-    except NoEnterpriseAuthority as elsewhere:
-        return not_configured(elsewhere.capability, elsewhere.remedy, str(elsewhere))
-    request = PageRequest(page_size("artifact_list_reviews", limit), cursor)
-    cut = page_after(open_reviews(root), key=review_position, limit=request.limit, cursor=request.cursor)
-    return project_page({**page_body(cut), "items": [review_row(review) for review in cut.items]}, fields)
-
-
-def register_review_read_tools(mcp: MCPServer) -> None:
-    mcp.tool(
-        name="artifact_list_reviews",
-        title="Artifact: List Open Enterprise Reviews",
-        description=_LIST_REVIEWS_DESCRIPTION,
-        annotations=READ_ONLY,
-        structured_output=True,
-    )(artifact_list_reviews)

@@ -1,5 +1,3 @@
-from dataclasses import asdict
-
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
 from src.application.artifacts.keyword_search import SEARCH_PAGE_SIZE, keyword_search_page
@@ -13,8 +11,8 @@ from src.domain.ontology_representation.artifact_types import (
 from src.domain.paging import MAX_LIMIT, PageRequest
 from src.domain.search_records import CandidateArchitectureSearchRecord, RecordType, SearchableKind
 from src.infrastructure.candidates.search import candidate_search_records
-from src.infrastructure.mcp.artifact_mcp.context import RepoScope, repo_cached, resolve_repo_roots, roots_key
-from src.infrastructure.mcp.artifact_mcp.record_projection import project_artifact_record
+from src.infrastructure.mcp.artifact_mcp.context import RepoScope, repo_cached, resolve_repo_selection, roots_key
+from src.infrastructure.mcp.artifact_mcp.record_projection import artifact_summary_fields, project_artifact_record
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
 
 #: A row keeps its identity whatever every other row shares, so a reader can look it up.
@@ -33,7 +31,8 @@ def register_query_search_tools(mcp: MCPServer) -> None:
             "null, is passed back as cursor for the next page of the same ranking, and total counts the "
             "hits ranked so far. A field every hit on the page shares is stated once in every_row. "
             "\n\nFilters: limit, domain, artifact_type, include_record_types, prefer_record_type, strict_record_type. "
-            "artifact_type narrows entities, diagrams and documents by their type — a diagram's is its "
+            "artifact_type narrows entities, connections, diagrams and documents by their type. "
+            "A connection's type is its conn_type. A diagram's type is its "
             "diagram type (c4-container, …; 'diagram' names every diagram), a document's its doc type "
             "(adr, standard, …) — as the listing does; a scratchpad, a note and a candidate "
             "architecture have no type, so naming one leaves them out. "
@@ -49,7 +48,8 @@ def register_query_search_tools(mcp: MCPServer) -> None:
             "typed exactly, or one carrying every search term, ranks first whatever kind it is. "
             "Domain filter is case-insensitive; canonical lowercase values: "
             '"common", "motivation", "strategy", "business", "application", "technology", "implementation".'
-            "\n\nRepo selection: repo_scope defaults to both (engagement + enterprise)."
+            "\n\nRepo selection: repo_scope defaults to both (engagement + enterprise). "
+            "For an entity, is_global is true when the enterprise repository owns it."
         ),
         annotations=READ_ONLY,
         structured_output=True,
@@ -70,7 +70,7 @@ def register_query_search_tools(mcp: MCPServer) -> None:
         repo_root: str | None = None,
         repo_scope: RepoScope = "both",
     ) -> dict[str, object]:
-        roots = resolve_repo_roots(
+        roots, enterprise_root = resolve_repo_selection(
             repo_scope=repo_scope,
             repo_root=repo_root,
             repo_preset=None,
@@ -128,7 +128,7 @@ def register_query_search_tools(mcp: MCPServer) -> None:
             elif (summary := repo.summarize_artifact(aid) if aid else None) is not None:
                 # Not the machine-local path: artifact_query_read_artifact states it for the one hit
                 # a reader opens.
-                record.update({k: v for k, v in asdict(summary).items() if k != "path"})
+                record.update(artifact_summary_fields(summary, enterprise_root))
             hits.append(project_artifact_record(record, fields))
 
         # A field the caller named stays on the row: it asked for it there.

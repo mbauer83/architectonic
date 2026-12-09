@@ -124,7 +124,18 @@ class TestTheSkillsTable:
         skills = collect_skills(tmp_path)
 
         assert skills == [SkillInfo(name="look-up", description="Reads the model. Never writes.", files=2)]
-        assert "| `look-up` | 2 | Reads the model. Never writes. |" in render_skills_table(skills)
+        assert "| `look-up` | 2 | `/mcp/read` | Reads the model. Never writes. |" in render_skills_table(skills)
+
+    def test_a_skill_naming_an_assurance_tool_is_listed_on_the_assurance_mount(self, tmp_path: Path) -> None:
+        self._skill(tmp_path, "evidence", "name: evidence\ndescription: Reads evidence.\n")
+        (tmp_path / "evidence" / "SKILL.md").write_text(
+            "---\nname: evidence\ndescription: Reads evidence.\n---\n\nCall `assurance_store_status`.\n",
+            encoding="utf-8",
+        )
+
+        [skill] = collect_skills(tmp_path)
+
+        assert skill.mount == "/mcp/assurance-read"
 
     def test_a_skill_named_unlike_its_directory_is_refused(self, tmp_path: Path) -> None:
         """A host loads a skill by its directory; a table naming it otherwise sends a reader elsewhere."""

@@ -6,8 +6,8 @@ failure arrives from a machine that took ten minutes to tell you. That happened 
 release already tagged — `npm run test:coverage` was in CI while `AGENTS.md` said `npm test`, and the
 difference was the coverage thresholds. Two genuine defects were sitting behind it.
 
-**What counts as a gate.** Anything CI runs through `uv run`, `npm run`, or `coverage report` that is
-not provisioning. Provisioning is enumerated in `_SETUP` below, and the distinction is not stylistic:
+**What counts as a gate.** The Python, frontend, coverage and deployment scripts that CI runs to
+validate the repository. Provisioning is enumerated in `_SETUP` below, and the distinction is not stylistic:
 `uv sync` and `arch-assurance unlock` prepare a machine, while `ruff check` and `test:coverage` render
 a verdict. Only verdicts need to be reachable by hand.
 
@@ -43,12 +43,12 @@ _SETUP = (
     "pip install",
     "coverage combine",
     "coverage xml",
+    "bash tools/deployment/install-ci-tools.sh",
 )
 
-#: Only these three forms carry a gate. A bare shell line (`cp`, `curl`, a `for` loop) is fixture
-#: setup for the e2e job; if a gate is ever added as one, it belongs behind a `uv run`/`npm run`
-#: entry point anyway, which is the same rule the rest of `tools/` follows.
-_GATE_PREFIXES = ("uv run ", "npm run ", "coverage report")
+#: Deployment scripts wrap the pinned external binaries. The other gate prefixes select Python,
+#: frontend and coverage commands. Bare shell setup lines do not carry a gate.
+_GATE_PREFIXES = ("uv run ", "npm run ", "coverage report", "bash tools/deployment/")
 
 
 def _commands() -> Iterator[tuple[str, str]]:
@@ -77,6 +77,8 @@ def _identifying_token(command: str) -> str | None:
         return None
     if command.startswith(_SETUP):
         return None
+    if command.startswith("bash tools/deployment/"):
+        return " ".join(command.split()[:2])
     if command.startswith("npm run "):
         return f"npm run {command.split()[2]}"
     if command.startswith("coverage report"):

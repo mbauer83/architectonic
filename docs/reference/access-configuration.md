@@ -633,7 +633,9 @@ gave themselves the role and when, in the same notice as a clearance someone giv
 `GET /api/reviews` and the MCP tool `artifact_list_reviews` list the open review branches as the
 deployment last fetched them. For each artifact a branch adds, changes or removes, they give its name and,
 field by field, what `main` says beside what the branch would make it say. On a deployment that does not
-serve the enterprise repository in admin mode both answer that it reviews nothing (409).
+serve the enterprise repository in admin mode both answer that it reviews nothing (409). Reading one
+review, accepting and rejecting take the same role and are answered on the same deployment;
+[Reviewing proposed changes](../03-modeling/reviewing-changes.md) describes them.
 
 &nbsp;
 

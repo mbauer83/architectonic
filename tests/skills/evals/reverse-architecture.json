@@ -1,0 +1,16 @@
+{
+ "skill": "reverse-architecture",
+ "trigger": [
+  {"query": "Map this Terraform project into the architecture model.", "should_trigger": true},
+  {"query": "The terraform has changed, update the model.", "should_trigger": true},
+  {"query": "Here's our Pulumi stack in infra/; what technology elements should the model have?", "should_trigger": true},
+  {"query": "Check the architecture against the CloudFormation templates in deploy/.", "should_trigger": true},
+  {"query": "model our AKS cluster from the bicep files", "should_trigger": true},
+  {"query": "Write Terraform for a new Postgres instance.", "should_trigger": false},
+  {"query": "What runs on the production cluster according to the model?", "should_trigger": false},
+  {"query": "Add a notification service to the model.", "should_trigger": false},
+  {"query": "Fix the failing terraform plan in CI.", "should_trigger": false},
+  {"query": "Implement the retry change in src/payments/retry.py.", "should_trigger": false}
+ ],
+ "tasks": []
+}

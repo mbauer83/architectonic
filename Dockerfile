@@ -120,6 +120,9 @@ COPY LICENSE THIRD-PARTY-NOTICES.md /app/
 COPY licenses/texts/ /app/licenses/texts/
 COPY src/ /app/src/
 COPY config/ /app/config/
+# The product skills the read mounts serve over MCP (skills extension), from the directory the
+# source tree holds them in; the contributor skills in skills-contrib/ are not part of a deployment.
+COPY skills/ /app/skills/
 # The server-oriented settings are the template the entrypoint derives the live
 # document from (ARCH_SETTINGS_PATH, above). Operators override declarative values via
 # .env, or by mounting their own settings.yaml here read-only. They do not opt in to

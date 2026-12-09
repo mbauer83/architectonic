@@ -18,7 +18,6 @@ from pathlib import Path
 
 from src.domain.deployment.layout import (
     ASSURANCE_DIRNAME,
-    ASSURANCE_STORE_FILENAME,
     ENV_ASSURANCE_DB_PATH,
     ENV_SETTINGS_PATH,
     ENV_SIGNALS_DB_PATH,
@@ -33,6 +32,7 @@ from src.domain.deployment.layout import (
     ResolvedPathField,
     SettingsDocumentSelection,
     SettingsValues,
+    default_assurance_store_path,
 )
 
 Canonicalize = Callable[[Path], Path]
@@ -187,14 +187,15 @@ def resolve_deployment_layout(
         deployment_root_default=(root / "workspace") if root else None,
         compat_default=None,
     )
+    store_backend = inputs.cli.assurance_store_backend or inputs.settings.store_backend
     assurance_db = _resolve_field(
         inputs,
         "assurance_db_path",
         cli_value=inputs.cli.assurance_store,
         settings_value=inputs.settings.deployment_assurance_db_path,
         env_key=ENV_ASSURANCE_DB_PATH,
-        deployment_root_default=(root / ASSURANCE_DIRNAME / ASSURANCE_STORE_FILENAME) if root else None,
-        compat_default=inputs.source_tree_root / ASSURANCE_DIRNAME / ASSURANCE_STORE_FILENAME,
+        deployment_root_default=default_assurance_store_path(root, store_backend) if root else None,
+        compat_default=default_assurance_store_path(inputs.source_tree_root, store_backend),
     )
     signals_db = _resolve_field(
         inputs,
@@ -223,7 +224,7 @@ def resolve_deployment_layout(
         assurance_db_path=assurance_db,
         signals_db_path=signals_db,
         guidance_cache_root=guidance_cache,
-        store_backend=inputs.settings.store_backend,
+        store_backend=store_backend,
         signals_backend=inputs.settings.signals_backend,
         archive_backend=inputs.settings.archive_backend,
         assurance_enabled=inputs.settings.assurance_enabled,

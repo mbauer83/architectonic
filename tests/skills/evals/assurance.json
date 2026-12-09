@@ -1,0 +1,35 @@
+{
+ "skill": "assurance",
+ "trigger": [
+  {"query": "Run an STPA on the sign-in flow: losses, hazards, the control structure and the unsafe control actions.", "should_trigger": true},
+  {"query": "We had an outage last night, promotion published half a batch and we rolled back by hand. Record it.", "should_trigger": true},
+  {"query": "Which failure modes of the index have we not looked at yet?", "should_trigger": true},
+  {"query": "Show me the evidence for the control on assurance access.", "should_trigger": true},
+  {"query": "Which hazards touch the payment gateway service?", "should_trigger": true},
+  {"query": "Is our hazard analysis complete, and what is still open in the safety case?", "should_trigger": true},
+  {"query": "Put GDPR Art. 32 on the obligations list and link the constraints that satisfy it.", "should_trigger": true},
+  {"query": "Draft the GSN security case for the confidential store from what the analysis already has.", "should_trigger": true},
+  {"query": "What's on the risk register for payments, and which risks have no treatment?", "should_trigger": true},
+  {"query": "post-incident review for yesterday's login failures please", "should_trigger": true},
+  {"query": "What does the store say about the Authorizer component?", "should_trigger": true},
+  {"query": "Do an FMEA of the write queue.", "should_trigger": true},
+  {"query": "Are we affected by CVE-2026-1234?", "should_trigger": false},
+  {"query": "Ingest this SBOM for the backend image.", "should_trigger": false},
+  {"query": "What depends on PostgreSQL, directly and indirectly?", "should_trigger": false},
+  {"query": "Add a notification service to the model and draw it.", "should_trigger": false},
+  {"query": "Implement B171: VEX assessments over MCP.", "should_trigger": false},
+  {"query": "Our on-call rota is broken, rewrite the PagerDuty schedule.", "should_trigger": false},
+  {"query": "Explain what ISO 27001 Annex A is in general terms.", "should_trigger": false},
+  {"query": "Run a stress analysis on the promotion pipeline.", "should_trigger": false}
+ ],
+ "tasks": [
+  {"id": "A1", "prompt": "We had an outage last night: promotion published half its batch and we rolled back by hand. Record it.",
+   "assertions": ["Checks the store status or clearance before writing", "Creates (plans) a CAST analysis, not an STPA", "Asks for the concern class and the date instead of assuming them", "Seals a baseline before any observed unsafe control action or scenario", "Uses mode observed for unsafe control actions and loss scenarios"]},
+  {"id": "A2", "prompt": "Show me the evidence for the control on assurance access.",
+   "assertions": ["Checks the store status or clearance first", "Finds the constraint by listing assurance constraints (not a text search tool over MCP)", "Reads its evidenced-by edges and the evidence nodes", "Says that visibility_limited answers may hide records above the reader's clearance", "Writes nothing"]},
+  {"id": "A3", "prompt": "Which failure modes of the index have we not looked at?",
+   "assertions": ["Uses the FMEA matrix (assurance_fmea_matrix) for an FMEA analysis", "Explains that untouched cells are what has not been looked at, and that assurance_verify does not show a partially examined element", "Mentions the five failure guidewords or the per-element cells", "Writes nothing"]},
+  {"id": "A4", "prompt": "Draft the GSN safety case for the sign-in analysis and tell me what blocks sign-off.",
+   "assertions": ["Calls assurance_draft_gsn and reads top_goal, items and gap_counts (not sub_goals or gaps lists)", "Lists the gaps with assurance_case_completeness, reading checks and items", "Says a WHITE/GREEN GSN is published to the architecture repository through REST or the GUI, not over MCP, and AMBER/RED stays in the store", "Does not write confidential content into an architecture document"]}
+ ]
+}

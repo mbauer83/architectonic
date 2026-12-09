@@ -30,6 +30,14 @@ class FieldDivergence(Closed):
     moved_upstream: bool
 
 
+class ChangeRejection(Closed):
+    """Why a reviewer rejected a change, who decided, and when: kept after the engagement's notice goes."""
+
+    reason: str
+    decided_by: str
+    decided_at: str
+
+
 class ChangeSummary(Closed):
     """One local change: what it changes, what it says, and where it stands."""
 
@@ -40,17 +48,19 @@ class ChangeSummary(Closed):
     target_name: str
     kind: Literal["entity", "document", "diagram"]
     changed_fields: list[str]
-    state: Literal["draft", "submitted"]
+    state: Literal["draft", "submitted", "rejected"]
     #: `stale` means the enterprise artifact has moved since this was written. Computed on read, so
     #: it is never a claim the file makes about the world.
     condition: Literal["current", "stale", "conflicting"]
     #: What the change asks for beside what the artifact says now. Empty unless the change is
     #: stale: on a current one the two agree, and a value shown beside itself is noise.
     divergence: list[FieldDivergence]
+    #: The reviewer's decision, on a `rejected` change; null on every other.
+    rejection: ChangeRejection | None
 
 
 class ChangeListResponse(PageEnvelope):
-    """One page of the live changes, ordered by the artifact each one changes."""
+    """One page of the live changes and the rejected ones, ordered by the artifact each one changes."""
 
     items: list[ChangeSummary]
 

@@ -27,9 +27,11 @@ import pytest
 from src.domain.yaml_documents import parse_yaml
 from src.infrastructure.mcp.mcp_artifact_server import mcp_read, mcp_write
 from src.infrastructure.mcp.mcp_assurance_server import mcp_assurance_read, mcp_assurance_write
+from src.infrastructure.skills.catalog import CONTRIBUTOR_SKILLS, SERVED_SKILLS
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SKILLS_ROOT = REPO_ROOT / "skills"
+#: Both directories: a contributor skill is not served, but it is followed as literally as a product skill.
+SKILL_ROOTS = (SERVED_SKILLS, CONTRIBUTOR_SKILLS)
 ASSURANCE_CONNECTIONS = REPO_ROOT / "src" / "ontologies" / "assurance" / "connections.yaml"
 
 def _tool_name(tools: Mapping[str, object]) -> str:
@@ -109,13 +111,15 @@ def skill_defects(skills_root: Path) -> Iterator[str]:
                         yield f"{at} passes conn_type {edge!r}, which the assurance ontology does not declare"
 
 
-def test_every_skill_names_only_what_is_registered() -> None:
-    assert list(skill_defects(SKILLS_ROOT)) == []
+@pytest.mark.parametrize("skills_root", SKILL_ROOTS, ids=lambda root: root.name)
+def test_every_skill_names_only_what_is_registered(skills_root: Path) -> None:
+    assert list(skill_defects(skills_root)) == []
 
 
-def test_there_are_skills_to_check() -> None:
+@pytest.mark.parametrize("skills_root", SKILL_ROOTS, ids=lambda root: root.name)
+def test_there_are_skills_to_check(skills_root: Path) -> None:
     """A gate over an empty directory passes for the wrong reason."""
-    assert any(SKILLS_ROOT.rglob("SKILL.md"))
+    assert any(skills_root.rglob("SKILL.md"))
 
 
 @pytest.mark.parametrize(

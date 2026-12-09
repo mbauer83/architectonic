@@ -25,6 +25,7 @@ from typing import Any
 from src.application.assurance.ports import AssuranceArchive, ConfidentialAssuranceStore
 from src.config import storage_settings
 from src.domain.clock import epoch_seconds
+from src.domain.deployment.layout import default_assurance_store_path
 from src.infrastructure.assurance.served_engagement_upgrade import sole_served_engagement
 
 #: Backends whose unlock is a key read from the OS credential store, and which therefore
@@ -223,7 +224,12 @@ def _build_bundle(
         )
     assurance_dir = workspace / ".arch-assurance"
 
-    store = _build_store(store_backend, workspace, db_path, assurance_dir)
+    store_scope = (
+        db_path or default_assurance_store_path(workspace, store_backend)
+        if store_backend in _KEY_BACKED_STORE_BACKENDS
+        else assurance_dir
+    )
+    store = _build_store(store_backend, store_scope)
     archive = _build_archive(store, store_backend, assurance_dir, archive_backend)
 
     # The bundle is built locked. Opening it is the caller's next step, taken outside the
@@ -233,49 +239,26 @@ def _build_bundle(
         "Assurance bundle: store=%s signals=%s archive=%s",
         store_backend, signals_backend, archive_backend,
     )
-    store_scope = _store_scope(store_backend, workspace, db_path, assurance_dir)
     return _AssuranceBundle(
         store, archive, store_backend, signals_backend, archive_backend, store_scope,
     )
 
 
-def _store_scope(
-    store_backend: str, workspace: Path, db_path: Path | None, assurance_dir: Path
-) -> Path:
-    """The path a backend's credentials are scoped to.
-
-    One path per store, whatever the backend keeps on disk: the SQLCipher database file, the
-    private-git repository directory, or — for a backend with nothing local — the assurance
-    directory itself, which is still per-workspace and so still distinguishes two deployments.
-    """
-    if store_backend == "private-git":
-        return workspace / ".arch-assurance-git"
-    if store_backend == "sqlcipher":
-        return db_path if db_path is not None else assurance_dir / "store.db"
-    return assurance_dir
-
-
-def _build_store(
-    store_backend: str,
-    workspace: Path,
-    db_path: Path | None,
-    assurance_dir: Path,
-) -> ConfidentialAssuranceStore:
+def _build_store(store_backend: str, store_path: Path) -> ConfidentialAssuranceStore:
     if store_backend == "sqlcipher":
         from src.infrastructure.assurance._sqlcipher_store import SQLCipherAssuranceStore
 
-        return SQLCipherAssuranceStore(db_path or assurance_dir / "store.db", sole_engagement=sole_served_engagement)
+        return SQLCipherAssuranceStore(store_path, sole_engagement=sole_served_engagement)
 
     if store_backend == "pocketbase":
         return _build_pocketbase_store()
 
     if store_backend == "private-git":
-        repo_path = db_path or workspace / ".arch-assurance-git"
         from src.infrastructure.assurance._encrypted_private_git_store import (
             EncryptedPrivateGitAssuranceStore,
         )
 
-        return EncryptedPrivateGitAssuranceStore(repo_path, sole_engagement=sole_served_engagement)
+        return EncryptedPrivateGitAssuranceStore(store_path, sole_engagement=sole_served_engagement)
 
     raise ValueError(  # fail-closed — checked by settings loader, but defensive repeat
         f"Unsupported store_backend: {store_backend!r}"

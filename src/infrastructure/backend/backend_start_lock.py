@@ -1,4 +1,4 @@
-"""One start of a workspace's backend at a time.
+"""Exclusive file locks for backend launchers and serving processes.
 
 A backend is not answering for the seconds it spends building its index, and nothing about it — a
 port, a record, a probe — distinguishes that from a backend that has hung. Two starters that look in
@@ -11,8 +11,8 @@ waits for it and then plans again — which now finds the first one's backend an
 an `flock` on a file in the workspace's state directory: the kernel releases it when the holding
 process exits, so a starter that crashed leaves nothing behind to clear by hand.
 
-Taken by starters only: the bridges (`ensure_backend_running`), `arch-backend --daemon`, and the
-updater's restart. Never by the serving process itself, which a lock holder spawns and waits for.
+The bridges, daemon launcher and updater hold the start lock. A serving process takes a separate
+lock in each data directory it owns, because its launcher may still be holding the start lock.
 """
 
 from __future__ import annotations
@@ -31,6 +31,7 @@ from src.infrastructure.backend.backend_state import backend_start_lock_path
 logger = logging.getLogger(__name__)
 
 _POLL_SECONDS = 0.1
+BACKEND_DATA_LOCK_FILENAME = ".backend-serving.lock"
 
 
 @contextmanager
@@ -41,21 +42,36 @@ def backend_start_lock(workspace: Path, *, timeout_s: float) -> Iterator[None]:
     second backend beside one that is still coming up.
     """
     path = backend_start_lock_path(workspace)
+    with _exclusive_lock(path, timeout_s=timeout_s):
+        yield
+
+
+@contextmanager
+def backend_data_lock(directory: Path) -> Iterator[None]:
+    """Reserve a data directory for one serving process, without waiting."""
+    with _exclusive_lock(directory / BACKEND_DATA_LOCK_FILENAME, timeout_s=None):
+        yield
+
+
+class BackendDataInUse(RuntimeError):
+    """A serving process already holds the data directory."""
+
+
+@contextmanager
+def _exclusive_lock(path: Path, *, timeout_s: float | None) -> Iterator[None]:
     path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "a+", encoding="utf-8") as handle:
-        _acquire(handle, path, timeout_s=timeout_s)
-        try:
-            handle.seek(0)
-            handle.truncate()
-            handle.write(str(os.getpid()))
-            handle.flush()
-            yield
-        finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
+    # Keep one inode for all contenders, including after a crash. Closing the descriptor releases the lock.
+    with path.open("a+", encoding="utf-8", errors="replace") as handle:
+        _acquire(handle, path, timeout_s)
+        handle.seek(0)
+        handle.truncate()
+        handle.write(str(os.getpid()))
+        handle.flush()
+        yield
 
 
-def _acquire(handle: IO[str], path: Path, *, timeout_s: float) -> None:
-    deadline = time.monotonic() + timeout_s
+def _acquire(handle: IO[str], path: Path, timeout_s: float | None) -> None:
+    deadline = time.monotonic() + (timeout_s or 0)
     waited = False
     while True:
         try:
@@ -64,14 +80,23 @@ def _acquire(handle: IO[str], path: Path, *, timeout_s: float) -> None:
                 logger.info("Another start of this workspace's backend finished; planning again")
             return
         except BlockingIOError:
+            if timeout_s is None:
+                holder = _holder_pid(handle)
+                detail = f" (pid {holder})" if holder is not None else ""
+                raise BackendDataInUse(f"Backend data directory {path.parent} is already in use{detail}.") from None
             if not waited:
                 logger.info("Another process is starting this workspace's backend; waiting for it")
                 waited = True
             if time.monotonic() >= deadline:
-                handle.seek(0)
-                holder = handle.read().strip() or "unknown"
+                holder = _holder_pid(handle) or "unknown"
                 raise RuntimeError(
                     f"Another process (pid {holder}) has been starting this workspace's backend for "
                     f"over {timeout_s:.0f} seconds; see the backend log beside {path}."
                 ) from None
             time.sleep(_POLL_SECONDS)
+
+
+def _holder_pid(handle: IO[str]) -> str | None:
+    handle.seek(0)
+    pid = handle.read(32).strip()
+    return pid if pid.isascii() and pid.isdecimal() else None

@@ -135,18 +135,7 @@ def test_a_store_that_is_not_there_leaves_the_capability_unavailable(
 
 
 def test_the_capability_and_the_bundle_resolve_one_workspace_root() -> None:
-    """The regression this change nearly introduced, asserted so it cannot arrive later.
-
-    The store *path* is the manifest's — the factory opens exactly that file, so
-    `ARCH_ASSURANCE_DB_PATH` must move both. The *workspace root* is not: it is what the bundle is keyed
-    on, and what locates a `private-git` repository and the hash the credential account name is derived
-    from. Taking it from `manifest.workspace_root` was the obvious symmetry and would have been wrong: on
-    a deployment with both a deployment root and a private-git backend the manifest says
-    `<root>/workspace` while the bundle still uses the source tree, so the capability would have reported
-    on a repository nothing opens.
-
-    They agreed by coincidence before, both deriving a source tree. This asserts they agree on purpose.
-    """
+    """The workspace remains the bundle identity for the capability sentinel."""
     from src.infrastructure.assurance.capability import capability_for_deployment
     from src.infrastructure.mcp.assurance_mcp.context import assurance_workspace_root
 
@@ -172,20 +161,12 @@ def test_a_deployment_root_does_not_move_the_workspace_out_from_under_the_bundle
     assert capability.workspace_root == assurance_workspace_root()
 
 
-def test_the_sqlcipher_store_filename_is_never_named_in_code_again() -> None:
+def test_store_default_paths_are_never_named_in_capability_code() -> None:
     """Named directly so it cannot come back as a "harmless" default beside the manifest read.
 
     A literal here is not harmless: this is the one path in the product that decides whether a whole
     module class exists, and it disagreed with every other consumer for a release. The behaviour tests
     above catch a literal that *replaces* the manifest; this catches one that joins it.
-
-    **Scoped to `store.db`, and the scope is the finding.** A first version flagged every
-    `.arch-assurance` string and caught `.arch-assurance-git` three times — which
-    `_private_git_available` derives from the workspace root *because it must*: the deployment manifest
-    resolves `assurance_db_path` and `signals_db_path` and has no field for the private-git repository.
-    So the same gap exists one size smaller, for a non-default backend, and closing it means adding a
-    manifest field with its own resolution rules rather than editing this probe. Recorded rather than
-    fixed, and the assertion is honest about which half it covers.
 
     Parsed rather than grepped. The first version searched the file text and matched the docstring
     explaining the removed literal — a source scan that cannot tell code from prose reports the
@@ -215,11 +196,11 @@ def test_the_sqlcipher_store_filename_is_never_named_in_code_again() -> None:
         for node in ast.walk(tree)
         if isinstance(node, ast.Constant)
         and isinstance(node.value, str)
-        and "store.db" in node.value
+        and any(name in node.value for name in ("store.db", ".arch-assurance-git"))
         and id(node) not in docstrings
     ]
     assert offenders == [], (
-        "capability.py names the SQLCipher store's filename in code again instead of asking the "
+        "capability.py names a store default in code instead of asking the "
         f"manifest for it: {offenders}"
     )
     assert "resolve_manifest" in source

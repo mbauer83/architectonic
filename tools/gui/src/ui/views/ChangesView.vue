@@ -16,6 +16,7 @@
 import { computed, inject, onMounted, ref } from 'vue'
 import { Effect } from 'effect'
 import { modelServiceKey } from '../keys'
+import ChangeNotices from '../components/ChangeNotices.vue'
 import { useGitCredentialRetry } from '../composables/useGitCredentialPrompt'
 import type { ChangeSummary } from '../../domain/schemas/changes'
 import {
@@ -24,6 +25,7 @@ import {
   changedFieldsLabel,
   conditionExplanation,
   divergenceKey,
+  isLive,
   isLongValue,
   rebaseOutcomeMessage,
   stateExplanation,
@@ -114,6 +116,7 @@ onMounted(load)
     <h1 class="changes-title">
       Proposed changes
     </h1>
+    <ChangeNotices />
     <p class="changes-intro">
       Edits to artifacts owned by the enterprise repository. They are held here until they are
       accepted upstream — this repository has nowhere to write them.
@@ -255,7 +258,10 @@ onMounted(load)
           {{ rebased[change.artifact_id] }}
         </p>
 
-        <div class="changes-row__actions">
+        <div
+          v-if="isLive(change)"
+          class="changes-row__actions"
+        >
           <button
             v-if="canBeRebased(change)"
             type="button"

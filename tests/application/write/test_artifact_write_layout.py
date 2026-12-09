@@ -144,3 +144,13 @@ class TestOptimizePumlLayout:
     def test_single_group_many_elements_uses_left_to_right(self) -> None:
         result = ensure_puml_layout(_SINGLE_GROUP_MANY_ELEMENTS)
         assert "left to right" in result
+
+
+def test_a_visible_arrow_with_hidden_in_its_label_still_gets_arranged() -> None:
+    body = _SIMPLE_PUML.replace(
+        "compA --> compC : uses", "  compA  -[#blue]->  compC : <<serving>> Queue: [hidden]"
+    )
+
+    arranged = ensure_puml_layout(body)
+    assert "  compA  -[#blue]down->  compC : <<serving>> Queue: [hidden]" in arranged
+    assert ensure_puml_layout(arranged) == arranged

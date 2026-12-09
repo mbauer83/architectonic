@@ -61,7 +61,7 @@ def register_connection_read_routes(router: APIRouter) -> None:
         direction: Literal["any", "outbound", "inbound"] = "any",
         conn_type: str | None = None,
     ) -> dict[str, Any]:
-        """One page of the connections touching `entity_id`, by artifact id."""
+        """One page of the connections touching `entity_id`, by artifact id. `conn_type` filters by connection type."""
         conns = s.get_repo().find_connections_for(entity_id, direction=direction, conn_type=conn_type)
         cut = page_in_order(conns, key=by_artifact_id, request=page)
         return {**page_body(cut), "items": [s.connection_to_dict(c) for c in cut.items]}
@@ -104,9 +104,9 @@ def register_connection_read_routes(router: APIRouter) -> None:
         )] = None,
         artifact_type: Annotated[list[str] | None, Query(
             description=(
-                "Match entities, diagrams and documents with these types (a diagram's type is its "
-                "diagram_type, and 'diagram' names every diagram; a document's type is its doc_type), "
-                "as the artifact listing does. Scratchpads, their notes and candidate "
+                "Match entities, connections, diagrams and documents with these types, as the artifact listing does. "
+                "A connection's type is its conn_type. A diagram's type is its diagram_type, and 'diagram' names "
+                "every diagram. A document's type is its doc_type. Scratchpads, their notes and candidate "
                 "architectures have no type, so naming one leaves them out."
             ),
         )] = None,

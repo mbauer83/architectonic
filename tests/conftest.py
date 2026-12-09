@@ -23,6 +23,7 @@ from tests.support.shard_durations import duration_coverage
 #: Fixtures shared across directories, kept out of this file so it stays a list of process guards.
 pytest_plugins = [
     "tests.support.change_submission_fixtures",
+    "tests.support.review_access_fixtures",
     "tests.support.rendered_model_fixtures",
     "tests.support.self_model_fixtures",
 ]
