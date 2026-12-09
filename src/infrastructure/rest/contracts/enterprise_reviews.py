@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Literal
 
+from pydantic import Field
+
 from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
@@ -52,8 +54,8 @@ class ReviewedChange(ReviewedChangeSummary):
 class StandingCounts(Closed):
     """How many of a review's changes stand where."""
 
-    open: int
-    moved_upstream: int
+    open: int = Field(description="Changes that remain open and have not moved upstream.")
+    moved_upstream: int = Field(description="Undecided changes that moved upstream. Add to open for the remainder.")
     accepted: int
     rejected: int
     upstream: int
@@ -90,7 +92,7 @@ class ReviewSummaryFields(Closed):
     engagement: str
     #: Who asked for the branch's latest commit that says; empty where none does.
     submitted_by: str
-    submitted_at: str
+    submitted_at: str = Field(description="Review tip commit time in UTC, or empty when unavailable.")
     counts: StandingCounts
     #: How many changes of each kind.
     kinds: dict[str, int]

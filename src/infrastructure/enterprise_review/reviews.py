@@ -10,6 +10,7 @@ id for as long as its decisions are kept: from the records, which name each chan
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 
@@ -104,10 +105,13 @@ def _origin(enterprise_root: Path, base: str, tip: str) -> ReviewOrigin:
     was committed."""
     rc, out, _ = run_repo_git(enterprise_root, "log", "--format=%B%x00", f"{base}..{tip}")
     messages = [message for message in out.split("\0") if message.strip()] if rc == 0 else []
-    _, when, _ = run_repo_git(enterprise_root, "log", "-1", "--format=%cI", tip)
+    rc, when, _ = run_repo_git(enterprise_root, "log", "-1", "--format=%cI", tip)
+    submitted_at = ""
+    if rc == 0 and when:
+        submitted_at = datetime.fromisoformat(when).astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     return ReviewOrigin(
         engagement=_latest(messages, ENGAGEMENT_TRAILER), submitted_by=_latest(messages, REQUESTED_BY_TRAILER),
-        submitted_at=when,
+        submitted_at=submitted_at,
     )
 
 

@@ -85,7 +85,7 @@ def _refused(refused: ReviewRefused) -> ApiError:
 @router.post("/api/reviews/{review_id}/accept", tags=[TAG_CHANGES],
     summary="Accept a consistent selection of a review's changes into the enterprise repository",
     response_model=AcceptChangesResponse,
-    responses={**REMOTE_WRITE_RESPONSES, 404: error_response("No open review has that id"), 409: ELSEWHERE},
+    responses={**REMOTE_WRITE_RESPONSES, 404: error_response("No review has that id"), 409: ELSEWHERE},
     operation_id="changes_accept_changes")
 def accept_review_changes(review_id: str, body: AcceptChangesRequest) -> dict[str, Any]:
     """One new commit on `main` carrying the chosen changes, and with `include_needed` what they need; verified
@@ -108,7 +108,7 @@ def accept_review_changes(review_id: str, body: AcceptChangesRequest) -> dict[st
 @router.post("/api/reviews/{review_id}/reject", tags=[TAG_CHANGES],
     summary="Reject everything left open on a review, with a reason",
     response_model=RejectChangesResponse,
-    responses={**REMOTE_WRITE_RESPONSES, 404: error_response("No open review has that id"), 409: ELSEWHERE},
+    responses={**REMOTE_WRITE_RESPONSES, 404: error_response("No review has that id"), 409: ELSEWHERE},
     operation_id="changes_reject_changes")
 def reject_review_changes(review_id: str, body: RejectChangesRequest) -> dict[str, Any]:
     """Record the rejection of everything open, as the caller read it, with the reason the proposing engagement

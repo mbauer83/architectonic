@@ -17339,7 +17339,10 @@ export interface components {
             };
             /** Review Id */
             review_id: string;
-            /** Submitted At */
+            /**
+             * Submitted At
+             * @description Review tip commit time in UTC, or empty when unavailable.
+             */
             submitted_at: string;
             /** Submitted By */
             submitted_by: string;
@@ -19359,7 +19362,10 @@ export interface components {
             main: string;
             /** Review Id */
             review_id: string;
-            /** Submitted At */
+            /**
+             * Submitted At
+             * @description Review tip commit time in UTC, or empty when unavailable.
+             */
             submitted_at: string;
             /** Submitted By */
             submitted_by: string;
@@ -20346,9 +20352,15 @@ export interface components {
         StandingCounts: {
             /** Accepted */
             accepted: number;
-            /** Moved Upstream */
+            /**
+             * Moved Upstream
+             * @description Undecided changes that moved upstream. Add to open for the remainder.
+             */
             moved_upstream: number;
-            /** Open */
+            /**
+             * Open
+             * @description Changes that remain open and have not moved upstream.
+             */
             open: number;
             /** Rejected */
             rejected: number;
@@ -39787,7 +39799,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description No open review has that id */
+            /** @description No review has that id */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -39896,7 +39908,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description No open review has that id */
+            /** @description No review has that id */
             404: {
                 headers: {
                     [name: string]: unknown;
