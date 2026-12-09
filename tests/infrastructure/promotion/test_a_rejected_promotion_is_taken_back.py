@@ -80,6 +80,7 @@ def _promote_and_have_it_rejected(workspace, tmp_path: Path, stated: dict[str, s
     return notice
 
 
+@pytest.mark.verifies("REQ@1796829054.ssictCM")
 @pytest.mark.parametrize(
     ("stated", "forget"),
     [

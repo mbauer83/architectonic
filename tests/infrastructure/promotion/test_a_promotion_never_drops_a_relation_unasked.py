@@ -63,6 +63,7 @@ def test_the_plan_lists_each_relation_that_leaves_with_what_may_be_stated(relati
     assert listed[DIRECTED]["target_name"] == "Influenced Requirement"
 
 
+@pytest.mark.verifies("REQ@1796829054.ssictCM")
 def test_a_plan_with_a_relation_nobody_decided_is_refused_naming_it(relations_workspace) -> None:
     client, engagement, _enterprise, _repo = relations_workspace
     before = owned_relations(engagement)

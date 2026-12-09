@@ -10,6 +10,8 @@ import type {
   ReviewedFieldSchema,
   StandingCountsSchema,
   StandingSchema,
+  TakeBackOutcomeSchema,
+  TakenBackPromotionSchema,
 } from './reviews'
 
 /**
@@ -52,6 +54,15 @@ describe('the review of the enterprise repository', () => {
   it('decodes what a rejection decided', () => {
     expectTypeOf<SchemaType<typeof RejectOutcomeSchema>>().toEqualTypeOf<
       Immutable<components['schemas']['RejectChangesResponse']>
+    >()
+  })
+
+  it('decodes what taking rejected promotions back did, and each promotion taken back', () => {
+    expectTypeOf<SchemaType<typeof TakeBackOutcomeSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['TakeBackResponse']>
+    >()
+    expectTypeOf<SchemaType<typeof TakenBackPromotionSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['TakenBackPromotion']>
     >()
   })
 

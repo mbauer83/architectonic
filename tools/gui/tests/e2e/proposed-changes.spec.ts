@@ -24,6 +24,7 @@ const CHANGE = {
   state: 'draft' as const,
   condition: 'current' as const,
   divergence: [{ field: 'summary', proposed: 'My wording.', current: 'The enterprise wording.', moved_upstream: false }],
+  rejection: null,
 }
 
 const serve = async (page: import('@playwright/test').Page, changes: unknown[]) => {
@@ -209,6 +210,56 @@ test.describe('taking a change back', () => {
 
     await expect(page.getByText(/Nothing changed yet/i)).toBeVisible()
     expect(discarded).toContain('PCH%40')
+  })
+})
+
+test.describe('a rejected promotion', () => {
+  const NOTICE = {
+    notice_id: '20261208T112044Z-8c21', review_id: '20261208-091402', decided_by: 'r.hahn',
+    decided_at: '2026-12-08T11:20:44.000Z', reason: 'The ledger is being remodelled.',
+    expires_at: '2027-03-08T11:20:44Z',
+    changes: [
+      { kind: 'entity', artifact_id: 'REQ@1.a.settle-in-a-day', name: 'Settle in a day', rejected_as: 'promotion' },
+    ],
+  }
+  const OUTCOME = {
+    notice_id: NOTICE.notice_id, dry_run: true, executed: false, skipped: [], verification_errors: [],
+    taken_back: [{
+      artifact_id: 'REQ@1.a.settle-in-a-day', kind: 'entity', name: 'Settle in a day',
+      reference_id: 'GAR@2.b.settle-in-a-day', restored_to: 'model/motivation/requirement/REQ@1.a.settle-in-a-day.md',
+      origin: 'recorded', relations_restored: ['REQ@1.a---REQ@3.c@@archimate-influence'], stand_ins_removed: [],
+      not_restored: [], removed_from_enterprise_checkout: true,
+    }],
+  }
+
+  test('is taken back from its notice: shown first, written on confirmation', async ({ page }) => {
+    await serve(page, [])
+    await page.route('**/api/change-notices?*', (route) => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ items: [NOTICE], next_cursor: null, total: 1 }),
+    }))
+    const asked: boolean[] = []
+    await page.route('**/api/change-notices/*/take-back', async (route) => {
+      const dryRun = (route.request().postDataJSON() as { dry_run: boolean }).dry_run
+      asked.push(dryRun)
+      await route.fulfill({
+        status: 200, contentType: 'application/json',
+        body: JSON.stringify(dryRun ? OUTCOME : { ...OUTCOME, dry_run: false, executed: true }),
+      })
+    })
+    await page.goto('/changes')
+
+    await page.getByRole('button', { name: 'Take back into this engagement' }).click()
+
+    const offer = page.getByTestId('notice-take-back')
+    await expect(offer).toContainText('Taking back would restore:')
+    await expect(offer).toContainText('model/motivation/requirement/REQ@1.a.settle-in-a-day.md')
+    expect(asked).toEqual([true])
+
+    await page.getByTestId('take-back-confirm').click()
+
+    await expect(offer).toContainText('Taken back into this engagement:')
+    expect(asked).toEqual([true, false])
   })
 })
 
