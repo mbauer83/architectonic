@@ -8,8 +8,8 @@
 import { expect, test, type Page } from '@playwright/test'
 
 /** Three layers, and two elements of one type: layer boxes and a type box are computed. */
-const BOXED = 'REQ@1777135513.nnvsra.write-composable-maintainable-intelligible-code'
-const BOXED_ALIAS = 'REQ_nnvsra'
+const BOXED = 'REQ@1796315253.A7OpqmJ.serve-several-engagements-from-one-deployment'
+const BOXED_ALIAS = 'REQ_A7OpqmJ'
 const MEMBERS = [
   'ACT@1712870400.Pp8Qq8.developer', 'APP@1776149382.lmO0mp.gui-authoring-tool', 'APP@1780783991.v6AXNw.ai-agent-host',
   BOXED,

@@ -118,6 +118,7 @@ READ_CALLS: tuple[ToolCall, ...] = (
     ToolCall("artifact_aibom_coverage"),
     ToolCall("artifact_verify"),
     ToolCall("artifact_list_changes"),
+    ToolCall("artifact_list_change_notices"),
     ToolCall("artifact_query_icons"),
     ToolCall("artifact_query_diagram_layout", lambda s: {"artifact_id": s.diagram_id}, ("diagram_id",)),
     ToolCall("artifact_query_document_tables", lambda s: {"artifact_id": s.document_id}, ("document_id",)),

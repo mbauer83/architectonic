@@ -13,6 +13,7 @@ port, prints one line of JSON saying where it is, and serves until its standard 
 
 from __future__ import annotations
 
+import argparse
 import json
 import signal
 import subprocess
@@ -74,7 +75,8 @@ def _stop(_signal: int, _frame: object) -> None:
     raise SystemExit(0)
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0]).parse_args(argv)
     signal.signal(signal.SIGTERM, _stop)
     with tempfile.TemporaryDirectory(prefix="arch-fixture-") as directory, fixture_backend(
         Path(directory), admin_mode=True, grow=publish_a_review,
