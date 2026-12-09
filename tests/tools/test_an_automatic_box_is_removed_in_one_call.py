@@ -52,6 +52,19 @@ def test_the_layout_read_names_the_automatic_box_by_the_key_the_removal_takes(di
     assert _box_keys(repo, artifact_id)[BUSINESS] == "domain"
 
 
+def test_the_layout_read_names_an_own_box_as_its_author_does_without_the_stereotype_drawn_above_it(
+    diagram: tuple[Path, str, Path],  # noqa: F811
+) -> None:
+    repo, artifact_id, _path = diagram
+    assert mcp.artifact_edit_diagram(
+        artifact_id=artifact_id, rendering_options={"layer_boxes": "own"}, dry_run=False, repo_root=str(repo),
+    )["wrote"]
+
+    read = artifact_query_diagram_layout(artifact_id, repo_root=str(repo))
+
+    assert {box["label"] for box in read["boxes"]} == {"Business", "Application"}  # type: ignore[attr-defined]
+
+
 def test_removing_an_automatic_layer_box_makes_the_others_own_and_keeps_its_members(
     diagram: tuple[Path, str, Path],  # noqa: F811
 ) -> None:

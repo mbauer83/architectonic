@@ -33,10 +33,7 @@ type Entry = dict[str, object]
 
 
 def _label(picture: RenderedPicture, alias: str) -> str:
-    """The title a box is drawn with, without the stereotype PlantUML sets above it (`«BusinessGrouping»`)."""
-    return " ".join(
-        word.text for word in picture.boxes[alias].words if not (word.text.startswith("«") and word.text.endswith("»"))
-    )
+    return picture.boxes[alias].title
 
 
 def _kind(picture: RenderedPicture, diagram: LaidOutDiagram, alias: str) -> BoxKind:
