@@ -1,4 +1,5 @@
 import { Schema } from 'effect'
+import { HandDrawnSchema } from './handDrawn'
 
 /**
  * The backend's error envelope, decoded.
@@ -254,16 +255,7 @@ export const ReviewRefusalDetailsSchema = Schema.Struct({
 export const DrawnByHandDetailsSchema = Schema.Struct({
   field: Schema.String,
   manual_layout: Schema.Boolean,
-  hand_drawn: Schema.Struct({
-    boxes: Schema.Array(Schema.String),
-    elements: Schema.Array(Schema.String),
-    relations: Schema.Array(Schema.Struct({
-      source: Schema.String,
-      target: Schema.String,
-      type: Schema.optional(Schema.NullOr(Schema.String)),
-    })),
-    directions: Schema.Array(Schema.String),
-  }),
+  hand_drawn: HandDrawnSchema,
 })
 
 export const ErrorDetailsSchema = Schema.Union(

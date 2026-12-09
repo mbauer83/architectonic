@@ -30,6 +30,7 @@ from src.infrastructure.rest.contracts.entities import (
     EntityDisplayItemResponse,
     EntitySummary,
 )
+from src.infrastructure.rest.contracts.hand_drawn import HandDrawnResponse as HandDrawnResponse
 from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.viewpoints import ViewpointApplicationResponse
 from src.infrastructure.rest.contracts.wire_nulls import NullsOmitted
@@ -286,26 +287,6 @@ class DiagramPreviewResponse(NullsOmitted):
     authored_groupings: list[AuthoredGroupingResponse] | None = None
     boxes_written_down: list[NamedBoxResponse]
     boxes_replaced: list[NamedBoxResponse]
-
-
-class HandDrawnRelationResponse(NullsOmitted):
-    """A relation only a hand-drawn picture has: its two ends by name, and the model's type for it."""
-
-    source: str
-    target: str
-    #: As a reader names it (`assignment`). Absent where the diagram's connections give the pair no one type.
-    type: str | None = None
-
-
-class HandDrawnResponse(NullsOmitted):
-    """What a hand-drawn picture has that its generated picture would not, named as a reader sees it: boxes
-    by their labels, elements by their names, relations by the names of their ends — never PlantUML aliases."""
-
-    boxes: list[str]
-    elements: list[str]
-    relations: list[HandDrawnRelationResponse]
-    #: A layout direction the picture states, `left to right`.
-    directions: list[str]
 
 
 class DiagramDetailResponse(NullsOmitted):

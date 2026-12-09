@@ -12972,7 +12972,7 @@ export interface components {
         DrawnByHandDetails: {
             /** Field */
             field: string;
-            hand_drawn: components["schemas"]["HandDrawnDetails"];
+            hand_drawn: components["schemas"]["HandDrawnResponse"];
             /** Manual Layout */
             manual_layout: boolean;
         };
@@ -15495,34 +15495,6 @@ export interface components {
             node: string;
             /** Text */
             text: string;
-        };
-        /**
-         * HandDrawnDetails
-         * @description What a hand-drawn picture has that its generated picture would not, as the diagram read names it
-         *     (`hand_drawn`): boxes by their labels, elements by their names, relations by the names of their ends.
-         */
-        HandDrawnDetails: {
-            /** Boxes */
-            boxes: string[];
-            /** Directions */
-            directions: string[];
-            /** Elements */
-            elements: string[];
-            /** Relations */
-            relations: components["schemas"]["HandDrawnRelationDetails"][];
-        };
-        /**
-         * HandDrawnRelationDetails
-         * @description A relation only the hand-drawn picture has: its two ends by name, and the model's type for it where
-         *     the diagram's connections give the pair exactly one.
-         */
-        HandDrawnRelationDetails: {
-            /** Source */
-            source: string;
-            /** Target */
-            target: string;
-            /** Type */
-            type?: string | null;
         };
         /**
          * HandDrawnRelationResponse
