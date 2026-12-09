@@ -44,7 +44,7 @@ class AuthoredGroupingResponse(NullsOmitted):
     groups: list["AuthoredGroupingResponse"] | None = None
     stereotype: str | None = None
     #: ``type`` on a listed box written down from a computed type box no rule could state: one of the diagram's
-    #: own type boxes, which re-checking *Draw type boxes automatically* replaces. Absent on a box an author drew.
+    #: own type boxes, which choosing *Type boxes: automatic* replaces. Absent on a box an author drew.
     box_kind: Literal["type"] | None = Field(default=None, alias="box-kind")
 
 

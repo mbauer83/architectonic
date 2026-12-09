@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 //
-// B200 test 12: an option the type declares as a switch is drawn as a checkbox in the *Automatic* group,
-// beside *Arrange automatically*, and any other option as a choice under *Drawing* — built from the
-// declaration, with no option named in the component.
+// B200 test 12: an option the type declares as a switch is drawn in the *Automatic* group, beside *Arrange
+// automatically*, as a choice between its two states in the declaration's words with its hint beneath — not as a
+// checkbox — and any other option as a choice under *Drawing*. Built from the declaration, with no option named
+// in the component.
 
 import { afterEach, describe, expect, it } from 'vitest'
 import { createApp, h, nextTick, type App } from 'vue'
@@ -14,9 +15,9 @@ const CHOICE: RenderingOption = {
   values: [{ value: 'down', label: 'Down' }, { value: 'across', label: 'Across' }],
 }
 const SWITCH: RenderingOption = {
-  name: 'any_boxes', label: 'Draw some boxes automatically', description: 'Boxes.', default: 'auto',
-  values: [{ value: 'auto', label: 'Automatically' }, { value: 'mine', label: 'Mine' }],
-  switch: { on: 'auto', off: 'mine', short_label: 'Some boxes', computes: 'type' },
+  name: 'any_boxes', label: 'Some boxes', description: 'Boxes.', default: 'auto',
+  values: [{ value: 'auto', label: 'computed' }, { value: 'mine', label: 'mine' }],
+  switch: { on: 'auto', off: 'mine', hint: 'Boxes that are mine can be renamed.', computes: 'type' },
 }
 
 let app: App | null = null
@@ -44,14 +45,21 @@ const mounted = async (values: Record<string, string>, chosen: [string, string][
 }
 
 describe('DiagramRenderingOptions', () => {
-  it('draws a switch as a checkbox in the Automatic group and a choice under Drawing', async () => {
+  it('draws a switch as two states with its hint in the Automatic group and a choice under Drawing', async () => {
     const host = await mounted({}, [])
 
     const automatic = host.querySelector('[data-testid="diagram-automatic-options"]')
-    const box = automatic?.querySelector<HTMLInputElement>('[data-testid="rendering-option-any_boxes"]')
-    expect(box?.type).toBe('checkbox')
-    expect(box?.checked).toBe(true)
-    expect(automatic?.textContent).toContain('Draw some boxes automatically')
+    const choice = automatic?.querySelector('[data-testid="rendering-option-any_boxes"]')
+    expect(choice?.getAttribute('role')).toBe('radiogroup')
+    expect(choice?.querySelector('.label')?.textContent).toBe('Some boxes')
+    expect([...(choice?.querySelectorAll('label') ?? [])].map((one) => one.textContent.trim()))
+      .toEqual(['computed', 'mine'])
+    expect(choice?.querySelector('.hint')?.textContent).toBe('Boxes that are mine can be renamed.')
+    const computed = automatic?.querySelector<HTMLInputElement>('[data-testid="rendering-option-any_boxes-auto"]')
+    expect(computed?.type).toBe('radio')
+    expect(computed?.checked).toBe(true)
+    expect(automatic?.querySelector<HTMLInputElement>('[data-testid="rendering-option-any_boxes-mine"]')?.checked)
+      .toBe(false)
     const arrange = automatic?.querySelector<HTMLInputElement>('[data-testid="automatic-arrange"]')
     expect(arrange?.checked && arrange.disabled).toBe(true)
     const drawing = host.querySelector('[data-testid="diagram-rendering-options"]')
@@ -59,13 +67,13 @@ describe('DiagramRenderingOptions', () => {
     expect(drawing?.querySelector('[data-testid="rendering-option-any_boxes"]')).toBeNull()
   })
 
-  it('chooses the off value when unchecked and the on value when checked', async () => {
+  it('chooses the value of the state clicked', async () => {
     const chosen: [string, string][] = []
     const host = await mounted({ any_boxes: 'mine' }, chosen)
-    const box = host.querySelector<HTMLInputElement>('[data-testid="rendering-option-any_boxes"]')
-    expect(box?.checked).toBe(false)
+    expect(host.querySelector<HTMLInputElement>('[data-testid="rendering-option-any_boxes-mine"]')?.checked)
+      .toBe(true)
 
-    box?.click()
+    host.querySelector<HTMLInputElement>('[data-testid="rendering-option-any_boxes-auto"]')?.click()
     await nextTick()
 
     expect(chosen).toEqual([['any_boxes', 'auto']])

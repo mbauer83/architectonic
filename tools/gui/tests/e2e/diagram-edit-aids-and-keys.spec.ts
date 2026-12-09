@@ -167,7 +167,7 @@ test('a box moved by its title unchecks Arrange; checking it again asks, then pu
   await page.mouse.move(at!.x + at!.width / 2 - 30, at!.y + at!.height / 2 + 24, { steps: 8 })
   await page.mouse.up()
   await expect(arrange).not.toBeChecked()
-  await expect(page.getByTestId('automatic-layer_boxes')).toBeChecked()
+  await expect(page.getByTestId('box-switch-layer_boxes-automatic')).toBeChecked()
 
   await arrange.click()
   await expect(page.getByTestId('automatic-question')).toContainText('Arrange automatically again?')

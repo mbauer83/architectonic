@@ -633,12 +633,18 @@ rendering-options:
   type_boxes: automatic
 ```
 
-Turning one to `own` writes the boxes of that kind drawn now down as the diagram's groupings: a layer box
-as `{rule: {domain: …}}`, a type box as `{rule: {type: …}}` inside the box round it. A type box that a rule
+Turning one to `own` hands the boxes of that kind drawn now over to the diagram. No box is removed and
+nothing moves: the picture stays as it is, and the boxes are written down as the diagram's groupings, a layer
+box as `{rule: {domain: …}}`, a type box as `{rule: {type: …}}` inside the box round it. A type box that a rule
 cannot state exactly, such as a type boxed on one side of a flow and bare on the other, is written down as a
-listed grouping marked `box-kind: type`. The picture does not change. From then on an element joins an own
-box its rule admits, and no box of that kind is added: an element of a layer with no box stands outside any
-box. Turning the option back to `automatic` replaces the diagram's own boxes of that kind with computed ones;
+listed grouping marked `box-kind: type`. The diagram's own boxes can be renamed, deleted and nested like any
+grouping. From then on an element joins an own box its rule admits, and no box of that kind is added: an
+element of a layer with no box stands outside any box.
+
+The editor shows each option as a choice between its two states, *Layer boxes: automatic | own* and *Type
+boxes: automatic | own*, on the canvas edit bar and in the create and edit forms.
+
+Turning the option back to `automatic` replaces the diagram's own boxes of that kind with computed ones;
 boxes you drew yourself stay. `artifact_edit_diagram` answers `boxes_written_down` and `boxes_replaced`, and a
 dry run answers them without writing.
 

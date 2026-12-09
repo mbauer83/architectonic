@@ -42,9 +42,10 @@ RENDERING_OPTIONS_ARGUMENT = (
     "structure.rendering_options). A name or value the type does not offer is refused. On edit, values are "
     "laid over the stored ones (omit to keep them) and the body is redrawn with them, except a body kept as "
     "written (manual-layout); a value equal to the default is not stored. An option whose two values are "
-    "automatic | own is a box switch (ArchiMate: layer_boxes, type_boxes): `own` writes the boxes of that kind "
-    "drawn now down as the diagram's own groupings, and the picture does not change; `automatic` replaces "
-    "those groupings with computed boxes, keeping every box an author drew. The answer names them "
+    "automatic | own is a box switch (ArchiMate: layer_boxes, type_boxes). `own` hands the boxes of that kind "
+    "drawn now over to the diagram as its own groupings: none is removed and the picture does not change, and "
+    "they can then be renamed, deleted and nested. `automatic` replaces those groupings with computed boxes, "
+    "keeping every box an author drew. The answer names them "
     "(boxes_written_down, boxes_replaced); dry_run answers the same and writes nothing."
 )
 

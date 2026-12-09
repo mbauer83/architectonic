@@ -80,7 +80,7 @@ def automatic_boxes_made_own(
             raise ValueError(f"'{key}' names an automatic box, and this diagram's type computes none of that kind.")
         if chosen[option.name] != option.switch.on:
             raise ValueError(
-                f"'{key}' names an automatic box, and this diagram's {option.switch.short_label.lower()} are its "
+                f"'{key}' names an automatic box, and this diagram's {option.label.lower()} are its "
                 "own: name the grouping by its id, as the layout read and the diagram read give it."
             )
         turned[option.name] = option.switch.off

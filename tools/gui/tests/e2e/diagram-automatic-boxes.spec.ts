@@ -108,33 +108,54 @@ test('an emptied box is deleted from its menu after the move that emptied it', a
   await expect(page.getByTestId('change-list')).not.toContainText('Remove empty box')
 })
 
-test('unchecking a box switch makes the automatic boxes the diagram’s own, and re-checking gives them back', async ({ page }) => {
+/**
+ * Where every box and element is drawn, within the picture: measured from the picture's own top-left corner,
+ * because the window may shift the picture as a whole by a few pixels when the page around it changes.
+ */
+const boxesDrawn = async (page: Page): Promise<string[]> => {
+  const drawn = await page.getByTestId('layout-lab-canvas').locator('g.lab-box > rect, g.lab-element .lab-grip')
+    .evaluateAll((shapes) => shapes.map((shape) => {
+      const at = shape.getBoundingClientRect()
+      return [at.x, at.y, at.width, at.height]
+    }))
+  const [left, top] = [Math.min(...drawn.map((at) => at[0])), Math.min(...drawn.map((at) => at[1]))]
+  return drawn.map(([x, y, w, h]) => [x - left, y - top, w, h].map(Math.round).join(',')).sort()
+}
+
+test('choosing own hands the automatic boxes over to the diagram where they are drawn, and automatic gives them back', async ({ page }) => {
   await edit(page)
   const [automatic, own] = [await marked(page, 'automatic'), await marked(page, 'own')]
   expect(automatic).toBeGreaterThan(1)
-  const layers = page.getByTestId('automatic-layer_boxes')
-  await expect(layers).toBeChecked()
+  // Two states under the option's own words, not a checkbox: the boxes are still drawn when they are own.
+  await expect(page.getByTestId('box-switch-layer_boxes')).toHaveText(/Layer boxes:\s*automatic\s*own/)
+  const [layersAutomatic, layersOwn] = [
+    page.getByTestId('box-switch-layer_boxes-automatic'), page.getByTestId('box-switch-layer_boxes-own'),
+  ]
+  await expect(layersAutomatic).toBeChecked()
+  const before = await boxesDrawn(page)
 
   let preview = previewed(page)
-  await layers.click()
+  await layersOwn.click()
   expect((await preview).ok()).toBe(true)
-  await expect(layers).not.toBeChecked()
+  await expect(layersOwn).toBeChecked()
   // The layer boxes are the diagram's own now, drawn as they were; the type box inside one stays automatic.
   const left = await marked(page, 'automatic')
   expect(left).toBeGreaterThan(0)
   expect(left).toBeLessThan(automatic)
   await expect(marks(page).filter({ hasText: 'own' })).toHaveCount(own + automatic - left)
+  // Handed over, not redrawn: every box is where it was.
+  expect(await boxesDrawn(page)).toEqual(before)
   await page.getByTestId('change-count').click()
-  await expect(page.getByTestId('change-list')).toContainText('Layer boxes: this diagram\'s own from now on')
+  await expect(page.getByTestId('change-list')).toContainText('Layer boxes: own — handed over to this diagram as drawn')
   await shot(page, '3-layer-boxes-own')
   await page.keyboard.press('Escape')
 
-  // Straight after the uncheck the own boxes are the automatic ones: nothing is asked.
+  // Straight after the handover the own boxes are the automatic ones: nothing is asked.
   preview = previewed(page)
-  await layers.click()
+  await layersAutomatic.click()
   expect((await preview).ok()).toBe(true)
   await expect(page.getByTestId('automatic-question')).toHaveCount(0)
-  await expect(layers).toBeChecked()
+  await expect(layersAutomatic).toBeChecked()
   await expect(marks(page).filter({ hasText: 'automatic' })).toHaveCount(automatic)
 })
 
@@ -144,10 +165,10 @@ test('an automatic box deleted from its menu is the diagram’s own first, and s
   const business = page.getByTestId('layout-lab-canvas').locator('g.lab-box[data-alias="DOM_business"] > .lab-grip')
   await business.click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Delete box' }).click()
-  await expect(page.getByTestId('automatic-layer_boxes')).not.toBeChecked()
+  await expect(page.getByTestId('box-switch-layer_boxes-own')).toBeChecked()
   await expect(page.getByTestId('layout-lab-canvas').locator('g.lab-box').filter({ hasText: 'Business' })).toHaveCount(0)
   await page.getByTestId('change-count').click()
-  await expect(page.getByTestId('change-list')).toContainText('Layer boxes: this diagram\'s own from now on')
+  await expect(page.getByTestId('change-list')).toContainText('Layer boxes: own — handed over to this diagram as drawn')
   await expect(page.getByTestId('change-list')).toContainText('Box deleted: Business')
   // The layer boxes written down are the boxes they were, and the type box is still computed: neither is listed.
   await expect(page.getByTestId('change-list')).not.toContainText('Box added')

@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 //
-// B200 test 13: the Automatic group draws a checkbox per box switch the type declares (short label on the bar,
-// full name as accessible name). Unchecking stages the option as one step and asks nothing; re-checking over
-// own boxes the session changed asks first, naming them, while re-checking straight after the uncheck asks
-// nothing.
+// B200 test 13: the Automatic group draws each box switch the type declares as a choice between its two states,
+// in the declaration's words ("Layer boxes: automatic | own") with its hint as the tooltip — never as a checkbox,
+// which reads as shown and hidden. Choosing own stages the option as one step and asks nothing; choosing
+// automatic over own boxes the session changed asks first, naming them, while choosing it straight after the
+// handover asks nothing.
 
 import { afterEach, describe, expect, it } from 'vitest'
 import { createApp, h, nextTick, ref, type App } from 'vue'
@@ -12,9 +13,9 @@ import type { DiagramEditMode } from '../../composables/useDiagramEditMode'
 import type { AuthoredGrouping } from '../../../domain/authoredGrouping'
 
 const LAYERS = {
-  name: 'layer_boxes', label: 'Draw layer boxes automatically', description: 'Layer boxes.', default: 'automatic',
-  values: [{ value: 'automatic', label: 'Automatically' }, { value: 'own', label: 'Own' }],
-  switch: { on: 'automatic', off: 'own', short_label: 'Layer boxes', computes: 'domain' },
+  name: 'layer_boxes', label: 'Layer boxes', description: 'Layer boxes.', default: 'automatic',
+  values: [{ value: 'automatic', label: 'automatic' }, { value: 'own', label: 'own' }],
+  switch: { on: 'automatic', off: 'own', hint: 'Own layer boxes can be renamed.', computes: 'domain' },
 }
 const BUSINESS: AuthoredGrouping = { id: 'g-Biz001', label: 'Business', 'entity-ids': [], rule: { domain: 'business' } }
 
@@ -53,18 +54,26 @@ const mounted = async (groupings: readonly AuthoredGrouping[], stored: Record<st
   return { host, steps, state }
 }
 
+const state = (host: HTMLElement, value: string) =>
+  host.querySelector<HTMLInputElement>(`[data-testid="box-switch-layer_boxes-${value}"]`)
+
 describe('the Automatic group', () => {
-  it('draws the switch with its short label and its full name as accessible name', async () => {
+  it('draws the switch as two states under the declared words, with the hint as its tooltip', async () => {
     const { host } = await mounted([])
-    const box = host.querySelector<HTMLInputElement>('[data-testid="automatic-layer_boxes"]')
-    expect(box?.checked).toBe(true)
-    expect(box?.getAttribute('aria-label')).toBe('Draw layer boxes automatically')
-    expect(box?.parentElement?.textContent).toContain('Layer boxes')
+    const choice = host.querySelector('[data-testid="box-switch-layer_boxes"]')
+    expect(choice?.getAttribute('role')).toBe('radiogroup')
+    expect(choice?.getAttribute('aria-label')).toBe('Layer boxes')
+    expect(choice?.getAttribute('title')).toBe('Own layer boxes can be renamed.')
+    expect(choice?.textContent.replace(/\s+/g, ' ').trim()).toBe('Layer boxes: automatic own')
+    expect(state(host, 'automatic')?.type).toBe('radio')
+    expect(state(host, 'automatic')?.checked).toBe(true)
+    expect(state(host, 'own')?.checked).toBe(false)
+    expect(host.querySelector('input[type="checkbox"][data-testid^="box-switch"]')).toBeNull()
   })
 
-  it('stages an uncheck as one step and asks nothing', async () => {
+  it('stages the handover as one step and asks nothing', async () => {
     const { host, steps } = await mounted([])
-    host.querySelector<HTMLInputElement>('[data-testid="automatic-layer_boxes"]')?.click()
+    state(host, 'own')?.click()
     await settle()
     expect(steps.map((one) => one.options)).toEqual([{ layer_boxes: 'own' }])
     expect(host.querySelector('[data-testid="automatic-question"]')).toBeNull()
@@ -72,22 +81,22 @@ describe('the Automatic group', () => {
 
   it('asks before replacing own boxes the session did not just write down, naming them', async () => {
     const { host, steps } = await mounted([{ ...BUSINESS, label: 'Core business' }], { layer_boxes: 'own' })
-    host.querySelector<HTMLInputElement>('[data-testid="automatic-layer_boxes"]')?.click()
+    state(host, 'automatic')?.click()
     await settle()
     expect(steps).toEqual([])
-    expect(host.querySelector('[data-testid="automatic-question"]')?.textContent)
-      .toContain('Draw layer boxes automatically again? The diagram\'s own layer boxes are replaced: Core business.')
+    expect(host.querySelector('[data-testid="automatic-question"]')?.textContent).toContain(
+      'Layer boxes automatic again? This diagram\'s own layer boxes are replaced by computed ones: Core business.',
+    )
     host.querySelector<HTMLButtonElement>('[data-testid="automatic-question-confirm"]')?.click()
     await settle()
     expect(steps.map((one) => one.options)).toEqual([{ layer_boxes: 'automatic' }])
   })
 
-  it('asks nothing when re-checking straight after the uncheck', async () => {
+  it('asks nothing when automatic is chosen straight after the handover', async () => {
     const { host, steps } = await mounted([])
-    const box = () => host.querySelector<HTMLInputElement>('[data-testid="automatic-layer_boxes"]')
-    box()?.click()
+    state(host, 'own')?.click()
     await settle()
-    box()?.click()
+    state(host, 'automatic')?.click()
     await settle()
     expect(host.querySelector('[data-testid="automatic-question"]')).toBeNull()
     expect(steps.map((one) => one.options)).toEqual([{ layer_boxes: 'own' }, { layer_boxes: 'automatic' }])

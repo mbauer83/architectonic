@@ -2,10 +2,12 @@
 /**
  * How the diagram is drawn: one choice per rendering option its type declares, built from the declaration.
  *
- * An option declared as a switch (`switch`: drawn automatically or the diagram's own) is a checkbox in the
- * *Automatic* group, beside *Arrange automatically*, which is the diagram's arrangement rather than an option:
- * a form shows its state and why it is not changed here (`arrange`). Every other option is a choice under
- * *Drawing*. Nothing here names an option.
+ * An option declared as a switch (`switch`: drawn automatically or the diagram's own) is a choice between its
+ * two states in the *Automatic* group — "Layer boxes: automatic | own", in the declaration's words, with its
+ * hint beneath — beside *Arrange automatically*, which is the diagram's arrangement rather than an option: a
+ * form shows its state and why it is not changed here (`arrange`). Two states and not a checkbox, because the
+ * diagram's own boxes are still drawn. Every other option is a choice under *Drawing*. Nothing here names an
+ * option.
  */
 import { computed } from 'vue'
 import type { RenderingOption } from '../../domain/schemas/diagramStructure'
@@ -22,8 +24,13 @@ const arranged = computed(() => props.arrange ?? {
 const emit = defineEmits<{ choose: [name: string, value: string] }>()
 
 const choices = computed(() => props.options.filter((option) => !option.switch))
-const switches = computed(() =>
-  props.options.flatMap((option) => (option.switch ? [{ option, ...option.switch }] : [])))
+const labelOf = (option: RenderingOption, value: string): string =>
+  option.values.find((one) => one.value === value)?.label ?? value
+const switches = computed(() => props.options.flatMap((option) => (option.switch ? [{
+  option,
+  hint: option.switch.hint,
+  states: [option.switch.on, option.switch.off].map((value) => ({ value, label: labelOf(option, value) })),
+}] : [])))
 </script>
 
 <template>
@@ -46,20 +53,31 @@ const switches = computed(() =>
         >
         <span>Arrange automatically</span>
       </label>
-      <label
+      <div
         v-for="one in switches"
         :key="one.option.name"
-        class="option"
+        class="option states"
+        role="radiogroup"
+        :aria-label="one.option.label"
         :title="one.option.description"
+        :data-testid="`rendering-option-${one.option.name}`"
       >
-        <input
-          type="checkbox"
-          :checked="valueOf(one.option) === one.on"
-          :data-testid="`rendering-option-${one.option.name}`"
-          @change="emit('choose', one.option.name, ($event.target as HTMLInputElement).checked ? one.on : one.off)"
+        <span class="label">{{ one.option.label }}</span>
+        <label
+          v-for="state in one.states"
+          :key="state.value"
         >
-        <span>{{ one.option.label }}</span>
-      </label>
+          <input
+            type="radio"
+            :name="`rendering-option-${one.option.name}`"
+            :checked="valueOf(one.option) === state.value"
+            :data-testid="`rendering-option-${one.option.name}-${state.value}`"
+            @change="emit('choose', one.option.name, state.value)"
+          >
+          {{ state.label }}
+        </label>
+        <span class="hint">{{ one.hint }}</span>
+      </div>
     </section>
     <section
       v-if="choices.length"
@@ -97,4 +115,7 @@ const switches = computed(() =>
 .rendering-options h4 { margin: 0 0 6px; font-size: 13px; }
 .option { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 12px; }
 .label { min-width: 110px; color: var(--muted); }
+.states { flex-wrap: wrap; }
+.states label { display: inline-flex; align-items: center; gap: 4px; }
+.hint { flex-basis: 100%; color: var(--muted); }
 </style>
