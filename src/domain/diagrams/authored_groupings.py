@@ -134,6 +134,13 @@ def states_a_ruled_grouping(groupings: object) -> bool:
     return any(GROUPING_RULE_KEY in entry for _trail, entry in walk_groupings(groupings))
 
 
+def states_a_box_ruled_by(kind: RuleKind, groupings: object) -> bool:
+    """Whether any entry is a box ruled by *kind*: by domain, a layer box of the diagram's own."""
+    return any(
+        GROUPING_RULE_KEY in entry and own_box_kind(entry) == kind for _trail, entry in walk_groupings(groupings)
+    )
+
+
 def check_groupings(groupings: object) -> list[str]:
     """Everything wrong with a stored ``authored-groupings`` value, one sentence each. Empty when sound."""
     if groupings is None:

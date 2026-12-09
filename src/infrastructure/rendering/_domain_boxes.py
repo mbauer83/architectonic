@@ -7,66 +7,62 @@ chain enforce that rank on the canvas.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 
 from src.domain.diagrams.layout.box_aliases import domain_box_alias
 from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.ontology_representation.artifact_types import EntityRecord
 
 
+@dataclass(frozen=True)
+class LayerContent:
+    """What one domain's box holds: the members its canvas laid out, and the lines drawn inside the box —
+    the canvas's, then those of the diagram's own type boxes the canvas could not draw in place."""
+
+    members: Sequence[EntityRecord]
+    lines: Sequence[str]
+
+    def aliases(self) -> set[str]:
+        return {alias for entity in self.members if (alias := normalize_puml_alias(entity.display_alias))}
+
+
+def stacked_below(previous: tuple[str, set[str]] | None, alias: str, members: set[str],
+                  connection_alias_pairs: frozenset[frozenset[str]]) -> list[str]:
+    """The hidden edge that keeps the layer box *alias* below the *previous* one — its alias and members —
+    unless a relation between their members already ranks the two."""
+    if previous is None:
+        return []
+    connected = any(frozenset((above, below)) in connection_alias_pairs for above in previous[1] for below in members)
+    return [] if connected else [f"{previous[0]} -[hidden]down- {alias}"]
+
+
 def render_domain_boxes(
     ordered_domain_keys: Sequence[str],
-    domain_entities: Mapping[str, list[EntityRecord]],
+    layers: Mapping[str, LayerContent],
     *,
-    canvas: Callable[..., list[str]],
     stereotype_of: Callable[[str], str],
     connection_alias_pairs: frozenset[frozenset[str]],
     domain_rank_by_alias: dict[str, int],
-    inner: Mapping[str, list[str]] | None = None,
 ) -> list[str]:
-    """One box per domain that still has something to show; fills *domain_rank_by_alias* for the arrows.
-
-    *inner* holds, by domain, the lines of boxes drawn inside a domain's box after its canvas: the diagram's own
-    type boxes, while its layer boxes are computed."""
-    inner = inner or {}
+    """One box per domain that still has something to show; fills *domain_rank_by_alias* for the arrows."""
     lines: list[str] = []
-    previous_domain_alias: str | None = None
-    previous_domain_members: set[str] = set()
+    previous: tuple[str, set[str]] | None = None
     for domain_rank, domain in enumerate(ordered_domain_keys):
-        for entity in domain_entities[domain]:
-            alias = normalize_puml_alias(entity.display_alias)
-            if alias:
-                domain_rank_by_alias[alias] = domain_rank
+        for alias in layers[domain].aliases():
+            domain_rank_by_alias[alias] = domain_rank
     # Only the domains with something left to show. Claiming empties a domain's list
     # rather than removing the domain, so one an authored grouping emptied still has a key
     # here — and drew an empty labelled box, which a cross-domain grouping makes routine.
-    for domain in (key for key in ordered_domain_keys if domain_entities[key] or inner.get(key)):
+    for domain in (key for key in ordered_domain_keys if layers[key].members or layers[key].lines):
         domain_alias = domain_box_alias(domain)
         lines.append(f'rectangle "{domain.title()}" <<{stereotype_of(domain)}>> as {domain_alias} {{')
         # The same component canvas runs INSIDE each domain box — a domain used
         # to emit its members unordered, which erased the flow entirely.
-        lines.extend(
-            canvas(
-                top_entities=domain_entities[domain],
-                grouping=stereotype_of(domain),
-                indent="  ",
-                alias_namespace=f"{re.sub(r'[^A-Za-z0-9_]', '_', domain)}_",
-            )
-        )
-        lines.extend(inner.get(domain, ()))
+        lines.extend(layers[domain].lines)
         lines.append("}")
-        domain_aliases = {
-            alias for entity in domain_entities[domain] if (alias := normalize_puml_alias(entity.display_alias))
-        }
-        domains_connected = any(
-            frozenset((prev, curr)) in connection_alias_pairs
-            for prev in previous_domain_members
-            for curr in domain_aliases
-        )
-        if previous_domain_alias and not domains_connected:
-            lines.append(f"{previous_domain_alias} -[hidden]down- {domain_alias}")
-        previous_domain_alias = domain_alias
-        previous_domain_members = domain_aliases
+        domain_aliases = layers[domain].aliases()
+        lines.extend(stacked_below(previous, domain_alias, domain_aliases, connection_alias_pairs))
+        previous = (domain_alias, domain_aliases)
         lines.append("")
     return lines

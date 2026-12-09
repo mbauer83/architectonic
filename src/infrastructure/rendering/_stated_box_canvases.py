@@ -2,7 +2,8 @@
 
 Each ruled box lays its own members out with the canvas a domain box uses; where the diagram's layer
 boxes are its own, whatever no grouping holds stands on the canvas unboxed. Inside either, a type is
-boxed only where the diagram's type boxes are computed (`_automatic_boxes`).
+boxed where the diagram's type boxes are computed (`_automatic_boxes`), and where one of the diagram's own
+type boxes holds exactly what the canvas lays out together (`_type_boxing`).
 
 Each canvas ranks its components from zero. Their ranks are kept apart here, in the order the
 canvases are laid out, so an arrow between two boxes is hinted along the order the diagram states
@@ -11,12 +12,23 @@ them in rather than by two unrelated counts that happen to differ.
 
 from __future__ import annotations
 
+import functools
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
 from src.domain.ontology_representation.artifact_types import EntityRecord
-from src.infrastructure.rendering._component_canvas import TypeBoxing
+from src.infrastructure.rendering._type_boxing import (
+    CanvasLaidOut,
+    OwnTypeBox,
+    TypeBoxing,
+    laid_out_round_own_type_boxes,
+)
+
+
+def layer_namespace(layer: str) -> str:
+    """What keeps the aliases one layer's canvas mints apart from another's."""
+    return f"{re.sub(r'[^A-Za-z0-9_]', '_', layer)}_"
 
 
 @dataclass
@@ -28,24 +40,29 @@ class StatedBoxCanvases:
     group_index_by_alias: dict[str, int]
     #: Whether a type is boxed inside a stated box: only where the diagram's type boxes are computed.
     type_boxing: TypeBoxing
+    #: Where each drawing stands in the order the diagram draws its members, by alias.
+    drawing_order: Mapping[str, int]
     _ranks_given: int = 0
 
-    def in_box(self, members: list[EntityRecord], stereotype: str, indent: str, alias_namespace: str) -> list[str]:
-        """The lines for *members* inside a ruled box."""
-        own_ranks: dict[str, int] = {}
-        lines = self.canvas(
-            top_entities=members, grouping=stereotype, indent=indent, alias_namespace=alias_namespace,
-            group_index_by_alias=own_ranks, type_boxing=self.type_boxing,
+    def in_box(
+        self, members: Sequence[EntityRecord], stereotype: str, indent: str, alias_namespace: str,
+        own_type_boxes: Sequence[OwnTypeBox] = (),
+    ) -> CanvasLaidOut:
+        """*members* laid out inside a ruled box, with those of *own_type_boxes* the canvas draws in place."""
+        laid_out = laid_out_round_own_type_boxes(
+            functools.partial(
+                self.canvas, grouping=stereotype, indent=indent, alias_namespace=alias_namespace,
+                type_boxing=self.type_boxing,
+            ),
+            members, own_type_boxes, self.drawing_order,
         )
-        for alias, rank in own_ranks.items():
+        for alias, rank in laid_out.ranks.items():
             self.group_index_by_alias[alias] = self._ranks_given + rank
-        self._ranks_given += max(own_ranks.values(), default=-1) + 1
-        return lines
+        self._ranks_given += max(laid_out.ranks.values(), default=-1) + 1
+        return laid_out
 
-    def unboxed(self, layers: list[tuple[str, str, list[EntityRecord]]]) -> list[str]:
-        """The lines for what no grouping holds, standing directly on the canvas: each layer's own canvas, as
-        it is drawn inside a layer box, given as the layer, its stereotype and what of it no grouping holds."""
-        return [
-            line for layer, stereotype, members in layers if members
-            for line in self.in_box(members, stereotype, "", f"{re.sub(r'[^A-Za-z0-9_]', '_', layer)}_")
-        ]
+    def unboxed(self, layer: str, stereotype: str, members: Sequence[EntityRecord],
+                own_type_boxes: Sequence[OwnTypeBox] = ()) -> CanvasLaidOut:
+        """What no grouping holds of one *layer*, standing directly on the canvas: the layer's own canvas, as
+        it is drawn inside a layer box."""
+        return self.in_box(members, stereotype, "", layer_namespace(layer), own_type_boxes)
