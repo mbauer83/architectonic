@@ -181,6 +181,7 @@ export const OPERATION_SUMMARIES: Readonly<Record<string, string>> = {
   "changes_rebase_change": "Bring a local change onto the enterprise artifact as it stands",
   "changes_reject_changes": "Reject everything left open on a review, with a reason",
   "changes_submit_changes": "Submit local changes for review upstream",
+  "changes_take_back_promotions": "Take the rejected promotions of a notice back into this engagement",
   "connections_cleanup_broken_references": "Remove connections whose target no longer exists",
   "connections_create_connection": "Add a connection between two entities",
   "connections_delete_connection": "Remove a connection",

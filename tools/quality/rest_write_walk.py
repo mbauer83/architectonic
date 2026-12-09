@@ -428,7 +428,10 @@ STEPS: tuple[Step, ...] = (
         # the three enterprise operations below something to be about — and the reference the two
         # change operations need, which it now reports as data rather than in prose.
         "promotion_execute_promotion", "POST", lambda _c: "/api/promote/execute",
-        lambda c: {"entity_id": c.created["entity"], "dry_run": False},
+        # The relation the walk authored points at an entity that stays, so it cannot go along and a
+        # promotion that states nothing for it is refused.
+        lambda c: {"entity_id": c.created["entity"], "dry_run": False,
+                   "relation_outcomes": {c.created["connection"]: "leave_behind"}},
         must_have_written=False,
         captures="reference", captures_field="created_references",
     ),

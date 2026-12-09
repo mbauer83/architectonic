@@ -5,8 +5,9 @@ from __future__ import annotations
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
+from src.application.modeling.promotion_provenance import RelationChoice
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.application.verification._issue_serialization import as_issue_dict
 from src.infrastructure.rest.contracts.promotion import (
@@ -16,8 +17,19 @@ from src.infrastructure.rest.contracts.promotion import (
 from src.infrastructure.rest.dependencies import runtime_catalogs_dependency
 from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers._openapi import TAG_PROMOTION
+from src.infrastructure.write.artifact_write.promote_leaving_relations import leaving_relation_rows
 
 router = APIRouter(tags=[TAG_PROMOTION])
+
+RELATION_OUTCOMES = Field(
+    default={},
+    description=(
+        "What becomes of each directed relation a promoted entity owns whose target stays in the engagement, "
+        "by the `connection_id` the plan's `leaving_relations` lists it under: `downgrade` (an association "
+        "the engagement entity owns, where the plan offers it) or `leave_behind`. A relation listed with "
+        "choices and no stated outcome refuses the plan with a schema error naming it."
+    ),
+)
 
 
 class PromotionPlanBody(BaseModel):
@@ -29,6 +41,7 @@ class PromotionPlanBody(BaseModel):
     document_ids: list[str] = []
     diagram_ids: list[str] = []
     viewpoint_resolutions: dict[str, Literal["promote_alongside", "repin"]] = {}
+    relation_outcomes: dict[str, RelationChoice] = RELATION_OUTCOMES
 
 
 class ConflictResolutionBody(BaseModel):
@@ -48,6 +61,7 @@ class PromotionExecuteBody(BaseModel):
     conflict_resolutions: list[ConflictResolutionBody] = []
     group_mapping_resolutions: dict[str, str] = {}
     viewpoint_resolutions: dict[str, Literal["promote_alongside", "repin"]] = {}
+    relation_outcomes: dict[str, RelationChoice] = RELATION_OUTCOMES
     dry_run: bool = True
 
 
@@ -79,6 +93,7 @@ def promotion_plan(
             enterprise_root=ent_root,
             catalogs=catalogs,
             viewpoint_resolutions=body.viewpoint_resolutions or None,
+            relation_outcomes=body.relation_outcomes,
         )
     except ValueError as e:
         raise HTTPException(400, str(e))
@@ -171,6 +186,7 @@ def promotion_plan(
             }
             for m in plan.missing_dependencies
         ],
+        "leaving_relations": leaving_relation_rows(plan.leaving_relations),
     }
 
 
@@ -203,6 +219,7 @@ def promotion_execute(
             enterprise_root=ent_root,
             catalogs=catalogs,
             viewpoint_resolutions=body.viewpoint_resolutions or None,
+            relation_outcomes=body.relation_outcomes,
         )
     except ValueError as e:
         raise HTTPException(400, str(e))

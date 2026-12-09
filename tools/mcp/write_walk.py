@@ -500,6 +500,9 @@ WRITE_CALLS: tuple[WriteCall, ...] = (
         lambda c: {
             "entity_id": c.created["entity"],
             "enterprise_root": str(c.workspace.enterprise_root),
+            # The relation the walk authored points at an entity that stays, so it cannot go along and
+            # a promotion that states nothing for it is refused.
+            "relation_outcomes": {c.created["connection"]: "leave_behind"},
             "dry_run": False,
         },
         mutates=False,
@@ -742,6 +745,10 @@ WRITE_UNEXERCISED: Mapping[str, str] = {
     "artifact_reject_changes": (
         "decides a review on the deployment that serves the enterprise repository in admin mode; the fixture "
         "backend serves an engagement. test_reviews_are_decided_by_enterprise_maintainers calls it through MCP."
+    ),
+    "artifact_take_back_promotions": (
+        "takes back promotions a reviewer has rejected on another deployment; the fixture backend has no such "
+        "decision. test_a_rejected_promotion_is_taken_back calls it over REST and MCP against a local bare remote."
     ),
     "artifact_clear_change_notice": (
         "dismisses a notice that exists only once a reviewer has rejected this engagement's work on another "

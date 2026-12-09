@@ -47,6 +47,7 @@ from src.infrastructure.write.artifact_write._promote_viewpoints import (
 )
 from src.infrastructure.write.artifact_write.boundary import refuse_diagram_hosted
 from src.infrastructure.write.artifact_write.promote_closure_scope import closure_scope
+from src.infrastructure.write.artifact_write.promote_leaving_relations import LeavingRelation
 from src.infrastructure.write.artifact_write.promote_purpose_closure import purpose_line_closure
 from src.infrastructure.write.artifact_write.promote_reference_closure import (
     MissingDependency,
@@ -149,6 +150,9 @@ class PromotionPlan:
     missing_dependencies: list[MissingDependency] = field(default_factory=list)
     #: Open advice on the entities this would carry. Shown, never blocking — not a schema error.
     advice: list[Issue] = field(default_factory=list)
+    #: Owned relations whose other end stays in the engagement, each with its outcome; one with none
+    #: refuses the plan (`promote_leaving_relations`).
+    leaving_relations: list[LeavingRelation] = field(default_factory=list)
 
 
 @dataclass
@@ -223,6 +227,7 @@ def plan_promotion(
     enterprise_root: Path | None = None,
     catalogs: RuntimeCatalogs | None = None,
     viewpoint_resolutions: Mapping[str, ViewpointResolution] | None = None,
+    relation_outcomes: Mapping[str, str] | None = None,
 ) -> PromotionPlan:
     """Compute an explicit promotion plan from a caller-selected artifact set."""
     all_entities = registry.entity_ids()
@@ -357,6 +362,15 @@ def plan_promotion(
         )
         schema_errors.extend(missing_dependency_errors(missing_dependencies))
 
+    from src.infrastructure.write.artifact_write.promote_leaving_relations import (  # noqa: PLC0415
+        plan_leaving_relations,
+    )
+
+    leaving = plan_leaving_relations(
+        to_add + [c.engagement_id for c in conflicts], registry=registry, repo=repo, reference_ids=gar_ids,
+        stated=relation_outcomes or {}, catalogs=catalogs, schema_errors=schema_errors, warnings=warnings,
+    )
+
     group_mapping: list[GroupMappingEntry] = []
     available_enterprise_groups: list[dict[str, str]] = []
     if engagement_root is not None and enterprise_root is not None:
@@ -396,4 +410,5 @@ def plan_promotion(
         type_closure_reasons=type_closure_reasons,
         broken_type_closure=broken_type_closure,
         advice=advice,
+        leaving_relations=leaving,
     )

@@ -12,7 +12,7 @@ from src.application.document_links import iter_markdown_links
 from src.application.repo_path_helpers import all_model_roots
 from src.config.repo_paths import DOCS
 from src.domain.artifact_id import connection_id
-from src.domain.repository.connection_declaration import connection_sections
+from src.domain.repository.connection_declaration import ConnectionDeclaration, connection_sections
 from src.domain.repository.frontmatter import (
     Frontmatter,
     parse_frontmatter,
@@ -22,6 +22,10 @@ from src.domain.repository.frontmatter import (
 from src.domain.yaml_documents import parse_yaml
 
 TargetResolver = Callable[[str], str | None]
+
+#: What a rewrite calls for each relation it leaves out because its target does not go along. A promotion
+#: passes one that raises for a relation its plan did not decide; nothing is left out unasked.
+OnLeaving = Callable[[ConnectionDeclaration], None]
 
 
 def make_target_resolver(
@@ -55,7 +59,7 @@ def copy_entity(
     copied: list[Path],
     backups: list[Any],
     resolve_target: TargetResolver,
-    conn_ids: Any,
+    on_leaving: OnLeaving,
     group_slug_remap: dict[str, str] | None = None,
 ) -> None:
     src = registry.find_file_by_id(eid)
@@ -84,8 +88,7 @@ def copy_entity(
             rewrite_outgoing(
                 outgoing.read_bytes().decode("utf-8"),
                 resolve_target=resolve_target,
-                result=result,
-                conn_ids=None,
+                on_leaving=on_leaving,
             ),
             encoding="utf-8",
         )
@@ -191,9 +194,13 @@ def rewrite_outgoing(
     content: str,
     *,
     resolve_target: TargetResolver,
-    result: Any,
+    on_leaving: OnLeaving,
     conn_ids: set[str] | None = None,
 ) -> str:
+    """The relations file as the enterprise repository holds it: each target named as it is there.
+
+    A relation whose target does not go along is left out, and `on_leaving` is told of it first — the
+    caller decides whether that was agreed, and raises where it was not."""
     reading = read_frontmatter(content)
     start = reading.end if isinstance(reading, Frontmatter) else 0
     source = parse_frontmatter(content).get("source-entity") if conn_ids is not None else None
@@ -209,9 +216,7 @@ def rewrite_outgoing(
                 continue
         resolved = resolve_target(target_id)
         if resolved is None:
-            result.plan.warnings.append(
-                f"Dropped connection → {target_id!r}: engagement-only entity not in promotion set"
-            )
+            on_leaving(section.declaration)
             continue
         out.append(section.format_with_target(content, resolved))
     return "".join(out)

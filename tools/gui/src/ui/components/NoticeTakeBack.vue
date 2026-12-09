@@ -1,0 +1,132 @@
+<script setup lang="ts">
+/**
+ * Taking the rejected promotions of one notice back into this engagement: the button on the notice. It asks
+ * first — a dry run says where each artifact would lie again and what becomes of its relations — and writes
+ * only when that is confirmed. Every promotion the notice names comes back in the one act.
+ */
+import { computed, inject, ref } from 'vue'
+import { Effect } from 'effect'
+import { reviewRepositoryKey } from '../keys'
+import type { TakeBackOutcome } from '../../domain/schemas/reviews'
+
+const props = defineProps<{ noticeId: string }>()
+const emit = defineEmits<{ takenBack: [] }>()
+
+const repo = inject(reviewRepositoryKey)!
+const outcome = ref<TakeBackOutcome | null>(null)
+const busy = ref(false)
+const failed = ref('')
+
+const run = async (dryRun: boolean): Promise<void> => {
+  busy.value = true
+  failed.value = ''
+  try {
+    outcome.value = await Effect.runPromise(repo.takeBackPromotions(props.noticeId, { dryRun }))
+    if (outcome.value.executed) emit('takenBack')
+  } catch (error) {
+    failed.value = error instanceof Error ? error.message : String(error)
+  } finally {
+    busy.value = false
+  }
+}
+
+const proposed = computed(() => outcome.value !== null && !outcome.value.executed)
+const mayConfirm = computed(() =>
+  proposed.value && outcome.value!.taken_back.length > 0 && outcome.value!.verification_errors.length === 0)
+const places: Record<string, string> = {
+  recorded: 'where it lay', history: 'where the engagement\'s history holds it',
+  enterprise_path: 'where the enterprise repository held it',
+}
+</script>
+
+<template>
+  <div
+    class="notice-take-back"
+    data-testid="notice-take-back"
+  >
+    <button
+      v-if="outcome === null"
+      type="button"
+      data-testid="take-back-ask"
+      :disabled="busy"
+      @click="run(true)"
+    >
+      Take back into this engagement
+    </button>
+    <template v-if="outcome !== null">
+      <p class="notice-take-back__head">
+        {{ outcome.executed ? 'Taken back into this engagement:' : 'Taking back would restore:' }}
+      </p>
+      <ul class="notice-take-back__list">
+        <li
+          v-for="one in outcome.taken_back"
+          :key="one.artifact_id"
+          :data-testid="`taken-back-${one.artifact_id}`"
+        >
+          <strong>{{ one.name }}</strong> to <code>{{ one.restored_to }}</code> ({{ places[one.origin] }})
+          · {{ one.relations_restored.length }} relations restored
+          <ul v-if="one.not_restored.length > 0">
+            <li
+              v-for="lost in one.not_restored"
+              :key="lost.connection_id"
+            >
+              Not restored: <code>{{ lost.connection_id }}</code> — {{ lost.reason }}
+            </li>
+          </ul>
+        </li>
+        <li
+          v-for="one in outcome.skipped"
+          :key="one.artifact_id"
+          class="notice-take-back__skipped"
+        >
+          <code>{{ one.artifact_id }}</code> stays as it is: {{ one.reason }}.
+        </li>
+      </ul>
+      <ul
+        v-if="outcome.verification_errors.length > 0"
+        class="notice-take-back__errors"
+        role="alert"
+      >
+        <li
+          v-for="error in outcome.verification_errors"
+          :key="error"
+        >
+          {{ error }}
+        </li>
+      </ul>
+      <p v-if="proposed">
+        <button
+          type="button"
+          data-testid="take-back-confirm"
+          :disabled="busy || !mayConfirm"
+          @click="run(false)"
+        >
+          Take back
+        </button>
+        <button
+          type="button"
+          :disabled="busy"
+          @click="outcome = null"
+        >
+          Cancel
+        </button>
+      </p>
+    </template>
+    <p
+      v-if="failed"
+      class="notice-take-back__errors"
+      role="alert"
+    >
+      {{ failed }}
+    </p>
+  </div>
+</template>
+
+<style scoped>
+.notice-take-back { font-size: 0.9rem; display: grid; gap: 0.2rem; }
+.notice-take-back__head, .notice-take-back p { margin: 0; }
+.notice-take-back__list { margin: 0; padding-left: 1.2rem; }
+.notice-take-back__skipped { color: var(--muted); }
+.notice-take-back__errors { color: var(--danger, var(--text)); margin: 0; }
+.notice-take-back button + button { margin-left: 0.5rem; }
+</style>

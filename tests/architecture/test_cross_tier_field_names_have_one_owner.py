@@ -51,11 +51,14 @@ VOCABULARIES = (
             "global-artifact-id",
             "global-artifact-type",
             "global-artifact-entity-type",
+            "promoted-from",
         ),
         instead=(
             "`src.application.modeling.enterprise_reference`: `enterprise_target` for the artifact a "
             "reference names, `proxies_an_entity` for whether it has a connection surface, and the "
-            "`GLOBAL_ARTIFACT_*` constants where the field name itself is needed"
+            "`GLOBAL_ARTIFACT_*` constants where the field name itself is needed; for what a promotion "
+            "recorded on a reference, `promotion_provenance.promotion_provenance` and "
+            "`provenance_frontmatter`, which read and write the `promoted-from` field"
         ),
     ),
     CrossTierVocabulary(

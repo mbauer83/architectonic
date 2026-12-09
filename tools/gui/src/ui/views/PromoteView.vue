@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { modelServiceKey } from '../keys'
 import EntitySelectionList from '../components/EntitySelectionList.vue'
 import PromotionArtifactGroup from '../components/PromotionArtifactGroup.vue'
+import PromotionLeavingRelations from '../components/PromotionLeavingRelations.vue'
 import PromotionPlanSummary from '../components/PromotionPlanSummary.vue'
 import { usePromotionWorkflow } from '../composables/usePromotionWorkflow'
 import { artifactKindLabel } from '../composables/promotionShared'
@@ -220,18 +221,26 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <PromotionPlanSummary
-          :loading="workflow.planQuery.loading.value"
-          :error-message="workflow.planQuery.errorMessage.value ?? ''"
-          :plan="workflow.planQuery.data.value ?? null"
-          :strategies="workflow.conflictStrategies.value"
-          :unresolved-count="workflow.unresolvedConflicts.value.length"
-          :group-mapping-resolutions="workflow.groupMappingResolutions.value"
-          :unresolved-group-conflict-count="workflow.unresolvedGroupConflicts.value.length"
-          @set-strategy="workflow.setConflictStrategy"
-          @set-group-mapping="workflow.setGroupMapping"
-          @include-closure="workflow.includeClosureEntities"
-        />
+        <div>
+          <PromotionLeavingRelations
+            :relations="workflow.planQuery.data.value?.leaving_relations ?? []"
+            :loading="workflow.planQuery.loading.value"
+            @choose="workflow.setRelationOutcome"
+            @include="workflow.includeRelationTarget"
+          />
+          <PromotionPlanSummary
+            :loading="workflow.planQuery.loading.value"
+            :error-message="workflow.planQuery.errorMessage.value ?? ''"
+            :plan="workflow.planQuery.data.value ?? null"
+            :strategies="workflow.conflictStrategies.value"
+            :unresolved-count="workflow.unresolvedConflicts.value.length"
+            :group-mapping-resolutions="workflow.groupMappingResolutions.value"
+            :unresolved-group-conflict-count="workflow.unresolvedGroupConflicts.value.length"
+            @set-strategy="workflow.setConflictStrategy"
+            @set-group-mapping="workflow.setGroupMapping"
+            @include-closure="workflow.includeClosureEntities"
+          />
+        </div>
       </div>
     </template>
 

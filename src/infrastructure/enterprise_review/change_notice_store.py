@@ -45,11 +45,19 @@ def shown_notices(
     )
 
 
+def shown_notice(repo: ArtifactRepository, engagement: str | None, notice_id: str) -> ChangeNotice:
+    """The notice shown to the engagement under `notice_id`; `NoSuchNotice` where none is."""
+    shown = next((one for one in shown_notices(repo, engagement) if one.notice_id == notice_id), None)
+    if shown is None:
+        raise NoSuchNotice(f"No notice '{notice_id}' is shown to this engagement.")
+    return shown
+
+
 def clear_notice(repo: ArtifactRepository, engagement: str | None, notice_id: str) -> ChangeNotice:
     """Dismiss a notice for the engagement, answering it as it was; `NoSuchNotice` where none is shown."""
-    shown = next((one for one in shown_notices(repo, engagement) if one.notice_id == notice_id), None)
+    shown = shown_notice(repo, engagement, notice_id)
     root = _engagement_root(repo)
-    if shown is None or root is None:
+    if root is None:
         raise NoSuchNotice(f"No notice '{notice_id}' is shown to this engagement.")
     path = root / RUNTIME_STATE_DIR / _DISMISSED
     path.parent.mkdir(parents=True, exist_ok=True)

@@ -43,6 +43,7 @@ from src.infrastructure.mcp.artifact_mcp.layout_tools import register_layout_rea
 from src.infrastructure.mcp.artifact_mcp.notice_tools import (  # noqa: F401
     artifact_clear_change_notice,
     artifact_list_change_notices,
+    artifact_take_back_promotions,
     register_notice_read_tools,
     register_notice_write_tools,
 )

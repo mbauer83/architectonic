@@ -10,17 +10,28 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter
+from pydantic import BaseModel, Field
 
 from src.application.modeling.change_notices import notice_position, notice_row
 from src.application.response_shaping import page_body
 from src.domain.paging import page_after
-from src.infrastructure.enterprise_review.change_notice_store import NoSuchNotice, clear_notice, shown_notices
-from src.infrastructure.rest.contracts.change_notices import ChangeNoticeListResponse, ChangeNoticeResponse
+from src.infrastructure.enterprise_review.change_notice_store import (
+    NoSuchNotice,
+    clear_notice,
+    shown_notice,
+    shown_notices,
+)
+from src.infrastructure.rest.contracts.change_notices import (
+    ChangeNoticeListResponse,
+    ChangeNoticeResponse,
+    TakeBackResponse,
+)
 from src.infrastructure.rest.contracts.errors import ApiError
 from src.infrastructure.rest.routers import _served
 from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers._openapi import READ_RESPONSES, TAG_CHANGES, WRITE_RESPONSES
 from src.infrastructure.rest.routers._paging import PageQuery
+from src.infrastructure.write.artifact_write.promotion_take_back import take_back_promotions
 
 router = APIRouter()
 
@@ -51,3 +62,29 @@ def dismiss_notice(notice_id: str) -> dict[str, Any]:
                                              notice_id))
     except NoSuchNotice as missing:
         raise ApiError(404, "not_found", str(missing)) from missing
+
+
+class TakeBackBody(BaseModel):
+    dry_run: bool = Field(
+        default=True,
+        description="Answer what taking back would do, verified, and change nothing. False carries it out.",
+    )
+
+
+@router.post("/api/change-notices/{notice_id}/take-back", tags=[TAG_CHANGES],
+    summary="Take the rejected promotions of a notice back into this engagement",
+    response_model=TakeBackResponse, responses=WRITE_RESPONSES, operation_id="changes_take_back_promotions")
+def take_back(notice_id: str, body: TakeBackBody) -> dict[str, Any]:
+    """Restore every artifact the notice names as a rejected promotion to where it lay in the engagement, with
+    the relations it had, name it again wherever its reference was named, and remove the reference. Both
+    repositories are verified whole; a finding the act introduced undoes all of it."""
+    repo = s.get_repo()
+    try:
+        notice = shown_notice(repo, _engagement(), notice_id)
+        return s.authorized_write(
+            "changes_take_back_promotions", take_back_promotions, repo, notice, dry_run=body.dry_run,
+        ).row()
+    except NoSuchNotice as missing:
+        raise ApiError(404, "not_found", str(missing)) from missing
+    except ValueError as refused:
+        raise ApiError(400, "validation_error", str(refused)) from refused

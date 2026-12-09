@@ -20,10 +20,12 @@ const emit = defineEmits<{
   includeClosure: [requirement: StructuralClosureRequirement]
 }>()
 
-/** The structured closure panel below renders these facts actionably, so the raw prose
- * duplicates are filtered out of the plain error box. */
+/** The closure panel below and the leaving-relations panel beside this one render these facts
+ * actionably, so the raw prose duplicates are filtered out of the plain error box. */
+const SHOWN_AS_PANELS = ['Broken structural closure:', 'Undecided relations:']
 const visibleSchemaErrors = computed(() =>
-  (props.plan?.schema_errors ?? []).filter((error) => !error.startsWith('Broken structural closure:')))
+  (props.plan?.schema_errors ?? []).filter(
+    (error) => !SHOWN_AS_PANELS.some((prefix) => error.startsWith(prefix))))
 
 const strategyOptions = [
   { value: 'accept_enterprise', label: 'Keep enterprise version' },

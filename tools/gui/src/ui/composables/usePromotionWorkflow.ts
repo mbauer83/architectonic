@@ -1,11 +1,12 @@
-import { computed, ref, watch, type Ref } from 'vue'
+import { computed, ref, type Ref } from 'vue'
 import { Effect, Exit } from 'effect'
-import type { EntityContextConnection, EntityDisplayInfo, PromotionGroupMappingEntry, PromotionPlan, PromotionResult, StructuralClosureRequirement } from '../../domain'
+import type { EntityContextConnection, EntityDisplayInfo, PromotionLeavingRelation, PromotionPlan, PromotionResult, RelationChoice, StructuralClosureRequirement } from '../../domain'
 import type { RepoError } from '../../ports/ModelRepository'
 import type { ModelService } from '../../application/ModelService'
 import { useMutation } from './useMutation'
 import { useQuery } from './useQuery'
-import { formatArtifactFallbackName, loadPromotionDiagram, loadPromotionDocument, loadPromotionEntity, searchPromotionArtifacts, toggledSet, type ConflictStrategy, type PromotionArtifact, type PromotionArtifactKind, type Step } from './promotionShared'
+import { formatArtifactFallbackName, loadPromotionDiagram, loadPromotionDocument, loadPromotionEntity, searchPromotionArtifacts, toggledSet, type PromotionArtifact, type PromotionArtifactKind, type Step } from './promotionShared'
+import { usePromotionResolutions } from './usePromotionResolutions'
 import { usePromotionSearch } from './usePromotionSearch'
 
 export const usePromotionWorkflow = (
@@ -29,37 +30,14 @@ export const usePromotionWorkflow = (
 
   const planQuery = useQuery<PromotionPlan, RepoError>()
   const executeMutation = useMutation<PromotionResult, RepoError>()
-  const conflictStrategies = ref<Record<string, ConflictStrategy>>({})
-  const groupMappingResolutions = ref<Record<string, string>>({})
+  const resolutions = usePromotionResolutions(computed(() => planQuery.data.value))
+  const { conflictStrategies, groupMappingResolutions, relationOutcomes } = resolutions
+  const { unresolvedConflicts, unresolvedGroupConflicts } = resolutions
 
   const includedEntityIds = computed(() => new Set(includedEntities.value.map((entity) => entity.artifact_id)))
   const selectedArtifactIds = computed(() => new Set([
     ...includedEntities.value.map((entity) => entity.artifact_id), ...includedDocuments.value.map((document) => document.artifact_id), ...includedDiagrams.value.map((diagram) => diagram.artifact_id),
   ]))
-
-  watch(() => planQuery.data.value, (newPlan) => {
-    if (!newPlan) return
-    const nextStrategies: Record<string, ConflictStrategy> = {}
-    for (const conflict of newPlan.conflicts) {
-      nextStrategies[conflict.engagement_id] = conflictStrategies.value[conflict.engagement_id] ?? 'accept_enterprise'
-    }
-    for (const conflict of newPlan.doc_conflicts) {
-      nextStrategies[conflict.engagement_id] = conflictStrategies.value[conflict.engagement_id] ?? 'accept_enterprise'
-    }
-    for (const conflict of newPlan.diagram_conflicts) {
-      nextStrategies[conflict.engagement_id] = conflictStrategies.value[conflict.engagement_id] ?? 'accept_enterprise'
-    }
-    conflictStrategies.value = nextStrategies
-
-    // Auto-initialize group mapping resolutions from the plan
-    const nextGroupMapping: Record<string, string> = {}
-    for (const entry of (newPlan.group_mapping ?? [])) {
-      // matched_by_id and new: use default enterprise_slug; conflict: preserve any existing choice
-      nextGroupMapping[entry.engagement_slug] =
-        groupMappingResolutions.value[entry.engagement_slug] ?? entry.enterprise_slug
-    }
-    groupMappingResolutions.value = nextGroupMapping
-  })
 
   const executeError = computed(() => {
     const result = executeMutation.result.value
@@ -107,29 +85,14 @@ export const usePromotionWorkflow = (
     return related
   })
 
-  const unresolvedConflicts = computed(() => {
-    const plan = planQuery.data.value
-    if (!plan) return []
-    return [
-      ...plan.conflicts.map((conflict) => conflict.engagement_id),
-      ...plan.doc_conflicts.map((conflict) => conflict.engagement_id),
-      ...plan.diagram_conflicts.map((conflict) => conflict.engagement_id),
-    ].filter((artifactId) => !conflictStrategies.value[artifactId])
-  })
-  const unresolvedGroupConflicts = computed<PromotionGroupMappingEntry[]>(() => {
-    const plan = planQuery.data.value
-    if (!plan) return []
-    return (plan.group_mapping ?? []).filter(
-      (entry) => entry.match_status === 'conflict' && !groupMappingResolutions.value[entry.engagement_slug],
-    )
-  })
   const totalSelectedArtifacts = computed(() => includedEntities.value.length + includedDocuments.value.length + includedDiagrams.value.length)
   const structuralClosure = computed(() => planQuery.data.value?.structural_closure ?? [])
   const canExecute = computed(
     () => totalSelectedArtifacts.value > 0
       && unresolvedConflicts.value.length === 0
       && unresolvedGroupConflicts.value.length === 0
-      && structuralClosure.value.length === 0,
+      && structuralClosure.value.length === 0
+      && resolutions.undecidedRelations.value.length === 0,
   )
   const promotionTargetCount = computed(() => {
     const plan = planQuery.data.value
@@ -170,6 +133,7 @@ export const usePromotionWorkflow = (
       connection_ids: [...includedConnIds.value],
       document_ids: includedDocuments.value.map((document) => document.artifact_id),
       diagram_ids: includedDiagrams.value.map((diagram) => diagram.artifact_id),
+      relation_outcomes: { ...relationOutcomes.value },
     }))
   }
 
@@ -255,6 +219,7 @@ export const usePromotionWorkflow = (
         diagram_ids: includedDiagrams.value.map((diagram) => diagram.artifact_id),
         conflict_resolutions: conflictResolutions,
         group_mapping_resolutions: { ...groupMappingResolutions.value },
+        relation_outcomes: { ...relationOutcomes.value },
         dry_run: false,
       }))
       Exit.match(exit, {
@@ -265,12 +230,9 @@ export const usePromotionWorkflow = (
     void run()
   }
 
-  const setConflictStrategy = (artifactId: string, strategy: ConflictStrategy) => {
-    conflictStrategies.value = { ...conflictStrategies.value, [artifactId]: strategy }
-  }
-
-  const setGroupMapping = (engagementSlug: string, enterpriseSlug: string) => {
-    groupMappingResolutions.value = { ...groupMappingResolutions.value, [engagementSlug]: enterpriseSlug }
+  const setRelationOutcome = (connectionId: string, choice: RelationChoice) => {
+    resolutions.setRelationOutcome(connectionId, choice)
+    refreshPlan()
   }
 
   const startPromotion = async () => {
@@ -343,8 +305,11 @@ export const usePromotionWorkflow = (
     },
     groupMappingResolutions,
     unresolvedGroupConflicts,
-    setGroupMapping,
-    setConflictStrategy,
+    setGroupMapping: resolutions.setGroupMapping,
+    setRelationOutcome,
+    includeRelationTarget: (relation: PromotionLeavingRelation) =>
+      addArtifact({ artifact_id: relation.target_id, name: relation.target_name, record_type: 'entity', status: '' }),
+    setConflictStrategy: resolutions.setConflictStrategy,
     structuralClosure,
     includeClosureEntities,
     selectRoot,
@@ -368,8 +333,7 @@ export const usePromotionWorkflow = (
       addSearch.clear()
       planQuery.reset()
       executeMutation.reset()
-      conflictStrategies.value = {}
-      groupMappingResolutions.value = {}
+      resolutions.reset()
     },
     initializeFromRoute,
     cleanup,

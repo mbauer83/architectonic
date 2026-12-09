@@ -28,6 +28,46 @@ class ChangeNoticeResponse(Closed):
     changes: list[RejectedChangeResponse]
 
 
+class NotRestoredRelation(Closed):
+    """A relation taking a promotion back could not restore, and why."""
+
+    connection_id: str
+    reason: str
+
+
+class TakenBackPromotion(Closed):
+    """One promotion taken back: where the artifact lies again and what became of its relations."""
+
+    artifact_id: str
+    kind: str
+    name: str
+    reference_id: str
+    restored_to: str
+    origin: Literal["recorded", "history", "enterprise_path"]
+    relations_restored: list[str]
+    stand_ins_removed: list[str]
+    not_restored: list[NotRestoredRelation]
+    removed_from_enterprise_checkout: bool
+
+
+class SkippedRejection(Closed):
+    """A rejected artifact of the notice nothing was done for, and why."""
+
+    artifact_id: str
+    reason: str
+
+
+class TakeBackResponse(Closed):
+    """What taking the rejected promotions of a notice back did, or with `dry_run` would do."""
+
+    notice_id: str
+    dry_run: bool
+    executed: bool
+    taken_back: list[TakenBackPromotion]
+    skipped: list[SkippedRejection]
+    verification_errors: list[str]
+
+
 class ChangeNoticeListResponse(PageEnvelope):
     """One page of the notices shown, in the order the rejections were decided."""
 

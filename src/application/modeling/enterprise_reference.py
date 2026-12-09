@@ -42,6 +42,10 @@ GLOBAL_ARTIFACT_KIND = "global-artifact-type"
 #: without the enterprise repository being loaded.
 GLOBAL_ARTIFACT_ENTITY_TYPE = "global-artifact-entity-type"
 
+#: Where a reference written by a promotion says what it replaced: the artifact's place in this
+#: repository, and the relations that did not go along. `promotion_provenance` owns what the field holds.
+PROMOTED_FROM = "promoted-from"
+
 #: The kind value that carries a connection surface.
 ENTITY_KIND = "entity"
 

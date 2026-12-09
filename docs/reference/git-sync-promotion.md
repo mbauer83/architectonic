@@ -35,6 +35,31 @@ engagement to enterprise.
 Run promotion through the `↑ Promote` GUI view, the `artifact_promote_to_enterprise` MCP tool,
 or REST.
 
+### Relations that cannot go along
+
+A promoted entity is replaced in the engagement by a reference to its enterprise copy, and a
+reference is never the source of a directed relation. A relation the entity owned to an entity that
+stays in the engagement therefore cannot go along. The plan lists each one under
+`leaving_relations`, with what happens to it:
+
+| Outcome | Applies to | Effect |
+| --- | --- | --- |
+| `rehome` | A relation that says the same of both ends, such as an association | The relation is stored with the engagement entity instead, unchanged. Applied without asking. |
+| `downgrade` | A directed relation, where the ontology permits an association between the two types and the engagement entity does not state one already | An association owned by the engagement entity stands for the relation. |
+| `leave_behind` | A directed relation | Nothing stands for the relation. |
+
+State `downgrade` or `leave_behind` per relation in `relation_outcomes`, keyed by the relation's
+id; each row's `choices` names what may be stated for it. A plan with a directed relation that has
+no stated outcome is refused with a schema error naming the relation, and nothing is written. The
+`↑ Promote` view shows the same list with no choice preselected and keeps **Promote** disabled until
+each relation has one. Adding the relation's target to the selection carries the relation to the
+enterprise repository with both ends, and it leaves the list. A relation is never reversed.
+
+The reference records where the artifact lay in the engagement, the engagement commit it was
+promoted on, and the original of each relation in the list, under `promoted-from` in its
+frontmatter. Taking a rejected promotion back reads that record
+([Proposing changes](../03-modeling/proposing-changes.md#when-a-reviewer-rejects)).
+
 &nbsp;
 
 ## Saving — engagement

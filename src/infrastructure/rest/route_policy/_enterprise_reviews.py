@@ -39,4 +39,9 @@ REVIEW_ROWS: tuple[RouteRow, ...] = (
         "DELETE", "/api/change-notices/{notice_id}", "detail", "changes_clear_notice", TYPED,
         identity_parameters=("notice_id",), mutation_domain="repository",
     ),
+    RouteRow(
+        # An action on the notice: every promotion it names comes back in one act.
+        "POST", "/api/change-notices/{notice_id}/take-back", "operation", "changes_take_back_promotions", TYPED,
+        identity_parameters=("notice_id",), mutation_domain="repository", timeout_class="derived-graph",
+    ),
 )

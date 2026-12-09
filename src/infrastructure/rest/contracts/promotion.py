@@ -123,6 +123,29 @@ class PromotionMissingDependency(Closed):
     kind: str
 
 
+class PromotionLeavingRelation(Closed):
+    """A relation a promoted entity owns whose target stays in the engagement, and what becomes of it.
+
+    A reference is never the source of a directed relation, so the relation cannot stay with what replaces
+    the promoted entity. ``outcome`` is what will happen: ``rehome`` (a relation that says the same of both
+    ends is stored with the engagement entity, unasked), ``downgrade`` (an association of type ``stand_in``
+    the engagement entity owns) or ``leave_behind`` (nothing live stands for it); the reference records the
+    original either way. ``outcome`` is null while a choice among ``choices`` is owed — the plan then
+    carries a schema error and is not carried out. ``stand_in`` is null where no association is permitted
+    between the two types, and ``downgrade`` is then not among the choices.
+    """
+
+    connection_id: str
+    source_id: str
+    source_name: str
+    target_id: str
+    target_name: str
+    connection_type: str
+    choices: list[Literal["downgrade", "leave_behind"]]
+    outcome: Literal["rehome", "downgrade", "leave_behind"] | None
+    stand_in: str | None
+
+
 class PromotionPlanResponse(Closed):
     """What a promotion would do, and every question it raises before it may proceed.
 
@@ -154,6 +177,8 @@ class PromotionPlanResponse(Closed):
     #: deliberate choice. Shown so the promotion is made knowingly; never blocking, which is why it is
     #: not among `schema_errors`.
     advice: list[VerificationIssueResponse]
+    #: Owned relations that leave the promoted set, each with its outcome. Never dropped unlisted.
+    leaving_relations: list[PromotionLeavingRelation]
 
 
 class PromotionResultResponse(Closed):

@@ -1,5 +1,6 @@
 """MCP tools for the notices an engagement is shown of the rejections of its work: the same operations as
-`GET /api/change-notices` and `DELETE /api/change-notices/{notice_id}`."""
+`GET /api/change-notices`, `DELETE /api/change-notices/{notice_id}` and
+`POST /api/change-notices/{notice_id}/take-back`."""
 
 from __future__ import annotations
 
@@ -10,12 +11,18 @@ from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 from src.application.modeling.change_notices import notice_position, notice_row
 from src.application.response_shaping import page_body, project_page
 from src.domain.paging import PageRequest, page_after
-from src.infrastructure.enterprise_review.change_notice_store import NoSuchNotice, clear_notice, shown_notices
+from src.infrastructure.enterprise_review.change_notice_store import (
+    NoSuchNotice,
+    clear_notice,
+    shown_notice,
+    shown_notices,
+)
 from src.infrastructure.mcp.artifact_mcp.context import repo_cached, resolve_repo_roots, roots_key
 from src.infrastructure.mcp.artifact_mcp.mutation_registration import register_mutation_tool
 from src.infrastructure.mcp.execution_failure import failure
 from src.infrastructure.mcp.read_tool_responses import page_size
-from src.infrastructure.mcp.tool_annotations import IDEMPOTENT_LOCAL_WRITE, READ_ONLY
+from src.infrastructure.mcp.tool_annotations import DESTRUCTIVE_LOCAL_WRITE, IDEMPOTENT_LOCAL_WRITE, READ_ONLY
+from src.infrastructure.write.artifact_write.promotion_take_back import take_back_promotions
 
 _LIST_DESCRIPTION = (
     "List the rejections of this engagement's proposed work it is still shown: one notice per rejection a "
@@ -28,6 +35,19 @@ _LIST_DESCRIPTION = (
 _CLEAR_DESCRIPTION = (
     "Dismiss a notice of a rejection for this engagement (not only for the caller), answering it as it was. "
     "The rejected changes keep their state and reason."
+)
+
+
+_TAKE_BACK_DESCRIPTION = (
+    "Take the rejected promotions a notice names back into this engagement, all of them in one act. Each "
+    "artifact (rejected_as 'promotion' in artifact_list_change_notices) is restored from the rejected branch to "
+    "where it lay before it was promoted, with the relations it had then: a relation that was stored with "
+    "another engagement entity comes home, an association that stood for a downgraded relation is replaced by "
+    "the relation itself, a relation left behind returns. Relations that named the reference name the artifact "
+    "again, and the reference is removed. dry_run (the default) answers what would happen, verified, and "
+    "changes nothing; pass dry_run=false to carry it out. The answer lists taken_back (restored_to, origin "
+    "'recorded' | 'history' | 'enterprise_path', relations_restored, stand_ins_removed, not_restored with the "
+    "reason for each), skipped with the reason for each, and verification_errors, any of which undoes the act."
 )
 
 
@@ -60,6 +80,19 @@ def artifact_clear_change_notice(notice_id: str, *, repo_root: str | None = None
         return failure("not_found", "notice_id", str(missing))
 
 
+def artifact_take_back_promotions(
+    notice_id: str, *, dry_run: bool = True, repo_root: str | None = None, enterprise_root: str | None = None,
+) -> dict[str, Any]:
+    del enterprise_root  # read by the mutation manifest, which names both repositories the act writes
+    repo = _repo(repo_root)
+    try:
+        return take_back_promotions(repo, shown_notice(repo, _engagement(), notice_id), dry_run=dry_run).row()
+    except NoSuchNotice as missing:
+        return failure("not_found", "notice_id", str(missing))
+    except ValueError as refused:
+        return failure("validation_error", "notice_id", str(refused))
+
+
 def register_notice_read_tools(mcp: MCPServer) -> None:
     mcp.tool(
         name="artifact_list_change_notices", title="Artifact: List Notices of Rejected Work",
@@ -72,4 +105,9 @@ def register_notice_write_tools(mcp: MCPServer) -> None:
         mcp, artifact_clear_change_notice, name="artifact_clear_change_notice",
         title="Artifact: Dismiss a Notice of Rejected Work", description=_CLEAR_DESCRIPTION,
         annotations=IDEMPOTENT_LOCAL_WRITE,
+    )
+    register_mutation_tool(
+        mcp, artifact_take_back_promotions, name="artifact_take_back_promotions",
+        title="Artifact: Take Rejected Promotions Back", description=_TAKE_BACK_DESCRIPTION,
+        annotations=DESTRUCTIVE_LOCAL_WRITE,
     )

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
-from src.infrastructure.write.artifact_write._promote_file_ops import TargetResolver, rewrite_outgoing
+from src.infrastructure.write.artifact_write._promote_file_ops import OnLeaving, TargetResolver, rewrite_outgoing
 from src.infrastructure.write.artifact_write.parse_existing import parse_entity_file
 from src.infrastructure.write.artifact_write.promote_to_enterprise import ConflictResolution
 
@@ -22,6 +22,7 @@ class _ConflictHandler(Protocol):
         backups: Any,
         resolve_target: Any,
         conn_ids: Any,
+        on_leaving: OnLeaving,
     ) -> None: ...
 
 
@@ -36,6 +37,7 @@ class _AcceptEnterpriseHandler:
         backups: Any,
         resolve_target: Any,
         conn_ids: Any,
+        on_leaving: OnLeaving,
     ) -> None:
         pass
 
@@ -52,8 +54,11 @@ class _AcceptEngagementHandler:
         backups: Any,
         resolve_target: Any,
         conn_ids: Any,
+        on_leaving: OnLeaving,
     ) -> None:
-        replace_enterprise_content(conflict, eng_root, ent_root, registry, result, backups, resolve_target, conn_ids)
+        replace_enterprise_content(
+            conflict, eng_root, ent_root, registry, result, backups, resolve_target, conn_ids, on_leaving,
+        )
 
 
 @dataclass
@@ -70,6 +75,7 @@ class _MergeHandler:
         backups: Any,
         resolve_target: Any,
         conn_ids: Any,
+        on_leaving: OnLeaving,
     ) -> None:
         apply_merge(conflict, ent_root, registry, self.merged_fields, result, backups)
 
@@ -95,6 +101,7 @@ def replace_enterprise_content(
     backups: list[Any],
     resolve_target: TargetResolver,
     conn_ids: Any,
+    on_leaving: OnLeaving,
 ) -> None:
     ent_path = registry.find_file_by_id(conflict.enterprise_id)
     eng_path = registry.find_file_by_id(conflict.engagement_id)
@@ -112,7 +119,7 @@ def replace_enterprise_content(
         rewritten = rewrite_outgoing(
             eng_outgoing.read_text(encoding="utf-8"),
             resolve_target=resolve_target,
-            result=result,
+            on_leaving=on_leaving,
             conn_ids=conn_ids,
         ).replace(conflict.engagement_id, conflict.enterprise_id, 1)
         ent_outgoing.parent.mkdir(parents=True, exist_ok=True)

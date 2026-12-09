@@ -53,6 +53,7 @@ import type {
   MatrixPreviewResult,
   PromotionPlan,
   PromotionResult,
+  RelationChoice,
   SyncStatus,
   SyncSaveResult,
   ServerInfo,
@@ -299,6 +300,7 @@ export interface ModelRepository
     exclude_connection_ids?: string[];
     document_ids?: string[];
     diagram_ids?: string[];
+    relation_outcomes?: Record<string, RelationChoice>;
   }) => Effect.Effect<PromotionPlan, RepoError>
   readonly executePromotion: (body: {
     entity_id?: string;
@@ -314,6 +316,7 @@ export interface ModelRepository
       merged_fields?: Record<string, unknown>;
     }>;
     group_mapping_resolutions?: Record<string, string>;
+    relation_outcomes?: Record<string, RelationChoice>;
     dry_run?: boolean;
   }) => Effect.Effect<PromotionResult, RepoError>
   // ── Sync / save workflow ──────────────────────────────────────────────────

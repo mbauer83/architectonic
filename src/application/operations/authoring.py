@@ -254,4 +254,8 @@ OPERATIONS = (
     # What the proposing engagement is shown of the rejections of its work.
     Operation("changes_list_notices", "read", r.repository(), "artifact_list_change_notices", cost="light"),
     Operation("changes_clear_notice", "write", r.repository(), "artifact_clear_change_notice", cost="light"),
+    Operation(
+        "changes_take_back_promotions", "write", r.repository(tier="both"), "artifact_take_back_promotions",
+        cost="heavy",
+    ),
 )

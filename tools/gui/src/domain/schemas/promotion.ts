@@ -79,6 +79,28 @@ export const PromotionMissingDependencySchema = Schema.Struct({
 })
 export type PromotionMissingDependency = typeof PromotionMissingDependencySchema.Type
 
+/** What a caller may state for a directed relation that leaves the promoted set. */
+export const RelationChoiceSchema = Schema.Literal('downgrade', 'leave_behind')
+export type RelationChoice = typeof RelationChoiceSchema.Type
+
+/**
+ * A relation a promoted entity owns whose target stays in the engagement, and what becomes of it.
+ * `outcome` null means a choice among `choices` is owed, and the plan is not carried out until it is
+ * stated. `stand_in` is the association a downgrade writes from the engagement entity.
+ */
+export const PromotionLeavingRelationSchema = Schema.Struct({
+  connection_id: Schema.String,
+  source_id: Schema.String,
+  source_name: Schema.String,
+  target_id: Schema.String,
+  target_name: Schema.String,
+  connection_type: Schema.String,
+  choices: Schema.Array(RelationChoiceSchema),
+  outcome: Schema.NullOr(Schema.Literal('rehome', 'downgrade', 'leave_behind')),
+  stand_in: Schema.NullOr(Schema.String),
+})
+export type PromotionLeavingRelation = typeof PromotionLeavingRelationSchema.Type
+
 export const EnterpriseGroupOptionSchema = Schema.Struct({
   slug: Schema.String,
   id: Schema.String,
@@ -115,6 +137,8 @@ export const PromotionPlanSchema = Schema.Struct({
   missing_dependencies: Schema.Array(PromotionMissingDependencySchema),
   // Open advice on what would be promoted — shown so the promotion is made knowingly, never blocking.
   advice: Schema.Array(VerificationIssueSchema),
+  // Owned relations that leave the promoted set, each with its outcome. Never dropped unlisted.
+  leaving_relations: Schema.Array(PromotionLeavingRelationSchema),
 })
 export type PromotionPlan = typeof PromotionPlanSchema.Type
 
