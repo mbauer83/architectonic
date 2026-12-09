@@ -12,13 +12,19 @@ description: >
 
 The model states what the code is meant to be: which components exist, what they serve and depend
 on, what requirements they realise, and which decisions bind them. Read it before the change and
-compare after. Reading, paging and answering are in `architectonic-orient`; this is the
-implementer's path through it, a few calls and kilobytes for an ordinary component.
+compare after. This is the implementer's path through the model, a few calls and kilobytes for an
+ordinary component, and the calls it needs are written out below.
+
+Other skills are loaded only at the step that needs one, and not for a read shown here:
+`architectonic-orient` when a question goes beyond these reads or an answer is paged or refused;
+`architecture-modelling` to state and write a change to the model; `architecture-decisions` when
+the story's premise does not hold, its scope is unclear, or a design choice is reopened.
 
 ## Before the change: find the context, then state it
 
 Few files are ever cited in the model, so identify the context from every source you have, weigh
-it, and stop when it runs out. Keep to about a dozen reads.
+it, and stop when it runs out. Finding the anchor should take about a dozen reads; once it is
+found, read whatever bears on the change.
 
 1. **Start from the task's own references.** A story may name a decision, an element, a
    requirement id, a document, or carry a diagram or GUI link (`…/entities/<id>`,
@@ -48,7 +54,7 @@ it, and stop when it runs out. Keep to about a dozen reads.
 5. **Rank and choose the anchor.** Strongest first: a reference in the task, a cited path, a
    search match corroborated by its neighbours, a bare search match. Name the anchor and why.
    When two candidates are equally likely, ask the person.
-6. **Stop** when the budget is spent with nothing credible: say that the model does not cover
+6. **Stop** when a dozen reads have found nothing credible: say that the model does not cover
    this area, and do not stretch a weak match. Offer to add the citation (`Source Repository`,
    `Source Paths`) where an element fits, or to write the gap up as a finding; do not write
    unasked.
@@ -69,13 +75,17 @@ it, and stop when it runs out. Keep to about a dozen reads.
 
    Read each one that bears on the change whole, or its specifying section, and follow it while
    writing the code. If none is found, say so; never invent one.
-8. **State the pack** in at most 40 lines before writing code: the anchor and why; each
-   constraint, decision and dependent with where it came from (the task, a citation, a search, a
-   viewpoint); each guideline, why it applies and how the change will meet it; "the model says"
-   kept apart from "inferred"; and your confidence. If you hold the assurance tools, the hazards
-   and controls bound to the anchor belong in it too. `references/example-context-pack.md` starts
-   from a cited path; `references/example-story-to-pack.md` starts from a story that names a
-   decision and applies two guidelines.
+8. **Assemble the pack** before writing code: the anchor and why; each constraint, decision and
+   dependent with where it came from (the task, a citation, a search, a viewpoint); each
+   guideline, why it applies and how the change will meet it; "the model says" kept apart from
+   "inferred"; and your confidence. If you hold the assurance tools, the hazards and controls
+   bound to the anchor belong in it too. The pack is working context for the implementation and
+   has no size limit: keep everything relevant that you found, and use it while writing. What you
+   show the person, to understand the change or to decide something, is the condensed form: the
+   anchor, what binds the change, what is unsure, and the questions that need an answer.
+   `references/example-context-pack.md` starts from a cited path;
+   `references/example-story-to-pack.md` starts from a story that names a decision and applies
+   two guidelines.
 
 ## After the change: deviations
 
@@ -117,10 +127,9 @@ message state better; counts that change with ordinary work; data types that are
 functions below the level where planning happens. Say what you left out and why.
 
 One discovery is one change: an element, its relations and the decision behind it travel
-together, and findings with one cause are one. Name an element so it stands alone in a list, at
-the altitude of a decision title ("payment events reach customers through the broker"): never a
-phrase lifted from the code, never a slogan too broad to test. Prefer the least committal type
-that holds the intent, and do not invent a parent to group siblings.
+together, and findings with one cause are one. State it as specifically as what was built allows,
+and do not invent a parent to group siblings. `architecture-modelling` has the rules for type,
+relation and name; load it when the change is written, not before.
 
 ## Feeding it back
 
@@ -132,8 +141,12 @@ person agrees before it is made.
   saying what changed and why. A save commits and pushes by default, so ask first.
 - **Enterprise content** (not found by `artifact_query_read_artifact(artifact_id=…, repo_scope="engagement")`):
   the edit is recorded as a change; submit it for review only when the person says so.
-- **A deviation that reopens a design choice:** a candidate architecture for the architect
-  (`candidate_create`), not an edit of the baseline. It needs a role on the whole engagement.
+- **A deviation that reopens a design choice:** do not settle it, and do not edit the decision or
+  the baseline. Prepare it for the people who plan and decide, architects among them, so that
+  they can review it, judge it and change it: what the decision says, what was built and why,
+  the elements it touches, the ways forward you see and what each would cost. Load
+  `architecture-decisions` for the form this takes in the repository, which may be a written
+  finding, a draft decision record or a candidate architecture.
 - **No write role:** write the finding for the element's owner: the elements, what the model says,
   what was built, why, and the change you suggest.
 
