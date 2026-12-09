@@ -72,9 +72,11 @@ walk a whole listing to a file: `scripts/walk_pages.py --help`.
 
 ## Where other work goes
 
-Changing code against the model: `architecture-for-implementers`. Writing the model:
-`architecture-modelling`; infrastructure as code: `reverse-architecture`. Safety, incidents, risk,
-compliance and assurance cases: `assurance`; SBOMs, CVEs and VEX: `security-signals`.
+Planning an item, weighing options, stressing a proposal or recording a decision:
+`architecture-decisions`. Writing the model: `architecture-modelling`. Modelling an existing system
+from its code, infrastructure or documents: `reverse-architecture`. Changing code against the
+model: `architecture-for-implementers`. Safety, incidents, risk, compliance and assurance cases:
+`assurance`; SBOMs, CVEs and VEX: `security-signals`.
 
 **How a change reaches the model or the enterprise**, what "released" or "archived" means for each
 kind of artifact, and what a reader without a write role can do: `references/change-routes.md`.

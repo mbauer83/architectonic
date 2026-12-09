@@ -282,7 +282,8 @@ The agent can then `artifact_query_search_artifacts`, walk the graph with
 
 The skills in `skills/` teach an agent how to use those tools: `architectonic-orient` for looking
 things up in any role, `architecture-for-implementers` for coding against the model and feeding
-differences back, and skills for modelling, infrastructure as code, assurance and security signals.
+differences back, and skills for planning and deciding, modelling, modelling an existing system from
+its sources, assurance and security signals.
 The read mounts serve them to clients that support MCP skills; see
 [Agent skills](docs/03-modeling/skills.md) for the set and how to install them.
 

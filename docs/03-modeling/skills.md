@@ -19,9 +19,19 @@ are met, what changed, which engagement this is and what you may do. It needs on
 it explains how a change reaches the model and the enterprise when asked, and it names the skill
 for any other work.
 
-**Planning, modelling and deciding.** `architecture-modelling` authors entities, relations,
-documents and diagrams in an engagement, from a sketch to verified content. `reverse-architecture`
-brings infrastructure as code into the model and keeps it in line when the infrastructure changes.
+**Planning and deciding.** `architecture-decisions` is for the time before something is built. It
+checks the premise of a backlog item and scopes it, advises how much to model and document and
+leaves that choice to the person, compares options, stresses a proposal to make it more resilient,
+records the decision, and applies it or keeps it as a target state beside today's model. Options
+may be held as candidate architectures, on a scratchpad, in a diagram or in a conversation that
+ends in a decision record.
+
+**Modelling.** `architecture-modelling` decides what goes into the model and writes it: elements
+and relations in any domain, processes with their steps, documents and diagrams, from a sketch on a
+scratchpad to verified content. It starts wherever the work starts and does not prescribe an order.
+`reverse-architecture` models a system that already exists from its code, its infrastructure as
+code and its own documentation, in steps as large as the person asks for, and keeps the model in
+line when those sources change.
 
 **Building and running the system.** `architecture-for-implementers` is for coding agents. Before a
 change it identifies the model elements the change touches, from the task's own references, the
