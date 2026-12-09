@@ -14,13 +14,12 @@ from src.application.repo_path_helpers import diagram_source_root
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.domain.diagrams.bindings import scope_entity_ids
 from src.domain.diagrams.diagram_format_version import (
-    FIRST_FORMAT_VERSION,
     newer_format_refusal,
     version_to_stamp,
 )
 from src.domain.diagrams.diagram_type_field import diagram_type_of
 from src.domain.diagrams.layout.layout_block import LAYOUT_KEY
-from src.domain.diagrams.rendering_options import RenderingOption, options_as_stored, stated_options
+from src.domain.diagrams.rendering_options import options_as_stored, stated_options
 from src.domain.purpose_lines import read_purpose_lines
 from src.domain.viewpoints.view_derivations import selected_ids
 from src.infrastructure.write.artifact_write.named_diagram import diagram_a_write_names
@@ -41,13 +40,21 @@ from .diagram_body_drawing import DiagramElements, DrawnBody, body_drawn_from_el
 from .diagram_body_preparation import _restate_generated_declarations, _with_instances_restated
 from .diagram_delete import find_diagram_file
 from .diagram_elements import bound_elements, identified_elements
+from .diagram_recorded_entities import (
+    CarriedReferences,
+    connections_a_body_draws,
+    groupings_without,
+    naming_what_was_removed,
+    recorded_entities_a_body_draws,
+    stated_or_carried,
+)
 from .diagram_references import (
     _merge_reference_ids,
     _prune_unknown_references,
     diagram_entities_are_authoritative,
     full_entity_spellings,
-    reconcile_recorded_connections,
 )
+from .diagram_type_facts import declared_rendering_options, is_a_table, written_format_version
 from .diagram_viewpoint_application import applied_viewpoint
 from .enterprise_edit_arguments import (
     EDGE_LABELS_UNSET,
@@ -98,10 +105,13 @@ def edit_diagram(
     repo: "ArtifactRepository | None" = None,
     layout: dict[str, object] | None = None,
     rendering_options: dict[str, str] | None = None,
+    carried_references: CarriedReferences | None = None,
 ) -> WriteResult:
     """Edit an existing diagram file.
 
     If ``puml`` is provided, replaces the PUML body and re-runs auto-layout.
+    A new body takes off the stored reference lists what it no longer draws (`diagram_recorded_entities`);
+    a list the caller states is kept whole. ``carried_references`` stand in for the file's own stored lists.
     Other fields (name, keywords, version, status) update frontmatter only.
     ``group`` re-homes the diagram to a different diagram-collection slug
     (moving the source file and its rendered outputs); omit to leave it in
@@ -140,8 +150,9 @@ def edit_diagram(
         into=Interception(verifier.registry, verifier, clear_repo_caches, repo, repo_root, artifact_id, dry_run),
         puml=puml, name=name, keywords=keywords, diagram_entities=diagram_entities, viewpoint=viewpoint,
         stakeholders=stakeholders, concerns=concerns,
-        diagram_connections=diagram_connections, entity_ids_used=entity_ids_used, bindings=bindings,
-        connection_ids_used=connection_ids_used, view_derivations=view_derivations, tlp=tlp, group=group,
+        diagram_connections=diagram_connections, bindings=bindings,
+        **stated_or_carried(entity_ids_used, connection_ids_used, carried_references),
+        view_derivations=view_derivations, tlp=tlp, group=group,
         version=version, status=status, edge_labels=edge_labels, authored_groupings=authored_groupings,
         manual_layout=manual_layout, layout=layout, rendering_options=rendering_options,
     )) is not None:
@@ -222,14 +233,13 @@ def edit_diagram(
     # A caller may name an entity by its short id; recorded beside the full id the body's inference
     # finds, it was listed twice (B83). Normalised here, where the caller's statement enters.
     stated_entity_ids_used = full_entity_spellings(entity_ids_used, named_in)
-    eff_entity_ids_used = stated_entity_ids_used
-    if eff_entity_ids_used is None:
-        eff_entity_ids_used = as_optional_str_list(fm.get("entity-ids-used"))
+    carried = carried_references or CarriedReferences.stored_in(fm)
+    eff_entity_ids_used = stated_entity_ids_used if stated_entity_ids_used is not None else carried.entity_ids
     # Kept apart on purpose. Merging a caller's own argument with what a new body draws is right;
     # carrying the *stored* value across a body replacement is the defect — a connection the new body
     # stopped drawing kept its reference. The two were conflated here, one line above the merge that
     # then could not tell them apart.
-    stored_connection_ids_used = as_optional_str_list(fm.get("connection-ids-used"))
+    stored_connection_ids_used = carried.connection_ids
     eff_connection_ids_used = (
         connection_ids_used if connection_ids_used is not None else stored_connection_ids_used
     )
@@ -318,8 +328,12 @@ def edit_diagram(
             puml, diagram_type=diagram_type, repo_root=repo_root,
             arrange=rebuild_puml_layout if rebuild_layout else ensure_puml_layout,
         )
+    removed_entity_ids: list[str] = []
     if drawn is not None:
         puml_body = drawn.puml_body
+        if stated_entity_ids_used is None:  # a stored list follows the new body; a stated one is kept
+            eff_entity_ids_used, removed_entity_ids = recorded_entities_a_body_draws(
+                eff_entity_ids_used, puml_body=puml_body, raw_bindings=bound.raw_bindings, registry=named_in)
         eff_entity_ids_used = _merge_reference_ids(eff_entity_ids_used, drawn.entity_ids)
     else:
         # No body supplied. A sync asked for the picture to be rebuilt, so its generated
@@ -338,14 +352,9 @@ def edit_diagram(
     # One reconcile, above both ways a body arrives. They differ only in how the fresh reference set
     # was obtained — rendered from `diagram-entities`, or read off a supplied `puml` — and both end
     # by handing it to the same question, so the answer is stated once.
-    if drawn is not None and (drawn.connection_ids is not None or drawn.entity_ids is not None):
-        eff_connection_ids_used = reconcile_recorded_connections(
-            caller_supplied=connection_ids_used,
-            stored=stored_connection_ids_used,
-            drawn=drawn.connection_ids,
-            drawn_entity_ids=drawn.entity_ids,
-            undecided_pairs=drawn.undecided_pairs,
-        )
+    eff_connection_ids_used, removed_connection_ids = connections_a_body_draws(
+        drawn, eff_connection_ids_used, caller_supplied=connection_ids_used, stored=stored_connection_ids_used,
+        recorded_entities=eff_entity_ids_used if removed_entity_ids else None)
 
     # Drop references to entities/connections that no longer exist (e.g. after a rename or
     # delete) so a stale cached reference cannot leave the diagram permanently unwritable.
@@ -363,6 +372,8 @@ def edit_diagram(
     )
 
     eff_diagram_conns_raw = eff_diagram_connections if isinstance(eff_diagram_connections, list) else None
+    if stated_groupings is None:
+        eff_authored_groupings = groupings_without(eff_authored_groupings, removed_entity_ids, warnings)
     if stated_groupings is not None:  # a saved diagram holds no empty box; one stored before is the verifier's
         eff_authored_groupings, layout = without_empty_boxes(
             stated_groupings, drawn_as(eff_entity_ids_used, clean_entities, bound.raw_bindings), verifier=verifier,
@@ -401,7 +412,7 @@ def edit_diagram(
         rendering_options=eff_rendering_options,
     )
 
-    return commit_diagram_write(
+    return naming_what_was_removed(commit_diagram_write(
         repo_root=repo_root,
         verifier=verifier,
         clear_repo_caches=clear_repo_caches,
@@ -413,22 +424,5 @@ def edit_diagram(
         content=content,
         warnings=warnings,
         dry_run=dry_run,
-    )
+    ), entity_ids=removed_entity_ids, connection_ids=removed_connection_ids)
 
-
-def written_format_version(verifier: ArtifactVerifier, diagram_type: str) -> int:
-    """The stored format version the running product writes for `diagram_type`."""
-    module = verifier.runtime_catalogs.diagram_types.find_diagram_type(diagram_type)
-    return module.diagram_format_version if module is not None else FIRST_FORMAT_VERSION
-
-
-def declared_rendering_options(verifier: ArtifactVerifier, diagram_type: str) -> tuple[RenderingOption, ...]:
-    """The rendering options `diagram_type` offers; none for a type the running product does not know."""
-    module = verifier.runtime_catalogs.diagram_types.find_diagram_type(diagram_type)
-    return module.rendering_options if module is not None else ()
-
-
-def is_a_table(verifier: ArtifactVerifier, diagram_type: str) -> bool:
-    """Whether `diagram_type` is a table its own module edits, rather than a picture."""
-    module = verifier.runtime_catalogs.diagram_types.find_diagram_type(diagram_type)
-    return module is not None and module.body_is_a_table

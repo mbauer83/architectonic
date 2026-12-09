@@ -23,6 +23,7 @@ from src.infrastructure.mcp.artifact_mcp.write._common import _out
 from src.infrastructure.mcp.tool_annotations import DESTRUCTIVE_LOCAL_WRITE
 from src.infrastructure.write import artifact_write_ops
 from src.infrastructure.write.artifact_write.boundary import assert_engagement_write_root
+from src.infrastructure.write.artifact_write.diagram_recorded_entities import removed_from_the_record
 
 PUML_AUTO_SYNC: Final[Literal["auto-sync"]] = "auto-sync"
 
@@ -317,6 +318,10 @@ def artifact_edit_diagram(
         **kwargs,
     )
     out = _finalize_authoritative_write(dry_run, result, mutation_context)
+    # What a new body stopped drawing and the edit therefore took off the diagram's record.
+    removed_entities, removed_connections = removed_from_the_record(result)
+    if removed_entities or removed_connections:
+        out = {**out, "removed_entity_ids": removed_entities, "removed_connection_ids": removed_connections}
     # What the box switches the edit turned did to the groupings: written down, or given back.
     return {**out, **boxes.answer()} if boxes is not None else out
 

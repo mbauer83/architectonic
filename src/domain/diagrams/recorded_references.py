@@ -18,7 +18,7 @@ kept quietly.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 
@@ -29,6 +29,8 @@ from src.domain.artifact_id import (
     stable_conn_id,
     stable_id,
 )
+from src.domain.diagrams.bindings import Binding, parse_binding
+from src.domain.diagrams.puml_alias import normalize_puml_alias
 
 
 def recorded_reference_keys(frontmatter: Mapping[str, object]) -> set[str]:
@@ -46,6 +48,53 @@ def recorded_reference_keys(frontmatter: Mapping[str, object]) -> set[str]:
         for item in raw
         if str(item)
     }
+
+
+def entities_bound_to_parts(raw_bindings: object) -> frozenset[str]:
+    """The entities a binding of the diagram ties one of its parts to, in stable form: drawn by that part.
+
+    A lifeline, a classifier, a lane or a step is named in the body by its diagram-local id, so the
+    alias of the entity it is bound to is never there. A binding the binding rules report as malformed
+    draws nothing.
+    """
+    bindings = [_binding_or_none(item) for item in raw_bindings] if isinstance(raw_bindings, list) else []
+    return frozenset(stable_id(b.target.entity_id) for b in bindings if b is not None and b.target.entity_id)
+
+
+def _binding_or_none(raw: object) -> Binding | None:
+    if not isinstance(raw, dict):
+        return None
+    try:
+        return parse_binding(raw)
+    except ValueError:
+        return None
+
+
+def recorded_entities_not_drawn(
+    recorded: Iterable[str],
+    *,
+    declared_aliases: AbstractSet[str],
+    bound_entities: AbstractSet[str],
+    display_alias_of: Callable[[str], str | None],
+) -> list[tuple[str, str]]:
+    """Each recorded entity the diagram does not draw, with the alias its body would declare it under.
+
+    `entity-ids-used` is a claim about the picture exactly as `connection-ids-used` is, and the same two
+    callers judge it: verification reports an entry the stored body does not draw (E309), and the write
+    path takes one off the record when a new body stops drawing it. A body draws an entity by declaring
+    its alias, or by a part a binding ties to it. *declared_aliases* are normalised, *bound_entities* in
+    stable form.
+
+    One-sided like the connection judgement: an entity whose alias is not known — no record to ask — is
+    not judged, because silence is not evidence.
+    """
+    return [
+        (entity, alias)
+        for entity in recorded
+        if stable_id(entity) not in bound_entities
+        and (alias := display_alias_of(entity))
+        and normalize_puml_alias(alias) not in declared_aliases
+    ]
 
 
 def reference_endpoints(reference: str) -> set[str] | None:

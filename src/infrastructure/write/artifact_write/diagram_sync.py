@@ -57,6 +57,7 @@ from .diagram_edit import edit_diagram
 from .diagram_generated_body import further_drawings_of, generated_body, instance_statements
 from .diagram_membership import is_scope_bound
 from .diagram_reconciled_groupings import reconciled_authored_groupings
+from .diagram_recorded_entities import CarriedReferences, removed_from_the_record
 from .parse_existing import ParsedDiagram, parse_diagram_file
 from .types import SyncDiagramToModelResult, WriteResult
 
@@ -175,8 +176,14 @@ def refresh_diagram(
             verifier=verifier,
             clear_repo_caches=clear_repo_caches,
             artifact_id=artifact_id,
-            entity_ids_used=respelled_entity_ids if entity_ids is None else entity_ids,
-            connection_ids_used=respelled_connection_ids if connection_ids is None else connection_ids,
+            # A stated list is the caller's and is kept whole. The stored lists are carried, respelled:
+            # where this refresh draws the body again — a diagram rendered from its own elements — an
+            # entity nothing binds any more leaves the record, as the refusal above promises.
+            entity_ids_used=entity_ids,
+            connection_ids_used=connection_ids,
+            carried_references=None if scope_bound else CarriedReferences(
+                respelled_entity_ids, respelled_connection_ids,
+            ),
             # A refresh is the user asking for the picture to be rebuilt, so the generated
             # ranking is recomputed here and only here. Hand-placed hidden links still
             # survive it — the optimizer replaces its own block, never anyone else's.
@@ -184,7 +191,8 @@ def refresh_diagram(
             dry_run=dry_run,
         )
         dropped_entities, dropped_connections = (
-            _no_longer_recorded(fm, write_result) if scope_bound else ([], [])
+            _no_longer_recorded(fm, write_result) if scope_bound
+            else removed_from_the_record(write_result)
         )
         return SyncDiagramToModelResult(
             wrote=write_result.wrote,

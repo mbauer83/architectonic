@@ -125,7 +125,7 @@ MECHANICS: Mapping[ArtifactKind, frozenset[str]] = {
     # a table — and leaves the rest of it byte for byte. It is how `body` is changed, not a field
     # beside it: a proposal has no stored file to change in part, and records the body whole.
     "document": frozenset({"part"}),
-    "diagram": frozenset({"replace_bindings", "rebuild_layout", "committed_repo"}),
+    "diagram": frozenset({"replace_bindings", "rebuild_layout", "committed_repo", "carried_references"}),
 }
 
 

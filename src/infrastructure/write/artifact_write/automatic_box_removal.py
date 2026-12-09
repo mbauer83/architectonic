@@ -31,8 +31,8 @@ from src.domain.diagrams.layout.arrange_intents import ArrangeIntent
 from src.domain.diagrams.rendering_options import RenderingOption, resolved_options, stated_options
 from src.infrastructure.rendering.layout.box_switching import BoxSwitching
 
-from .diagram_edit import declared_rendering_options
 from .diagram_membership import rendered_membership
+from .diagram_type_facts import declared_rendering_options
 from .parse_existing import ParsedDiagram
 
 

@@ -231,8 +231,13 @@ def reconcile_recorded_connections(
     drawn: list[str] | None,
     drawn_entity_ids: list[str] | None,
     undecided_pairs: frozenset[frozenset[str]] = frozenset(),
+    recorded_entities: list[str] | None = None,
 ) -> list[str] | None:
     """What `connection-ids-used` should hold after an edit that replaced the body.
+
+    *recorded_entities* is the diagram's entity list as the same edit leaves it, given where the edit
+    took an entity off it: a reference naming an endpoint that is neither declared nor recorded any
+    more is contradicted (`body_contradicts_reference`, second ground).
 
     `_merge_reference_ids` is right for combining a caller's own argument with what a *fresh*
     artifact's body draws — there is no stored value to carry. It is wrong for carrying a stored
@@ -266,6 +271,7 @@ def reconcile_recorded_connections(
             declared_entities=declared_entities,
             drawn_stable=drawn_stable,
             undecided_pairs=undecided_pairs,
+            recorded_entities=None if recorded_entities is None else set(recorded_entities),
         )
     ]
     return _merge_reference_ids(surviving, kept)

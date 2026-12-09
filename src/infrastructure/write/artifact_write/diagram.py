@@ -30,10 +30,10 @@ from .boundary import assert_engagement_write_root
 from .diagram_body_drawing import DiagramElements, body_drawn_from_elements, body_from_supplied_puml
 from .diagram_body_preparation import _with_instances_restated
 from .diagram_confidentiality import ensure_confidential_gitignore, is_confidential_diagram_source
-from .diagram_edit import declared_rendering_options, written_format_version
 from .diagram_elements import bound_elements, identified_elements
 from .diagram_references import _merge_reference_ids
 from .diagram_render import render_diagram_outputs
+from .diagram_type_facts import declared_rendering_options, written_format_version
 from .diagram_viewpoint_application import applied_viewpoint
 from .types import WriteResult
 from .verify import verify_content_in_temp_path

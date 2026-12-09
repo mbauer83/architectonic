@@ -11,10 +11,8 @@ from src.application.verification.artifact_verifier_types import (
     Severity,
     VerificationResult,
 )
-from src.domain.artifact_id import stable_id
-from src.domain.diagrams.bindings import Binding, parse_binding
 from src.domain.diagrams.diagram_type_field import DIAGRAM_TYPE_KEY, stated_diagram_type
-from src.domain.diagrams.puml_alias import normalize_puml_alias
+from src.domain.diagrams.recorded_references import entities_bound_to_parts, recorded_entities_not_drawn
 from src.domain.markdown_table import tables_in
 from src.domain.modules.catalogs import DiagramTypeCatalog
 from src.domain.repository.repo_layout import ARTIFACT_SOURCE_SUFFIXES
@@ -180,38 +178,20 @@ def _check_entity_aliases_declared(
     if not isinstance(entity_ids, list):
         return
 
-    declared_aliases = _extract_declared_puml_aliases(content)
-    bound = _bound_entities(fm)
-    for eid in entity_ids:
-        eid_str = str(eid)
-        alias = display_alias_of(eid_str)
-        if stable_id(eid_str) in bound:
-            continue
-        if alias and normalize_puml_alias(alias) not in declared_aliases:
-            result.issues.append(Issue(
-                Severity.ERROR, "E309",
-                f"entity-ids-used references '{eid_str}', which the diagram does not draw: the body "
-                f"declares no alias '{alias}' and no binding ties a part to it. Draw it, bind a part "
-                "to it (a lane, a step, a lifeline), or take it off entity-ids-used",
-                loc,
-            ))
-
-
-def _bound_entities(fm: dict) -> frozenset[str]:
-    """The entities a binding of the diagram ties one of its parts to: drawn by that part."""
-    raw = fm.get("bindings")
-    bindings = [_binding_or_none(item) for item in raw] if isinstance(raw, list) else []
-    return frozenset(stable_id(b.target.entity_id) for b in bindings if b is not None and b.target.entity_id)
-
-
-def _binding_or_none(raw: object) -> Binding | None:
-    """A binding as the model reads it, or None for one the binding rules report as malformed."""
-    if not isinstance(raw, dict):
-        return None
-    try:
-        return parse_binding(raw)
-    except ValueError:
-        return None
+    undrawn = recorded_entities_not_drawn(
+        (str(entity) for entity in entity_ids),
+        declared_aliases=_extract_declared_puml_aliases(content),
+        bound_entities=entities_bound_to_parts(fm.get("bindings")),
+        display_alias_of=display_alias_of,
+    )
+    for eid_str, alias in undrawn:
+        result.issues.append(Issue(
+            Severity.ERROR, "E309",
+            f"entity-ids-used references '{eid_str}', which the diagram does not draw: the body "
+            f"declares no alias '{alias}' and no binding ties a part to it. Draw it, bind a part "
+            "to it (a lane, a step, a lifeline), or take it off entity-ids-used",
+            loc,
+        ))
 
 
 def _extract_declared_puml_aliases(content: str) -> set[str]:

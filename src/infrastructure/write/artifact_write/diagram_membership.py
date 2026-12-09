@@ -38,9 +38,9 @@ from src.infrastructure.rendering.diagram_selection import connections_among, re
 from src.infrastructure.rendering.layout.box_switching import BoxSwitching
 
 from .coerce import as_optional_str_list
-from .diagram_edit import declared_rendering_options
 from .diagram_generated_body import generated_body, instance_statements
 from .diagram_references import diagram_entities_are_authoritative, full_entity_spellings
+from .diagram_type_facts import declared_rendering_options
 from .parse_existing import ParsedDiagram
 
 

@@ -177,7 +177,10 @@ class TestWhatTheRefreshHandsOn:
 
         captured = self._captured(repo, diag, monkeypatch)
 
-        assert captured["entity_ids_used"] == [real]
+        # Carried, not stated: handed on as the caller's own list it was kept whole, and an entity the
+        # redrawn body no longer drew could not leave it.
+        assert captured["carried_references"].entity_ids == [real]
+        assert captured["entity_ids_used"] is None
 
     def test_the_connection_list_is_carried_too(self, repo: Path, monkeypatch) -> None:  # noqa: F811, ANN001
         """Both lists or neither: a connection id is two entity ids joined, and it goes stale the same
@@ -187,7 +190,7 @@ class TestWhatTheRefreshHandsOn:
 
         captured = self._captured(repo, diag, monkeypatch)
 
-        assert captured["connection_ids_used"] == []
+        assert captured["carried_references"].connection_ids == []
 
     def test_the_body_is_still_left_to_the_renderer(self, repo: Path, monkeypatch) -> None:  # noqa: F811, ANN001
         """No `puml` is passed, so this remains a re-render from stored state rather than becoming a
