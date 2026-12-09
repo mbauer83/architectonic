@@ -10,20 +10,21 @@ import json
 import sys
 from pathlib import Path
 
-
-def _workspace_root() -> Path:
-    return Path(__file__).resolve().parents[3]
+from src.infrastructure.backend.backend_start_lock import BACKEND_DATA_LOCK_FILENAME
 
 
-def init_private_git(args: argparse.Namespace, db_path: Path) -> dict:
+def init_private_git(args: argparse.Namespace, repo_path: Path) -> dict:
     import secrets  # noqa: PLC0415
 
     from cryptography.fernet import Fernet  # type: ignore[import-untyped]  # noqa: PLC0415
 
     from src.infrastructure.assurance import _credential_accounts as accounts  # noqa: PLC0415
 
-    repo_path = db_path.parent.parent / ".arch-assurance-git"
-    if repo_path.exists() and not getattr(args, "force", False):
+    # A backend reserves the directory before the store is initialized.
+    occupied = repo_path.exists() and (
+        not repo_path.is_dir() or any(entry.name != BACKEND_DATA_LOCK_FILENAME for entry in repo_path.iterdir())
+    )
+    if occupied and not getattr(args, "force", False):
         print(f"Error: Private-git store already exists at {repo_path}. Use --force.", file=sys.stderr)
         sys.exit(1)
     for subdir in ("nodes", "edges", "refs"):
@@ -37,18 +38,13 @@ def init_private_git(args: argparse.Namespace, db_path: Path) -> dict:
     return {
         "status": "initialised",
         "repo_path": str(repo_path),
-        "note": (
-            "Encrypted private-git store ready. "
-            "Run `arch-assurance unlock` to activate, "
-            "then `arch-assurance export-key` to save your recovery key offline."
-        ),
+        "note": "The encryption and recovery keys are stored in the credential store.",
     }
 
 
-def verify_private_git(_args: argparse.Namespace) -> int:
+def verify_private_git(repo_path: Path) -> int:
     from src.infrastructure.cli._assurance_commands import _print_yaml  # noqa: PLC0415
 
-    repo_path = _workspace_root() / ".arch-assurance-git"
     chain_path = repo_path / "log" / "chain.jsonl"
     if not chain_path.exists():
         _print_yaml({"chain_valid": True, "entry_count": 0, "backend": "private-git",

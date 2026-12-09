@@ -90,13 +90,15 @@ def resolve_lock_state(
     db_path: Path,
     key_present: bool,
     setup_confirmed: bool,
-    workspace_root: Path,
 ) -> tuple[bool, str, str]:
     """Return (unlocked, status, note) for the configured backend."""
     if store_backend == "sqlcipher" and db_path.exists() and key_present:
         return _sqlcipher_state(db_path, setup_confirmed=setup_confirmed)
-    if store_backend == "private-git" and not (workspace_root / ".arch-assurance-git").exists():
-        return False, "not_initialised", "No private-git assurance repository exists yet."
+    if store_backend == "private-git":
+        if not db_path.is_dir():
+            return False, "not_initialised", "No private-git assurance repository exists yet."
+        if key_present and backend_holds_store_open() is True:
+            return True, "unlocked", "The running backend is holding the store open."
     if not key_present:
         return False, "not_initialised", (
             "No encryption key is in the credential store. Run `arch-assurance init`."

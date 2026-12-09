@@ -45,7 +45,7 @@ write to their own storage and work with any store backend.
 | `store_backend` | Storage | Best for | System dependency |
 |---|---|---|---|
 | `sqlcipher` (default) | One AES-256 SQLite file at `.arch-assurance/store.db` | Individuals and small teams in one workspace | `libsqlcipher-dev` |
-| `private-git` | Fernet-encrypted `.enc` files in a git-trackable tree (history is ciphertext) | Teams wanting file-level encryption with a diffable history | none (Python `cryptography`) |
+| `private-git` | Fernet-encrypted `.enc` files in `.arch-assurance-git/` (history is ciphertext) | Teams wanting file-level encryption with a diffable history | none (Python `cryptography`) |
 | `pocketbase` | A [PocketBase](https://pocketbase.io) REST service | Shared team deployments across workstations | a running PocketBase instance |
 
 ```bash
@@ -53,6 +53,10 @@ uv run arch-assurance init                       # sqlcipher (default)
 uv run arch-assurance init --backend private-git
 uv run arch-assurance use-backend pocketbase     # then: uv run arch-backend --restart --daemon
 ```
+
+The private-git default is `.arch-assurance-git/` under the source tree, or under the deployment
+root when one is selected. Set `deployment.assurance_db_path` or `ARCH_ASSURANCE_DB_PATH` to the
+repository directory to move it. The encryption credentials are scoped to that directory.
 
 Switching backends does not migrate data. Run `arch-assurance export -o backup.json` first
 if you need to carry entries across.

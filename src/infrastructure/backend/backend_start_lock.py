@@ -31,6 +31,7 @@ from src.infrastructure.backend.backend_state import backend_start_lock_path
 logger = logging.getLogger(__name__)
 
 _POLL_SECONDS = 0.1
+BACKEND_DATA_LOCK_FILENAME = ".backend-serving.lock"
 
 
 @contextmanager
@@ -48,7 +49,7 @@ def backend_start_lock(workspace: Path, *, timeout_s: float) -> Iterator[None]:
 @contextmanager
 def backend_data_lock(directory: Path) -> Iterator[None]:
     """Reserve a data directory for one serving process, without waiting."""
-    with _exclusive_lock(directory / ".backend-serving.lock", timeout_s=None):
+    with _exclusive_lock(directory / BACKEND_DATA_LOCK_FILENAME, timeout_s=None):
         yield
 
 

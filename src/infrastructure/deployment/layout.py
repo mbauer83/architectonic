@@ -71,7 +71,7 @@ def load_settings_values(document: Path) -> SettingsValues:
         deployment_assurance_db_path=_optional_str(deployment, "assurance_db_path"),
         deployment_signals_db_path=_optional_str(deployment, "signals_db_path"),
         deployment_guidance_cache_root=_optional_str(deployment, "guidance_cache_root"),
-        store_backend=str(storage_assurance.get("store_backend", "sqlcipher")),
+        store_backend=str(storage_assurance.get("store_backend", "sqlcipher")).strip(),
         signals_backend=str(storage_assurance.get("signals_backend", "sqlcipher-colocated")),
         archive_backend=str(storage_assurance.get("archive_backend", "standard")),
         assurance_enabled=bool(enabled_raw) if isinstance(enabled_raw, bool) else True,

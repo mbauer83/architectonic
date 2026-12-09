@@ -35,10 +35,8 @@ def _assurance_data_dir() -> Path | None:
         return None
     store = manifest.assurance_db_path
     backend = storage_assurance_store_backend()
-    if backend == "private-git" and store.source != "compat_default":
+    if backend == "private-git":
         return store.path
-    if backend in {"sqlcipher", "private-git"}:
-        # The compatibility path is named store.db. Reserve its volume without creating that
-        # path as a directory, since it can belong to a SQLCipher installation.
+    if backend == "sqlcipher":
         return store.path.parent
     return None
