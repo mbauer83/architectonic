@@ -164,8 +164,12 @@ def check_puml_structure(
 def _check_entity_aliases_declared(
     content: str, fm: dict, result: VerificationResult, loc: str, display_alias_of: DisplayAliasOf,
 ) -> None:
-    """E309: `entity-ids-used` names an entity whose alias the body does not declare — a recorded id the
-    picture does not draw.
+    """E309: `entity-ids-used` names an entity whose alias the body does not declare and no binding
+    draws a part for — a recorded id the picture does not draw.
+
+    The message names both ways of drawing it, because the rule cannot tell which the diagram's type
+    offers: an activity body is rendered from its steps and has nowhere to declare an alias, and told
+    only to declare one its author had no remedy to follow.
 
     The alias is the entity's record's. This used to find the entity's file under the diagram's path two
     levels up, which is the repository only for a diagram stored directly in the catalogue: for one in a
@@ -186,8 +190,9 @@ def _check_entity_aliases_declared(
         if alias and normalize_puml_alias(alias) not in declared_aliases:
             result.issues.append(Issue(
                 Severity.ERROR, "E309",
-                f"entity-ids-used references '{eid_str}' with display alias '{alias}', "
-                "but that alias is not declared in the PUML body",
+                f"entity-ids-used references '{eid_str}', which the diagram does not draw: the body "
+                f"declares no alias '{alias}' and no binding ties a part to it. Draw it, bind a part "
+                "to it (a lane, a step, a lifeline), or take it off entity-ids-used",
                 loc,
             ))
 
