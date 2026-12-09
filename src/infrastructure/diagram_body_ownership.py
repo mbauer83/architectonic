@@ -124,9 +124,16 @@ def kept_by_hand(artifact_id: str, why: HandWrittenBody, *, regenerated_by: str,
 
 
 class BodyWrittenByHand(CompositionRefused):
-    """A replacement that would discard a picture drawn by hand, without saying to give it up."""
+    """A replacement that would discard a picture drawn by hand, without saying to give it up.
+
+    Its sentence is for a caller that states the field (REST, MCP); `why` is the same answer as data — whether
+    the diagram is marked, and the constructs as the diagram read names them."""
+
+    #: The code REST and MCP answer this refusal under, so an editor words it from what the hand drew.
+    code = "drawn_by_hand"
 
     def __init__(self, artifact_id: str, why: HandWrittenBody) -> None:
+        self.why = why
         super().__init__(
             kept_by_hand(
                 artifact_id, why, regenerated_by="Saving this replacement", instead="Edit the PlantUML body instead",

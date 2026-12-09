@@ -49,7 +49,7 @@ describe('the notice over a picture drawn by hand', () => {
     const notice = await mounted(DRAWN)
     const details = notice.querySelector<HTMLDetailsElement>('[data-testid="hand-drawn-details"]')!
     expect(details.open).toBe(false)
-    expect(details.querySelector('summary')?.textContent).toBe('What only the hand-drawn picture has')
+    expect(details.querySelector('summary')?.textContent).toBe('What the hand drew')
     expect([...details.querySelectorAll('li')].map((li) => li.textContent?.trim())).toEqual([
       'Box "Team / Project A"',
       'Box "Team / Project B"',

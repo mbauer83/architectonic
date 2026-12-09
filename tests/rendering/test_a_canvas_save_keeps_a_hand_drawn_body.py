@@ -98,8 +98,25 @@ def test_a_rest_canvas_save_is_refused_and_the_body_kept(model: RenderedModel, c
     assert error["message"].startswith(f"Diagram '{path.stem}' has a picture drawn by hand: ")
     assert "Team / Project A" in error["message"]
     assert not RAW_ALIAS.search(error["message"])
-    assert error["details"]["field_errors"][0]["field"] == "manual_layout"
     assert path.read_bytes() == before
+
+
+def test_the_refusal_carries_a_code_and_what_the_hand_drew_as_the_read_names_it(
+    model: RenderedModel, client: TestClient,
+) -> None:
+    """B200 5.7: an editor words the refusal itself, from the code and the constructs, and names no field. The
+    sentence stays as it is for a caller that states the field."""
+    path = drawn_by_hand(model)
+    detail = client.get(f"/api/diagrams/{path.stem}").json()
+
+    saved = client.put(f"/api/diagrams/{path.stem}", json=_with_one_more(detail, _new_element(model)))
+
+    error = saved.json()["detail"]
+    assert error["code"] == "drawn_by_hand"
+    assert error["details"]["field"] == "manual_layout" and error["details"]["manual_layout"] is False
+    assert error["details"]["hand_drawn"] == detail["hand_drawn"]
+    assert "Team / Project A" in error["details"]["hand_drawn"]["boxes"]
+    assert error["message"].endswith("state manual_layout: false to give the hand-drawn picture up.")
 
 
 def test_an_mcp_canvas_save_is_refused_and_the_body_kept(model: RenderedModel) -> None:

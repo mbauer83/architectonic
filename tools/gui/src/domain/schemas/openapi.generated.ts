@@ -12964,6 +12964,18 @@ export interface components {
             /** Text */
             text?: string;
         };
+        /**
+         * DrawnByHandDetails
+         * @description ``drawn_by_hand``: the request field that gives the picture up, whether the diagram is marked as drawn
+         *     by hand, and otherwise what its picture draws that a generated one would not.
+         */
+        DrawnByHandDetails: {
+            /** Field */
+            field: string;
+            hand_drawn: components["schemas"]["HandDrawnDetails"];
+            /** Manual Layout */
+            manual_layout: boolean;
+        };
         /** DrawShapesBody */
         DrawShapesBody: {
             /** Shapes */
@@ -14267,9 +14279,9 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "bad_request" | "forbidden" | "not_found" | "conflict" | "validation_error" | "write_rejected" | "internal_error" | "assurance_store_locked" | "signal_mutation_denied" | "invalid_vex_assessment" | "analysis_method_mismatch" | "analysis_not_empty" | "entity_in_use" | "provenance_immutable" | "provenance_required" | "invalid_participation" | "node_legacy_invalid" | "classification_ceiling_exceeded" | "duplicate_edge" | "illegal_connection_type" | "not_a_failure_mode" | "traversal_time_budget_exceeded" | "diagram_render_limit" | "binding_cardinality_violation" | "unknown_diagram_type" | "unknown_guidance_topic" | "classification_not_publishable" | "not_configured" | "viewpoint_referenced" | "request_too_large" | "response_too_large" | "rate_limited" | "git_credentials_required" | "unauthenticated" | "credential_in_content" | "space_member_placed" | "review_moved" | "not_open" | "main_moved" | "needs_missing" | "needs_rejected" | "does_not_verify" | "reason_required" | "remainder_mismatch";
+            code: "bad_request" | "forbidden" | "not_found" | "conflict" | "validation_error" | "write_rejected" | "internal_error" | "assurance_store_locked" | "signal_mutation_denied" | "invalid_vex_assessment" | "analysis_method_mismatch" | "analysis_not_empty" | "entity_in_use" | "provenance_immutable" | "provenance_required" | "invalid_participation" | "node_legacy_invalid" | "classification_ceiling_exceeded" | "duplicate_edge" | "illegal_connection_type" | "not_a_failure_mode" | "traversal_time_budget_exceeded" | "diagram_render_limit" | "binding_cardinality_violation" | "unknown_diagram_type" | "unknown_guidance_topic" | "classification_not_publishable" | "not_configured" | "viewpoint_referenced" | "request_too_large" | "response_too_large" | "rate_limited" | "git_credentials_required" | "unauthenticated" | "credential_in_content" | "space_member_placed" | "drawn_by_hand" | "review_moved" | "not_open" | "main_moved" | "needs_missing" | "needs_rejected" | "does_not_verify" | "reason_required" | "remainder_mismatch";
             /** Details */
-            details?: components["schemas"]["ValidationErrorDetails"] | components["schemas"]["DiagramRenderLimitDetails"] | components["schemas"]["BindingCardinalityDetails"] | components["schemas"]["DenialDetails"] | components["schemas"]["MethodMismatchDetails"] | components["schemas"]["AnalysisNotEmptyDetails"] | components["schemas"]["EntityInUseDetails"] | components["schemas"]["DuplicateEdgeDetails"] | components["schemas"]["IllegalConnectionTypeDetails"] | components["schemas"]["NotAFailureModeDetails"] | components["schemas"]["UnknownDiagramTypeDetails"] | components["schemas"]["UnknownGuidanceTopicDetails"] | components["schemas"]["ClassificationNotPublishableDetails"] | components["schemas"]["NotConfiguredDetails"] | components["schemas"]["ProvenanceImmutableDetails"] | components["schemas"]["InvalidParticipationDetails"] | components["schemas"]["LegacyInvalidDetails"] | components["schemas"]["ViewpointReferencedDetails"] | components["schemas"]["RequestTooLargeDetails"] | components["schemas"]["ResponseTooLargeDetails"] | components["schemas"]["RateLimitedDetails"] | components["schemas"]["GitCredentialsRequiredDetails"] | components["schemas"]["SpaceMemberPlacedDetails"] | components["schemas"]["ReviewRefusalDetails"] | null;
+            details?: components["schemas"]["ValidationErrorDetails"] | components["schemas"]["DiagramRenderLimitDetails"] | components["schemas"]["BindingCardinalityDetails"] | components["schemas"]["DenialDetails"] | components["schemas"]["MethodMismatchDetails"] | components["schemas"]["AnalysisNotEmptyDetails"] | components["schemas"]["EntityInUseDetails"] | components["schemas"]["DuplicateEdgeDetails"] | components["schemas"]["IllegalConnectionTypeDetails"] | components["schemas"]["NotAFailureModeDetails"] | components["schemas"]["UnknownDiagramTypeDetails"] | components["schemas"]["UnknownGuidanceTopicDetails"] | components["schemas"]["ClassificationNotPublishableDetails"] | components["schemas"]["NotConfiguredDetails"] | components["schemas"]["ProvenanceImmutableDetails"] | components["schemas"]["InvalidParticipationDetails"] | components["schemas"]["LegacyInvalidDetails"] | components["schemas"]["ViewpointReferencedDetails"] | components["schemas"]["RequestTooLargeDetails"] | components["schemas"]["ResponseTooLargeDetails"] | components["schemas"]["RateLimitedDetails"] | components["schemas"]["GitCredentialsRequiredDetails"] | components["schemas"]["SpaceMemberPlacedDetails"] | components["schemas"]["DrawnByHandDetails"] | components["schemas"]["ReviewRefusalDetails"] | null;
             /** Message */
             message: string;
             /** Request Id */
@@ -15483,6 +15495,34 @@ export interface components {
             node: string;
             /** Text */
             text: string;
+        };
+        /**
+         * HandDrawnDetails
+         * @description What a hand-drawn picture has that its generated picture would not, as the diagram read names it
+         *     (`hand_drawn`): boxes by their labels, elements by their names, relations by the names of their ends.
+         */
+        HandDrawnDetails: {
+            /** Boxes */
+            boxes: string[];
+            /** Directions */
+            directions: string[];
+            /** Elements */
+            elements: string[];
+            /** Relations */
+            relations: components["schemas"]["HandDrawnRelationDetails"][];
+        };
+        /**
+         * HandDrawnRelationDetails
+         * @description A relation only the hand-drawn picture has: its two ends by name, and the model's type for it where
+         *     the diagram's connections give the pair exactly one.
+         */
+        HandDrawnRelationDetails: {
+            /** Source */
+            source: string;
+            /** Target */
+            target: string;
+            /** Type */
+            type?: string | null;
         };
         /**
          * HandDrawnRelationResponse

@@ -71,6 +71,9 @@ export const ERROR_CODES = [
   'credential_in_content',
   // A space was to hold content groups another space holds; names each and the space holding it.
   'space_member_placed',
+  // A write that would regenerate a picture drawn by hand; carries what the hand drew, which the editor
+  // words the refusal from.
+  'drawn_by_hand',
   // A decision on a review of the enterprise repository that was not made; names the changes it concerns.
   'review_moved', 'not_open', 'main_moved', 'needs_missing',
   'needs_rejected', 'does_not_verify', 'reason_required', 'remainder_mismatch',
@@ -245,6 +248,24 @@ export const ReviewRefusalDetailsSchema = Schema.Struct({
   })),
 })
 
+/** `drawn_by_hand`: the request field that gives the picture up (for a caller that states it; the editor
+ * names none), whether the diagram is marked as drawn by hand, and otherwise what its picture draws that a
+ * generated one would not, as the diagram read names it. */
+export const DrawnByHandDetailsSchema = Schema.Struct({
+  field: Schema.String,
+  manual_layout: Schema.Boolean,
+  hand_drawn: Schema.Struct({
+    boxes: Schema.Array(Schema.String),
+    elements: Schema.Array(Schema.String),
+    relations: Schema.Array(Schema.Struct({
+      source: Schema.String,
+      target: Schema.String,
+      type: Schema.optional(Schema.NullOr(Schema.String)),
+    })),
+    directions: Schema.Array(Schema.String),
+  }),
+})
+
 export const ErrorDetailsSchema = Schema.Union(
   ValidationErrorDetailsSchema,
   DiagramRenderLimitDetailsSchema,
@@ -269,6 +290,7 @@ export const ErrorDetailsSchema = Schema.Union(
   RateLimitedDetailsSchema,
   GitCredentialsRequiredDetailsSchema,
   SpaceMemberPlacedDetailsSchema,
+  DrawnByHandDetailsSchema,
   ReviewRefusalDetailsSchema,
 )
 
@@ -321,6 +343,15 @@ export type SpaceMemberPlacedDetails = typeof SpaceMemberPlacedDetailsSchema.Typ
  *  Narrowed by code and shape together, for the reason `viewpointReferencedDetails` gives. */
 export const spaceMemberPlacedDetails = (body: ErrorBody): SpaceMemberPlacedDetails | null =>
   body.code === 'space_member_placed' && body.details != null && 'held' in body.details
+    ? body.details
+    : null
+
+export type DrawnByHandDetails = typeof DrawnByHandDetailsSchema.Type
+
+/** What the hand drew, for a `drawn_by_hand` refusal, or null for any other failure. Narrowed by code and
+ *  shape together, for the reason `viewpointReferencedDetails` gives. */
+export const drawnByHandDetails = (body: ErrorBody): DrawnByHandDetails | null =>
+  body.code === 'drawn_by_hand' && body.details != null && 'hand_drawn' in body.details
     ? body.details
     : null
 

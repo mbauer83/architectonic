@@ -105,6 +105,11 @@ ErrorCode: TypeAlias = Literal[
     # A space was to hold content groups another space holds already. It names each and the space
     # holding it, as data: the page shows where a group is before offering to move it.
     "space_member_placed",
+    # A write that would regenerate a picture drawn by hand, without saying to give it up. A member rather
+    # than `validation_error`: an editor words the refusal from what the hand drew — boxes, elements,
+    # relations, a direction — and offers to keep the picture or to draw it, which prose naming a field of
+    # the request cannot be turned into.
+    "drawn_by_hand",
     # A decision on a review of the enterprise repository that was not made, naming the changes it concerns.
     "review_moved", "not_open", "main_moved", "needs_missing",
     "needs_rejected", "does_not_verify", "reason_required", "remainder_mismatch",
@@ -138,6 +143,34 @@ class SpaceMemberPlacedDetails(_Details):
     space."""
 
     held: list[HeldElsewhereResponse]
+
+
+class HandDrawnRelationDetails(Closed):
+    """A relation only the hand-drawn picture has: its two ends by name, and the model's type for it where
+    the diagram's connections give the pair exactly one."""
+
+    source: str
+    target: str
+    type: str | None = None
+
+
+class HandDrawnDetails(Closed):
+    """What a hand-drawn picture has that its generated picture would not, as the diagram read names it
+    (`hand_drawn`): boxes by their labels, elements by their names, relations by the names of their ends."""
+
+    boxes: list[str]
+    elements: list[str]
+    relations: list[HandDrawnRelationDetails]
+    directions: list[str]
+
+
+class DrawnByHandDetails(_Details):
+    """``drawn_by_hand``: the request field that gives the picture up, whether the diagram is marked as drawn
+    by hand, and otherwise what its picture draws that a generated one would not."""
+
+    field: str
+    manual_layout: bool
+    hand_drawn: HandDrawnDetails
 
 
 class ValidationErrorDetails(_Details):
@@ -439,6 +472,7 @@ ERROR_DETAIL_TYPES: dict[str, type[_Details] | None] = {
     "rate_limited": RateLimitedDetails,
     "git_credentials_required": GitCredentialsRequiredDetails,
     "space_member_placed": SpaceMemberPlacedDetails,
+    "drawn_by_hand": DrawnByHandDetails,
     **dict.fromkeys(get_args(ReviewRefusalCode), ReviewRefusalDetails),
 }
 
@@ -468,6 +502,7 @@ ErrorDetails: TypeAlias = (
     | RateLimitedDetails
     | GitCredentialsRequiredDetails
     | SpaceMemberPlacedDetails
+    | DrawnByHandDetails
     | ReviewRefusalDetails
 )
 

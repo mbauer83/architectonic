@@ -135,6 +135,28 @@ class ReviewRefusalDetails(TypedDict):
     concerns: list[ReviewConcernDetail]
 
 
+class HandDrawnRelation(TypedDict, total=False):
+    source: str
+    target: str
+    type: str
+
+
+class HandDrawn(TypedDict):
+    boxes: list[str]
+    elements: list[str]
+    relations: list[HandDrawnRelation]
+    directions: list[str]
+
+
+class DrawnByHandDetails(TypedDict):
+    """``drawn_by_hand``: the field that gives the picture up, whether the diagram is marked as drawn by hand,
+    and what its picture draws that a generated one would not, as the diagram read names it."""
+
+    field: str
+    manual_layout: bool
+    hand_drawn: HandDrawn
+
+
 RefusalDetails = (
     ValidationDetails
     | DuplicateEdgeDetails
@@ -149,4 +171,5 @@ RefusalDetails = (
     | RateLimitedDetails
     | NotConfiguredDetails
     | ReviewRefusalDetails
+    | DrawnByHandDetails
 )

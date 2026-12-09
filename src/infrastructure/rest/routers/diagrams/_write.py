@@ -10,6 +10,7 @@ from src.application.modeling.diagram_revision import DiagramChanged
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.diagrams.diagram_selection import DiagramSelectionError
 from src.domain.diagrams.layout.layout_patch import LayoutConflict
+from src.infrastructure.diagram_body_ownership import BodyWrittenByHand
 from src.infrastructure.diagram_composition import (
     CompositionRefused,
     DiagramNotStored,
@@ -29,6 +30,7 @@ from src.infrastructure.rest.routers._openapi import (
     WRITE_RESPONSES,
     WriteResultResponse,
 )
+from src.infrastructure.rest.routers.diagrams._drawn_by_hand import drawn_by_hand
 from src.infrastructure.rest.routers.diagrams._write_bodies import (
     CreateDiagramGuiBody,
     DiagramPreviewBody,
@@ -119,6 +121,8 @@ def edit_diagram_gui(artifact_id: str, body: DiagramReplacement,
         raise HTTPException(409, str(conflict)) from conflict
     except DiagramNotStored as missing:
         raise HTTPException(404, str(missing)) from missing
+    except BodyWrittenByHand as refused:
+        raise drawn_by_hand(refused) from refused
     except CompositionRefused as refused:
         raise rejected_input(str(refused), field=refused.field) from refused
     except ValueError as e:
