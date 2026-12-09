@@ -88,3 +88,22 @@ E --> F
     assert ("A", "B") in pairs
     assert ("C", "D") in pairs
     assert ("E", "F") in pairs
+
+
+def test_a_decorated_arrow_keeps_visible_label_text() -> None:
+    from src.application.puml_arrow_tokens import insert_arrow_direction
+
+    arrow = insert_arrow_direction("-[#blue]->", "down")
+    body = f"A {arrow} B : <<serving>> Queue: [hidden] is label text\nB -[hidden]right- C\n"
+
+    assert _parse_explicit_connection_pairs(body) == {("A", "B")}
+
+
+def test_sequence_message_activation_preserves_the_drawn_endpoints() -> None:
+    from src.diagram_types.sequence._messages import MessageEnds, message_line
+
+    ends = MessageEnds({"message": "A"}, {"message": "B"}, {})
+    line = message_line({"id": "message", "activate_target": True, "deactivate_source": True}, ends)
+
+    assert line == "A -> B --++: "
+    assert _parse_explicit_connection_pairs(line) == {("A", "B")}

@@ -14,6 +14,12 @@ from dataclasses import dataclass, field
 from src.application.modeling.flow_ordering import order_aliases_along_flow
 from src.application.puml_alias_declarations import alias_declared_on
 from src.application.puml_arrow_tokens import insert_arrow_direction
+from src.application.puml_relation_parsing import (
+    arrow_on_line,
+    drawn_arrows,
+    is_directional_layout_link,
+    relation_macro_on_line,
+)
 
 
 @dataclass
@@ -89,48 +95,25 @@ def _select_direction(groups: list[_GroupInfo]) -> str:
     return "top to bottom"
 
 
-# Regex matching a connection line:  ALIAS <arrow> ALIAS [: label]
-# Arrow must start and end with a connector character.
-_CONN_LINE_RE = re.compile(
-    r"^(\s*)"  # (1) leading whitespace
-    r"(\w+)"  # (2) source alias
-    r"(\s+)"  # (3) space
-    r"([-.*|o<>][^\s]*?[-.*|o<>])"  # (4) arrow (bracket/direction/color inside)
-    r"(\s+)"  # (5) space
-    r"(\w+)"  # (6) target alias
-    r"(\s*(?::\s*.*)?)$"  # (7) optional : label
-)
-
-_MACRO_CONN_RE = re.compile(
-    r"^(\s*)"
-    r"(Rel_[A-Za-z0-9]+)"
-    r"(?:_(Up|Down|Left|Right))?"
-    r"\(\s*(\w+)\s*,\s*(\w+)(.*)\)\s*$"
-)
-
-
 #: Relation kinds that express a sequence. Only these order a grouping's members: an
 #: association or access says two elements are related, not that one comes after the other,
 #: and ordering by them would be a claim the model does not make.
-_SEQUENCING_MACROS = frozenset({"Rel_Triggering", "Rel_Flow", "Rel_Serving", "Rel_Realization"})
+_SEQUENCING_MACROS = frozenset({"Triggering", "Flow", "Serving", "Realization"})
 
 
 def _directed_pairs(puml: str) -> list[tuple[str, str]]:
     """Every (source, target) the body states with a sequencing relation."""
     pairs: list[tuple[str, str]] = []
     for line in puml.split("\n"):
-        if "[hidden]" in line:
+        macro = relation_macro_on_line(line)
+        if macro is not None and macro.tail is not None:
+            if macro.kind in _SEQUENCING_MACROS:
+                pairs.append(macro.endpoints)
             continue
-        macro = _MACRO_CONN_RE.match(line)
-        if macro is not None:
-            if macro.group(2) in _SEQUENCING_MACROS:
-                pairs.append((macro.group(4), macro.group(5)))
-            continue
-        plain = _CONN_LINE_RE.match(line)
-        # A bare arrow only counts when it actually points: `A --> B` sequences, `A -- B`
-        # is an association drawn as a line and says nothing about order.
-        if plain is not None and ">" in plain.group(4):
-            pairs.append((plain.group(2), plain.group(6)))
+        plain = arrow_on_line(line)
+        # A plain association without an arrowhead says nothing about order.
+        if plain is not None and plain.sequence_suffix is None and not plain.is_hidden and ">" in plain.token:
+            pairs.append(plain.endpoints)
     return pairs
 
 
@@ -163,9 +146,6 @@ def _flow_ordered(aliases: list[str], pairs: list[tuple[str, str]]) -> list[str]
 #: Header comment marking the block this module emits, so it can recognise its own output.
 AUTO_BLOCK_COMMENT = "' --- Auto-layout: spread elements within groupings ---"
 
-_HIDDEN_LINK_RE = re.compile(r"^\s*\w+ -\[hidden\]\w+- \w+\s*$")
-
-
 def _strip_auto_block(puml: str) -> str:
     """Remove a block this module previously emitted, leaving every other line untouched.
 
@@ -188,7 +168,7 @@ def _strip_auto_block(puml: str) -> str:
         if kept and kept[-1].strip() == "":
             kept.pop()  # the single blank the emitter puts before the comment
         index += 1
-        while index < len(lines) and _HIDDEN_LINK_RE.match(lines[index]):
+        while index < len(lines) and is_directional_layout_link(lines[index]):
             index += 1
         if index < len(lines) and not lines[index].strip():
             index += 1  # ...and the single blank it puts after the links
@@ -247,7 +227,7 @@ def _arrange(puml_body: str, *, original: str) -> str:
     # either a previous run of this module, or an author by hand. Neither is second-guessed;
     # on the rebuild path this module's own block is already gone by now, so anything still
     # here is hand-written and still off limits.
-    if not groups or "[hidden]" in puml_body:
+    if not groups or any(arrow.is_hidden for arrow in drawn_arrows(puml_body)):
         return original
 
     # Only optimize groups that have 2+ elements to spread
@@ -282,50 +262,30 @@ def _arrange(puml_body: str, *, original: str) -> str:
 
     # --- Phase 2: Add arrow direction hints to inter-grouping connections ---
     for i, line in enumerate(lines):
-        m = _CONN_LINE_RE.match(line)
-        if m:
-            src_alias = m.group(2)
-            arrow = m.group(4)
-            tgt_alias = m.group(6)
-
-            src_group = alias_to_group.get(src_alias)
-            tgt_group = alias_to_group.get(tgt_alias)
-
-            if src_group is None or tgt_group is None:
+        arrow = arrow_on_line(line)
+        if arrow is not None and arrow.sequence_suffix is None:
+            src_group = alias_to_group.get(arrow.source_alias)
+            tgt_group = alias_to_group.get(arrow.target_alias)
+            if src_group is None or tgt_group is None or src_group == tgt_group:
                 continue
-            if src_group == tgt_group:
-                continue  # Intra-grouping — don't add layer hints
-
             hint = flow_dir if src_group < tgt_group else reverse_dir
-            new_arrow = insert_arrow_direction(arrow, hint)
-            if new_arrow != arrow:
-                lines[i] = m.group(1) + m.group(2) + m.group(3) + new_arrow + m.group(5) + m.group(6) + m.group(7)
+            new_arrow = insert_arrow_direction(arrow.token, hint)
+            if new_arrow != arrow.token:
+                start, end = arrow.token_span
+                lines[i] = line[:start] + new_arrow + line[end:]
             continue
 
-        macro = _MACRO_CONN_RE.match(line)
-        if not macro:
+        macro = relation_macro_on_line(line)
+        if macro is None or macro.tail is None or macro.direction is not None:
             continue
-
-        src_alias = macro.group(4)
-        tgt_alias = macro.group(5)
-        src_group = alias_to_group.get(src_alias)
-        tgt_group = alias_to_group.get(tgt_alias)
+        src_group = alias_to_group.get(macro.source_alias)
+        tgt_group = alias_to_group.get(macro.target_alias)
         if src_group is None or tgt_group is None or src_group == tgt_group:
-            continue
-        if macro.group(3):
             continue
         hint = flow_dir if src_group < tgt_group else reverse_dir
         lines[i] = (
-            macro.group(1)
-            + macro.group(2)
-            + "_"
-            + hint.title()
-            + "("
-            + src_alias
-            + ", "
-            + tgt_alias
-            + macro.group(6)
-            + ")"
+            f"{line[:macro.start]}Rel_{macro.kind}_{hint.title()}"
+            f"({macro.source_alias}, {macro.target_alias}{macro.tail})"
         )
 
     # --- Phase 3: Generate hidden links block ---

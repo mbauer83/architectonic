@@ -22,31 +22,96 @@ with more than one candidate can still choose.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 
 from src.application.puml_alias_declarations import alias_declared_on
 
-#: `Rel_Triggering(A, B, …)` — the macro form.
+#: `Rel_Triggering(A, B, …)`, with an optional direction and the rest of the call.
 _REL_MACRO_RE = re.compile(
-    r"^\s*Rel_(?P<rel>[A-Za-z0-9]+)(?:_(?:Up|Down|Left|Right))?"
-    r"\(\s*(?P<src>[A-Za-z0-9_-]+)\s*,\s*(?P<tgt>[A-Za-z0-9_-]+)",
-    re.MULTILINE,
+    r"^\s*(?P<name>Rel_(?P<rel>[A-Za-z0-9]+))(?P<direction>_(?:Up|Down|Left|Right))?"
+    r"\(\s*(?P<src>[\w-]+)\s*,\s*(?P<tgt>[\w-]+)(?:(?P<tail>.*)\)\s*$)?",
 )
-#: `A --> B : <<archimate-serving>>` — an arrow whose label states the type.
-_REL_LINE_RE = re.compile(
-    r"^\s*(?P<src>[A-Za-z0-9_-]+)\s+(?P<arrow>[-.*|o<>][^\n:]*?)\s+(?P<tgt>[A-Za-z0-9_-]+)"
-    r"\s*:\s*<<(?P<rel>[A-Za-z]+)>>",
-    re.MULTILINE,
+#: Arrow options in brackets can themselves contain spaces.
+_ARROW_RE = re.compile(
+    r"^\s*(?P<src>[\w-]+)\s+"
+    r"(?P<arrow>[-.*|o<>](?:[^\s\[\]]|\[[^\]\r\n]*\])*[-.*|o<>])\s+"
+    r"(?P<tgt>[\w-]+)(?:\s+(?P<sequence_suffix>--\+\+|--|\+\+|\*\*|!!))?"
+    r"\s*(?::\s*(?P<label>[^\r\n]*))?$",
 )
-#: `A --> B`, optionally with a plain label — the form the renderer actually emits.
-_BARE_ARROW_RE = re.compile(
-    r"^\s*(?P<src>[A-Za-z0-9_-]+)\s+(?P<arrow>[-.*|o<>][^\s]*[-.*|o<>])\s+(?P<tgt>[A-Za-z0-9_-]+)"
-    r"\s*(?::\s*(?P<label>[^\n]*))?$",
-    re.MULTILINE,
-)
-#: A stereotype label is the typed form above, not a plain one.
-_STEREOTYPE_LABEL_RE = re.compile(r"^\s*<<[A-Za-z]+>>\s*$")
+_STEREOTYPE_LABEL_RE = re.compile(r"^<<(?P<rel>[A-Za-z]+)>>")
+_HIDDEN_DIRECTION_RE = re.compile(r"-\[hidden\]\w+-")
+
+
+@dataclass(frozen=True)
+class DrawnArrow:
+    """One explicit arrow and the span of its glyph on the original line."""
+
+    source_alias: str
+    target_alias: str
+    token: str
+    label: str | None
+    token_span: tuple[int, int]
+    sequence_suffix: str | None
+
+    @property
+    def is_hidden(self) -> bool:
+        return "[hidden]" in self.token
+
+    @property
+    def endpoints(self) -> tuple[str, str]:
+        return self.source_alias, self.target_alias
+
+
+@dataclass(frozen=True)
+class RelationMacro:
+    """The aliases and drawing details of an ArchiMate relation macro call."""
+
+    kind: str
+    source_alias: str
+    target_alias: str
+    direction: str | None
+    tail: str | None
+    start: int
+
+    @property
+    def endpoints(self) -> tuple[str, str]:
+        return self.source_alias, self.target_alias
+
+
+def arrow_on_line(line: str) -> DrawnArrow | None:
+    match = _ARROW_RE.fullmatch(line)
+    if match is None:
+        return None
+    return DrawnArrow(
+        match["src"], match["tgt"], match["arrow"], match["label"], match.span("arrow"),
+        match["sequence_suffix"],
+    )
+
+
+def relation_macro_on_line(line: str) -> RelationMacro | None:
+    match = _REL_MACRO_RE.match(line)
+    if match is None:
+        return None
+    return RelationMacro(
+        match["rel"], match["src"], match["tgt"], match["direction"], match["tail"], match.start("name"),
+    )
+
+
+def is_directional_layout_link(line: str) -> bool:
+    """Whether a line has the spread-link shape written by the layout engine."""
+    arrow = arrow_on_line(line)
+    return (
+        arrow is not None
+        and _HIDDEN_DIRECTION_RE.fullmatch(arrow.token) is not None
+        and line.strip() == f"{arrow.source_alias} {arrow.token} {arrow.target_alias}"
+    )
+
+
+def drawn_arrows(body: str) -> Iterator[DrawnArrow]:
+    for line in body.splitlines():
+        if (arrow := arrow_on_line(line)) is not None:
+            yield arrow
 
 
 @dataclass(frozen=True)
@@ -67,26 +132,23 @@ class DeclaredRelation:
 #: element neither container nor leaf, so its containment was never read and its nesting was lost.
 
 
-def _is_layout_only(arrow: str) -> bool:
-    """A hidden link positions elements and asserts no relation."""
-    return "[hidden]" in arrow
-
-
 def visible_arrow_ends(body: str) -> set[tuple[str, str]]:
     """Alias pairs joined by an explicit, visible arrow, regardless of its label."""
-    return {
-        (match["src"], match["tgt"])
-        for reader in (_BARE_ARROW_RE, _REL_LINE_RE)
-        for match in reader.finditer(body)
-        if not _is_layout_only(match["arrow"])
+    return {arrow.endpoints for arrow in drawn_arrows(body) if not arrow.is_hidden}
+
+
+def explicit_relation_ends(body: str) -> set[tuple[str, str]]:
+    """Alias pairs joined by visible arrows or ArchiMate macros."""
+    return visible_arrow_ends(body) | {
+        macro.endpoints for line in body.splitlines() if (macro := relation_macro_on_line(line)) is not None
     }
 
 
 def without_layout_links(body: str) -> str:
     """Drop only hidden positioning arrows, preserving visible declarations and their labels."""
     def keep(line: str) -> bool:
-        match = _BARE_ARROW_RE.fullmatch(line.rstrip("\r\n"))
-        return match is None or not _is_layout_only(match["arrow"])
+        arrow = arrow_on_line(line.rstrip("\r\n"))
+        return arrow is None or not arrow.is_hidden
 
     return "".join(line for line in body.splitlines(keepends=True) if keep(line))
 
@@ -175,42 +237,34 @@ def declared_relations(
     content: str,
     stereotype_map: Mapping[str, str],
 ) -> list[DeclaredRelation]:
-    """Every relation *content* draws, in the order drawn, across all three forms.
+    """Every relation *content* draws, keeping each form in drawing order.
 
     Anchored per line, which is what keeps the ``!define Rel_Triggering(from, to, label) from --> to``
     header lines out: they begin with ``!define``, so neither the macro form (which expects the call
     at line start) nor the bare-arrow form matches them. A hidden layout link is never a relation.
     """
     found: list[DeclaredRelation] = []
-    typed_positions: set[tuple[str, str]] = set()
+    for line in content.splitlines():
+        if (macro := relation_macro_on_line(line)) is not None:
+            conn_type = stereotype_map.get(macro.kind.lower())
+            if conn_type is not None:
+                found.append(DeclaredRelation(*macro.endpoints, conn_type, ""))
 
-    for match in _REL_MACRO_RE.finditer(content):
-        conn_type = stereotype_map.get(match.group("rel").lower())
-        if conn_type is not None:
-            found.append(DeclaredRelation(match.group("src"), match.group("tgt"), conn_type, ""))
-
-    for match in _REL_LINE_RE.finditer(content):
-        if _is_layout_only(match.group("arrow")):
+    typed_pairs: set[tuple[str, str]] = set()
+    plain: list[DrawnArrow] = []
+    for arrow in drawn_arrows(content):
+        if arrow.is_hidden or arrow.sequence_suffix is not None:
             continue
-        conn_type = stereotype_map.get(match.group("rel").lower())
-        typed_positions.add((match.group("src"), match.group("tgt")))
-        if conn_type is not None:
-            found.append(
-                DeclaredRelation(match.group("src"), match.group("tgt"), conn_type, match.group("arrow"))
-            )
-
-    for match in _BARE_ARROW_RE.finditer(content):
-        arrow = match.group("arrow")
-        if _is_layout_only(arrow):
-            continue
-        label = match.group("label")
-        # The stereotyped form is already handled above; re-reading it here would double-count it
-        # as an untyped relation and discard the type the body stated.
-        if label is not None and _STEREOTYPE_LABEL_RE.match(label):
-            continue
-        if (match.group("src"), match.group("tgt")) in typed_positions:
-            continue
-        found.append(DeclaredRelation(match.group("src"), match.group("tgt"), None, arrow))
-
+        if stereotype := _STEREOTYPE_LABEL_RE.match(arrow.label or ""):
+            typed_pairs.add(arrow.endpoints)
+            conn_type = stereotype_map.get(stereotype["rel"].lower())
+            if conn_type is not None:
+                found.append(DeclaredRelation(*arrow.endpoints, conn_type, arrow.token))
+        else:
+            plain.append(arrow)
+    found.extend(
+        DeclaredRelation(*arrow.endpoints, None, arrow.token)
+        for arrow in plain if arrow.endpoints not in typed_pairs
+    )
     found.extend(_containment_relations(content))
     return found

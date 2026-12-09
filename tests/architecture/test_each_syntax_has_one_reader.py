@@ -143,9 +143,9 @@ _ARROW_DIRECTION = re.compile(r"up\|down\|left\|right")
 #: The glyph class used to recognise the arrow between two aliases.
 _RELATION_ARROW = re.compile(r"\[-\.\*\|o<>\]")
 
-#: A markdown inline link. The bracket-then-paren shape is what every reading of one spells, and
-#: nothing else in these formats does: a literal carrying `](` is reading a link.
-_MARKDOWN_LINK = re.compile(r"\]\\?\(")
+#: A markdown inline link opens its destination with a literal parenthesis. A regex group
+#: beginning with `(?` after a character class opens a group in the pattern.
+_MARKDOWN_LINK = re.compile(r"\](?:\\\(|\((?!\?))")
 
 #: The sentinel link's opening. Anchored to the scheme, which is what any reading of one must spell:
 #: a literal carrying `arch://` handed to a locating call is deciding where a step's id begins.
@@ -583,17 +583,12 @@ SYNTAX_READERS: tuple[SyntaxReader, ...] = (
     SyntaxReader(
         syntax="the arrow joining two aliases in a PUML body",
         owners=(Path("src/application/puml_relation_parsing.py"),),
-        instead="`src.application.puml_relation_parsing.visible_arrow_ends`",
+        instead="`src.application.puml_relation_parsing` for line spans and explicit relation endpoints",
         incident=(
             "the edge-label verifier treated the word [hidden] in an ordinary label as if it were "
             "a layout style, so it rejected an override on a visible arrow"
         ),
         literal_probe=_RELATION_ARROW,
-        exempt=frozenset({
-            # These existing readers also recover positions and drawing details.
-            Path("src/application/modeling/artifact_write_layout.py"),
-            Path("src/infrastructure/picture_reading/picture_context.py"),
-        }),
     ),
     SyntaxReader(
         syntax="where a direction or line style goes inside a PUML arrow token",
@@ -1066,7 +1061,6 @@ _EXEMPTION_BUDGET: dict[str, int] = {
     "a markdown table — where one is, its rows, and the cells of a row": 2,
     "what a document's prose refers to — a markdown link and the file it addresses": 1,
     "what it means for a PUML line to declare an alias": 1,
-    "the arrow joining two aliases in a PUML body": 2,
     "the arrow form of a connection — a `###` section, or a standalone reference": 3,
     "which spelling of an artifact id is its identity — the short form, or the id with its slug": 2,
     "a purpose line — the `stakeholders` and `concerns` lists, each entry prose or `{ref: <id>}`": 1,
@@ -1336,6 +1330,11 @@ class TestTheDetectorsCatchWhatTheyClaim:
         ]
 
         assert decisions, reading
+
+    def test_a_regex_group_after_a_character_class_is_not_a_markdown_destination(self) -> None:
+        assert _MARKDOWN_LINK.search("](")
+        assert _MARKDOWN_LINK.search(r"\]\(")
+        assert not _MARKDOWN_LINK.search(r"[-.*|o<>](?:[^\s]+)")
 
     @pytest.mark.parametrize(
         ("source", "decides"),

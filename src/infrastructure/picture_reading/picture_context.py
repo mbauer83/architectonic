@@ -23,6 +23,7 @@ from src.application._diagram_entity_extraction import (
 )
 from src.application.artifacts.parsing import extract_declared_puml_aliases
 from src.application.entity_type_predicates import is_internal_entity_type
+from src.application.puml_relation_parsing import explicit_relation_ends
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.application.verification._verifier_contribution_runner import held_record_scopes_from_catalogs
 from src.domain.artifact_id import stable_conn_id
@@ -127,35 +128,12 @@ def drawn_entities(sources: PictureSources, diag_rec: DiagramRecord, puml: str) 
 
 def parse_explicit_connection_pairs(puml: str) -> set[tuple[str, str]]:
     """Return (src_alias, tgt_alias) pairs for visible connection lines in PUML."""
-    _conn_re = re.compile(
-        r"^\s*(\w+)\s+"
-        r"([-.*|o<>][^\s]*[-.*|o<>])"
-        r"\s+(\w+)"
+    gsn_macro = re.compile(r"^\s*\$Gsn(?:SupportedBy|InContextOf)\(\s*(\w+)\s*,\s*(\w+)\s*\)")
+    pairs = explicit_relation_ends(puml)
+    pairs.update(
+        (match[1], match[2]) for line in puml.splitlines() if (match := gsn_macro.match(line)) is not None
     )
-    _macro_re = re.compile(
-        r"^\s*Rel_[A-Za-z0-9]+(?:_(?:Up|Down|Left|Right))?"
-        r"\(\s*(\w+)\s*,\s*(\w+)"
-    )
-    _gsn_macro_re = re.compile(
-        r"^\s*\$Gsn(?:SupportedBy|InContextOf)\(\s*(\w+)\s*,\s*(\w+)\s*\)"
-    )
-    pairs: set[tuple[str, str]] = set()
-    for line in puml.splitlines():
-        stripped = line.strip()
-        if stripped.startswith("'") or "[hidden]" in stripped:
-            continue
-        m = _conn_re.match(line)
-        if m:
-            pairs.add((normalize_puml_alias(m.group(1)), normalize_puml_alias(m.group(3))))
-            continue
-        macro = _macro_re.match(line)
-        if macro:
-            pairs.add((normalize_puml_alias(macro.group(1)), normalize_puml_alias(macro.group(2))))
-            continue
-        gsn_macro = _gsn_macro_re.match(line)
-        if gsn_macro:
-            pairs.add((normalize_puml_alias(gsn_macro.group(1)), normalize_puml_alias(gsn_macro.group(2))))
-    return pairs
+    return {(normalize_puml_alias(source), normalize_puml_alias(target)) for source, target in pairs}
 
 
 def hop_suggestions(
