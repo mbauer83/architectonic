@@ -61,15 +61,12 @@ from .parse_existing import ParsedDiagram, parse_diagram_file
 from .types import SyncDiagramToModelResult, WriteResult
 
 
-def _refuse_stated_references_unless_body_is_kept(parsed: ParsedDiagram) -> None:
+def _refuse_stated_references(parsed: ParsedDiagram) -> None:
     """Refuse a stated reference set where a refresh will regenerate the body.
 
     A regenerated body decides its own references, so a stated set would be computed over and
-    silently lost. Only a hand-laid diagram keeps its body verbatim, and there a stated set is the
-    one way to correct the lists without resending the drawing.
+    silently lost. A hand-drawn diagram keeps its body and takes a stated set.
     """
-    if parsed.frontmatter.get("manual-layout") is True:
-        return
     if is_scope_bound(parsed):
         raise ValueError(
             "entity_ids/connection_ids cannot be stated for a sync of a model-backed diagram: it is "
@@ -122,7 +119,7 @@ def refresh_diagram(
     *assert_write_root* admits: an engagement's, or the enterprise's on the admin path.
 
     *entity_ids* / *connection_ids* state what the diagram's reference lists should hold. They are
-    honoured only where a refresh keeps the body verbatim, which is a hand-laid diagram: there the
+    honoured where a refresh keeps a hand-drawn body verbatim: there the
     body is the truth and the lists are a claim about it, so a caller can correct the claim without
     resending the drawing. Where a refresh regenerates the body, the lists follow what it draws and
     the request is refused rather than overridden.
@@ -138,9 +135,8 @@ def refresh_diagram(
 
     parsed = parse_diagram_file(diagram_path)
 
-    if entity_ids is not None or connection_ids is not None:
-        _refuse_stated_references_unless_body_is_kept(parsed)
-    if is_scope_bound(parsed) or not _reconciled_from_the_model(parsed, verifier):
+    scope_bound = is_scope_bound(parsed)
+    if scope_bound or not _reconciled_from_the_model(parsed, verifier):
         # A diagram the model reconcile does not own is re-rendered from stored state: scope-bound,
         # rendered from its own records, drawn from the assurance store, or of a type no module here
         # describes. The last was reconciled as ArchiMate and failed on its unregistered type.
@@ -159,7 +155,17 @@ def refresh_diagram(
         # draws and the edit records that. Stated here, the stored lists read as the caller's own and
         # were kept whole, so an entity that had left the scope stayed referenced and undeletable.
         fm = parsed.frontmatter
-        respelled_entity_ids, respelled_connection_ids = (None, None) if is_scope_bound(parsed) else (
+        keeps_body = False
+        if entity_ids is not None or connection_ids is not None:
+            from src.infrastructure.diagram_body_ownership import written_by_hand  # noqa: PLC0415 - cycle
+
+            keeps_body = not scope_bound and written_by_hand(
+                fm, parsed.puml_body, repo=store, repo_root=repo_root,
+                diagram_types=verifier.runtime_catalogs.diagram_types,
+            ) is not None
+            if not keeps_body:
+                _refuse_stated_references(parsed)
+        respelled_entity_ids, respelled_connection_ids = (None, None) if scope_bound else (
             current_reference_spellings(as_optional_str_list(fm.get("entity-ids-used")) or [], store),
             current_reference_spellings(as_optional_str_list(fm.get("connection-ids-used")) or [], store),
         )
@@ -169,16 +175,16 @@ def refresh_diagram(
             verifier=verifier,
             clear_repo_caches=clear_repo_caches,
             artifact_id=artifact_id,
-            entity_ids_used=respelled_entity_ids,
-            connection_ids_used=respelled_connection_ids,
+            entity_ids_used=respelled_entity_ids if entity_ids is None else entity_ids,
+            connection_ids_used=respelled_connection_ids if connection_ids is None else connection_ids,
             # A refresh is the user asking for the picture to be rebuilt, so the generated
             # ranking is recomputed here and only here. Hand-placed hidden links still
             # survive it — the optimizer replaces its own block, never anyone else's.
-            rebuild_layout=True,
+            rebuild_layout=not keeps_body,
             dry_run=dry_run,
         )
         dropped_entities, dropped_connections = (
-            _no_longer_recorded(fm, write_result) if is_scope_bound(parsed) else ([], [])
+            _no_longer_recorded(fm, write_result) if scope_bound else ([], [])
         )
         return SyncDiagramToModelResult(
             wrote=write_result.wrote,
@@ -299,7 +305,15 @@ def sync_diagram_to_model(
     conn_records = dedupe_connections([*puml_conn_records, *fm_conn_records])
     removed_conn_ids = list(dict.fromkeys([*removed_conn_ids, *inferred_removed_conn_ids]))
 
-    if not entity_records:
+    references_stated = entity_ids is not None or connection_ids is not None
+    why = kept_by_hand(
+        parsed, store=store, repo_root=repo_root, verifier=verifier, removed_entity_ids=removed_entity_ids,
+        removed_connection_ids=recorded_and_gone, unresolved_aliases=unresolved_aliases,
+    ) if entity_records or references_stated else None
+    if references_stated and why is None:
+        _refuse_stated_references(parsed)
+
+    if not entity_records and why is None:
         # All referenced entities are unresolved. Preserve the diagram — silent
         # deletion violates the refresh-never-deletes contract.  The caller must
         # explicitly delete the diagram if that is the intent.
@@ -323,10 +337,6 @@ def sync_diagram_to_model(
     # keeping its body verbatim is a reason to say so, not a reason to stay quiet.
     staleness_warnings = _undrawn_connection_report(store, entity_records, conn_records)
 
-    why = kept_by_hand(
-        parsed, store=store, repo_root=repo_root, verifier=verifier, removed_entity_ids=removed_entity_ids,
-        removed_connection_ids=recorded_and_gone, unresolved_aliases=unresolved_aliases,
-    )
     if why is not None:
         # A picture drawn by hand — marked manual-layout, or drawing what its generated body would not:
         # reconcile the BINDINGS against the model, keep the body verbatim, and say what was not redrawn.
@@ -340,8 +350,8 @@ def sync_diagram_to_model(
             # claim about a drawing this call does not touch. Correcting them otherwise means
             # resending the whole body — 13 to 22 KB of hand-laid layout on the diagrams this was
             # reported from, which is past what a tool call carries.
-            entity_ids_used=entity_ids or [e.artifact_id for e in entity_records],
-            connection_ids_used=connection_ids or [c.artifact_id for c in conn_records],
+            entity_ids_used=[e.artifact_id for e in entity_records] if entity_ids is None else entity_ids,
+            connection_ids_used=[c.artifact_id for c in conn_records] if connection_ids is None else connection_ids,
             authored_groupings=authored_groupings,
             dry_run=dry_run,
         )

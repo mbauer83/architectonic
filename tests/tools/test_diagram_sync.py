@@ -611,7 +611,7 @@ class TestAStatedReferenceSetBesideASync:
     instead of being computed over.
     """
 
-    def _repo(self, repo: Path) -> tuple[str, Path, list[str], str]:
+    def _repo(self, repo: Path, *, manual_layout: bool = True) -> tuple[str, Path, list[str], str]:
         from src.application.puml_alias_declarations import alias_declared_on
         from src.infrastructure.mcp import mcp_artifact_server as mcp
         from src.infrastructure.workspace.engagement_repo_template import ensure_arch_repo_defaults
@@ -640,39 +640,54 @@ class TestAStatedReferenceSetBesideASync:
             d.alias for line in lines
             if "Gamma" in line and (d := alias_declared_on(line)) is not None
         )
-        narrowed = "\n".join(
+        narrowed_lines = [
             line for line in lines
             if gamma not in line and "-[hidden]" not in line
             and "-->" not in line and " -- " not in line
-        )
-        mcp.artifact_edit_diagram(artifact_id=diagram_id, puml=narrowed, manual_layout=True,
+        ]
+        alpha = next(index for index, line in enumerate(narrowed_lines) if "Alpha" in line and alias_declared_on(line))
+        narrowed_lines[alpha:alpha + 1] = ['rectangle "Hand Drawn" <<ApplicationGrouping>> {',
+                                          narrowed_lines[alpha], "}"]
+        narrowed = "\n".join(narrowed_lines)
+        mcp.artifact_edit_diagram(artifact_id=diagram_id, puml=narrowed, manual_layout=manual_layout,
                                   entity_ids=made[:2], dry_run=False, repo_root=str(repo))
         return diagram_id, path, made, drawn
 
-    def test_a_hand_laid_diagram_takes_the_stated_set_without_its_body(self, repo: Path) -> None:
-        from src.domain.repository.frontmatter import parse_frontmatter
+    @pytest.mark.parametrize("manual_layout", [True, False], ids=["marked", "unmarked"])
+    @pytest.mark.parametrize("record_relation", [True, False], ids=["replace", "clear"])
+    def test_a_hand_laid_diagram_takes_the_stated_set_without_its_body(
+        self, repo: Path, manual_layout: bool, record_relation: bool,
+    ) -> None:
+        from src.domain.repository.frontmatter import body_after_frontmatter, parse_frontmatter
         from src.infrastructure.mcp.artifact_mcp.edit_tools import artifact_edit_diagram
 
-        diagram_id, path, _made, drawn = self._repo(repo)
-        stale = parse_frontmatter(path.read_text(encoding="utf-8")).get("connection-ids-used") or []
+        diagram_id, path, _made, drawn = self._repo(repo, manual_layout=manual_layout)
+        before = path.read_text(encoding="utf-8")
+        frontmatter = parse_frontmatter(before)
+        assert (frontmatter.get("manual-layout") is True) == manual_layout
+        stale = frontmatter.get("connection-ids-used") or []
         assert len(stale) > 1 and drawn not in stale
+        stated = [drawn] if record_relation else []
 
         result = artifact_edit_diagram(artifact_id=diagram_id, puml="auto-sync",
-                                      connection_ids=[drawn], dry_run=False, repo_root=str(repo))
+                                      connection_ids=stated, dry_run=False, repo_root=str(repo))
 
         assert result["wrote"] is True
-        recorded = parse_frontmatter(path.read_text(encoding="utf-8")).get("connection-ids-used")
-        assert recorded == [drawn]
+        after = path.read_text(encoding="utf-8")
+        recorded = parse_frontmatter(after).get("connection-ids-used") or []
+        assert recorded == stated
+        assert body_after_frontmatter(after) == body_after_frontmatter(before)
 
     def test_a_regenerating_sync_refuses_a_stated_set(self, repo: Path) -> None:
         """The body decides its own references there, so a stated set would be computed over."""
         from src.infrastructure.mcp import mcp_artifact_server as mcp
         from src.infrastructure.mcp.artifact_mcp.edit_tools import artifact_edit_diagram
 
-        diagram_id, _path, _made, drawn = self._repo(repo)
-        # Hand the picture back to the generator: no longer hand-laid.
-        mcp.artifact_edit_diagram(artifact_id=diagram_id, manual_layout=False,
-                                  dry_run=False, repo_root=str(repo))
+        _hand_drawn, _path, made, drawn = self._repo(repo)
+        diagram_id = str(mcp.artifact_create_diagram(
+            name="Generated", diagram_type="archimate-application", entity_ids=made,
+            dry_run=False, repo_root=str(repo),
+        )["artifact_id"])
 
         # Raised, like the sibling refusal for the other fields auto-sync will not carry: a
         # refusal is actionable and a false success is not.

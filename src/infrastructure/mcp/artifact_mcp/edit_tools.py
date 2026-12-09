@@ -263,7 +263,7 @@ def artifact_edit_diagram(
         store = repo_cached(key)
         # The exception: a stated reference set. `entity_ids`/`connection_ids` are a claim about the
         # body rather than an edit to it, and a sync already rewrites those two fields' spellings —
-        # so on a hand-laid diagram, whose body a sync keeps verbatim, this is the only way to
+        # so on a hand-drawn diagram, whose body a sync keeps verbatim, this is the only way to
         # correct the lists without resending the drawing. W307 names this route. Where the sync
         # regenerates the body it decides the lists, and the sync refuses a stated set instead of
         # computing over it.
