@@ -18,6 +18,7 @@ from typing import Any, Literal
 
 from pydantic import ConfigDict, Field
 
+from src.infrastructure.rest.contracts.authoring_catalogs import PairDerivationResponse
 from src.infrastructure.rest.contracts.diagram_structure import DiagramStructureResponse
 from src.infrastructure.rest.contracts.diagrams import DiagramTypeMemberItem
 from src.infrastructure.rest.contracts.entities import AttributeDescriptor
@@ -135,6 +136,8 @@ class PairGuidance(NullsOmitted):
     outgoing: list[str]
     incoming: list[str]
     symmetric: list[str]
+    #: Which relationship types hold directly from source to target and which are derived.
+    derivation: PairDerivationResponse
 
 
 class PermittedMappingSource(NullsOmitted):

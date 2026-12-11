@@ -196,6 +196,8 @@ def _check_connection_block(
 #: what the verifier checks is a fact a reader can see; `test_each_verifier_declares_its_rule_codes`
 #: holds it equal to the codes its modules emit.
 RULE_CODES: frozenset[str] = frozenset({
+    # A127 is this verifier's advice; the other two are reached through the advice vocabulary it shares.
+    "A127", "A341", "A450",
     "E001", "E011", "E012", "E013", "E014", "E021", "E022", "E031", "E042", "E043", "E045", "E101", "E102",
     "E104", "E120", "E121", "E122", "E123", "E124", "E125", "E126", "E127", "E128", "E129", "E130", "E131",
     "E160", "E161", "E303", "E304", "E305", "E308", "E309", "E311", "W031", "W041", "W042",

@@ -90,6 +90,10 @@ class _AssuranceModule:
         return self._permitted_relationships
 
     @property
+    def storable_derived_relationships(self) -> PermittedRelationshipSet:
+        return PermittedRelationshipSet.empty()
+
+    @property
     def reference_types(self) -> dict[str, str]:
         """The arch_refs reference-type catalog (cross-module architecture
         references) — deliberately distinct from assurance edge types so a

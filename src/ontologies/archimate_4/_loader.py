@@ -73,6 +73,7 @@ class _ArchiMate4Module:
         entity_types: dict[EntityTypeName, EntityTypeInfo],
         connection_types: dict[ConnectionTypeName, ConnectionTypeInfo],
         permitted_relationships: PermittedRelationshipSet,
+        storable_derived_relationships: PermittedRelationshipSet,
         matrix_abbreviations: dict[str, str],
         element_classes: dict[str, ElementClassInfo] | None = None,
         behavioral_elements: BehavioralElementDeclaration | None = None,
@@ -93,6 +94,7 @@ class _ArchiMate4Module:
         self._entity_types = entity_types
         self._connection_types = connection_types
         self._permitted_relationships = permitted_relationships
+        self._storable_derived_relationships = storable_derived_relationships
         self._matrix_abbreviations = matrix_abbreviations
         self._element_classes: dict[str, ElementClassInfo] = element_classes or {}
         self._behavioral_elements = behavioral_elements or BehavioralElementDeclaration()
@@ -141,6 +143,10 @@ class _ArchiMate4Module:
     @property
     def permitted_relationships(self) -> PermittedRelationshipSet:
         return self._permitted_relationships
+
+    @property
+    def storable_derived_relationships(self) -> PermittedRelationshipSet:
+        return self._storable_derived_relationships
 
     @property
     def matrix_abbreviations(self) -> dict[str, str]:
@@ -270,7 +276,10 @@ def load_archimate_4_module(
     entity_types = load_entity_types(entity_data, guidance)
     connection_types = load_connection_types(conn_data, guidance)
     derivation_rules, derivation_restrictions = load_derivation(package_dir)
-    permitted = build_permitted_relationships(conn_data, entity_types)
+    direct = build_permitted_relationships(conn_data, entity_types)
+    storable_derived = (
+        build_permitted_relationships(conn_data, entity_types, section="storable_derived_relationships") - direct
+    )
     matrix_abbreviations: dict[str, str] = dict(conn_data.get("matrix_abbreviations", {}))
     element_classes = load_element_classes(entity_data)
     behavioral_elements = BehavioralElementDeclaration.from_mapping(entity_data)
@@ -289,7 +298,8 @@ def load_archimate_4_module(
     return _ArchiMate4Module(
         entity_types=entity_types,
         connection_types=connection_types,
-        permitted_relationships=permitted,
+        permitted_relationships=direct | storable_derived,
+        storable_derived_relationships=storable_derived,
         matrix_abbreviations=matrix_abbreviations,
         element_classes=element_classes,
         behavioral_elements=behavioral_elements,

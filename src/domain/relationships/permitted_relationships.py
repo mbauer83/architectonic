@@ -77,6 +77,9 @@ class PermittedRelationshipSet:
     def __or__(self, other: PermittedRelationshipSet) -> PermittedRelationshipSet:
         return PermittedRelationshipSet(self._rules | other._rules)
 
+    def __sub__(self, other: PermittedRelationshipSet) -> PermittedRelationshipSet:
+        return PermittedRelationshipSet(self._rules - other._rules)
+
     @staticmethod
     def empty() -> PermittedRelationshipSet:
         return PermittedRelationshipSet(frozenset())

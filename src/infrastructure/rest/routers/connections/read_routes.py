@@ -14,6 +14,7 @@ from src.application.modeling.enterprise_reference import (
     proxies_an_entity,
 )
 from src.application.modeling.proposal_standing import standing_subject
+from src.application.modeling.relationship_refusal import pair_derivation
 from src.application.ontology_views import (
     classification_levels_payload,
     element_appearance_payload,
@@ -250,6 +251,9 @@ def register_connection_read_routes(router: APIRouter) -> None:
             "relationship_kind_map": {
                 item: catalogs.connections.relationship_kind(item) for item in connection_types
             },
+            "derivation": pair_derivation(
+                catalogs.connections, catalogs.ontology.all_connection_type_names(), source, target
+            ),
         }
 
     @router.get("/api/write-help", tags=[TAG_TAXONOMY], summary="Catalog of writable types",

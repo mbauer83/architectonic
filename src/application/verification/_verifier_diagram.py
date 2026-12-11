@@ -129,7 +129,8 @@ def _no_registry_issue(loc: str) -> Issue:
 #: that what the verifier checks is a fact a reader can see; `test_each_verifier_declares_its_rule_codes`
 #: holds it equal to the codes its modules emit.
 RULE_CODES: frozenset[str] = frozenset({
-    "A341", "E001", "E011", "E012", "E013", "E014", "E021", "E022", "E031", "E042", "E043", "E045", "E101",
+    # A127 belongs to the outgoing verifier and is reached through the advice vocabulary the two share.
+    "A127", "A341", "E001", "E011", "E012", "E013", "E014", "E021", "E022", "E031", "E042", "E043", "E045", "E101",
     "E102", "E104", "E180", "E185", "E186", "E187", "E301", "E302", "E303", "E304", "E305", "E306", "E307",
     "E308", "E309", "E310", "E311", "E312", "E313", "E314", "E315", "E316", "E317", "E318", "E319", "E320",
     "E335", "E340", "E364", "E365", "E370", "E371", "E372", "E373", "E374", "E401", "E402", "E403", "E404", "E405",

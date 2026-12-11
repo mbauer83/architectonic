@@ -26,6 +26,7 @@ from src.domain.ontology_representation.ontology_protocol import DiagramTypeModu
 from src.domain.ontology_representation.ontology_types import ConnectionTypeInfo, ElementClassInfo, EntityTypeInfo
 from src.domain.ontology_representation.target_state_relations import TargetStateRelations
 from src.domain.relationships.permitted_relationships import PermittedRelationshipSet
+from src.domain.relationships.relationship_standing import RelationshipClassifier
 
 
 class ModuleRegistry:
@@ -132,6 +133,9 @@ class ModuleRegistry:
 
     def aggregated_permitted_relationships(self) -> PermittedRelationshipSet:
         return self.catalog.aggregated_permitted_relationships()
+
+    def relationship_classifier(self) -> RelationshipClassifier:
+        return self.catalog.relationship_classifier()
 
     def target_state_relations(self) -> TargetStateRelations | None:
         return self.catalog.target_state_relations()

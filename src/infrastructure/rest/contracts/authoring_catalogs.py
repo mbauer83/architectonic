@@ -172,6 +172,23 @@ class OntologyClassificationResponse(Closed):
     symmetric: dict[str, list[str]]
 
 
+class DerivedRelationshipResponse(Closed):
+    """One relationship type the ontology derives between a pair of entity types."""
+
+    connection_type: str
+    #: Whether a model may store it. Where it may not, a write is refused and names these routes.
+    storable: bool
+    #: The chains of direct relationships it follows from, shortest first; alternatives, not steps.
+    routes: list[str]
+
+
+class PairDerivationResponse(Closed):
+    """Which relationship types hold directly between a pair of entity types, and which are derived."""
+
+    direct: list[str]
+    derived: list[DerivedRelationshipResponse]
+
+
 class OntologyPairResponse(Closed):
     """The relationship types permitted between one ordered pair of entity types.
 
@@ -189,6 +206,9 @@ class OntologyPairResponse(Closed):
     symmetric: list[str]
     #: Each permitted type's relationship kind, or null where the ontology assigns none.
     relationship_kind_map: dict[str, str | None]
+    #: Every relationship type the ontology knows between the pair, by whether it is direct or derived.
+    #: ``connection_types`` is what a model may store: the direct ones and the storable derived ones.
+    derivation: PairDerivationResponse
 
 
 class ClassificationLevelResponse(Closed):

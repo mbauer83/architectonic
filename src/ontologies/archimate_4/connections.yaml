@@ -175,6 +175,11 @@ connection_types:
 # Encoded from the ArchiMate 4.0 specification.
 # Each rule is [source, target, [short connection types]].
 # Rules are additive — the loader merges all rules for each (src, tgt) pair.
+#
+# `permitted_relationships` states the relationships the specification gives two element types
+# DIRECTLY. A relationship the specification permits only as a DERIVED one — it follows from a chain
+# of direct relationships — is not stated here: the derivation rules find it. Those of them a model
+# may nevertheless store are listed in `storable_derived_relationships` below.
 
 permitted_relationships:
 
@@ -195,13 +200,11 @@ permitted_relationships:
   - [event, "@internal-behavior-element", [triggering, flow]]
   - [service, "@active-structure-element", [serving]]
   - [service, service, [triggering, flow]]
-  - [service, "@passive-structure-element", [access]]
   - [service, "@internal-behavior-element", [serving]]
   - [role, "@external-active-structure-element", [composition, aggregation]]
   - [role, event, [assignment]]
   - [role, "@internal-behavior-element", [assignment]]
-  - [collaboration, "@external-active-structure-element", [composition, aggregation]]
-  - [collaboration, "@internal-behavior-element", [assignment]]
+  - [collaboration, [business-actor, application-component, device, equipment, facility, system-software, technology-node], [composition, aggregation]]
   # A collaboration gathers the roles that participate in it. Stated for this pair rather than
   # for the class: the assignment a collaboration already takes from
   # `@internal-active-structure-element -> role` says the collaboration is allocated to the role,
@@ -213,7 +216,6 @@ permitted_relationships:
   - [collaboration, role, [aggregation, composition]]
   - ["@internal-behavior-element", event, [triggering, flow]]
   - ["@internal-behavior-element", service, [realization]]
-  - ["@internal-behavior-element", "@passive-structure-element", [access]]
   - ["@internal-behavior-element", "@internal-behavior-element", [composition, aggregation, triggering, flow]]
 
   # ── Motivation Domain (internal) ───────────────────────────────────────
@@ -237,10 +239,8 @@ permitted_relationships:
   - [business-actor, business-object, [assignment]]
 
   # ── Application Domain (internal) ──────────────────────────────────────
-  - [application-component, application-interface, [assignment]]
-  - [application-component, data-object, [assignment, access]]
-  - [application-component, [function, process], [assignment]]
-  - [application-component, [application-component, application-interface], [serving]]
+  - [application-component, application-interface, [composition, aggregation]]
+  - [application-component, data-object, [assignment]]
 
   # ── Technology Domain (internal) ───────────────────────────────────────
   - ["@technology-internal-active-structure-element", technology-interface, [composition, aggregation]]
@@ -248,7 +248,8 @@ permitted_relationships:
   # Assignment is ArchiMate's deployment relation: a node is assigned to an artifact to say the
   # artifact is deployed on it. Stated for the whole host class rather than for technology-node
   # alone, which left the other four host types with no way to say what runs on them at all.
-  - ["@technology-internal-active-structure-element", artifact, [assignment]]
+  - [[device, system-software], artifact, [assignment]]
+  # The specification lists no aggregation between a node and an artifact at all, directly or derived.
   # Aggregation stays on this one pair, and is not widened with it. It is kept for the models
   # authored while it was the only path the table offered — which can only be this pair, because it
   # is the only one that was ever permitted. Widening it would also have broken the
@@ -280,7 +281,6 @@ permitted_relationships:
 
   # ── Common → Motivation ────────────────────────────────────────────────
   - [[event, function, path, process, role, service], requirement, [influence, realization]]
-  - [[event, function, path, process, role, service], goal, [influence]]
 
   # ── Common → Strategy ──────────────────────────────────────────────────
   - [[function, process], [capability, course-of-action, value-stream], [realization]]
@@ -319,7 +319,7 @@ permitted_relationships:
   - [[business-actor, business-interface, business-object, product, application-component, application-interface, data-object], requirement, [influence, realization]]
 
   # ── Business & Application → Strategy ──────────────────────────────────
-  - [[business-actor, business-interface, business-object, product, application-component, application-interface, data-object], resource, [influence, realization]]
+  - [[business-actor, business-interface, business-object, product, application-component, application-interface, data-object], resource, [realization]]
 
   # ── Business & Application → Technology ────────────────────────────────
   - [product, [artifact, material], [composition, aggregation]]
@@ -327,12 +327,9 @@ permitted_relationships:
   # ── Business & Application → Implementation ────────────────────────────
   - [[business-object, data-object], deliverable, [specialization]]
 
-  # ── Technology → Application ───────────────────────────────────────────────
-  - ["@technology-internal-active-structure-element", [application-component, application-interface], [serving]]
-
   # ── Technology → Common ────────────────────────────────────────────────
   - [[communication-network, device, distribution-network, equipment, facility, technology-node, system-software, technology-interface], path, [realization]]
-  - [[device, equipment, facility, technology-node, system-software, technology-interface], role, [assignment]]
+  - [[device, equipment, facility, technology-node, system-software], role, [assignment]]
 
   # ── Technology → Motivation ────────────────────────────────────────────
   - [[artifact, communication-network, device, distribution-network, equipment, facility, technology-node, system-software, technology-interface], requirement, [influence, realization]]
@@ -383,9 +380,57 @@ permitted_relationships:
   - [plateau, [artifact, communication-network, device, distribution-network, equipment, facility, material, technology-node, system-software, technology-interface], [composition, aggregation, realization]]
 
   # ── Grouping & Location (cross-domain composite elements) ──────────────
-  - [grouping, "@all", [composition, aggregation, assignment, realization, serving, access, influence, association, specialization, flow, triggering]]
-  - ["@all", grouping, [composition, aggregation, assignment, realization, serving, access, influence, association, specialization, flow, triggering]]
+  - [grouping, "@all", [composition, aggregation]]
+  - [grouping, requirement, [influence, realization]]
   - [location, "@all", [composition, aggregation, association]]
+
+  # ── Direct relationships of the specification's tables the rules above did not state ──
+  - [artifact, [device, system-software], [realization]]
+  - [material, [device, equipment], [realization]]
+  - [artifact, [deliverable, material], [specialization]]
+  - [material, [artifact, deliverable], [specialization]]
+  - [material, [requirement, resource], [realization]]
+  - [[collaboration, location, material, deliverable], requirement, [influence]]
+  - [[collaboration, location], [requirement, resource], [realization]]
+  - [role, resource, [realization]]
+  - [business-actor, stakeholder, [assignment]]
+  - [role, work-package, [assignment]]
+  - [equipment, material, [assignment]]
+  - [communication-network, [device, system-software], [composition, aggregation]]
+  - [distribution-network, [equipment, facility], [composition, aggregation]]
+  - [facility, equipment, [composition, aggregation]]
+  - [product, [business-object, data-object], [composition, aggregation]]
+  - [plateau, [collaboration, location, outcome], [composition, aggregation]]
+  - [[deliverable, plateau, work-package], [collaboration, location], [realization]]
+  - [service, event, [triggering, flow]]
+  - [service, [capability, course-of-action, value-stream], [realization]]
+
+# ── Derived relationships a model may store ───────────────────────────────────
+# The specification permits each of these only as a derived relationship: it stands for a chain of
+# direct ones with the elements in between left out. A model may store them all the same — they are
+# what this catalogue permitted before it told direct from derived, and a repository written under it
+# stays valid. A stored one reads as derived wherever it is read, and the verifier advises when the
+# chain it stands for is modelled too. A derived relationship not listed here is refused for the
+# model, with the direct relationships it follows from.
+#
+# This list is the setting: add a rule to let a model store a derived relationship, remove one to
+# refuse it from then on. Same rule format as above; a relationship stated directly above stays direct
+# whatever a wider rule here says.
+storable_derived_relationships:
+  - [collaboration, "@external-active-structure-element", [composition, aggregation]]
+  - [collaboration, "@internal-behavior-element", [assignment]]
+  - [application-component, application-interface, [assignment]]
+  - [application-component, data-object, [access]]
+  - [application-component, [function, process], [assignment]]
+  - [application-component, [application-component, application-interface], [serving]]
+  - ["@technology-internal-active-structure-element", artifact, [assignment]]
+  - ["@technology-internal-active-structure-element", [application-component, application-interface], [serving]]
+  - [[event, function, path, process, role, service], goal, [influence]]
+  # A grouping takes and gives every relationship its members could. The specification states most of
+  # those as derived and some not at all; they are kept together because a grouping stands for
+  # whatever it gathers.
+  - [grouping, "@all", [assignment, realization, serving, access, influence, specialization, flow, triggering]]
+  - ["@all", grouping, [composition, aggregation, assignment, realization, serving, access, influence, specialization, flow, triggering]]
 
 # ── Target state ──────────────────────────────────────────────────────────────
 # How a candidate applied as a target state relates what it writes. `trace` ties a "(target)" copy

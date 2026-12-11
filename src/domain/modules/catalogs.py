@@ -27,6 +27,7 @@ from src.domain.ontology_representation.ontology_types import ConnectionTypeInfo
 from src.domain.ontology_representation.purpose_line_elements import PurposeLineTypes
 from src.domain.ontology_representation.relation_notation import DEFAULT_NOTATION
 from src.domain.relationships.permitted_relationships import PermittedRelationshipSet
+from src.domain.relationships.relationship_standing import RelationshipClassifier, RelationshipStanding
 
 # ── Protocols ─────────────────────────────────────────────────────────────────
 
@@ -76,6 +77,9 @@ class ConnectionSemantics(Protocol):
     def relation_notation(self, conn_type: str) -> Mapping[str, str]: ...
     def all_relation_notations(self) -> Mapping[str, Mapping[str, str]]: ...
     def permissible_connection_types(self, source_type: str, target_type: str) -> Sequence[str]: ...
+    def relationship_standing(
+        self, source_type: str, target_type: str, conn_type: str
+    ) -> RelationshipStanding: ...
     def permissible_target_types(self, source_type: str) -> Mapping[str, Sequence[str]]: ...
     def classify_connections(self, source_type: str) -> Mapping[str, Mapping[str, Sequence[str]]]: ...
 
@@ -372,6 +376,14 @@ class ConnectionSemanticsImpl:
             str(name): info.notation.as_mapping()
             for name, info in self._catalog.all_connection_types().items()
         }
+
+    @functools.cached_property
+    def _classifier(self) -> RelationshipClassifier:
+        return self._catalog.relationship_classifier()
+
+    def relationship_standing(self, source_type: str, target_type: str, conn_type: str) -> RelationshipStanding:
+        """Whether the relationship is direct, derived or not permitted, and what a derived one follows from."""
+        return self._classifier.standing(source_type, target_type, conn_type)
 
     def permissible_connection_types(self, source_type: str, target_type: str) -> Sequence[str]:
         prs = self._permitted

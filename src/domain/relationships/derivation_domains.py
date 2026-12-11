@@ -23,9 +23,14 @@ from src.domain.ontology_representation.ontology_types import EntityTypeInfo
 
 DerivationDomain = Literal["motivation", "strategy", "core", "implementation_migration", "relationships"]
 
-#: The layers that derive as one domain: a relationship crossing between them is not crossing a
-#: derivation boundary.
-_CORE_LAYERS = frozenset({"business", "application", "technology", "common"})
+#: The derivation domain of each layer. The four core layers derive as one domain: a relationship
+#: crossing between them is not crossing a derivation boundary.
+_DOMAIN_OF_LAYER: dict[str, DerivationDomain] = {
+    **dict.fromkeys(("business", "application", "technology", "common"), cast(DerivationDomain, "core")),
+    "implementation": "implementation_migration",
+    "motivation": "motivation",
+    "strategy": "strategy",
+}
 
 
 def derivation_domain(info: EntityTypeInfo) -> DerivationDomain:
@@ -38,11 +43,18 @@ def derivation_domain(info: EntityTypeInfo) -> DerivationDomain:
         return "relationships"
     if not info.hierarchy:
         raise ValueError(f"entity type {info.artifact_type!r} has no hierarchy")
-    head = info.hierarchy[0]
-    if head in _CORE_LAYERS:
-        return "core"
-    if head == "implementation":
-        return "implementation_migration"
-    if head in {"motivation", "strategy"}:
-        return cast(DerivationDomain, head)
-    raise ValueError(f"entity type {info.artifact_type!r} has unknown derivation domain {head!r}")
+    domain = _DOMAIN_OF_LAYER.get(info.hierarchy[0])
+    if domain is None:
+        raise ValueError(f"entity type {info.artifact_type!r} has unknown derivation domain {info.hierarchy[0]!r}")
+    return domain
+
+
+def derives(info: EntityTypeInfo | None) -> bool:
+    """Whether relationships are derived through ``info``: an element of a layer the rules know.
+
+    A junction stands for a relationship, and a type of an ontology that declares no derivation
+    domain takes no part: neither is an end or a step of a derived relationship.
+    """
+    if info is None or "junction" in info.classes or not info.hierarchy:
+        return False
+    return info.hierarchy[0] in _DOMAIN_OF_LAYER

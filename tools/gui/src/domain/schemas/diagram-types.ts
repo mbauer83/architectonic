@@ -183,6 +183,19 @@ export const OntologyClassificationSchema = Schema.Struct({
 })
 export type OntologyClassification = typeof OntologyClassificationSchema.Type
 
+/** Which relationship types hold directly between a pair of types and which the ontology derives. A
+ * derived one names the direct relationships it follows from and says whether a model may store it. */
+export const PairDerivationSchema = Schema.Struct({
+  direct: Schema.Array(Schema.String),
+  derived: Schema.Array(
+    Schema.Struct({
+      connection_type: Schema.String,
+      storable: Schema.Boolean,
+      routes: Schema.Array(Schema.String),
+    }),
+  ),
+})
+
 export const OntologyPairSchema = Schema.Struct({
   source_type: Schema.String,
   target_type: Schema.String,
@@ -194,6 +207,7 @@ export const OntologyPairSchema = Schema.Struct({
     key: Schema.String,
     value: Schema.NullOr(Schema.String),
   }),
+  derivation: PairDerivationSchema,
 })
 export type OntologyPair = typeof OntologyPairSchema.Type
 

@@ -134,6 +134,11 @@ class _MyOntologyModule:
     def permitted_relationships(self) -> PermittedRelationshipSet:
         return self._permitted
 
+    @property
+    def storable_derived_relationships(self) -> PermittedRelationshipSet:
+        # The part of permitted_relationships that is derived rather than direct.
+        return PermittedRelationshipSet.empty()
+
     def entity_types_with_class(self, cls: ElementClassName) -> frozenset[EntityTypeName]:
         return frozenset(n for n, info in self._entity_types.items() if cls in info.classes)
 

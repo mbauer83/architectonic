@@ -1,4 +1,5 @@
 import { DiagramStructureSchema } from './diagramStructure'
+import { PairDerivationSchema } from './diagram-types'
 import { Schema } from 'effect'
 import { EntityAttributeDescriptorSchema } from './entities'
 
@@ -86,6 +87,7 @@ export const PairGuidanceSchema = Schema.Struct({
   outgoing: Schema.Array(Schema.String),
   incoming: Schema.Array(Schema.String),
   symmetric: Schema.Array(Schema.String),
+  derivation: PairDerivationSchema,
 })
 export type PairGuidance = typeof PairGuidanceSchema.Type
 

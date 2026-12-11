@@ -19,6 +19,7 @@ const dialog = (drawnOnDiagram: readonly string[], nested: readonly string[] = [
   const svc = {
     getOntologyPair: () => Effect.succeed({
       connection_types: ['archimate-access', 'archimate-association'], symmetric: [], relationship_kind_map: {},
+      derivation: { direct: ['archimate-access', 'archimate-association'], derived: [] },
     }),
     getConnectionsAmong: () => Effect.succeed([held('archimate-access'), held('archimate-serving')]),
   } as unknown as ModelService

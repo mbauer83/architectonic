@@ -94,6 +94,10 @@ class _SysmlV2MinModule:
         return self._permitted_relationships
 
     @property
+    def storable_derived_relationships(self) -> PermittedRelationshipSet:
+        return PermittedRelationshipSet.empty()
+
+    @property
     def derivation_rules(self) -> tuple[CompositionRule, ...]:
         return self._derivation_rules
 

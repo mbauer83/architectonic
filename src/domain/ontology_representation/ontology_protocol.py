@@ -91,7 +91,15 @@ class OntologyModule(Protocol):
     def connection_types(self) -> Mapping[ConnectionTypeName, ConnectionTypeInfo]: ...
 
     @property
-    def permitted_relationships(self) -> PermittedRelationshipSet: ...
+    def permitted_relationships(self) -> PermittedRelationshipSet:
+        """Every relationship a model may store: the direct ones and the derived ones listed as storable."""
+        ...
+
+    @property
+    def storable_derived_relationships(self) -> PermittedRelationshipSet:
+        """The part of `permitted_relationships` that is derived rather than direct; empty for an
+        ontology that does not tell the two apart."""
+        ...
 
     @property
     def derivation_rules(self) -> tuple[CompositionRule, ...]: ...

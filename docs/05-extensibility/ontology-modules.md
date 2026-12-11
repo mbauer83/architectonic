@@ -38,6 +38,15 @@ filters and connection rules), and `create_when` / `never_create_when` authoring
 target accept a literal type, `@class`, `@all`, `@same`, or a list — so one rule can cover a
 whole element class.
 
+An ontology that distinguishes direct from derived relationships states the direct ones under
+`permitted_relationships` and adds a second list, `storable_derived_relationships`, in the same rule
+format: the derived relationships a model may store. A stored relationship from that list verifies and
+reads as derived (advice **A127**). A relationship the derivation rules reach from the direct ones but the
+list does not name is refused for the model with the direct relationships it follows from. A relationship
+stated under `permitted_relationships` stays direct when a wider rule of the second list also covers it.
+Adding a rule to the list lets models store that relationship; removing one refuses new writes of it and
+makes stored ones invalid (**E126**).
+
 &nbsp;
 
 ## Rules the registry enforces at startup

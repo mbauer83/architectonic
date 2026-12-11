@@ -23,6 +23,7 @@ from src.application.modeling.diagram_kind_palette import (
     diagram_kind_connection_types,
     diagram_kind_entity_types,
 )
+from src.application.modeling.relationship_refusal import pair_derivation
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.diagrams.allowed_bindings import serialize_allowed_bindings
 from src.domain.modules.module_types import ConnectionTypeName, EntityTypeName
@@ -178,7 +179,12 @@ def get_type_guidance(
                 "field": "filter",
                 "filter_received": filter,
             }
-        result["pair_guidance"] = pair_connection_guidance(concrete[0], target)
+        pair = pair_connection_guidance(concrete[0], target)
+        if catalogs is not None and "error" not in pair:
+            pair["derivation"] = pair_derivation(
+                catalogs.connections, catalogs.ontology.all_connection_type_names(), concrete[0], target
+            )
+        result["pair_guidance"] = pair
 
     if diagram_type is not None:
         diagram_type_mod = _registry().find_diagram_type(diagram_type)

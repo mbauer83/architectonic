@@ -13,7 +13,6 @@ from src.application.verification._verifier_rules_bindings import get_allowed_bi
 from src.application.verification._verifier_rules_diagram_references import check_diagram_references_scoped
 from src.application.verification._verifier_rules_semantic import (
     _is_structure,
-    _permitted,
     check_connection_semantics,
 )
 from src.application.verification.artifact_verifier_types import VerificationResult
@@ -93,25 +92,6 @@ class _FakeOntologyCatalog:
 
     def matrix_connection_type_abbreviations(self):
         return {}
-
-
-# ---------------------------------------------------------------------------
-# _permitted — pure function
-# ---------------------------------------------------------------------------
-
-
-def test_permitted_allowed_returns_true():
-    cat = _FakeConnectionSemantics()
-    ok, alts = _permitted(cat, "application-component", "archimate-association", "requirement")
-    assert ok is True
-    assert alts == []
-
-
-def test_permitted_disallowed_returns_false_with_alternatives():
-    cat = _FakeConnectionSemantics()
-    ok, alts = _permitted(cat, "application-component", "archimate-realization", "requirement")
-    assert ok is False
-    assert alts == ["archimate-association"]
 
 
 # ---------------------------------------------------------------------------

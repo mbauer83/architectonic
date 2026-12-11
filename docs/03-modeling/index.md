@@ -98,6 +98,21 @@ sequence — composes two or more parts and no triggering or flow relation order
 path through other elements. Either relate the parts by the order they run in, or, if they are grouped by
 what they do rather than when, the element may be a function.
 
+**A127** marks a stored relationship that is *derived*. ArchiMate states which relationships hold
+directly between two element types; the rest of what it permits follows from a chain of direct ones with
+the elements in between left out. A component assigned to a function, for example, stands for the
+component being assigned to a role and the role to the function. The meta-ontology lists which derived
+relationships a model may store. A stored one is valid, and the advice says what it stands for and whether
+the model also holds that chain between the same two elements, in which case the stored relationship
+repeats it.
+
+A derived relationship outside that list is refused when written. The refusal names the direct
+relationships it follows from, as alternatives where there are several, so the model can state those
+instead. A relationship ArchiMate derives nowhere between the two types is refused with the permitted
+alternatives alone. To ask before writing, `artifact_authoring_guidance` with a source type in `filter`
+and a `target` type, or `GET /api/ontology/pairs`, answers under `derivation` which relationship types are
+direct and which are derived, each derived one with whether it may be stored and its routes.
+
 ---
 
 *Next: [Projects & grouping →](projects-and-grouping.md)*

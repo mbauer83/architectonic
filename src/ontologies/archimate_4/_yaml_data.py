@@ -197,7 +197,10 @@ def _named_types(ref: str | list[Any]) -> set[str]:
 def build_permitted_relationships(
     data: dict[str, Any],
     entity_types: dict[EntityTypeName, EntityTypeInfo],
+    *,
+    section: str = "permitted_relationships",
 ) -> PermittedRelationshipSet:
+    """The relationships the rules under *section* state, each rule expanded to the types it names."""
     detached = {str(k) for k, info in entity_types.items() if info.takes_no_relationships}
     all_types: list[str] = [str(k) for k in entity_types.keys() if str(k) not in detached]
 
@@ -210,12 +213,12 @@ def build_permitted_relationships(
 
     rules: set[PermittedRelationship] = set()
 
-    for rule in data.get("permitted_relationships", []):
+    for rule in data.get(section) or []:
         raw_src, raw_tgt, raw_conn_shorts = rule
         for named in _named_types(raw_src) | _named_types(raw_tgt):
             if named in detached:
                 raise ValueError(
-                    f"permitted_relationships names {named!r}, which declares takes_no_relationships"
+                    f"{section} names {named!r}, which declares takes_no_relationships"
                 )
         conn_types = [ConnectionTypeName(f"archimate-{t}") for t in raw_conn_shorts]
         sources = _expand_ref(raw_src, all_types, class_members)

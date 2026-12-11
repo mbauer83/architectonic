@@ -22,7 +22,8 @@ from src.application.global_reference_endpoints import (
     EffectiveEndpoint,
     effective_endpoint,
 )
-from src.application.modeling.relationship_refusal import refusal_sentence
+from src.application.modeling.relationship_refusal import unpermitted_relationship
+from src.application.verification._derived_relationship_rule import derived_relationship_advice
 from src.application.verification._verifier_rules_junction_ends import (
     check_junction_multiplicity,
     check_mediated_leg,
@@ -78,19 +79,6 @@ def _entity_specializations(registry: ArtifactRegistry, entity_id: str) -> tuple
     if not isinstance(fm, dict):
         return ()
     return applied_specialization_slugs(fm.get('specialization'))
-
-
-def _permitted(
-    connections_catalog: ConnectionSemantics,
-    source_type: str,
-    conn_type: str,
-    target_type: str,
-) -> tuple[bool, list[str]]:
-    """Return (allowed, alternatives)."""
-    allowed_set = set(connections_catalog.permissible_connection_types(source_type, target_type))
-    if conn_type in allowed_set:
-        return True, []
-    return False, sorted(allowed_set)
 
 
 _REALIZATION = "archimate-realization"
@@ -173,7 +161,7 @@ def check_connection_semantics(
     specialization_catalog: SpecializationCatalog | None = None,
     mediation_of: Callable[[str | None], PassThroughMediation | None] = lambda _type: None,
 ) -> None:
-    """Validate semantic triples; add E126/W126/W127/W128/W129 issues to result.
+    """Validate semantic triples; add E126/W126/W127/W128/W129 issues and A127 advice to result.
 
     The permitted-triple check (E126/W126) is skipped when connections_catalog is None; the
     junction-multiplicity check (W127) and the specialization endpoint/relationship checks
@@ -305,13 +293,16 @@ def check_connection_semantics(
         if connections_catalog is None or target_type is None:
             continue
 
-        ok, alternatives = _permitted(connections_catalog, source_type, conn_type, target_type)
-        if ok:
+        refusal = unpermitted_relationship(connections_catalog, conn_type, source_type, target_type)
+        if refusal is None:
+            advice = derived_relationship_advice(
+                connections_catalog, registry, source_id=source_id, target_id=target_id, conn_type=conn_type,
+                location=loc,
+            )
+            result.issues.extend([advice] if advice is not None else [])
             continue
 
-        result.issues.append(
-            Issue(Severity.ERROR, "E126", refusal_sentence(conn_type, source_type, target_type, alternatives), loc)
-        )
+        result.issues.append(Issue(Severity.ERROR, "E126", refusal, loc))
 
         if (
             ontology_catalog is not None

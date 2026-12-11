@@ -16,6 +16,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Literal, Protocol
 
+from src.application.verification._derived_relationship_rule import derived_relationship_advice
 from src.application.verification._issue_serialization import as_issue_dict
 from src.application.verification._ordered_sequence_rule import element_sequence_advice, sequence_vocabulary
 from src.application.verification.artifact_verifier_types import VerificationResult
@@ -112,9 +113,16 @@ def element_advice(record: EntityRecord, graph: OutboundConnections, catalogs: A
             Relation(c.conn_type, c.source, c.target) for c in graph.find_connections_for(source, direction="outbound")
         )
 
-    finding = element_sequence_advice(record, SequenceGraph(outgoing), sequence_vocabulary(catalogs))
+    sequence = element_sequence_advice(record, SequenceGraph(outgoing), sequence_vocabulary(catalogs))
+    derived = (
+        derived_relationship_advice(
+            catalogs.connections, graph, source_id=c.source, target_id=c.target, conn_type=c.conn_type,
+            location=str(record.path),
+        )
+        for c in graph.find_connections_for(record.artifact_id, direction="outbound")
+    )
     return ElementAdvice(
-        open=() if finding is None else (finding,),
+        open=tuple(finding for finding in (sequence, *derived) if finding is not None),
         accepted=accepted_advice_from_frontmatter(record.extra.get(ACCEPTED_ADVICE_KEY)),
         presentation=presentation_for(record.status),
     )

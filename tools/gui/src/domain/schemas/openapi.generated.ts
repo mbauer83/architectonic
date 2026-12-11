@@ -5633,7 +5633,7 @@ export interface components {
         AcceptedAdviceEntry: {
             /**
              * Code
-             * @description The advice code acknowledged (A341, A450). Warning (W…) and error (E…) codes are refused.
+             * @description The advice code acknowledged (A127, A341, A450). Warning (W…) and error (E…) codes are refused.
              */
             code: string;
             /**
@@ -11211,6 +11211,18 @@ export interface components {
              * @enum {string}
              */
             traversal: "derived";
+        };
+        /**
+         * DerivedRelationshipResponse
+         * @description One relationship type the ontology derives between a pair of entity types.
+         */
+        DerivedRelationshipResponse: {
+            /** Connection Type */
+            connection_type: string;
+            /** Routes */
+            routes: string[];
+            /** Storable */
+            storable: boolean;
         };
         /**
          * DerivedViewEntityResponse
@@ -17434,6 +17446,7 @@ export interface components {
         OntologyPairResponse: {
             /** Connection Types */
             connection_types: string[];
+            derivation: components["schemas"]["PairDerivationResponse"];
             /** Relationship Kind Map */
             relationship_kind_map: {
                 [key: string]: string | null;
@@ -17645,6 +17658,16 @@ export interface components {
             /** Display Name */
             display_name: string | null;
         };
+        /**
+         * PairDerivationResponse
+         * @description Which relationship types hold directly between a pair of entity types, and which are derived.
+         */
+        PairDerivationResponse: {
+            /** Derived */
+            derived: components["schemas"]["DerivedRelationshipResponse"][];
+            /** Direct */
+            direct: string[];
+        };
         /** PairedMarkersStructure */
         PairedMarkersStructure: {
             /** Close End */
@@ -17676,6 +17699,7 @@ export interface components {
          *     ``known_types``, which the route now rejects as a 422 like every other bad input.
          */
         PairGuidance: {
+            derivation: components["schemas"]["PairDerivationResponse"];
             /** Incoming */
             incoming: string[];
             /** Outgoing */
