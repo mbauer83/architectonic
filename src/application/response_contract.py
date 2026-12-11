@@ -214,9 +214,12 @@ def observe_response_size(
 
 
 #: The arguments that make an answer smaller, in the order a caller should try them: fewer rows, fewer
-#: fields per row, the summary rather than the full form, a narrower filter. A refusal names those of
-#: them its operation takes — a remedy the operation does not offer is no remedy.
-NARROWING_ARGUMENTS: tuple[str, ...] = ("limit", "connection_limit", "fields", "detail", "filter", "element_id")
+#: fields per row, the summary rather than the full form, one section of a record rather than all of
+#: it, a narrower filter. A refusal names those of them its operation takes — a remedy the operation
+#: does not offer is no remedy.
+NARROWING_ARGUMENTS: tuple[str, ...] = (
+    "limit", "connection_limit", "fields", "detail", "section", "filter", "element_id",
+)
 
 
 @dataclass(frozen=True, slots=True)

@@ -29,6 +29,7 @@ from src.infrastructure.mcp.artifact_mcp.context import (
     resolve_repo_selection,
     roots_key,
 )
+from src.infrastructure.mcp.artifact_mcp.diagram_read import diagram_as_read
 from src.infrastructure.mcp.artifact_mcp.record_projection import artifact_summary_fields, project_artifact_record
 from src.infrastructure.mcp.read_tool_responses import page_size
 from src.infrastructure.mcp.retired_argument_names import still_accepted
@@ -202,9 +203,14 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
             "Read one artifact by artifact_id. "
             "Accepts both full form (PREFIX@epoch.random.slug) and short form (PREFIX@epoch.random). "
             "detail='summary': frontmatter + content snippet. "
-            "detail='full': full content and display blocks. "
+            "detail='full': full content and display blocks; for a diagram, `puml` (its body, as "
+            "artifact_edit_diagram takes it) and `extra` (its record: diagram-entities, connections, bindings, "
+            "layout and the rest), each stated once. "
             + still_accepted("mode") +
-            "section= (documents only): return a specific ## section."
+            "section= answers one part with its content, whatever detail says: a document's ## section by its "
+            "heading, or one of a diagram's `sections` (`puml`, or a key of its record such as "
+            "diagram-entities). Both kinds list their `sections`; a diagram too large to read whole is read "
+            "section by section."
             "\n\nDiagram-only entities (host_diagram_id present): no standalone file; "
             "lives inside that diagram's diagram-entities only. "
             "Edit via artifact_edit_diagram on the owning diagram."
@@ -230,7 +236,8 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
         key = roots_key(roots)
         repo = repo_cached(key)
         resolved_id = expand_artifact_id(repo, artifact_id)
-        result = repo.read_artifact(resolved_id, mode=detail, section=section)
+        # A section asked for by name is answered with its content, whatever `detail` says.
+        result = repo.read_artifact(resolved_id, mode="full" if section else detail, section=section)
         if result is None:
             return {
                 "error": f"Artifact '{artifact_id}' not found (scope {repo_scope})",
@@ -244,10 +251,8 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
             # Both ends as REST shows them: an end at a promoted element's proxy is the element it stands for.
             for end in ("source", "target"):
                 result[end] = through_proxy(str(result.get(end) or ""), repo)[0]
-        if result.get("record_type") == "diagram":
-            extra = result.get("extra")
-            if isinstance(extra, dict):
-                result["diagram_entities"] = extra.get("diagram-entities")
+        if result.get("record_type") == "diagram" and (diagram := repo.get_diagram(resolved_id)) is not None:
+            result = diagram_as_read(result, diagram.extra, section)
         result["repo_scope"] = repo_scope
         result[BASELINE_STANDING] = (
             standing_reader(repo)(standing_subject_by_id(repo, resolved_id)).to_mapping()

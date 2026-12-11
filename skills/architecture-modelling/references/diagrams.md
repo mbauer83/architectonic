@@ -93,8 +93,10 @@ a batch affects.
 
 - `artifact_verify(path=…)` on the diagram: members that left the model, labels on relations it
   no longer draws, recorded references that the body contradicts (W307).
-- `artifact_query_read_artifact(artifact_id=…, detail="full")` names what the diagram draws;
-  compare it with what was intended.
+- `artifact_query_read_artifact(artifact_id=…, detail="full")` names what the diagram draws
+  (`puml` is its body, `extra` its record); compare it with what was intended. A large diagram
+  is read one part at a time with `section=` (`puml`, `diagram-entities`, `connections`, …; the
+  read lists them under `sections`).
 - Look at the picture. A layout failure can render as an error image while every check passes.
   Without sight of it, give the person the address (`<deployment>/diagrams/<id>`) and ask.
 
