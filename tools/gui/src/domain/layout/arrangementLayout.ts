@@ -67,6 +67,10 @@ export interface ArrangedLayout {
 /** The sections of a stored block an arrangement reads and writes: the layout contract's own. */
 export type StoredLayout = Pick<typeof DiagramLayoutSchema.Type, 'elements' | 'boxes' | 'relations' | 'z'>
 
+/** The layout a diagram arranged by hand states: *layout* where it places a shape or stacks one, else null. */
+export const placingLayout = <L extends StoredLayout>(layout: L | null | undefined): L | null =>
+  (layout && (layout.elements || layout.boxes || layout.z) ? layout : null)
+
 /** Every shape's alias by the key a layout names it by; a shape the layout cannot name is absent. */
 const aliasesByKey = (geometry: LayoutGeometry): ReadonlyMap<string, string> =>
   new Map([...geometry.elements, ...geometry.boxes].flatMap((shape) =>

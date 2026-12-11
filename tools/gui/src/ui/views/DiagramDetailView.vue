@@ -126,7 +126,7 @@ const editBar = ref<EditBarHandle | null>(null)
 const edit = useDiagramEditMode(
   svc, diagramId, {
     canvas: editCanvas, bar: editBar, membership: () => membershipOf(detail.value), lens: () => lens.value,
-    context: () => contextQuery.data.value,
+    context: () => contextQuery.data.value, pageLoading: contextQuery.loading,
     view: panZoom, host: containerRef, large: () => panZoom.large.value,
   }, load, toast,
 )

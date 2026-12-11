@@ -26,6 +26,7 @@ import type { CanvasFocus } from './useCanvasFocus'
 import { useEditPanel } from './useEditPanel'
 import { useShapesPanel } from './useShapesPanel'
 import { useCanvasBoxes } from './useCanvasBoxes'
+import { useDiagramChangedElsewhere } from './useDiagramChangedElsewhere'
 import { useDiagramEditing } from './useDiagramEditing'
 import { type EditKey, editKeyOf } from './editModeKeys'
 import { useEditingPreferences } from './useEditingPreferences'
@@ -84,14 +85,23 @@ export function useDiagramEditMode(
     lens?: () => ReadingLens
     /** The diagram's context read: what names the elements in the list of changes. */
     context?: () => PictureContext | null
+    /** Whether the page's own read of the diagram, which `onLeft` starts, is under way. */
+    pageLoading: Readonly<Ref<boolean>>
   },
   onLeft: () => void,
   toast: ShowToast,
 ) {
-  const editing = useDiagramEditing(svc, diagramPicture(svc, () => diagramId.value), parts.membership, {
+  const source = diagramPicture(svc, () => diagramId.value)
+  const opened = useDiagramEditing(svc, source, parts.membership, {
     onMembershipSaved: onLeft, lens: () => parts.lens?.(), context: parts.context,
   })
   const active = ref(false)
+  // Changed elsewhere while it is open here, the diagram is followed or said to be stale; and Reload reads
+  // the page before the session, which starts from what the page says the diagram holds.
+  const elsewhere = useDiagramChangedElsewhere({
+    editing: opened, active, source, reloadPage: onLeft, pageLoading: parts.pageLoading,
+  })
+  const editing: typeof opened = { ...opened, reload: elsewhere.readAgain }
   const spaceHeld = ref(false)
   /** Whether the layout's rule breaches are marked on the canvas: off until asked for, never opened for one. */
   const checking = ref(false)

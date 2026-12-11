@@ -15,7 +15,7 @@ import type { ModelService } from '../../application/ModelService'
 import type { PictureContext } from '../../domain'
 import type { AuthoredGrouping } from '../../domain/authoredGrouping'
 import type { ArrangedLayout, StoredLayout } from '../../domain/layout/arrangementLayout'
-import { arrangedBy, layoutOf, shownRoutesOfMoved } from '../../domain/layout/arrangementLayout'
+import { arrangedBy, layoutOf, placingLayout, shownRoutesOfMoved } from '../../domain/layout/arrangementLayout'
 import { type Arrangement, drawnArrangement, placedAt } from '../../domain/layout/canvasArrangement'
 import { linesRoutedAgain } from '../../domain/layout/canvasRouting'
 import type { Point } from '../../domain/layout/geometry'
@@ -78,8 +78,7 @@ export function useDiagramEditing(
   const reopen = async (carried: ArrangedLayout | null = null): Promise<void> => {
     const geometry = await Effect.runPromise(source.read(lens()))
     revision = geometry.revision
-    const layout = geometry.layout && (geometry.layout.elements || geometry.layout.boxes || geometry.layout.z)
-      ? geometry.layout : null
+    const layout = placingLayout(geometry.layout)
     stored.value = layout
     saved.value = { ...savedState(geometry, layout), picture: geometry }
     session.open(geometry, carried ? { arrangement: arrangedBy(geometry, carried), byHand: true } : saved.value)
@@ -356,6 +355,8 @@ export function useDiagramEditing(
     add, propose, session, changes, undoStep, redoStep, nameOf, loading, saving, error, stale, open, save, discard,
     /** How the last save of this session ended; null before one has. */
     outcome,
+    /** What the session last read or saved the diagram as, for telling whether it has changed since. */
+    readAs: () => ({ revision, layout: stored.value }),
     /** Read the diagram as it is now, leaving what this session had not saved. */
     reload: (): Promise<boolean> => { stale.value = false; return open() },
     returnToAutomatic, remove, restack, nest, addOccurrence, discardDraft, drawRelation, restate,

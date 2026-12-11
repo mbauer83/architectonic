@@ -11,7 +11,7 @@ import { type Ref, ref, type ShallowRef } from 'vue'
 import { Effect } from 'effect'
 import type { ModelService } from '../../application/ModelService'
 import type { ArrangedLayout, ArrangementPatch, StoredLayout } from '../../domain/layout/arrangementLayout'
-import { layoutPatchBetween, patchIsEmpty } from '../../domain/layout/arrangementLayout'
+import { layoutPatchBetween, patchIsEmpty, placingLayout } from '../../domain/layout/arrangementLayout'
 import { composeCanvas } from '../../domain/layout/canvasComposition'
 import type { DrawnMembership } from '../../domain/layout/diagramMembership'
 import { membershipOf } from '../../domain/layout/diagramMembership'
@@ -94,7 +94,7 @@ export function useDiagramSave(target: SaveTarget) {
       error.value = result.errors.join(' ')
       return false
     }
-    stored.value = result.layout.elements || result.layout.boxes || result.layout.z ? result.layout : null
+    stored.value = placingLayout(result.layout)
     saved.value = written
     return true
   }
