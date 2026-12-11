@@ -8,9 +8,11 @@ record, and in a copy of `diagram-entities` beside it. A sequence of forty messa
 and the read that an edit of it has to start from was refused.
 
 So the answer states each part once: `puml` is the body (what `artifact_edit_diagram(puml=…)` takes),
-and `extra` the record beyond the header. `sections` names the parts — `puml`, then each key of the
-record — and `section=` asks for one of them, as it asks for one `##` section of a document: the
-remedy a refusal names for a diagram too large to read whole.
+and `extra` the record beyond the header. `revision` is the stored file's, as REST's read answers it:
+what a patch or a replacement sends back as `base_revision`, for a diagram of any type. `sections`
+names the parts — `puml`, then each key of the record — and `section=` asks for one of them, as it
+asks for one `##` section of a document: the remedy a refusal names for a diagram too large to read
+whole.
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from src.application.artifacts.parsing import parse_diagram_source
+from src.application.modeling.diagram_revision import replaced_revision
 
 #: The part of a diagram that is its drawn body rather than a key of its record.
 PUML = "puml"
@@ -41,7 +44,9 @@ def diagram_as_read(
     answer: dict[str, object] = {**header, "sections": sections}
     if "puml_source" not in read:
         return answer
-    body = str(parse_diagram_source(str(read["puml_source"]))["puml_body"])
+    source = str(read["puml_source"])
+    body = str(parse_diagram_source(source)["puml_body"])
+    answer["revision"] = replaced_revision(source)
     if section is None:
         return {**answer, PUML: body, "extra": dict(extra)}
     if section == PUML:

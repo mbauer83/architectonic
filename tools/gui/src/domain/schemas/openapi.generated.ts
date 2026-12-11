@@ -3478,7 +3478,8 @@ export interface paths {
         /**
          * Change part of a diagram
          * @description Each field of the body is a delta over the stored diagram; what none names is kept. A dry run answers
-         *     the refusals and the content the write would store, and writes nothing.
+         *     the refusals and the content the write would store, and writes nothing. A `base_revision` the diagram no
+         *     longer has is refused as a replacement over one is (409).
          */
         patch: operations["diagrams_patch_diagram"];
         trace?: never;
@@ -12058,6 +12059,11 @@ export interface components {
              * @description Model elements to draw as well, on a diagram drawn from the model. Full or short ids.
              */
             add_entity_ids?: string[];
+            /**
+             * Base Revision
+             * @description The diagram's `revision` as read. One changed since is not patched: the patch is refused (409), naming what changed, on a dry run too. Absent patches whatever the diagram holds now.
+             */
+            base_revision?: string | null;
             /**
              * Dry Run
              * @default true

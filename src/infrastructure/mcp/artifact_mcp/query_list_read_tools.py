@@ -205,7 +205,8 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
             "detail='summary': frontmatter + content snippet. "
             "detail='full': full content and display blocks; for a diagram, `puml` (its body, as "
             "artifact_edit_diagram takes it) and `extra` (its record: diagram-entities, connections, bindings, "
-            "layout and the rest), each stated once. "
+            "layout and the rest), each stated once, with its `revision` (what artifact_patch_diagram and "
+            "artifact_replace_diagram take as base_revision). "
             + still_accepted("mode") +
             "section= answers one part with its content, whatever detail says: a document's ## section by its "
             "heading, or one of a diagram's `sections` (`puml`, or a key of its record such as "

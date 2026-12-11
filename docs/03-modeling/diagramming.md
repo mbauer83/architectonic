@@ -545,11 +545,20 @@ Part commands are applied in order under the diagram type's
 [structure rules](#structure-rules-of-activity-sequence-and-data-type-diagrams). A command naming an
 id the diagram does not hold is refused with that id. A removal other parts depend on is either
 carried out as the type declares, with the answer naming what went with it (a lifeline takes its
-messages), or refused with the choices it waits for (a lane that holds steps: the lane to move them to). A removed model element takes the relations it was an end of, which the answer lists as
+messages), or refused with the choices it waits for (a lane that holds steps: the lane to move them
+to). A removed model element takes the relations it was an end of, which the answer lists as
 `removed_connection_ids`, and its place in the diagram's boxes. An added relation needs both ends
 drawn.
 
 The result is verified and drawn like any diagram write, and a dry run answers the same refusals.
+
+A patch names ids its caller read, so it can state the diagram's `revision` as read in
+`base_revision`. `GET /api/diagrams/{id}` answers the revision, and so does
+`artifact_query_read_artifact` with `detail="full"` or a `section`. A patch stated against a diagram
+that has changed since is refused with 409 over REST and with an error over MCP, on a dry run as
+well, and nothing is written. The message names what changed and the revision the diagram has now.
+A replacement (`PUT /api/diagrams/{id}`, `artifact_replace_diagram`) is refused the same way. Without
+`base_revision` a patch applies to whatever the diagram holds.
 
 ### Correcting what a diagram claims to draw
 

@@ -10,6 +10,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from src.application.modeling.diagram_revision import DiagramChanged
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.infrastructure.diagram_body_ownership import BodyWrittenByHand
 from src.infrastructure.diagram_patch import DiagramNotStored, DiagramPatch, DiagramPatchRefused, patch_diagram
@@ -35,7 +36,8 @@ def patch_diagram_gui(artifact_id: str, body: DiagramPatch,
     catalogs: RuntimeCatalogs = Depends(runtime_catalogs_dependency),
 ) -> dict[str, Any]:
     """Each field of the body is a delta over the stored diagram; what none names is kept. A dry run answers
-    the refusals and the content the write would store, and writes nothing."""
+    the refusals and the content the write would store, and writes nothing. A `base_revision` the diagram no
+    longer has is refused as a replacement over one is (409)."""
     root, _, verifier = s.get_write_deps(catalogs)
     repo = s.get_repo()
     try:
@@ -43,6 +45,8 @@ def patch_diagram_gui(artifact_id: str, body: DiagramPatch,
             "diagrams_patch_diagram", patch_diagram, artifact_id, body, root=root, catalogs=catalogs, store=repo,
             verifier=verifier, clear_repo_caches=s.clear_caches, served=repo,
         )
+    except DiagramChanged as conflict:
+        raise HTTPException(409, str(conflict)) from conflict
     except DiagramNotStored as missing:
         raise HTTPException(404, str(missing)) from missing
     except BodyWrittenByHand as refused:

@@ -43,6 +43,9 @@ PATCH_DIAGRAM_DESCRIPTION = (
     "ends drawn. An id the diagram does not draw, or the model does not hold, is refused. "
     "set_bindings: a binding whose id the diagram holds replaces that binding, any other is added; "
     "remove_binding_ids takes bindings away. "
+    "base_revision: the `revision` artifact_query_read_artifact answers (detail='full' or a section), as "
+    "read. A diagram changed since is not patched: the patch is refused, naming what changed, as "
+    "artifact_replace_diagram refuses; omitted, the patch applies to whatever the diagram holds now. "
     "The result is verified and drawn as every diagram write is; dry_run (default true) answers the same "
     "refusals and the diff, and writes nothing. artifact_id: full or short form."
 )
@@ -58,6 +61,7 @@ def artifact_patch_diagram(
     remove_connection_ids: list[str] | None = None,
     set_bindings: list[dict[str, Any]] | None = None,
     remove_binding_ids: list[str] | None = None,
+    base_revision: str | None = None,
     dry_run: bool = True,
     repo_root: Annotated[
         str | None, Field(description="The engagement repository; the active one when omitted.")
@@ -69,7 +73,8 @@ def artifact_patch_diagram(
     patch = DiagramPatch(
         parts=parts or [], add_entity_ids=add_entity_ids or [], remove_entity_ids=remove_entity_ids or [],
         add_connection_ids=add_connection_ids or [], remove_connection_ids=remove_connection_ids or [],
-        set_bindings=set_bindings or [], remove_binding_ids=remove_binding_ids or [], dry_run=dry_run,
+        set_bindings=set_bindings or [], remove_binding_ids=remove_binding_ids or [],
+        base_revision=base_revision, dry_run=dry_run,
     )
     store = repo_cached(key)
     patched = patch_diagram(

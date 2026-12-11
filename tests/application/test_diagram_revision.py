@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from src.application.modeling.diagram_revision import DiagramChanged, refuse_a_stale_replacement, replaced_revision
+from src.application.modeling.diagram_revision import DiagramChanged, refuse_a_stale_write, replaced_revision
 
 SOURCE = """---
 artifact-id: ARC@1.a.d
@@ -36,7 +36,7 @@ def test_neither_the_layout_nor_the_stamp_moves_it() -> None:
 ])
 def test_a_refusal_names_the_part_that_changed(changed: str, named: str) -> None:
     with pytest.raises(DiagramChanged) as refused:
-        refuse_a_stale_replacement("ARC@1.a.d", read=replaced_revision(SOURCE), source=changed)
+        refuse_a_stale_write("ARC@1.a.d", read=replaced_revision(SOURCE), source=changed)
 
     message = str(refused.value)
     assert named in message
@@ -45,4 +45,4 @@ def test_a_refusal_names_the_part_that_changed(changed: str, named: str) -> None
 
 
 def test_the_revision_read_is_accepted() -> None:
-    refuse_a_stale_replacement("ARC@1.a.d", read=replaced_revision(SOURCE), source=SOURCE)
+    refuse_a_stale_write("ARC@1.a.d", read=replaced_revision(SOURCE), source=SOURCE)

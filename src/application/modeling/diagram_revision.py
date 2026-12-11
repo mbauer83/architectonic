@@ -1,8 +1,10 @@
-"""The revision of what a whole-diagram replacement replaces, and the refusal of one made over a stale read.
+"""The revision of the diagram a write was stated against, and the refusal of a write made over a stale read.
 
 A replacement (`PUT /api/diagrams/{id}`, MCP `artifact_replace_diagram`) writes a diagram whole from what its
 caller read, so two sessions saving the same diagram silently kept the later one. The caller now sends the
-revision it read (`base_revision`), and a replacement over anything else is refused, naming what changed.
+revision it read (`base_revision`), and a replacement over anything else is refused, naming what changed. A
+patch (`PATCH /api/diagrams/{id}`, MCP `artifact_patch_diagram`) names ids its caller read — a part to edit, a
+member to remove — and is refused the same way, by the same check, where it sends the revision.
 
 What the revision covers is what a replacement would overwrite unseen: what the diagram draws, its other
 statements, and its body. Not its `layout` block, whose entries a replacement patches with a `based_on` each
@@ -42,7 +44,7 @@ def replaced_revision(source: str) -> str:
 
 
 class DiagramChanged(ValueError):
-    """A replacement over a revision the diagram no longer has; nothing is written."""
+    """A replacement or a patch over a revision the diagram no longer has; nothing is written."""
 
     def __init__(self, artifact_id: str, *, read: str, current: str, last_updated: object) -> None:
         self.current = current
@@ -55,7 +57,7 @@ class DiagramChanged(ValueError):
         )
 
 
-def refuse_a_stale_replacement(artifact_id: str, *, read: str, source: str) -> None:
+def refuse_a_stale_write(artifact_id: str, *, read: str, source: str) -> None:
     """Raise `DiagramChanged` where the stored diagram, whose file is *source*, is no longer at the revision *read*."""
     if (current := replaced_revision(source)) != read:
         last_updated = parse_frontmatter(source).get("last-updated")

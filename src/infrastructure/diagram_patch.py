@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from src.application.modeling.diagram_revision import refuse_a_stale_write
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.artifact_id import stable_conn_id, stable_id
 from src.infrastructure.diagram_composition import DiagramNotStored
@@ -68,15 +69,22 @@ class DiagramPatch(BaseModel):
         "Bindings to store: one whose id the diagram holds replaces that binding, any other is added."))
     remove_binding_ids: list[str] = Field(default_factory=list, description=(
         "Bindings to take away, by id. One the diagram does not hold is refused."))
+    base_revision: str | None = Field(default=None, description=(
+        "The diagram's `revision` as read. One changed since is not patched: the patch is refused (409), naming "
+        "what changed, on a dry run too. Absent patches whatever the diagram holds now."))
     dry_run: bool = True
 
     def states_nothing(self) -> bool:
-        return not any(getattr(self, name) for name in type(self).model_fields if name != "dry_run")
+        return not any(getattr(self, name) for name in type(self).model_fields if name not in _NOT_A_CHANGE)
 
     def states_members(self) -> bool:
         return bool(
             self.add_entity_ids or self.remove_entity_ids or self.add_connection_ids or self.remove_connection_ids
         )
+
+
+#: The fields of a patch that say how it is applied, not what it changes.
+_NOT_A_CHANGE = frozenset({"base_revision", "dry_run"})
 
 
 class DiagramPatchRefused(ValueError):
@@ -221,8 +229,10 @@ def patch_diagram(
 ) -> PatchedDiagram:
     """Apply *patch* to the stored diagram *artifact_id* in one write (or one dry run).
 
-    Raises `DiagramPatchRefused` for an id the patch names that is not there, and `ValueError` for anything
-    else the membership edit or the diagram edit refuses. A part command the type's rules refuse is answered
+    Raises `DiagramPatchRefused` for an id the patch names that is not there, `DiagramChanged` for a patch
+    stated against a revision the diagram no longer has (asked of the file as it is when the write queue reaches
+    the patch, as a replacement is), and `ValueError` for anything else the membership edit or the diagram edit
+    refuses. A part command the type's rules refuse is answered
     as the write result that wrote nothing, naming the command, as a canvas save answers it.
     """
     from src.application.candidate_repository import committed_repository  # noqa: PLC0415
@@ -234,6 +244,8 @@ def patch_diagram(
     if patch.states_nothing():
         raise DiagramPatchRefused("The patch states nothing to change.", field="parts")
     parsed = parse_diagram_file(Path(record.path))
+    if patch.base_revision is not None:
+        refuse_a_stale_write(artifact_id, read=patch.base_revision, source=parsed.raw_text)
     stated: dict[str, Any] = {}
     notices: list[str] = []
     removed_connections: list[str] = []

@@ -12,7 +12,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from src.application.modeling.diagram_revision import refuse_a_stale_replacement
+from src.application.modeling.diagram_revision import refuse_a_stale_write
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.infrastructure.diagram_body_ownership import refuse_a_hand_written_body
 from src.infrastructure.diagram_composition import DiagramNotStored, DiagramReplacement
@@ -28,7 +28,7 @@ def refuse_an_unsafe_replacement(
         raise DiagramNotStored(f"Diagram '{artifact_id}' not found")
     stored = Path(record.path).read_text(encoding="utf-8")
     if body.base_revision is not None:
-        refuse_a_stale_replacement(artifact_id, read=body.base_revision, source=stored)
+        refuse_a_stale_write(artifact_id, read=body.base_revision, source=stored)
     if body.manual_layout is not False:
         refuse_a_hand_written_body(
             artifact_id, source=stored, repo=repo, repo_root=repo_root, diagram_types=catalogs.diagram_types,
