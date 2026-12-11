@@ -14,7 +14,8 @@ from itertools import combinations
 import pytest
 
 from src.domain.diagrams.layout.geometry import Extent, Point, courses_cross, crossings, segments_cross
-from src.domain.diagrams.layout.picture_checks import PictureDefect, check_picture
+from src.domain.diagrams.layout.picture_checks import check_picture
+from src.domain.diagrams.layout.picture_findings import PictureDefect
 from src.domain.diagrams.layout.rendered_picture import (
     DrawnBox,
     DrawnElement,

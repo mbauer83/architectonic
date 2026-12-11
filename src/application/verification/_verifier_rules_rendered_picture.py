@@ -32,6 +32,10 @@ the picture away. This reads that picture before it goes, so the checks cost a p
   stated route that leaves;
 * **W386** — a relation drawn with a slanted run. The router draws upright and level runs only, so
   this is a drawing that does not read back as its course;
+* **W391** — a relation's label drawn over an element, or across the border of a box. Asked of every
+  picture: a long label on a short line has no room beside it, and whoever placed it — the layout
+  engine, or a stated layout that leaves less room than the label needs — set it over what the line
+  joins. A shorter label, or more room between the two ends, puts it right;
 * **W370** — the picture stated the kind this project reads and could not be read, so none of the
   four were decided. Reported rather than passed over, because a check that silently stopped
   examining pictures looks exactly like a repository of clean ones.
@@ -62,13 +66,8 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from src.application.verification.artifact_verifier_types import Issue, Severity
-from src.domain.diagrams.layout.picture_checks import (
-    KEPT_BY_THE_ROUTER,
-    PictureDefect,
-    PictureFinding,
-    PictureReport,
-    check_picture,
-)
+from src.domain.diagrams.layout.picture_checks import check_picture
+from src.domain.diagrams.layout.picture_findings import KEPT_BY_THE_ROUTER, PictureDefect, PictureFinding, PictureReport
 from src.domain.diagrams.layout.relation_without_route import RelationWithoutRoute, said_of
 from src.domain.diagrams.layout.rendered_picture import NotReadable, RenderedPicture
 
@@ -95,6 +94,7 @@ _CODE_OF: Mapping[PictureDefect, str] = {
     PictureDefect.NARROW_CHANNEL: "W384",
     PictureDefect.LEAVES_ITS_BOX: "W385",
     PictureDefect.SLANTED: "W386",
+    PictureDefect.LABEL_OVER_SHAPE: "W391",
 }
 
 
@@ -160,6 +160,8 @@ def _place(picture: RenderedPicture, finding: PictureFinding) -> str:
             else f"the text of {names[2]}"
         )
         return f"the relation between {names[0]} and {names[1]} through {whose}"
+    if finding.defect is PictureDefect.LABEL_OVER_SHAPE:
+        return f"the label of the relation between {names[0]} and {names[1]} over {names[2]}"
     if finding.defect is PictureDefect.LEAVES_ITS_BOX:
         return f"the relation between {names[0]} and {names[1]}, drawn outside {names[2]}"
     if finding.defect is PictureDefect.NARROW_CHANNEL:

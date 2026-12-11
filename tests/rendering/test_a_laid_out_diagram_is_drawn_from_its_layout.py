@@ -20,7 +20,8 @@ from src.domain.artifact_id import stable_id
 from src.domain.diagrams.layout.geometry import Extent, Point
 from src.domain.diagrams.layout.laid_out_diagram import LaidOutDiagram
 from src.domain.diagrams.layout.layout_block import layout_as_written
-from src.domain.diagrams.layout.picture_checks import PictureDefect, check_picture
+from src.domain.diagrams.layout.picture_checks import check_picture
+from src.domain.diagrams.layout.picture_findings import PictureDefect
 from src.domain.diagrams.layout.rendered_picture import DrawnRelation, RenderedPicture
 from src.domain.diagrams.layout.route_quality import square_course
 from src.domain.diagrams.layout.routing.kept import attached

@@ -24,7 +24,8 @@ from src.application.artifacts.repository import ArtifactRepository
 from src.application.artifacts.schema import SCHEMATA_DIR, clear_schema_cache
 from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.modeling.diagram_identities import alias_by_instance
-from src.domain.diagrams.layout.picture_checks import PictureDefect, check_picture
+from src.domain.diagrams.layout.picture_checks import check_picture
+from src.domain.diagrams.layout.picture_findings import PictureDefect
 from src.domain.diagrams.layout.rendered_picture import RenderedPicture
 from src.domain.repository.frontmatter import parse_frontmatter
 from src.domain.viewpoints.viewpoint_style_values import AD_HOC_RAMP_TOKENS, token_color

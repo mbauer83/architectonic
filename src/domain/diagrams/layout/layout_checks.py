@@ -26,7 +26,7 @@ from src.domain.diagrams.authored_groupings import RuleKey, is_rule_key, read_ru
 from src.domain.diagrams.layout.attachment import Breach, breaches_of
 from src.domain.diagrams.layout.geometry import Extent
 from src.domain.diagrams.layout.layout_block import Layout, Placed, Route
-from src.domain.diagrams.layout.picture_checks import are_drawn_over_each_other
+from src.domain.diagrams.layout.picture_findings import are_drawn_over_each_other
 
 
 @dataclass(frozen=True)

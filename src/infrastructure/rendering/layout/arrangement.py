@@ -30,7 +30,7 @@ from src.domain.diagrams.layout.laid_out_diagram import LaidOutDiagram
 from src.domain.diagrams.layout.layout_block import Layout, Placed, Route
 from src.domain.diagrams.layout.layout_checks import placed_extent
 from src.domain.diagrams.layout.orthogonal import course_of
-from src.domain.diagrams.layout.picture_checks import are_drawn_over_each_other
+from src.domain.diagrams.layout.picture_findings import are_drawn_over_each_other
 from src.domain.diagrams.layout.relation_without_route import RelationWithoutRoute, straight_between
 from src.domain.diagrams.layout.rendered_picture import MeasuredWord, RenderedPicture
 from src.domain.diagrams.layout.route_quality import square_course

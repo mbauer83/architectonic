@@ -782,6 +782,11 @@ relation drawn outside the smallest grouping that holds both its ends (`W385`), 
 with a run that is neither upright nor level (`W386`). `W384` names the two shapes either side of
 the gap and how many pixels wider it needs to be.
 
+On every rendered diagram, laid out or not, it warns about a relation's label drawn over an element
+or across the border of a box (`W391`), naming the relation and the shape. A long label on a short
+line has no room beside it; a shorter label, a label broken into fewer lines, or more room between
+the two elements puts it right.
+
 ### Diagrams from an earlier format
 
 A grouping without an `id`, or an edge label keyed by two PlantUML aliases, is the earlier form and

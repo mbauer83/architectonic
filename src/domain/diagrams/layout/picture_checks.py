@@ -31,18 +31,22 @@ question, so a line grazing a rounded corner or two boxes sharing a border are n
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
-from enum import StrEnum
 from itertools import combinations
 
 from src.domain.diagrams.layout.channels import too_narrow
 from src.domain.diagrams.layout.geometry import Extent, Point, course_length, crossings
+from src.domain.diagrams.layout.picture_findings import (
+    OVERLAP_MARGIN,
+    Detour,
+    PictureDefect,
+    PictureFinding,
+    PictureReport,
+    are_drawn_over_each_other,
+)
+from src.domain.diagrams.layout.picture_label_checks import labels_wider_than_shapes, relation_labels_over_shapes
 from src.domain.diagrams.layout.rendered_picture import (
-    DrawnBox,
-    DrawnElement,
     DrawnRelation,
     RenderedPicture,
-    extent_across,
 )
 from src.domain.diagrams.layout.route_quality import bends_at_ends, kinks, run_index, runs_along_in, square_course
 from src.domain.diagrams.layout.routing.scene import run_for
@@ -51,83 +55,6 @@ from src.domain.diagrams.layout.text_clearance import runs_through_text, text_re
 #: How far inside an element a line must run before it counts as drawn through it. A line arriving
 #: at a border, or passing a cut corner, stays within this.
 _THROUGH_MARGIN = 2.0
-
-#: How much two shapes must share, in each direction, before they count as drawn over each other.
-#: Shapes that share a border, or whose strokes touch, share less.
-_OVERLAP_MARGIN = 1.0
-
-#: How far a label may reach past its shape's side and still count as within it: rounding, and the
-#: half-stroke the outline is drawn with.
-_LABEL_MARGIN = 1.0
-
-
-class PictureDefect(StrEnum):
-    """The four things a picture's geometry decides, in a reviewer's words."""
-
-    RELATION_THROUGH_ELEMENT = "a relation drawn through an element it does not join"
-    SHAPES_OVERLAP = "two shapes drawn over each other"
-    LABEL_WIDER_THAN_SHAPE = "a label wider than its shape"
-    BOX_OVER_NON_MEMBER = "a box drawn over a shape that is not inside it"
-    RELATION_THROUGH_TEXT = "a relation drawn through text"
-    BEND_AT_AN_END = "a relation that bends inside or right behind the decoration at one of its ends"
-    RUNS_ALONG = "a relation running along another line or a border"
-    NARROW_CHANNEL = "a gap between two boxes too narrow for the lines that run along it"
-    LEAVES_ITS_BOX = "a relation that leaves the smallest box holding both its ends"
-    SLANTED = "a relation drawn with a run neither upright nor level"
-
-
-#: The defects only a router answers for: the hard rules of `route_quality` and `text_clearance`.
-#: Decided of every picture, and asked only of one whose lines a router drew — GraphViz draws curves
-#: into cluster title bands as a matter of course, which no author can repair.
-KEPT_BY_THE_ROUTER = frozenset({
-    PictureDefect.RELATION_THROUGH_TEXT, PictureDefect.BEND_AT_AN_END, PictureDefect.RUNS_ALONG,
-    PictureDefect.NARROW_CHANNEL, PictureDefect.LEAVES_ITS_BOX, PictureDefect.SLANTED,
-})
-
-
-@dataclass(frozen=True)
-class PictureFinding:
-    """One place the picture is decidably wrong, by the aliases of the shapes it concerns.
-
-    For a relation drawn through an element, *shapes* is the relation's two ends and then the
-    element; through text, its two ends and then what the text is of — a box or an element, the two
-    ends of the relation it labels, or nothing for the diagram's title or legend. For a narrow gap,
-    the two boxes, the one with the lower coordinate first. For a relation leaving its box, its two
-    ends and then the box. For the others it is the shapes
-    themselves, the box first where one is a box.
-    """
-
-    defect: PictureDefect
-    shapes: tuple[str, ...]
-    #: For a narrow gap: how many lines run along it, and how many pixels wider it needs to be.
-    lines: int = 0
-    wider_by: int = 0
-
-
-@dataclass(frozen=True)
-class Detour:
-    """How much longer than the straight line between its ends one relation is drawn."""
-
-    ends: tuple[str, str]
-    ratio: float
-
-
-@dataclass(frozen=True)
-class PictureReport:
-    """What the geometry decides about one picture, and what it only counts."""
-
-    findings: tuple[PictureFinding, ...]
-    #: How many times two relations' lines pass through each other. Advisory.
-    crossings: int
-    #: The relation drawn least directly, or None where no relation joins two apart shapes. Advisory.
-    worst_detour: Detour | None
-    #: Jogs shorter than a readable segment, over every relation. Advisory: a soft rule.
-    jogs: int = 0
-    #: Pairs of end decorations drawn over each other. Advisory: a soft rule.
-    heads_together: int = 0
-
-    def of(self, defect: PictureDefect) -> tuple[PictureFinding, ...]:
-        return tuple(finding for finding in self.findings if finding.defect is defect)
 
 
 def _is_drawn_through(relation: DrawnRelation, extent: Extent) -> bool:
@@ -162,11 +89,6 @@ def _relations_through_elements(picture: RenderedPicture) -> list[PictureFinding
     return findings
 
 
-def are_drawn_over_each_other(first: Extent, second: Extent) -> bool:
-    shared = first.overlap_with(second)
-    return shared is not None and shared.width > _OVERLAP_MARGIN and shared.height > _OVERLAP_MARGIN
-
-
 def _overlapping_shapes(picture: RenderedPicture) -> list[PictureFinding]:
     """Elements over elements, and boxes over boxes where neither is drawn inside the other."""
     elements = [
@@ -182,29 +104,6 @@ def _overlapping_shapes(picture: RenderedPicture) -> list[PictureFinding]:
         and are_drawn_over_each_other(first.extent, second.extent)
     ]
     return elements + boxes
-
-
-def _label_is_wider(shape: DrawnElement | DrawnBox) -> bool:
-    """Whether the text set *inside* the shape reaches past its sides.
-
-    Text set outside it is not asked about: a shape drawn as a symbol — an actor, a control, an
-    interface — carries its label beneath, where it is as wide as it needs to be.
-    """
-    across = extent_across(
-        tuple(word for word in shape.words if shape.extent.top <= word.start.y <= shape.extent.bottom)
-    )
-    if across is None:
-        return False
-    left, right = across
-    return left < shape.extent.left - _LABEL_MARGIN or right > shape.extent.right + _LABEL_MARGIN
-
-
-def _labels_wider_than_shapes(picture: RenderedPicture) -> list[PictureFinding]:
-    return [
-        PictureFinding(PictureDefect.LABEL_WIDER_THAN_SHAPE, (shape.alias,))
-        for shape in (*picture.elements.values(), *picture.boxes.values())
-        if _label_is_wider(shape)
-    ]
 
 
 def _boxes_over_non_members(picture: RenderedPicture) -> list[PictureFinding]:
@@ -279,7 +178,7 @@ def _leaving_their_box(picture: RenderedPicture) -> list[PictureFinding]:
         if (box := _holding_both(picture, relation.ends)) is None:
             continue
         inside = picture.boxes[box].extent
-        if any(not inside.encloses(Extent(point.x, point.y, point.x, point.y), slack=_OVERLAP_MARGIN)
+        if any(not inside.encloses(Extent(point.x, point.y, point.x, point.y), slack=OVERLAP_MARGIN)
                for point in _course_to_borders(relation, picture)):
             findings.append(PictureFinding(PictureDefect.LEAVES_ITS_BOX, (*relation.ends, box)))
     return findings
@@ -354,7 +253,8 @@ def check_picture(picture: RenderedPicture) -> PictureReport:
         findings=(
             *_relations_through_elements(picture),
             *_overlapping_shapes(picture),
-            *_labels_wider_than_shapes(picture),
+            *labels_wider_than_shapes(picture),
+            *relation_labels_over_shapes(picture),
             *_boxes_over_non_members(picture),
             *_relations_through_text(picture),
             *_hard_to_follow(picture),

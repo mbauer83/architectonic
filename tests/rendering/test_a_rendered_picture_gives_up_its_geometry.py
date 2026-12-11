@@ -20,7 +20,8 @@ import pytest
 from src.application.modeling.binding_normalize import restore_diagram_shorthand
 from src.application.puml_alias_declarations import declared_aliases
 from src.domain.diagrams.layout.box_aliases import BoxKind
-from src.domain.diagrams.layout.picture_checks import KEPT_BY_THE_ROUTER, check_picture
+from src.domain.diagrams.layout.picture_checks import check_picture
+from src.domain.diagrams.layout.picture_findings import KEPT_BY_THE_ROUTER
 from src.domain.diagrams.layout.rendered_picture import RenderedPicture
 from src.domain.repository.frontmatter import parse_frontmatter
 from src.infrastructure.mcp.artifact_mcp.context import repo_cached, roots_key

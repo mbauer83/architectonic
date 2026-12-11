@@ -18,7 +18,8 @@ from src.application.modeling.diagram_layout_statement import joined_to_its_pict
 from src.domain.diagrams.layout.geometry import Extent
 from src.domain.diagrams.layout.laid_out_diagram import LaidOutDiagram
 from src.domain.diagrams.layout.layout_block import read_layout
-from src.domain.diagrams.layout.picture_checks import KEPT_BY_THE_ROUTER, check_picture
+from src.domain.diagrams.layout.picture_checks import check_picture
+from src.domain.diagrams.layout.picture_findings import KEPT_BY_THE_ROUTER
 from src.domain.diagrams.layout.rendered_picture import RenderedPicture
 from src.infrastructure.diagram_layout_reconciliation import LayoutChange, reconciled_source_and_layout
 from src.infrastructure.rendering.laid_out_rendering import Finishing, composed_from, finished_picture, finishing_of

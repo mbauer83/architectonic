@@ -180,7 +180,7 @@ class TestAPictureThatCannotBeRead:
         from src.application.verification._verifier_rules_rendered_picture import _CODE_OF
 
         assert sorted([UNREAD_PICTURE_CODE, *_CODE_OF.values()]) == [
-            "W370", "W371", "W372", "W373", "W374", "W380", "W381", "W382", "W384", "W385", "W386",
+            "W370", "W371", "W372", "W373", "W374", "W380", "W381", "W382", "W384", "W385", "W386", "W391",
         ]
 
 
