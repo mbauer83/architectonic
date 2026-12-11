@@ -191,9 +191,10 @@ def left_by_a_restated_member_list(
     stored = parsed.frontmatter.get("authored-groupings")
     groupings = authored_groupings if authored_groupings is not None else [
         dict(one) for one in (stored if isinstance(stored, list) else []) if isinstance(one, dict)]
+    # A list of boxes the caller states is a statement where it is empty too: the boxes it leaves are none.
     return without_the_drawings_of(
-        gone, statements=instance_statements(parsed, diagram_entities), groupings=groupings or None,
-        warnings=warnings)
+        gone, statements=instance_statements(parsed, diagram_entities),
+        groupings=groupings if authored_groupings is not None else groupings or None, warnings=warnings)
 
 
 def connections_a_body_draws(

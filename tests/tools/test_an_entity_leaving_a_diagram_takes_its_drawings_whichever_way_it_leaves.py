@@ -193,3 +193,18 @@ def test_a_diagram_whose_every_drawing_is_of_an_entity_it_holds_is_not_reported(
     verified = asyncio.run(mcp.artifact_verify(path=str(path), repo_root=str(repo), repo_scope="engagement"))
 
     assert "W390" not in {issue["code"] for issue in verified["issues"]}
+
+
+def test_a_composition_replaced_without_a_member_and_stating_no_box_stores_no_box(
+    repo: Path, books: dict[str, str], client: TestClient,
+) -> None:
+    """The canvas deletes a box it emptied and states the list of boxes left, which may be none: an empty
+    list is a statement. Read as nothing stated where a member left in the same write, it kept every
+    stored box, the deleted one and the member that left with it."""
+    answered = client.put(f"/api/diagrams/{books['diagram']}", json={
+        "diagram_type": "archimate-application", "name": "Books", "entity_ids": [books["Ledger"]],
+        "connection_ids": [], "authored_groupings": [], "dry_run": False,
+    })
+
+    assert answered.status_code == 200, answered.text
+    assert not stored(repo, books["diagram"]).get("authored-groupings")
