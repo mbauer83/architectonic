@@ -15,6 +15,15 @@ from src.infrastructure.rest.route_policy._types import MEDIA, TYPED, RouteRow
 
 _ID = ("artifact_id",)
 
+#: The picture an editor arranges states every element and relation with the drawing an editor paints it
+#: with, so it is sized by the diagram and read whole: 4 to 5 KB an element and ~1.5 KB a relation as sent, and
+#: a diagram of forty-odd elements was past the house budget of an item, which closed the editor on it.
+#: MCP reads the same arrangement without the drawings, a page at a time (`artifact_query_diagram_layout`).
+_EDITORS_PICTURE = ResponseContract("item", BudgetOverride(
+    1024 * 1024,
+    "an editor paints the picture whole, with each element's drawing: 4 to 5 KB an element, ~1.5 KB a relation",
+))
+
 DIAGRAM_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/diagrams", "collection", "diagrams_list_diagrams", TYPED,
@@ -150,13 +159,13 @@ DIAGRAM_ROWS: tuple[RouteRow, ...] = (
         "GET", "/api/diagrams/{artifact_id}/layout/geometry", "subresource",
         "diagrams_read_diagram_layout_geometry", TYPED,
         identity_parameters=_ID, cache_directive="no-store", timeout_class="derived-graph",
-        response=ITEM,
+        response=_EDITORS_PICTURE,
     ),
     RouteRow(
         "POST", "/api/diagrams/{artifact_id}/layout/geometry/preview", "operation",
         "diagrams_preview_diagram_layout_geometry", TYPED,
         identity_parameters=_ID, cache_directive="no-store", timeout_class="derived-graph",
-        response=ITEM,
+        response=_EDITORS_PICTURE,
     ),
     RouteRow(
         "POST", "/api/diagrams/{artifact_id}/layout/preview", "operation",

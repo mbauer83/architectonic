@@ -157,10 +157,6 @@ def _witness_chain(served: Served) -> dict[str, object]:
     return {"source": connection.source, "target": connection.target, "via_connection_ids": [connection.artifact_id]}
 
 
-def _layout(served: Served) -> dict[str, object]:
-    return {"artifact_id": _largest([(d.path, d.artifact_id) for d in served.store().list_diagrams()])}
-
-
 def _scratchpad(served: Served) -> dict[str, object]:
     pads = [(path, path.name.removesuffix(".scratchpad.yaml"))
             for path in (served.repo / "scratchpads").rglob("*.scratchpad.yaml")]
@@ -210,7 +206,6 @@ LARGEST: Mapping[str, Callable[..., dict[str, object] | str]] = {
     "artifact_diagram_scaffold": _scaffold,
     "artifact_query_witness_chain": _witness_chain,
     "artifact_query_caller_access": lambda _served: {},
-    "artifact_query_diagram_layout": _layout,
     "scratchpad_read": _scratchpad,
     "artifact_get_operation": _operation,
     **dict.fromkeys(

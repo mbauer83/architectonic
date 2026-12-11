@@ -39,9 +39,10 @@ from src.infrastructure.diagram_composition import DiagramComposition, RenderedC
 from src.infrastructure.diagram_layout_wire import LayoutPatch
 from src.infrastructure.mcp import mcp_artifact_server as mcp
 from src.infrastructure.mcp.artifact_mcp.context import repo_cached, roots_key
-from src.infrastructure.mcp.artifact_mcp.layout_tools import artifact_arrange_diagram, artifact_query_diagram_layout
+from src.infrastructure.mcp.artifact_mcp.layout_tools import artifact_arrange_diagram
 from src.infrastructure.rendering.layout.diagram_geometry import geometry_response
 from src.infrastructure.write.artifact_write.parse_existing import parse_diagram_file
+from tests.support.diagram_layout_pages import read_whole_layout
 from tests.support.rendered_pictures import plantuml_available
 
 _MODEL = Path(__file__).resolve().parents[2] / "engagements" / "ENG-ARCH-REPO" / "architecture-repository"
@@ -139,7 +140,7 @@ def _edited(repo: Path, artifact_id: str, options: Mapping[str, str]) -> dict[st
         artifact_id=artifact_id, repo_root=str(repo), rendering_options=dict(options), dry_run=False,
     )
     assert answer["wrote"], answer
-    return _picture(artifact_query_diagram_layout(artifact_id, repo_root=str(repo)))
+    return _picture(read_whole_layout(artifact_id, repo_root=str(repo)))
 
 
 def _placed(shape: dict[str, dict[str, float]]) -> dict[str, dict[str, int]]:
@@ -152,7 +153,7 @@ def _placed(shape: dict[str, dict[str, float]]) -> dict[str, dict[str, int]]:
 
 def _arranged_as_drawn(repo: Path, artifact_id: str) -> dict[str, object]:
     """The diagram with every element and every box placed by its layout where it is drawn; its picture."""
-    read = artifact_query_diagram_layout(artifact_id, repo_root=str(repo))
+    read = read_whole_layout(artifact_id, repo_root=str(repo))
     elements, boxes = read["elements"], read["boxes"]
     assert isinstance(elements, list) and isinstance(boxes, list)
     patch = LayoutPatch.model_validate({
@@ -161,7 +162,7 @@ def _arranged_as_drawn(repo: Path, artifact_id: str) -> dict[str, object]:
     })
     placed = artifact_arrange_diagram(artifact_id=artifact_id, patch=patch, dry_run=False, repo_root=str(repo))
     assert placed["wrote"], placed
-    return _picture(artifact_query_diagram_layout(artifact_id, repo_root=str(repo)))
+    return _picture(read_whole_layout(artifact_id, repo_root=str(repo)))
 
 
 @_each_diagram

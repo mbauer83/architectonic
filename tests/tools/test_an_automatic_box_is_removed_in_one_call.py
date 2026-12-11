@@ -21,10 +21,11 @@ from src.domain.repository.frontmatter import parse_frontmatter
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.diagram_layout_wire import ArrangeIntent, LayoutPatch
 from src.infrastructure.mcp import mcp_artifact_server as mcp
-from src.infrastructure.mcp.artifact_mcp.layout_tools import artifact_arrange_diagram, artifact_query_diagram_layout
+from src.infrastructure.mcp.artifact_mcp.layout_tools import artifact_arrange_diagram
 from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers.diagrams.router import router as diagrams_router
 from tests.support.api_app import build_api_app
+from tests.support.diagram_layout_pages import read_whole_layout
 from tests.support.rendered_pictures import plantuml_available
 from tests.support.rest_state import reset_state_for_test
 from tests.tools.test_a_box_switch_is_turned_through_an_edit import diagram  # noqa: F401 - the fixture
@@ -43,7 +44,7 @@ def _arrange(repo: Path, artifact_id: str, grouping: str, *, dry_run: bool) -> d
 
 
 def _box_keys(repo: Path, artifact_id: str) -> dict[str, str]:
-    read = artifact_query_diagram_layout(artifact_id, repo_root=str(repo))
+    read = read_whole_layout(artifact_id, repo_root=str(repo))
     return {str(box["key"]): str(box["kind"]) for box in read["boxes"]}  # type: ignore[attr-defined]
 
 
@@ -60,7 +61,7 @@ def test_the_layout_read_names_an_own_box_as_its_author_does_without_the_stereot
         artifact_id=artifact_id, rendering_options={"layer_boxes": "own"}, dry_run=False, repo_root=str(repo),
     )["wrote"]
 
-    read = artifact_query_diagram_layout(artifact_id, repo_root=str(repo))
+    read = read_whole_layout(artifact_id, repo_root=str(repo))
 
     assert {box["label"] for box in read["boxes"]} == {"Business", "Application"}  # type: ignore[attr-defined]
 
@@ -167,7 +168,7 @@ def test_the_arrange_route_removes_it_and_answers_as_mcp_does(
 
 def test_on_a_diagram_arranged_by_hand_the_removed_box_leaves_the_layout_too(diagram: tuple[Path, str, Path]) -> None:  # noqa: F811
     repo, artifact_id, path = diagram
-    read = artifact_query_diagram_layout(artifact_id, repo_root=str(repo))
+    read = read_whole_layout(artifact_id, repo_root=str(repo))
     business = next(box for box in read["boxes"] if box["key"] == BUSINESS)  # type: ignore[attr-defined]
     at = business["extent"]
     sized = {"boxes": {BUSINESS: {"value": {

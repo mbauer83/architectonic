@@ -27,8 +27,9 @@ from src.domain.artifact_id import stable_id
 from src.infrastructure.diagram_layout_wire import ArrangeIntent
 from src.infrastructure.mcp import mcp_artifact_server as mcp
 from src.infrastructure.mcp.artifact_mcp import context
-from src.infrastructure.mcp.artifact_mcp.layout_tools import artifact_arrange_diagram, artifact_query_diagram_layout
+from src.infrastructure.mcp.artifact_mcp.layout_tools import artifact_arrange_diagram
 from src.infrastructure.write.artifact_write.parse_existing import parse_diagram_file
+from tests.support.diagram_layout_pages import read_whole_layout
 
 _INTENTS = TypeAdapter(list[ArrangeIntent])
 #: What two elements of one type relate by in every ArchiMate layer, so the pair can always be joined.
@@ -128,7 +129,7 @@ def laid_out(repo: Path, pair: tuple[str, str]) -> str:
         diagram_type="archimate-application", name="Awkward: arranged", entity_ids=list(pair),
         dry_run=False, repo_root=str(repo),
     ))
-    keys = [str(row["key"]) for row in artifact_query_diagram_layout(diagram, repo_root=str(repo))["elements"]]
+    keys = [str(row["key"]) for row in read_whole_layout(diagram, repo_root=str(repo))["elements"]]
     arranged = artifact_arrange_diagram(
         artifact_id=diagram, dry_run=False, repo_root=str(repo),
         intents=_INTENTS.validate_python([{"intent": "align", "keys": keys[:2], "edge": "top"}]),

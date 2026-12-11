@@ -10,10 +10,11 @@ from src.domain.diagrams.layout.geometry import Extent
 from src.domain.diagrams.layout.rendered_picture import RenderedPicture
 from src.domain.diagrams.layout.route_quality import square_course
 from src.infrastructure.diagram_layout_wire import CreateGrouping, DeleteGrouping, LayoutPatch
-from src.infrastructure.mcp.artifact_mcp.layout_tools import artifact_arrange_diagram, artifact_query_diagram_layout
+from src.infrastructure.mcp.artifact_mcp.layout_tools import artifact_arrange_diagram
 from src.infrastructure.mcp.artifact_mcp.write.diagram import artifact_create_diagram
 from src.infrastructure.rendering.layout.plantuml_svg_reader import RelationText, read_rendered_picture
 from src.infrastructure.write.artifact_write.parse_existing import parse_diagram_file
+from tests.support.diagram_layout_pages import read_whole_layout
 
 pytestmark = pytest.mark.skipif(find_plantuml_jar() is None, reason="PlantUML is not installed")
 
@@ -42,7 +43,7 @@ def container_diagram(tmp_path: Path) -> tuple[Path, Path, str]:
 def test_move_resize_and_bend_are_written_and_drawn(container_diagram: tuple[Path, Path, str]) -> None:
     repo, path, artifact_id = container_diagram
     before = parse_diagram_file(path)
-    read = artifact_query_diagram_layout(artifact_id, repo_root=str(repo))
+    read = read_whole_layout(artifact_id, repo_root=str(repo))
     assert {"key": "lookup", "source": "client", "target": "store"} in read["relations"]
     patch = LayoutPatch.model_validate({
         "elements": {

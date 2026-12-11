@@ -36,9 +36,10 @@ from src.domain.artifact_id import stable_conn_id, stable_id
 from src.infrastructure.diagram_layout_wire import ArrangeIntent
 from src.infrastructure.mcp import mcp_artifact_server as mcp
 from src.infrastructure.mcp.artifact_mcp import context
-from src.infrastructure.mcp.artifact_mcp.layout_tools import artifact_arrange_diagram, artifact_query_diagram_layout
+from src.infrastructure.mcp.artifact_mcp.layout_tools import artifact_arrange_diagram
 from src.infrastructure.write.artifact_write.parse_existing import parse_diagram_file
 from tests.support.authoring_flows import REFUSALS, SELF_MODEL, copy_repository, drawing_disagreements, tree_digest
+from tests.support.diagram_layout_pages import read_whole_layout
 from tests.support.rendered_pictures import plantuml_available
 from tests.support.self_model_fixtures import AwkwardModel
 
@@ -201,7 +202,7 @@ class DiagramLife(RuleBasedStateMachine):
             return
 
         def arranged() -> object:
-            read = artifact_query_diagram_layout(diagram, repo_root=str(self.repo))
+            read = read_whole_layout(diagram, repo_root=str(self.repo))
             keys = [str(row["key"]) for row in read["elements"]][:2]  # type: ignore[union-attr]
             return artifact_arrange_diagram(
                 artifact_id=diagram, dry_run=False, repo_root=str(self.repo),

@@ -14,11 +14,11 @@ from src.infrastructure.diagram_composition import DiagramReplacement
 from src.infrastructure.diagram_layout_wire import ArrangeIntent, LayoutPatch
 from src.infrastructure.mcp.artifact_mcp.layout_tools import (
     artifact_arrange_diagram,
-    artifact_query_diagram_layout,
     artifact_replace_diagram,
 )
 from src.infrastructure.rendering.layout.diagram_geometry import stored_geometry
 from src.infrastructure.write.artifact_write.parse_existing import parse_diagram_file
+from tests.support.diagram_layout_pages import read_whole_layout
 from tests.support.rendered_pictures import RenderedModel, plantuml_available
 
 INTENTS = TypeAdapter(list[ArrangeIntent])
@@ -75,7 +75,7 @@ def test_the_layout_read_answers_keys_extents_and_the_stored_block_without_drawi
         dry_run=False, repo_root=str(model.repo),
     )
 
-    read = artifact_query_diagram_layout(stable_id(path.stem), repo_root=str(model.repo))
+    read = read_whole_layout(stable_id(path.stem), repo_root=str(model.repo))
 
     elements: list[dict[str, object]] = read["elements"]  # type: ignore[assignment]
     element_keys = {row["key"] for row in elements}

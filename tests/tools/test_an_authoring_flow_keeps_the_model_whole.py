@@ -25,9 +25,10 @@ from src.domain.artifact_id import stable_id
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.diagram_layout_wire import ArrangeIntent
 from src.infrastructure.mcp import mcp_artifact_server as mcp
-from src.infrastructure.mcp.artifact_mcp.layout_tools import artifact_arrange_diagram, artifact_query_diagram_layout
+from src.infrastructure.mcp.artifact_mcp.layout_tools import artifact_arrange_diagram
 from src.infrastructure.write.artifact_write.parse_existing import parse_diagram_file
 from tests.support.authoring_flows import Flow, refused_in_band
+from tests.support.diagram_layout_pages import read_whole_layout
 from tests.support.rendered_pictures import plantuml_available
 from tests.support.self_model_fixtures import AwkwardModel
 
@@ -162,7 +163,7 @@ def _redraw(flow: Flow, diagram: Any, merged: Any, survivor: Any) -> Any:
 
 def _arrange(flow: Flow, diagram: Any) -> object:
     """Two of the diagram's elements aligned, as an author arranging it does: read the layout, then arrange."""
-    read = artifact_query_diagram_layout(diagram.artifact_id, repo_root=flow.root)
+    read = read_whole_layout(diagram.artifact_id, repo_root=flow.root)
     keys = [str(row["key"]) for row in read["elements"]][:2]  # type: ignore[union-attr]
     if len(keys) < 2:
         return None

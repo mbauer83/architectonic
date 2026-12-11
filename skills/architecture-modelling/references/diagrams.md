@@ -55,8 +55,9 @@ relations first. A relation missing from the picture is usually missing from the
 
 ## Arranging
 
-Read first: `artifact_query_diagram_layout(artifact_id=…)` answers each element's, box's and
-relation's layout key and extent, and the stored layout. Then one of:
+Read first: `artifact_query_diagram_layout(artifact_id=…)` answers one row per element, box and
+relation with its layout key and extent, and the stored layout entries of those rows. It is a page:
+follow `next_cursor` until it is null to see the whole diagram. Then one of:
 
 - `artifact_arrange_diagram(artifact_id=…, intents=[…])` with intents applied in order: `align`,
   `distribute`, `straighten`, `nest`, `unnest`, `create_grouping`, `delete_grouping`, and

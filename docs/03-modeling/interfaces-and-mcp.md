@@ -48,7 +48,7 @@ looking entirely normal. See
 | `artifact_list_reviews` | Read-only | List the reviews of the enterprise repository with anything left to decide: each working branch an engagement published, as last fetched, oldest submission first, with who proposed it, how many of its changes stand where (open, moved_upstream, accepted, rejected, upstream), and per change what main says beside what the branch would make it say. |
 | `artifact_query_caller_access` | Read-only | Read who this MCP call acts as, the engagement it addresses, the engagements it can read, its direct and group role assignments, and its effective read and write permissions. |
 | `artifact_query_datatype_types` | Read-only | List available attribute types for datatype diagrams. |
-| `artifact_query_diagram_layout` | Read-only | What arranging a diagram needs, as it is drawn now: each element's layout key, label, extent and the box it sits in; each box's key, kind (domain, type, grouping, element) and extent; each relation's key and the element keys it joins; and the stored layout block (absent while PlantUML arranges the diagram), whose entries are what a layout patch states as based_on. |
+| `artifact_query_diagram_layout` | Read-only | What arranging a diagram needs, as it is drawn now, one page at a time. |
 | `artifact_query_document_tables` | Read-only | Read the rows of the typed tables a document's type declares. |
 | `artifact_query_find_connections_for` | Read-only | Find connection records that touch a given entity_id, one page at a time, by artifact_id. |
 | `artifact_query_find_neighbors` | Read-only | Graph traversal: return direct or derived neighbors within max_hops. |

@@ -60,6 +60,12 @@ VERIFICATION_PAGE_SIZE = 25
 #: not draw. Fifteen leave room for longer ids and paths than that fixture's; `limit` asks for more.
 ARTIFACT_VERIFICATION_PAGE_SIZE = 15
 
+#: The page of `artifact_query_diagram_layout`, whose row is one drawn element, box or relation beside
+#: its stored layout entry. A relation with a stored route is the largest: its key names both ends, and
+#: the route its sides and bends, about 0.9 KB as the transport frames it. Twenty-five leave room for
+#: longer labels and routes than the measured diagram's; `limit` asks for more.
+DIAGRAM_LAYOUT_PAGE_SIZE = 25
+
 #: A failure mode's read states its factors and the occurrence evidence about its element. The evidence
 #: is the part that grows with the element's neighbourhood, and every read states it a page of facts at
 #: a time (`fmea_occurrence_evidence.FACTS_PER_PAGE` where none is asked for), so the answer grows to
@@ -128,7 +134,7 @@ READ_TOOL_RESPONSES: Mapping[str, ResponseContract] = MappingProxyType({
     "artifact_query_viewpoint": VIEWPOINT_QUERY,
     "artifact_query_witness_chain": ITEM,
     "artifact_query_icons": PAGE,
-    "artifact_query_diagram_layout": ITEM,
+    "artifact_query_diagram_layout": PAGE.with_page_size(DIAGRAM_LAYOUT_PAGE_SIZE),
     "artifact_aibom_export": EXPORT,
     "artifact_aibom_coverage": CATALOG,
     "artifact_verify": PAGE.with_page_size(ARTIFACT_VERIFICATION_PAGE_SIZE),

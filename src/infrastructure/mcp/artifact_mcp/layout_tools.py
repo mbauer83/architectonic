@@ -15,6 +15,7 @@ from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 from pydantic import Field
 
 from src.application.modeling.diagram_revision import replaced_revision
+from src.domain.paging import MAX_LIMIT, PageRequest
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.diagram_composition import DiagramReplacement, replace_diagram
 from src.infrastructure.diagram_layout_wire import ArrangeIntent, LayoutPatch, stated_intents
@@ -25,8 +26,14 @@ from src.infrastructure.mcp.artifact_mcp.context import (
     roots_key,
     verifier_for,
 )
+from src.infrastructure.mcp.artifact_mcp.layout_page import arrangement_page
 from src.infrastructure.mcp.artifact_mcp.mutation_registration import register_mutation_tool
 from src.infrastructure.mcp.artifact_mcp.write._common import _out
+from src.infrastructure.mcp.read_tool_responses import (
+    DIAGRAM_LAYOUT_PAGE_SIZE,
+    FIELDS_HINT,
+    page_size,
+)
 from src.infrastructure.mcp.tool_annotations import DESTRUCTIVE_LOCAL_WRITE, READ_ONLY
 from src.infrastructure.rendering.layout.diagram_geometry import stored_geometry
 from src.infrastructure.write.artifact_write.boundary import assert_engagement_write_root
@@ -59,11 +66,17 @@ Layout keys, and the stored entries a based_on states, are what artifact_query_d
 dry_run defaults to true."""
 
 QUERY_DIAGRAM_LAYOUT_DESCRIPTION = (
-    "What arranging a diagram needs, as it is drawn now: each element's layout key, label, extent and the box "
-    "it sits in; each box's key, kind (domain, type, grouping, element) and extent; each relation's key and "
-    "the element keys it joins; and the stored layout block (absent while PlantUML arranges the diagram), "
-    "whose entries are what a layout patch states as based_on. The canvas is in the same units. `revision` is "
-    "what artifact_replace_diagram takes as base_revision."
+    "What arranging a diagram needs, as it is drawn now, one page at a time. Each row is one drawn part, by "
+    "`part` and layout key: an element (label, extent, and `inside`, the box it sits in), a box (kind: domain, "
+    "type, grouping, element; label, extent), or a relation (the element keys it joins as source and target); "
+    "elements first, then boxes, then relations. `layout` holds the stored layout entries of the keys on the "
+    "page, by section (absent while PlantUML arranges the diagram): what a layout patch states as based_on. A "
+    "stored entry naming nothing drawn is a last row of part `stored`. `counts` says how many of each part the "
+    "diagram draws; the canvas is in the same units. `revision` is what artifact_replace_diagram takes as "
+    "base_revision. "
+    f"limit counts rows (default {DIAGRAM_LAYOUT_PAGE_SIZE}, at most {MAX_LIMIT}); total counts every row, and "
+    "next_cursor, when not null, is passed back as cursor for the next page. "
+    + FIELDS_HINT
 )
 
 REPLACE_DIAGRAM_DESCRIPTION = (
@@ -85,14 +98,21 @@ def _roots(repo_root: str | None) -> list[Path]:
     return resolve_repo_roots(repo_scope="engagement", repo_root=repo_root, repo_preset=None, enterprise_root=None)
 
 
-def artifact_query_diagram_layout(artifact_id: DiagramId, repo_root: RepoRoot = None) -> dict[str, object]:
+def artifact_query_diagram_layout(
+    artifact_id: DiagramId,
+    repo_root: RepoRoot = None,
+    limit: int | None = None,
+    cursor: str | None = None,
+    fields: list[str] | None = None,
+) -> dict[str, object]:
     roots = _roots(repo_root)
     record = repo_cached(roots_key(roots)).get_diagram(artifact_id)
     if record is None:
         raise ValueError(f"No diagram {artifact_id} is stored; artifact_query_list_artifacts lists them.")
     parsed = parse_diagram_file(Path(record.path))
     drawn = stored_geometry(parsed, record.artifact_id, roots[0], process_runtime_catalogs().ontology)
-    return {**arrangement_of(drawn), "revision": replaced_revision(parsed.raw_text)}
+    request = PageRequest(page_size("artifact_query_diagram_layout", limit), cursor)
+    return {**arrangement_page(arrangement_of(drawn), request, fields), "revision": replaced_revision(parsed.raw_text)}
 
 
 def arrangement_of(drawn: dict[str, Any]) -> dict[str, object]:
