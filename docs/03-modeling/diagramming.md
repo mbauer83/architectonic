@@ -549,7 +549,10 @@ messages), or refused with the choices it waits for (a lane that holds steps: th
 to). A removed model element takes the relations it was an end of, which the answer lists as
 `removed_connection_ids`, and its place in the diagram's boxes. What the diagram states about its
 drawings goes too: its further drawings (`occurrence` items), and the `display_labels` and
-`display_icons` entries of each of its drawings. An added relation needs both ends drawn.
+`display_icons` entries of each of its drawings. The same holds however an element leaves a diagram: a
+member list restated without it, a composition replaced without it, or a sync after the model lost
+it. A file that still states a drawing of an element the diagram does not hold is named by
+verification (`W390`). An added relation needs both ends drawn.
 
 The result is verified and drawn like any diagram write, and a dry run answers the same refusals.
 

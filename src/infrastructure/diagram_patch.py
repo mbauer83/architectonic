@@ -208,35 +208,23 @@ def _members_stated(
     """What the diagram edit is told for the patch's membership delta — the body drawn for the new members,
     the two lists, and the boxes and the statements about drawings without the members that left — and the
     relations that left with an end."""
-    from src.infrastructure.write.artifact_write.diagram_generated_body import instance_statements  # noqa: PLC0415
     from src.infrastructure.write.artifact_write.diagram_membership import drawn_for_edit  # noqa: PLC0415
-    from src.infrastructure.write.artifact_write.diagram_recorded_entities import (  # noqa: PLC0415
-        groupings_without,
-        instance_statements_without,
-    )
 
     _refuse_members_the_diagram_does_not_list(parsed, verifier)
     frontmatter = parsed.frontmatter
     entity_ids, connection_ids, removed_connections = _membership(patch, frontmatter, store, verifier)
-    drawn = {stable_id(one) for one in entity_ids}
-    recorded = as_optional_str_list(frontmatter.get("entity-ids-used")) or []
-    gone = [one for one in recorded if stable_id(one) not in drawn]
-    # What the diagram states of a member that left leaves with it: its further drawings, labels and icons.
-    instances, further_gone = instance_statements(parsed, diagram_entities), []
-    if gone and instances:
-        instances, further_gone = instance_statements_without(instances, gone, notices)
-        diagram_entities = instances
-    boxes = mapping_entries(frontmatter.get("authored-groupings"))
+    # What the diagram states of a member that left leaves with it, by the one rule for an entity leaving a
+    # diagram (`without_the_drawings_of`), which the drawing applies to every stated membership.
     drawing = drawn_for_edit(
         repo_root=root, store=store, verifier=verifier, artifact_id=str(frontmatter.get("artifact-id")), puml=None,
         entity_ids=entity_ids, connection_ids=connection_ids, manual_layout=None, diagram_entities=diagram_entities,
-        authored_groupings=groupings_without(boxes, [*gone, *further_gone], notices) if gone and boxes else None,
-        rendering_options=None,
+        authored_groupings=None, rendering_options=None,
     )
+    notices.extend(drawing.notices)
     return {
         "puml": drawing.puml, "entity_ids_used": drawing.entity_ids_used,
         "connection_ids_used": drawing.connection_ids_used, "authored_groupings": drawing.authored_groupings,
-        "diagram_entities": diagram_entities,
+        "diagram_entities": drawing.diagram_entities if drawing.diagram_entities is not None else diagram_entities,
     }, removed_connections
 
 

@@ -52,3 +52,17 @@ def test_a_key_left_stating_nothing_is_left_out_and_an_empty_one_is_kept() -> No
 
 def test_nothing_removed_leaves_the_statements_as_they_are() -> None:
     assert statements_without_the_drawings_of(_statements(), []) == (_statements(), [])
+
+
+def test_what_is_stated_of_an_entity_not_held_is_named_by_the_key_that_states_it() -> None:
+    from src.application.diagram_occurrences import stated_of_entities_not_held  # noqa: PLC0415
+
+    statements = _statements()
+
+    stated = stated_of_entities_not_held(statements, [LEDGER])
+
+    kept, went = statements_without_the_drawings_of(statements, [ARCHIVE])
+    assert stated["occurrence"] == went
+    assert all(instance not in (kept.get(key) or {}) for key, instances in stated.items() if key != "occurrence"
+               for instance in instances)
+    assert stated_of_entities_not_held(statements, [LEDGER, ARCHIVE]) == {}

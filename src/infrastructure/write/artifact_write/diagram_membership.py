@@ -40,6 +40,7 @@ from src.infrastructure.rendering.layout.box_switching import BoxSwitching
 from ._diagram_edge_labels import merged_edge_labels
 from .coerce import as_optional_str_list
 from .diagram_generated_body import generated_body, instance_statements
+from .diagram_recorded_entities import entities_that_left, without_the_drawings_of
 from .diagram_references import diagram_entities_are_authoritative, full_entity_spellings
 from .diagram_type_facts import declared_rendering_options, is_a_table
 from .parse_existing import ParsedDiagram
@@ -140,6 +141,11 @@ class RenderedMembership(NamedTuple):
     authored_groupings: list[dict[str, object]]
     #: What the edit's box switches did to the groupings, as its answer says.
     boxes: BoxSwitching | None = None
+    #: What the diagram states of its drawings once the members that left took theirs along, for the edit
+    #: to store; None where no member left and the statements stand as the caller or the file has them.
+    diagram_entities: dict[str, object] | None = None
+    #: A sentence for each thing a member that left took with it.
+    notices: tuple[str, ...] = ()
 
 
 def rendered_membership(
@@ -207,6 +213,12 @@ def rendered_membership(
     # boxes it wants is stating them all, and merging would make a group impossible to delete.
     groupings = stored if authored_groupings is None else authored_groupings
     instances = instance_statements(parsed, diagram_entities)
+    # A member the stated list leaves out takes what the diagram states of its drawings with it.
+    gone = entities_that_left(fm.get("entity-ids-used"), entity_ids_used) if stated is not None else []
+    notices: list[str] = []
+    kept_instances, kept_groupings = without_the_drawings_of(
+        gone, statements=instances, groupings=groupings, warnings=notices)
+    instances, groupings = kept_instances, kept_groupings or []
     options = options_as_stored(
         declared_rendering_options(verifier, stated_diagram_type(fm)), stated_options(fm), rendering_options,
     )
@@ -235,6 +247,8 @@ def rendered_membership(
         connection_ids_used=connection_ids_used,
         authored_groupings=boxes.groupings,
         boxes=boxes,
+        diagram_entities=instances if gone and instances is not None else None,
+        notices=tuple(notices),
     )
 
 
@@ -261,6 +275,9 @@ class EditDrawing(NamedTuple):
     connection_ids_used: list[str] | None
     authored_groupings: list[dict[str, object]] | None
     boxes: BoxSwitching | None = None
+    #: As `RenderedMembership` says them: the statements a member that left leaves, and what went with it.
+    diagram_entities: dict[str, object] | None = None
+    notices: tuple[str, ...] = ()
 
 
 def drawn_for_edit(

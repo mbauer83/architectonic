@@ -34,7 +34,8 @@ from src.infrastructure.rendering.diagram_selection import resolve_diagram_selec
 from src.infrastructure.rendering.layout.box_switching import BoxSwitching
 from src.infrastructure.write.artifact_write.boundary import assert_engagement_write_root
 from src.infrastructure.write.artifact_write.canvas_commands import CanvasCommand
-from src.infrastructure.write.artifact_write.parse_existing import parse_diagram_file
+from src.infrastructure.write.artifact_write.diagram_recorded_entities import left_by_a_restated_member_list
+from src.infrastructure.write.artifact_write.parse_existing import ParsedDiagram, parse_diagram_file
 from src.infrastructure.write.artifact_write.types import WriteResult
 
 if TYPE_CHECKING:
@@ -363,8 +364,14 @@ def replace_diagram(
     from src.infrastructure.write.artifact_write.enterprise_edit_arguments import KEYWORDS_UNSET  # noqa: PLC0415
 
     def save(repo_root: Path, repo: Any, verifier: Any, clear: Callable[[Path], None], dry_run: bool) -> WriteResult:
-        stored = _stored_frontmatter(artifact_id, repo)
-        identified = body.identified(catalog=verifier.runtime_catalogs.diagram_types, stored_frontmatter=stored)
+        parsed, left = _stored(artifact_id, repo), []
+        stored = parsed.frontmatter if parsed is not None else None
+        # A member the composition leaves out takes what the diagram states of its drawings with it.
+        stating = body if parsed is None else body.model_copy(update=dict(zip(
+            ("diagram_entities", "authored_groupings"), left_by_a_restated_member_list(
+                parsed, entity_ids=body.entity_ids, diagram_entities=body.diagram_entities,
+                authored_groupings=body.authored_groupings, warnings=left), strict=True)))
+        identified = stating.identified(catalog=verifier.runtime_catalogs.diagram_types, stored_frontmatter=stored)
         stored_options = stated_options(stored or {})
         composed = render_composition(
             identified, repo=repo, repo_root=repo_root, stored_options=stored_options, switches_from=stored_options,
@@ -372,7 +379,7 @@ def replace_diagram(
         source, layout = source_and_layout_to_store(
             artifact_id, identified, composed, root, catalogs.ontology, live_repo,
         )
-        return edit_diagram(
+        written = edit_diagram(
             assert_write_root=assert_engagement_write_root, repo_root=repo_root, verifier=verifier,
             clear_repo_caches=clear, artifact_id=artifact_id, repo=live_repo, puml=source,
             name=body.name, group=body.group, keywords=KEYWORDS_UNSET, diagram_entities=composed.diagram_entities,
@@ -385,6 +392,7 @@ def replace_diagram(
             committed_repo=committed_repository(repo), manual_layout=body.manual_layout,
             rendering_options=body.rendering_options,
         )
+        return replace(written, warnings=[*written.warnings, *left]) if left else written
 
     from src.infrastructure.diagram_part_save import model_commands_of, with_parts_applied  # noqa: PLC0415
     from src.infrastructure.diagram_replacement_guard import refuse_an_unsafe_replacement  # noqa: PLC0415
@@ -405,8 +413,8 @@ def replace_diagram(
     return replace(result, warnings=[*notices, *result.warnings]) if notices else result
 
 
-def _stored_frontmatter(artifact_id: str, repo: Any) -> Mapping[str, object] | None:
+def _stored(artifact_id: str, repo: Any) -> ParsedDiagram | None:
     record = repo.get_diagram(artifact_id)
     if record is None or not Path(record.path).exists():
         return None
-    return parse_diagram_file(Path(record.path)).frontmatter
+    return parse_diagram_file(Path(record.path))

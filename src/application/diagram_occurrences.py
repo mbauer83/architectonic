@@ -114,3 +114,32 @@ def statements_without_the_drawings_of(
 
     kept = {key: still_stated(key, value) for key, value in diagram_entities.items()}
     return {key: value for key, value in kept.items() if value or not diagram_entities[key]}, went
+
+
+def stated_of_entities_not_held(
+    diagram_entities: Mapping[str, object], held_entity_ids: Sequence[str],
+) -> dict[str, list[str]]:
+    """What *diagram_entities* states of drawings of entities that are not among *held_entity_ids*: the
+    instance ids, by the key that states them; empty where every drawing stated is of an entity held.
+
+    The other side of `statements_without_the_drawings_of`, by the same reading: an instance is an entity's
+    base drawing or a further drawing that names its element, and what is stated of one whose entity the
+    diagram does not hold is what a removal would have taken. Each item must carry its ``backing_entity_id``.
+    """
+    held = {canonical_entity_key(entity) for entity in held_entity_ids}
+    further = dict(occurrence_statements(diagram_entities))
+    not_held = {backing for backing in further.values() if backing not in held} | {
+        canonical_entity_key(str(instance))
+        for key in _STATED_BY_INSTANCE
+        if isinstance(stated := diagram_entities.get(key), Mapping)
+        for instance in stated
+        if instance not in further and canonical_entity_key(str(instance)) not in held
+    }
+    if not not_held:
+        return {}
+    kept, went = statements_without_the_drawings_of(diagram_entities, sorted(not_held))
+    left = {
+        key: [str(instance) for instance in stated if instance not in (kept.get(key) or {})]
+        for key in _STATED_BY_INSTANCE if isinstance(stated := diagram_entities.get(key), Mapping)
+    }
+    return {key: instances for key, instances in {"occurrence": went, **left}.items() if instances}

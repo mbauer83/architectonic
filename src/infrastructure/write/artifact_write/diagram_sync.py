@@ -57,7 +57,12 @@ from .diagram_edit import edit_diagram
 from .diagram_generated_body import further_drawings_of, generated_body, instance_statements
 from .diagram_membership import is_scope_bound
 from .diagram_reconciled_groupings import reconciled_authored_groupings
-from .diagram_recorded_entities import CarriedReferences, removed_from_the_record
+from .diagram_recorded_entities import (
+    CarriedReferences,
+    entities_that_left,
+    removed_from_the_record,
+    without_the_drawings_of,
+)
 from .parse_existing import ParsedDiagram, parse_diagram_file
 from .types import SyncDiagramToModelResult, WriteResult
 
@@ -337,7 +342,12 @@ def sync_diagram_to_model(
             deleted_diagram=False,
         )
 
-    instances = instance_statements(parsed)
+    # An entity the model no longer holds takes what the diagram states of its drawings with it.
+    gone = entities_that_left(existing_entity_ids, [record.artifact_id for record in entity_records])
+    leaving: list[str] = []
+    instances, _boxes = without_the_drawings_of(
+        gone, statements=instance_statements(parsed), groupings=None, warnings=leaving)
+    restated = {"diagram_entities": instances} if gone and instances is not None else {}
     authored_groupings, grouping_warnings = reconciled_authored_groupings(
         fm, parsed.puml_body, entity_records, further_drawings_of(instances, entity_records),
     )
@@ -362,13 +372,14 @@ def sync_diagram_to_model(
             connection_ids_used=[c.artifact_id for c in conn_records] if connection_ids is None else connection_ids,
             authored_groupings=authored_groupings,
             dry_run=dry_run,
+            **restated,
         )
         return SyncDiagramToModelResult(
             wrote=write_result.wrote,
             path=write_result.path,
             artifact_id=write_result.artifact_id,
             content=write_result.content,
-            warnings=[*write_result.warnings, *grouping_warnings, *staleness_warnings, not_redrawn(why)],
+            warnings=[*write_result.warnings, *leaving, *grouping_warnings, *staleness_warnings, not_redrawn(why)],
             verification=write_result.verification,
             removed_entity_ids=removed_entity_ids,
             removed_connection_ids=removed_conn_ids,
@@ -392,6 +403,7 @@ def sync_diagram_to_model(
         connection_ids_used=[c.artifact_id for c in conn_records],
         authored_groupings=authored_groupings,
         dry_run=dry_run,
+        **restated,
     )
 
     return SyncDiagramToModelResult(
@@ -399,7 +411,7 @@ def sync_diagram_to_model(
         path=write_result.path,
         artifact_id=write_result.artifact_id,
         content=write_result.content,
-        warnings=[*write_result.warnings, *grouping_warnings, *staleness_warnings],
+        warnings=[*write_result.warnings, *leaving, *grouping_warnings, *staleness_warnings],
         verification=write_result.verification,
         removed_entity_ids=removed_entity_ids,
         removed_connection_ids=removed_conn_ids,

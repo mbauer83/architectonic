@@ -20,6 +20,7 @@ from src.application.modeling.diagram_identities import StatedAlias, aliases_sta
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.application.verification._verifier_contribution_runner import run_diagram_contributions
 from src.application.verification._verifier_rules_diagram_references import check_diagram_references_scoped
+from src.application.verification._verifier_rules_drawings_held import check_drawings_are_of_entities_held
 from src.application.verification._verifier_rules_edge_labels import check_edge_label_overrides
 from src.application.verification._verifier_rules_generated_header import check_generated_header
 from src.application.verification._verifier_rules_icons import check_icon_assignments
@@ -117,6 +118,8 @@ def _check_layout(
         else frozenset(),
     )
     check_boxes_hold_something(fm, registry, result, loc, domain_of_type=domain_of_type)
+    if module is None or not module.body_is_rendered_from_diagram_entities:
+        check_drawings_are_of_entities_held(fm, result, loc)
 
 
 def _no_registry_issue(loc: str) -> Issue:
@@ -137,7 +140,7 @@ RULE_CODES: frozenset[str] = frozenset({
     "E406", "E407", "E408", "E409", "E410", "E411", "E412", "E413", "E414", "W002", "W031", "W041", "W042",
     "W043", "W051", "W052", "W053",
     "W044", "W046", "W155", "W156", "W160", "W180", "W181", "W182", "W183", "W303", "W304", "W305",
-    "W306", "W307", "W321", "W322", "W361", "W362", "W375", "W376", "W377", "W378", "W379", "W387", "W388",
+    "W306", "W307", "W321", "W322", "W361", "W362", "W375", "W376", "W377", "W378", "W379", "W387", "W388", "W390",
     # The structure a diagram type declares (`_structure_rules`): one block for every type, refusals
     # read as warnings over stored content, and the one module rule with a check of its own.
     "A450",

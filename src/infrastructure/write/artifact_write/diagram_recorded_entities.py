@@ -39,6 +39,8 @@ from .types import WriteResult
 if TYPE_CHECKING:
     from src.application.verification.artifact_verifier_registry import ArtifactRegistry
 
+    from .parse_existing import ParsedDiagram
+
 
 @dataclass(frozen=True)
 class CarriedReferences:
@@ -141,6 +143,57 @@ def instance_statements_without(
     kept, went = statements_without_the_drawings_of(statements, removed_entity_ids)
     warnings.extend(f"further drawing {occurrence} of an element no longer drawn was removed" for occurrence in went)
     return kept, went
+
+
+def without_the_drawings_of(
+    gone: list[str], *, statements: dict[str, object] | None, groupings: list[dict[str, object]] | None,
+    warnings: list[str],
+) -> tuple[dict[str, object] | None, list[dict[str, object]] | None]:
+    """What a diagram states of its drawings and its boxes, once the entities *gone* have left it.
+
+    The one answer to "an entity leaves a diagram", whichever way it leaves — a membership delta, a member
+    list restated without it, a composition replaced without it, a reconcile against a model that lost it:
+    its further drawings go, the label and the icon of each of its drawings go, and every box loses its
+    drawings as members and goes itself where it keeps none. *statements* are the diagram's with each
+    further drawing's element on its item (`instance_statements`). The binding of a further drawing, its
+    place in the layout and an icon nothing shows any more then go by the edit's own rules, which read
+    what these two no longer state. *warnings* gains a sentence for each thing that went.
+    """
+    if not gone:
+        return statements, groupings
+    further: list[str] = []
+    if statements:
+        statements, further = instance_statements_without(statements, gone, warnings)
+    if groupings:
+        groupings = groupings_without(groupings, [*gone, *further], warnings)
+    return statements, groupings
+
+
+def entities_that_left(recorded: object, now: list[str] | None) -> list[str]:
+    """The entities of a diagram's stored record (*recorded*, its ``entity-ids-used``) that *now*, the list
+    a write leaves, no longer holds."""
+    held = {stable_id(entity) for entity in now or []}
+    return [entity for entity in as_optional_str_list(recorded) or [] if stable_id(entity) not in held]
+
+
+def left_by_a_restated_member_list(
+    parsed: ParsedDiagram, *, entity_ids: list[str], diagram_entities: dict[str, object] | None,
+    authored_groupings: list[dict[str, object]] | None, warnings: list[str],
+) -> tuple[dict[str, object] | None, list[dict[str, object]] | None]:
+    """What a write stating the whole member list *entity_ids* over the stored diagram *parsed* states of
+    its drawings and its boxes: as the caller states them, and where a member leaves, those — or the stored
+    ones the caller left unstated — without that member's (`without_the_drawings_of`)."""
+    from .diagram_generated_body import instance_statements  # noqa: PLC0415 — imports the renderers
+
+    gone = entities_that_left(parsed.frontmatter.get("entity-ids-used"), entity_ids)
+    if not gone:
+        return diagram_entities, authored_groupings
+    stored = parsed.frontmatter.get("authored-groupings")
+    groupings = authored_groupings if authored_groupings is not None else [
+        dict(one) for one in (stored if isinstance(stored, list) else []) if isinstance(one, dict)]
+    return without_the_drawings_of(
+        gone, statements=instance_statements(parsed, diagram_entities), groupings=groupings or None,
+        warnings=warnings)
 
 
 def connections_a_body_draws(

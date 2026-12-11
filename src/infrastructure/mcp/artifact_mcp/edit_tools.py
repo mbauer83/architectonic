@@ -287,11 +287,14 @@ def artifact_edit_diagram(
     # Membership, groupings, options or arrow labels stated without a body: the picture is regenerated from
     # them, composed into this same edit so anything else the call carries still applies. One function for
     # every surface.
-    puml, entity_ids, connection_ids, authored_groupings, boxes = artifact_write_ops.drawn_for_edit(
+    drawing = artifact_write_ops.drawn_for_edit(
         repo_root=root, store=repo_cached(key), verifier=verifier, artifact_id=artifact_id, puml=puml,
         entity_ids=entity_ids, connection_ids=connection_ids, authored_groupings=authored_groupings,
         manual_layout=manual_layout, diagram_entities=diagram_entities, rendering_options=rendering_options,
         edge_labels=edge_labels)
+    puml, entity_ids, connection_ids, authored_groupings, boxes = drawing[:5]
+    # What a member the stated list leaves out took with it is stored by this same edit, and said.
+    diagram_entities = drawing.diagram_entities if drawing.diagram_entities is not None else diagram_entities
 
     kwargs: dict[str, Any] = {
         k: v for k, v in (
@@ -320,6 +323,8 @@ def artifact_edit_diagram(
         **kwargs,
     )
     out = _finalize_authoritative_write(dry_run, result, mutation_context)
+    if drawing.notices:
+        out = {**out, "warnings": [*(out.get("warnings") or []), *drawing.notices]}
     # What a new body stopped drawing and the edit therefore took off the diagram's record.
     removed_entities, removed_connections = removed_from_the_record(result)
     if removed_entities or removed_connections:
