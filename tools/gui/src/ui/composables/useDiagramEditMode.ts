@@ -252,7 +252,8 @@ export function useDiagramEditMode(
   }
 
   const onKey = (event: KeyboardEvent) => {
-    if (!active.value || isTypingIn(event.target)) return
+    // While a save is under way the canvas takes nothing: a step taken then would be read back over.
+    if (!active.value || editing.saving.value || isTypingIn(event.target)) return
     const key = editKeyOf(event)
     if (key && perform(key, onTheCanvas(parts.host.value, event.target))) event.preventDefault()
   }

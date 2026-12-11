@@ -10,7 +10,7 @@
 import { type Ref, ref, type ShallowRef } from 'vue'
 import { Effect } from 'effect'
 import type { ModelService } from '../../application/ModelService'
-import type { ArrangedLayout, StoredLayout } from '../../domain/layout/arrangementLayout'
+import type { ArrangedLayout, ArrangementPatch, StoredLayout } from '../../domain/layout/arrangementLayout'
 import { layoutPatchBetween, patchIsEmpty } from '../../domain/layout/arrangementLayout'
 import { composeCanvas } from '../../domain/layout/canvasComposition'
 import type { DrawnMembership } from '../../domain/layout/diagramMembership'
@@ -43,9 +43,16 @@ export interface SaveTarget {
   readonly error: Ref<string | null>
 }
 
+/**
+ * How the last save ended: written, at a time the reader can check against the clock, or refused — the reason
+ * is the session's `error`. Null until a save has ended.
+ */
+export type SaveOutcome = { readonly kind: 'saved'; readonly at: Date } | { readonly kind: 'refused' }
+
 export function useDiagramSave(target: SaveTarget) {
   const { svc, session, saved, stored, savedMembers, error } = target
   const saving = ref(false)
+  const outcome = ref<SaveOutcome | null>(null)
   /** Whether the last save was refused because the diagram changed since it was read (409). */
   const stale = ref(false)
 
@@ -76,28 +83,43 @@ export function useDiagramSave(target: SaveTarget) {
     target.onMembershipSaved()
   }
 
-  /** Write the arrangement alone, as a patch of the stored layout. */
-  const writeLayout = async (patch: LayoutPatch): Promise<boolean> => {
+  /**
+   * Write the arrangement alone, as a patch of the stored layout. *written* is the state the patch was read
+   * from, and the new starting point: a step taken while the request was under way is not in the file, and
+   * read as saved it would never be written.
+   */
+  const writeLayout = async (patch: LayoutPatch, written: ArrangementState): Promise<boolean> => {
     const result = await Effect.runPromise(svc.patchLayout(target.diagramId(), patch, false))
     if (result.errors.length > 0) {
       error.value = result.errors.join(' ')
       return false
     }
     stored.value = result.layout.elements || result.layout.boxes || result.layout.z ? result.layout : null
-    saved.value = session.state.value
+    saved.value = written
     return true
   }
 
-  /** Write what the session changed. Stays in edit mode; what was saved is the new starting point. */
+  /**
+   * Write what the session changed, and say how it ended (`outcome`). Stays in edit mode; what was saved is
+   * the new starting point.
+   */
   const save = async (): Promise<boolean> => {
     const now = session.state.value
     if (!session.geometry.value || !now) return false
-    const removed = target.removedIds()
     const patch = layoutPatchBetween(stored.value ?? {}, target.wanted())
     if (patchIsEmpty(patch) && target.changes.value.length === 0) return true
     saving.value = true
     error.value = null
     stale.value = false
+    const wrote = await written(now, patch)
+    saving.value = false
+    outcome.value = wrote ? { kind: 'saved', at: new Date() } : { kind: 'refused' }
+    return wrote
+  }
+
+  /** The write *now* asks for; false, with the reason in `error`, where it was refused or did not arrive. */
+  const written = async (now: ArrangementState, patch: ArrangementPatch): Promise<boolean> => {
+    const removed = target.removedIds()
     try {
       // One write when what the diagram holds changes: membership and layout together, so the stored
       // layout always matches the body that write generates (D12).
@@ -107,10 +129,10 @@ export function useDiagramSave(target: SaveTarget) {
         return true
       }
       if (patchIsEmpty(patch)) {
-        saved.value = session.state.value
+        saved.value = now
         return true
       }
-      return await writeLayout(patch)
+      return await writeLayout(patch, now)
     } catch (rejected) {
       // Read through the error envelope: a refusal says why (a body written by hand, a diagram changed since
       // read) instead of showing the response body.
@@ -118,10 +140,11 @@ export function useDiagramSave(target: SaveTarget) {
       error.value = formatEffectError(failure)
       stale.value = isConflict(failure)
       return false
-    } finally {
-      saving.value = false
     }
   }
 
-  return { saving, stale, save }
+  /** A session opened again starts with no save to report. */
+  const forget = () => { outcome.value = null }
+
+  return { saving, stale, outcome, save, forget }
 }

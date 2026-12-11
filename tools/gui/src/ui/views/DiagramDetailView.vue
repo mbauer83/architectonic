@@ -258,7 +258,8 @@ const executeDelete = () => {
             v-else
             ref="containerRef"
             class="img-container viewport-host"
-            :class="{ editing, panning: edit.spaceHeld.value }"
+            :class="{ editing, panning: edit.spaceHeld.value, saving: editing && edit.editing.saving.value }"
+            :aria-busy="editing && edit.editing.saving.value"
             :data-mode="editing ? 'edit' : 'view'"
             data-testid="diagram-canvas-host"
             v-bind="reader.hostAttributes.value"
@@ -267,9 +268,11 @@ const executeDelete = () => {
             @pointerdown.capture="editing && edit.holdForPan($event)"
             @pointerdown="editing && !edit.pansFrom($event) && editCanvas?.sweepFrom($event)"
           >
+            <!-- Inert while a save is under way: what is moved then would be read back over, or counted as saved. -->
             <div
               class="pan-canvas"
               :style="panZoom.canvasStyle.value"
+              :inert="(editing && edit.editing.saving.value) || undefined"
             >
               <div
                 v-if="editing"

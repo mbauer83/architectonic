@@ -25,6 +25,10 @@ const saving = computed(() => editing.value.saving.value)
 const leaving = computed(() => props.edit.leaving.value)
 const discarding = computed(() => props.edit.discarding.value)
 const error = computed(() => editing.value.error.value)
+/** How the last save ended, said until the next change: when it was written, or that it was not. */
+const outcome = computed(() => editing.value.outcome.value)
+const savedAt = computed(() => (outcome.value?.kind === 'saved' ? outcome.value.at.toLocaleTimeString() : null))
+const refused = computed(() => outcome.value?.kind === 'refused' && error.value !== null)
 /** The save was refused because the diagram changed since it was read: offer to read it again. */
 const stale = computed(() => editing.value.stale.value)
 /** The layout's rule breaches as the canvas marks them, read only while they are asked for. */
@@ -88,7 +92,7 @@ const count = usePulse(
     <button
       type="button"
       class="btn btn-plain btn-sm"
-      :disabled="!edit.canUndo.value"
+      :disabled="!edit.canUndo.value || saving"
       :title="undoTitleNow"
       data-testid="edit-undo"
       @click="session.undo()"
@@ -98,7 +102,7 @@ const count = usePulse(
     <button
       type="button"
       class="btn btn-plain btn-sm"
-      :disabled="!edit.canRedo.value"
+      :disabled="!edit.canRedo.value || saving"
       :title="redoTitleNow"
       data-testid="edit-redo"
       @click="session.redo()"
@@ -143,11 +147,22 @@ const count = usePulse(
       ▤ Shapes
     </button>
     <span class="sp" />
+    <!-- A save under way is said where its outcome will be, and moves, so a slow one does not look stalled. -->
+    <span
+      v-if="saving"
+      class="saving"
+      role="status"
+      data-testid="save-progress"
+    ><span
+      class="spinner"
+      aria-hidden="true"
+    />Saving…</span>
     <span
       v-if="error"
       class="err"
       role="alert"
-    >{{ error }}</span>
+      data-testid="edit-error"
+    ><template v-if="refused">Not saved — </template>{{ error }}</span>
     <button
       v-if="stale"
       type="button"
@@ -218,6 +233,12 @@ const count = usePulse(
       </button>
     </EditBarQuestion>
     <template v-else>
+      <span
+        v-if="changes.length === 0 && savedAt && !saving"
+        class="saved"
+        role="status"
+        data-testid="save-outcome"
+      >✓ Saved {{ savedAt }}</span>
       <span
         v-if="changes.length === 0"
         class="none"

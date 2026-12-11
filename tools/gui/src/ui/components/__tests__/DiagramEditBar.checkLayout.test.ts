@@ -44,7 +44,7 @@ const mounted = (
       session, statedGroupings: () => stated, switches: ref([]), storedOptions: () => ({}),
       restate: () => Promise.resolve(true), reference: () => null,
       changes: ref(changes), saving: ref(false), error: ref(stale ? 'The diagram changed since it was read.' : null),
-      stale: ref(stale), reload,
+      stale: ref(stale), outcome: ref(null), reload,
       undoStep: ref(undoStep), redoStep: ref(null),
       returnToAutomatic: () => undefined, discard: () => undefined, save: () => Promise.resolve(true),
     },
