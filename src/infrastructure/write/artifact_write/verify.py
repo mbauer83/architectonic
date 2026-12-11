@@ -165,7 +165,7 @@ def verify_content_in_temp_path(
     tmp_root = Path(tempfile.mkdtemp(prefix=f"model-write-verify-{file_type}-"))
     tmp_path = _TEMP_LAYOUTS[file_type](tmp_root, desired_name, support_repo_root)
     tmp_path.write_text(content, encoding="utf-8")
-    drawn_in = _repository_previewed(support_repo_root) if file_type == "diagram" else None
+    drawn_in = _repository_previewed(support_repo_root)  # what a diagram's picture is joined to; others read none
     with ExitStack() as preview:
         if drawn_in is not None:
             preview.enter_context(previewed_for(tmp_root, drawn_in))

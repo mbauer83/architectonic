@@ -23,7 +23,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Final
+from typing import TYPE_CHECKING, Any, Final
 
 from src.application.modeling.binding_normalize import restore_diagram_shorthand
 from src.application.modeling.diagram_identities import aliases_stated_in, entity_by_alias
@@ -34,10 +34,12 @@ from src.domain.artifact_id import MalformedArtifactIdError, parse_connection_id
 from src.domain.diagrams.diagram_type_field import diagram_type_of
 from src.domain.diagrams.rendering_options import stated_options
 from src.domain.modules.catalogs import DiagramTypeCatalog
-from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.domain.repository.frontmatter import body_after_frontmatter, parse_frontmatter
 from src.infrastructure.diagram_composition import CompositionRefused, DiagramComposition, render_composition
 from src.infrastructure.rendering.archimate_relation_rendering import display_connection_label
+
+if TYPE_CHECKING:
+    from src.infrastructure.write.artifact_write.model_no_longer_holds import ModelNoLongerHolds
 
 #: What an element is called where neither its declaration nor the model gives it a name.
 UNNAMED = "an element without a name"
@@ -99,18 +101,6 @@ class HandWrittenBody:
             ],
             "directions": list(self.directions),
         }
-
-
-@dataclass(frozen=True)
-class ModelNoLongerHolds:
-    """What a diagram records that the model has since lost, which a reconcile asks the ownership question
-    about: the relations it recorded, as their ids state them, and the aliases its body declares for elements
-    gone from the model."""
-
-    relations: tuple[ConnectionRecord, ...] = ()
-    elements: frozenset[str] = frozenset()
-    #: The elements gone from the model whose declaration the body still holds, drawn again as their ids say.
-    entities: tuple[EntityRecord, ...] = ()
 
 
 def kept_by_hand(artifact_id: str, why: HandWrittenBody, *, regenerated_by: str, instead: str) -> str:
@@ -256,7 +246,7 @@ def written_by_hand(
         return None
     if gone is None:
         from src.infrastructure.app_bootstrap import process_runtime_catalogs  # noqa: PLC0415
-        from src.infrastructure.write.artifact_write._sync_ownership import lost_by_the_model  # noqa: PLC0415
+        from src.infrastructure.write.artifact_write.model_no_longer_holds import lost_by_the_model  # noqa: PLC0415
 
         gone = lost_by_the_model(frontmatter, body, store=repo, ontology=process_runtime_catalogs().ontology)
     lost = gone
