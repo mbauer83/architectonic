@@ -59,8 +59,9 @@ class DiagramPatch(BaseModel):
     add_entity_ids: list[str] = Field(default_factory=list, description=(
         "Model elements to draw as well, on a diagram drawn from the model. Full or short ids."))
     remove_entity_ids: list[str] = Field(default_factory=list, description=(
-        "Model elements to stop drawing. Each takes with it the relations it was an end of and its place in the "
-        "diagram's boxes; a box left without a member goes too. One the diagram does not draw is refused."))
+        "Model elements to stop drawing. Each takes with it the relations it was an end of, its place in the "
+        "diagram's boxes — a box left without a member goes too — and what the diagram states of its drawings: "
+        "its further drawings (occurrence), their labels and icons. One the diagram does not draw is refused."))
     add_connection_ids: list[str] = Field(default_factory=list, description=(
         "Model relations to draw as well. Both ends must be drawn, by the diagram or by this patch."))
     remove_connection_ids: list[str] = Field(default_factory=list, description=(
@@ -183,9 +184,14 @@ def _members_stated(
     diagram_entities: dict[str, object] | None, notices: list[str],
 ) -> tuple[dict[str, Any], list[str]]:
     """What the diagram edit is told for the patch's membership delta — the body drawn for the new members,
-    the two lists, and the boxes without the members that left — and the relations that left with an end."""
+    the two lists, and the boxes and the statements about drawings without the members that left — and the
+    relations that left with an end."""
+    from src.infrastructure.write.artifact_write.diagram_generated_body import instance_statements  # noqa: PLC0415
     from src.infrastructure.write.artifact_write.diagram_membership import drawn_for_edit  # noqa: PLC0415
-    from src.infrastructure.write.artifact_write.diagram_recorded_entities import groupings_without  # noqa: PLC0415
+    from src.infrastructure.write.artifact_write.diagram_recorded_entities import (  # noqa: PLC0415
+        groupings_without,
+        instance_statements_without,
+    )
 
     _refuse_members_the_diagram_does_not_list(parsed, verifier)
     frontmatter = parsed.frontmatter
@@ -193,16 +199,22 @@ def _members_stated(
     drawn = {stable_id(one) for one in entity_ids}
     recorded = as_optional_str_list(frontmatter.get("entity-ids-used")) or []
     gone = [one for one in recorded if stable_id(one) not in drawn]
+    # What the diagram states of a member that left leaves with it: its further drawings, labels and icons.
+    instances, further_gone = instance_statements(parsed, diagram_entities), []
+    if gone and instances:
+        instances, further_gone = instance_statements_without(instances, gone, notices)
+        diagram_entities = instances
     boxes = mapping_entries(frontmatter.get("authored-groupings"))
     drawing = drawn_for_edit(
         repo_root=root, store=store, verifier=verifier, artifact_id=str(frontmatter.get("artifact-id")), puml=None,
         entity_ids=entity_ids, connection_ids=connection_ids, manual_layout=None, diagram_entities=diagram_entities,
-        authored_groupings=groupings_without(boxes, gone, notices) if gone and boxes else None,
+        authored_groupings=groupings_without(boxes, [*gone, *further_gone], notices) if gone and boxes else None,
         rendering_options=None,
     )
     return {
         "puml": drawing.puml, "entity_ids_used": drawing.entity_ids_used,
         "connection_ids_used": drawing.connection_ids_used, "authored_groupings": drawing.authored_groupings,
+        "diagram_entities": diagram_entities,
     }, removed_connections
 
 
@@ -258,15 +270,16 @@ def patch_diagram(
     if isinstance(parts, PartsApplied):
         stated["diagram_entities"], stated["diagram_connections"] = split_diagram_entities(parts.diagram_entities)
         notices += parts.notices
-    if patch.set_bindings or patch.remove_binding_ids:
-        stated |= _bindings_stated(
-            patch, parsed.frontmatter, verifier, drawn_entities=stated.get("diagram_entities"))
-    if patch.states_members():  # last: the record a membership states is the one written
+    if patch.states_members():
         members, removed_connections = _members_stated(
             patch, parsed, root=root, store=store, verifier=verifier,
             diagram_entities=stated.get("diagram_entities"), notices=notices,
         )
         stated |= members
+    if patch.set_bindings or patch.remove_binding_ids:
+        # The record a membership states is the one written; a binding of a drawing that left goes with it.
+        stated = _bindings_stated(
+            patch, parsed.frontmatter, verifier, drawn_entities=stated.get("diagram_entities")) | stated
 
     written = edit_diagram(
         assert_write_root=assert_engagement_write_root, repo_root=root, verifier=verifier,

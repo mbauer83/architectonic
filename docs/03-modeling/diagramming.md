@@ -547,8 +547,9 @@ id the diagram does not hold is refused with that id. A removal other parts depe
 carried out as the type declares, with the answer naming what went with it (a lifeline takes its
 messages), or refused with the choices it waits for (a lane that holds steps: the lane to move them
 to). A removed model element takes the relations it was an end of, which the answer lists as
-`removed_connection_ids`, and its place in the diagram's boxes. An added relation needs both ends
-drawn.
+`removed_connection_ids`, and its place in the diagram's boxes. What the diagram states about its
+drawings goes too: its further drawings (`occurrence` items), and the `display_labels` and
+`display_icons` entries of each of its drawings. An added relation needs both ends drawn.
 
 The result is verified and drawn like any diagram write, and a dry run answers the same refusals.
 

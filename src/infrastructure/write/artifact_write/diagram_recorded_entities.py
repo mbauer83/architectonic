@@ -8,6 +8,11 @@ list. Connections were already reconciled against a new body; entities were not.
 The judgement is the domain's (`recorded_entities_not_drawn`), the one verification applies, so the
 write removes exactly what verification would have refused and nothing else. The groupings and the
 connection references that only a removed entity kept go with it, and every removal is named.
+
+What the diagram states about its drawings of a removed entity goes with it too
+(`instance_statements_without`): a further drawing of it, and the label and the icon of each of its
+instances. Left behind, a further drawing kept its `represents` binding, so the diagram went on naming
+an entity it had stopped drawing.
 """
 
 from __future__ import annotations
@@ -17,6 +22,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from src.application.artifacts.parsing import extract_declared_puml_aliases
+from src.application.diagram_occurrences import statements_without_the_drawings_of
 from src.application.modeling.diagram_identities import aliases_stated_in
 from src.domain.artifact_id import stable_conn_id, stable_id
 from src.domain.diagrams.recorded_references import (
@@ -118,6 +124,23 @@ def groupings_without(
         for label in pruned.emptied_labels
     )
     return pruned.groupings
+
+
+def instance_statements_without(
+    statements: Mapping[str, object], removed_entity_ids: list[str], warnings: list[str]
+) -> tuple[dict[str, object], list[str]]:
+    """*statements* without what they state of the entities a write removed, and the further drawings that
+    went: the ids a box may still name.
+
+    *statements* is what a diagram states about its drawings of model elements, with the element of each
+    further drawing on its item (`instance_statements`); what goes is the one reading's to say
+    (`statements_without_the_drawings_of`). An icon the diagram holds for itself that nothing shows any more
+    is the write's to drop (`prepared_local_icons`), as on every write. *warnings* gains a sentence for each
+    further drawing removed.
+    """
+    kept, went = statements_without_the_drawings_of(statements, removed_entity_ids)
+    warnings.extend(f"further drawing {occurrence} of an element no longer drawn was removed" for occurrence in went)
+    return kept, went
 
 
 def connections_a_body_draws(

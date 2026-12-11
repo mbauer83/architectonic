@@ -12086,7 +12086,7 @@ export interface components {
             remove_connection_ids?: string[];
             /**
              * Remove Entity Ids
-             * @description Model elements to stop drawing. Each takes with it the relations it was an end of and its place in the diagram's boxes; a box left without a member goes too. One the diagram does not draw is refused.
+             * @description Model elements to stop drawing. Each takes with it the relations it was an end of, its place in the diagram's boxes — a box left without a member goes too — and what the diagram states of its drawings: its further drawings (occurrence), their labels and icons. One the diagram does not draw is refused.
              */
             remove_entity_ids?: string[];
             /**
