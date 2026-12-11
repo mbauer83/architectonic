@@ -47,6 +47,9 @@ export function useFittedPanZoom(
 
   const { canvasStyle } = usePanTranslateStyle(tx, ty)
 
+  /** Where the picture's own origin was when the SVG was last sized: what a change of its extent is measured from. */
+  let sizedFrom: Point | null = null
+
   /**
    * Put the scale on the SVG's own `width`/`height` rather than in the wrapper's transform.
    *
@@ -63,6 +66,7 @@ export function useFittedPanZoom(
     const svgEl = svgContainer.value?.querySelector('svg') as SVGSVGElement | null
     const viewBox = svgEl?.viewBox?.baseVal
     if (!svgEl || !viewBox || viewBox.width <= 0 || viewBox.height <= 0) return
+    sizedFrom = { x: viewBox.x, y: viewBox.y }
     const width = Math.round(viewBox.width * scale.value)
     const height = Math.round(viewBox.height * scale.value)
     svgEl.setAttribute('width', `${width}px`)
@@ -76,6 +80,35 @@ export function useFittedPanZoom(
     svgEl.style.maxWidth = 'none'
     svgEl.style.maxHeight = 'none'
   }
+
+  /**
+   * The picture changed its own extent under the window — the edit canvas grows its view to take in a shape
+   * moved beyond it. The SVG is sized again at the scale it has, and the window is moved by as much as the
+   * picture's origin moved, so everything stays where it is on screen at the size it was.
+   *
+   * Without it the SVG kept its size in pixels over a larger extent: every move beyond the picture's edge drew
+   * the whole picture smaller while the zoom still read the same, and the window's own reckoning — what the
+   * overview shows, where a shape is revealed — no longer matched what was drawn.
+   */
+  const heldAtScale = () => {
+    const viewBox = (svgContainer.value?.querySelector('svg') as SVGSVGElement | null)?.viewBox?.baseVal
+    if (!viewBox || viewBox.width <= 0 || viewBox.height <= 0) return
+    if (sizedFrom) {
+      tx.value += (viewBox.x - sizedFrom.x) * scale.value
+      ty.value += (viewBox.y - sizedFrom.y) * scale.value
+    }
+    sizeSvgToScale()
+  }
+  // Only a change to the extent of the picture already there: a new picture arrives as a new element, and is
+  // framed by whoever mounted it.
+  const extentObserver = new MutationObserver((records) => {
+    const picture = svgContainer.value?.querySelector('svg')
+    if (records.some((record) => record.target === picture)) heldAtScale()
+  })
+  watch(svgContainer, (element) => {
+    extentObserver.disconnect()
+    if (element) extentObserver.observe(element, { subtree: true, attributes: true, attributeFilter: ['viewBox'] })
+  }, { immediate: true })
 
   // Every zoom is a resize of the SVG. Watched rather than done at the two call sites, so a future
   // third way of changing the scale cannot forget it.
@@ -265,7 +298,7 @@ export function useFittedPanZoom(
     resizeObserver.observe(el)
   })
 
-  onUnmounted(() => { resizeObserver?.disconnect(); stopGliding() })
+  onUnmounted(() => { resizeObserver?.disconnect(); extentObserver.disconnect(); stopGliding() })
 
   return {
     scale, tx, ty, fitScale, large, canvasStyle, isTransformed, onMouseDown, resetView, fitDiagramToViewport, fitWhole,
