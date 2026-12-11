@@ -2,7 +2,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from src.application.artifacts.document_part_edits import DocumentEditRefused, PartEdit
+from src.application.artifacts.document_part_edits import DocumentEditRefused, PartEdit, TableRowEdits
 from src.application.artifacts.document_schema import (
     document_id_prefix,
     get_document_schema,
@@ -43,6 +43,7 @@ from .boundary import assert_engagement_write_root, modification_stamp
 from .coerce import as_optional_str_list
 from .enterprise_edit_arguments import Interception, document_change, recorded_as_a_change
 from .single_write import as_the_writer_reads, published_through_a_transaction, published_through_a_transaction_unless
+from .table_write_findings import table_write_verification
 from .types import WriteResult
 from .verify import document_write_allowed, verify_document_write
 
@@ -293,6 +294,12 @@ def edit_document(
         repo_root=repo_root, written_to=target_path.parent, path_of=path_of,
     )
     verification = _verification_to_document_dict(target_path, preview_res)
+    if isinstance(part, TableRowEdits) and document_write_allowed(preview_res):
+        stood = verify_document_write(
+            verifier=verifier, desired_name=relative_path, content=path.read_text(encoding="utf-8"),
+            repo_root=repo_root, written_to=target_path.parent, path_of=path_of,
+        )
+        verification = table_write_verification(verification, preview_res.issues, stood.issues, part.table)
     warnings = [f"Will move document to group '{group}': {target_path}"] if moved and dry_run else []
 
     added_row_ids = list(edited.added_row_ids) if edited is not None else []

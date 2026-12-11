@@ -35,6 +35,8 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Collection, Iterator
+from dataclasses import replace
+from itertools import chain
 from typing import Any
 
 from src.application.artifacts.document_table_rows import DocumentTables, TypedCell, TypedRow, TypedTable
@@ -228,8 +230,12 @@ def document_table_issues(
                     )
                 )
             continue
-        issues.extend(_structure(table, loc))
-        issues.extend(_row_ids(table, loc))
-        issues.extend(_cells(table, tables, vocabulary, stored_id_of, loc))
-        issues.extend(_row_schema(table, loc))
+        issues.extend(
+            # Each says which table it is about, so a write of one table can tell its own findings apart.
+            replace(issue, details={"table": table.spec.name})
+            for issue in chain(
+                _structure(table, loc), _row_ids(table, loc),
+                _cells(table, tables, vocabulary, stored_id_of, loc), _row_schema(table, loc),
+            )
+        )
     return issues

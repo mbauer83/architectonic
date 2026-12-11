@@ -39,6 +39,7 @@ export const WriteVerificationSchema = Schema.Struct({
   ),
   valid: Schema.Boolean,
   issues: Schema.Array(VerificationIssueSchema),
+  other_warnings: Schema.optional(Schema.NullOr(Schema.Number)),
 })
 export type WriteVerification = typeof WriteVerificationSchema.Type
 

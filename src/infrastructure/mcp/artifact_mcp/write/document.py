@@ -265,6 +265,10 @@ def register(mcp: MCPServer) -> None:
             "not affected. An added row takes the table's next id, answered in added_row_ids. "
             "The write is verified as every document write is: a row still being filled in is "
             "written with warnings, a cell that cannot be read as its column's type is refused. "
+            "A write that is refused answers every finding. One that is written answers under "
+            "verification.issues the warnings it caused and the warnings about the table written, and "
+            "counts in verification.other_warnings the warnings the document already had elsewhere "
+            "(artifact_verify on the document lists them). "
             "Set dry_run=false to write the file. "
             "artifact_id: full (PREFIX@epoch.random.slug) or short (PREFIX@epoch.random) form."
         ),

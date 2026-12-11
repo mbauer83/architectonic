@@ -22,6 +22,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from pydantic import Field
+
 from src.application.verification.artifact_verifier_types import (
     SeverityLiteral,
     VerificationFileType,
@@ -76,3 +78,7 @@ class WriteVerificationResponse(Closed):
     file_type: VerificationFileType | None = None
     valid: bool
     issues: list[VerificationIssueResponse] = []
+    other_warnings: int | None = Field(None, description=(
+        "For a write of one table's rows that is allowed: how many warnings the document already had, outside "
+        "that table, which the write did not cause and `issues` therefore leaves out."
+    ))

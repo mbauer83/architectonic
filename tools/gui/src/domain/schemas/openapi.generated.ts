@@ -4104,6 +4104,9 @@ export interface paths {
          *     A change or a removal states the row it was based on. Where the row has since changed, the
          *     request is refused with 409 naming the row and both values, and nothing is written; edits of
          *     other rows are unaffected by it. An added row takes the next id, answered in `added_row_ids`.
+         *     A refused write answers every finding. One that is written answers under `verification.issues`
+         *     the warnings it caused and the warnings about the table written, and counts in
+         *     `verification.other_warnings` the warnings the document already had elsewhere.
          */
         patch: operations["documents_update_document_table"];
         trace?: never;
@@ -22421,6 +22424,11 @@ export interface components {
              * @default []
              */
             issues: components["schemas"]["VerificationIssueResponse"][];
+            /**
+             * Other Warnings
+             * @description For a write of one table's rows that is allowed: how many warnings the document already had, outside that table, which the write did not cause and `issues` therefore leaves out.
+             */
+            other_warnings?: number | null;
             /** Path */
             path?: string | null;
             /** Valid */
