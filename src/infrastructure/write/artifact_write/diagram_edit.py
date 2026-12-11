@@ -36,6 +36,7 @@ from ._empty_boxes import drawn_as, without_empty_boxes
 from ._workspace_id_refusal import refused_for_workspace_ids
 from .boundary import modification_stamp
 from .coerce import as_optional_str_list, mapping_entries
+from .diagram_binding_patch import bindings_of_elements_kept, bindings_restated
 from .diagram_body_drawing import DiagramElements, DrawnBody, body_drawn_from_elements, body_from_supplied_puml
 from .diagram_body_preparation import _restate_generated_declarations, _with_instances_restated
 from .diagram_delete import find_diagram_file
@@ -141,7 +142,6 @@ def edit_diagram(
     ``ValueError`` — use ``create_matrix`` (the ``artifact_create_matrix`` MCP
     tool) with ``artifact_id`` set instead.
     """
-    from src.application.modeling.binding_normalize import bindings_of_drawn_elements
     assert_write_root(repo_root)
     stored_derivations = derivations_as_stored(view_derivations, verifier.runtime_catalogs.derivation)
     view_derivations = stored_derivations.derivations
@@ -250,12 +250,9 @@ def edit_diagram(
         view_derivations if view_derivations is not None else (existing_vd or None)
     )
 
-    # Bindings: existing from file + new from caller, then normalize shorthand from entities
-    existing_raw_bindings = mapping_entries(fm.get("bindings"))
-    if diagram_entities is not None:
-        # The caller replaced the elements: a stored binding of one it took away goes with it.
-        existing_raw_bindings = bindings_of_drawn_elements(existing_raw_bindings, eff_diagram_entities)
-    merged_raw_bindings = list(bindings or []) if replace_bindings else existing_raw_bindings + list(bindings or [])
+    # Bindings: the caller's laid over the file's by id, then normalize shorthand from entities
+    merged_raw_bindings = list(bindings or []) if replace_bindings else bindings_restated(
+        bindings_of_elements_kept(fm, eff_diagram_entities if diagram_entities is not None else None), bindings or [])
     bound = bound_elements(eff_diagram_entities, merged_raw_bindings)
     clean_entities = bound.entities
 
