@@ -9,7 +9,10 @@ What PlantUML's activity notation gives each kind, measured on the pinned versio
 * an object node is a square-cornered box, `:Order\\n[paid]; <<object>>` — the `]` terminator of
   the notation's documentation is not accepted there and runs on into the next line;
 * an end is `stop`, `kill` or `detach`; none takes a label or a link, so like a fork it carries no
-  sentinel and is found on the picture by where it is drawn;
+  sentinel and is found on the picture by where it is drawn. Its label is set on the arrow into it
+  (`-> label;`), the one text the notation draws there; an arrow straight out of an arm's opening
+  carries the arm's label, which a label on the arrow replaces, so there the two are set one over the
+  other. A `kill` draws no arrow and so no label;
 * an else-if is `elseif (…) then (…)` between the `then` and the `else` arms; its condition carries no
   sentinel, because the decision's own `if` already draws the decision and a second sentinel would count
   it twice (W050);
@@ -18,6 +21,7 @@ What PlantUML's activity notation gives each kind, measured on the pinned versio
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Mapping
 from typing import Any
 
@@ -54,11 +58,27 @@ def emit_object(step: dict[str, Any], step_id: str, ctx: EmissionContext, lines:
     emit_step_note(step_id, ctx, lines)
 
 
+#: The line that opens an arm, and the label it gives the arm's first arrow.
+_OPENS_AN_ARM = re.compile(r"^(?:if .*\) then|elseif .*\) then|else|case) \((?P<label>.*)\)$")
+
+
+def _onto_the_arrow(label: str, before: str) -> str:
+    """The line that sets an end's *label* on the arrow into it, under the arm's own label where the arrow
+    is the first of an arm."""
+    arm = _OPENS_AN_ARM.match(before)
+    over = f"{arm['label']}\\n" if arm and arm["label"] not in ("", "…") else ""
+    return f"-> {over}{puml_text(label)};"
+
+
 def emit_end(step: dict[str, Any], step_id: str, ctx: EmissionContext, lines: list[str]) -> None:
     maybe_switch_lane(step_id, ctx, lines)
     keyword = _END_KEYWORDS.get(str(step.get("end_kind") or ""), "stop")
     before = next((line for line in reversed(lines) if not is_lane_header(line)), "")
-    lines.append("end" if keyword == "kill" and not before.startswith(_AFTER_A_STEP) else keyword)
+    drawn = "end" if keyword == "kill" and not before.startswith(_AFTER_A_STEP) else keyword
+    label = str(step.get("label") or "")
+    if label and drawn != "kill":
+        lines.append(_onto_the_arrow(label, before))
+    lines.append(drawn)
 
 
 def arm_label(label: str, first: str | None, ctx: EmissionContext, path: frozenset[str]) -> str:

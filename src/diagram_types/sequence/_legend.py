@@ -10,8 +10,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from src.diagram_types.sequence._lifelines import PARTICIPANT_FIGURES, participant_keyword
 from src.diagram_types.sequence._messages import DEFAULT_SORT, MESSAGE_GLYPHS
-from src.diagram_types.sequence.renderer import PARTICIPANT_FIGURES, participant_keyword
 from src.domain.diagrams.legend import DiagramLegend, DrawnDiagram
 from src.infrastructure.rendering.legend_marks import grouped_by_mark, kind_label, mark_rows
 

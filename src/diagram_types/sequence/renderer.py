@@ -24,39 +24,19 @@ from pathlib import Path
 from typing import Any
 
 from src.diagram_types.sequence._annotations import ANCHORED_KINDS, Annotations
+from src.diagram_types.sequence._lifelines import bound_names, build_alias_map, participant_lines
 from src.diagram_types.sequence._messages import MessageEnds, message_line
-from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.diagrams.rendering_options import RenderingChoices
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.domain.ontology_representation.ontology_protocol import DiagramRendererReferences
 from src.infrastructure.rendering.puml_label_wrapping import label_wrap_skinparams
 from src.infrastructure.rendering.puml_text_escaping import puml_line_text
 
-_PARTICIPANT_KEYWORD: dict[str, str] = {
-    "participant": "participant",
-    "actor": "actor",
-    "boundary": "boundary",
-    "control": "control",
-    "entity": "entity",
-    "database": "database",
-    "queue": "queue",
-}
-
-#: The figure PlantUML draws at the head of each participant's lifeline, in the words a legend shows: no
-#: character draws them, as none draws a corner shape.
-PARTICIPANT_FIGURES: dict[str, str] = {
-    "participant": "box",
-    "actor": "stick figure",
-    "boundary": "circle on a bar",
-    "control": "circle with an arrowhead",
-    "entity": "circle on a line",
-    "database": "cylinder",
-    "queue": "lying cylinder",
-}
-
 #: The operators PlantUML has a keyword for; every other declared operator (UML §17.6.2: seq, strict, neg,
 #: assert, ignore, consider) is drawn as a ``group`` whose tab names the operator and whose guard follows it.
 _KEYWORD_OPERATORS = frozenset({"alt", "opt", "loop", "par", "break", "critical", "group"})
+#: The operators whose label, stated without a guard, is drawn where the guard goes.
+_LABEL_IS_THE_GUARD = frozenset({"loop", "break", "critical"})
 
 
 class SequencePumlRenderer:
@@ -90,7 +70,7 @@ class SequencePumlRenderer:
         messages = _read_list(kd, "message")  # array order = sequence
         groupings = _read_list(kd, "grouping")
 
-        alias_map = _build_alias_map(lifelines, repo_root)
+        alias_map = build_alias_map(lifelines, repo_root)
         ends = MessageEnds(_build_single(kcs, "seq-from"), _build_single(kcs, "seq-to"), alias_map)
         msg_id_to_idx = {str(m["id"]): i for i, m in enumerate(messages)}
         annotations = Annotations(
@@ -102,7 +82,8 @@ class SequencePumlRenderer:
             *label_wrap_skinparams(self._config),
             f"title {puml_line_text(name)}",
             "",
-            *_participant_lines(lifelines, _read_list(kd, "participant_box"), alias_map),
+            *participant_lines(
+                lifelines, _read_list(kd, "participant_box"), alias_map, bound_names(lifelines, repo_root)),
         ]
 
         if lifelines:
@@ -158,37 +139,6 @@ def _read_list(kd: Mapping[str, object], key: str) -> list[dict[str, Any]]:
     return [item for item in raw if isinstance(item, dict) and item.get("id")]
 
 
-def _build_alias_map(lifelines: list[dict[str, Any]], repo_root: Path) -> dict[str, str]:
-    """Alias every lifeline by a normalized, stable identity — never a positional ``LL{n}``.
-
-    A bound lifeline's PUML alias must match what ``_diagram_context.py`` publishes as the
-    entity's ``source_alias``/``target_alias`` (both derive from
-    ``normalize_puml_alias(entity.display_alias)``); an unbound lifeline's alias must match
-    the ``display_alias`` the diagram-local entity extraction gives it, which is its own local
-    id (``_diagram_entity_extraction.extract_diagram_entities``). Either way the frontend
-    viewer extension resolves clicks/highlights against the diagram context's entity list — a
-    positional alias has no counterpart there and could never be matched.
-    """
-    from src.infrastructure.artifact_index import shared_artifact_index  # noqa: PLC0415
-
-    query = None
-    alias_map: dict[str, str] = {}
-    for ll in lifelines:
-        ll_id = ll.get("id")
-        if not ll_id:
-            continue
-        alias = normalize_puml_alias(str(ll_id))
-        entity_id = ll.get("entity_id")
-        if entity_id:
-            if query is None:
-                query = shared_artifact_index([repo_root])
-            entity = query.get_entity(str(entity_id))
-            if entity is not None and entity.display_alias:
-                alias = normalize_puml_alias(entity.display_alias)
-        alias_map[ll_id] = alias
-    return alias_map
-
-
 def _build_single(kcs: list[dict[str, object]], conn_type: str) -> dict[str, str]:
     return {
         str(kc["source"]): str(kc["target"])
@@ -204,50 +154,6 @@ def _read_operands(g: dict[str, Any]) -> list[dict[str, Any]]:
     if not isinstance(ops, list):
         return []
     return [op for op in ops if isinstance(op, dict)]
-
-
-def _participant_lines(
-    lifelines: list[dict[str, Any]], boxes: list[dict[str, Any]], alias_map: Mapping[str, str],
-) -> list[str]:
-    """Each lifeline's declaration, left to right, with every box drawn around the neighbouring ones it frames.
-
-    A box names its leftmost and rightmost lifeline; one whose ends are missing, reversed, or overlap a box already
-    drawn is left out (the declaration refuses all three: span ``nesting: disjoint``), never drawn half.
-    """
-    order = {str(ll.get("id") or ""): i for i, ll in enumerate(lifelines)}
-    opens: dict[int, tuple[dict[str, Any], int]] = {}
-    taken: set[int] = set()
-    for box in boxes:
-        first = order.get(str(box.get("first_lifeline_id") or ""))
-        last = order.get(str(box.get("last_lifeline_id") or ""))
-        if first is None or last is None or first > last or taken & set(range(first, last + 1)):
-            continue
-        taken |= set(range(first, last + 1))
-        opens[first] = (box, last)
-    lines: list[str] = []
-    closes_after: int | None = None
-    for index, ll in enumerate(lifelines):
-        if index in opens:
-            box, closes_after = opens[index]
-            label = str(box.get("label") or "")
-            lines.append(f'box "{puml_line_text(label)}"' if label else "box")
-        lines.append(_participant_line(ll, alias_map))
-        if index == closes_after:
-            lines.append("end box")
-            closes_after = None
-    return lines
-
-
-def participant_keyword(ll: Mapping[str, object]) -> str:
-    """The participant a lifeline is drawn as: its stated type where PlantUML has one, else a plain participant."""
-    return _PARTICIPANT_KEYWORD.get(str(ll.get("participant_type") or "participant"), "participant")
-
-
-def _participant_line(ll: dict[str, Any], alias_map: Mapping[str, str]) -> str:
-    ll_id = str(ll.get("id") or "")
-    label = str(ll.get("label") or ll_id)
-    keyword = participant_keyword(ll)
-    return f'{keyword} "{puml_line_text(label)}" as {alias_map.get(ll_id, ll_id)}'
 
 
 def _emit_messages_with_groupings(
@@ -315,22 +221,26 @@ def _grouping_open(g: dict[str, Any]) -> str:
 
     Single-word guards round-trip either way, which is why this survived: they are the common case.
 
+    A fragment's own ``label`` has no place on a keyword operator, whose one text is its guard: ``opt`` and
+    ``alt`` dropped it, and ``loop`` drew it and dropped the guard. Stated, it goes on the tab beside the
+    operator — ``group opt Only on weekdays [queue is open]`` — which closes and takes ``else`` as the keyword
+    does. A ``loop``, ``break`` or ``critical`` stating a label and no guard keeps the label as its guard.
+
     An operator PlantUML has no keyword for is a ``group`` whose first label is the operator — the fragment's tab
     reads ``strict``, ``neg``, … as UML draws it — and whose guard is ``group``'s own bracketed second label, which
     PlantUML draws beside the tab.
     """
     kind = str(g.get("kind") or "opt")
-    label = str(g.get("label") or "")
+    label = puml_line_text(str(g.get("label") or ""))
     ops = _read_operands(g)
-    first_guard = str(ops[0].get("guard") or "") if ops else ""
+    first_guard = puml_line_text(str(ops[0].get("guard") or "")) if ops else ""
 
     if kind not in _KEYWORD_OPERATORS:
         guard = first_guard or label
-        return f"group {kind} [{puml_line_text(guard)}]" if guard else f"group {kind}"
-    if kind == "group" and label:
-        return f"group {puml_line_text(label)}"
-    if kind in ("loop", "break", "critical") and label:
-        return f"{kind} {puml_line_text(label)}"
-    if first_guard:
-        return f"{kind} {puml_line_text(first_guard)}"
-    return kind
+        return f"group {kind} [{guard}]" if guard else f"group {kind}"
+    if not label:
+        return f"{kind} {first_guard}" if first_guard else kind
+    if kind in _LABEL_IS_THE_GUARD and not first_guard:
+        return f"{kind} {label}"
+    named = label if kind == "group" else f"{kind} {label}"
+    return f"group {named} [{first_guard}]" if first_guard else f"group {named}"

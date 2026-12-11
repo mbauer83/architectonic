@@ -29,7 +29,11 @@ from src.infrastructure.rendering.layout.plantuml_svg_reader import read_rendere
 from src.infrastructure.rendering.stated_aliases import aliases_stated_at
 from tests.support.rendered_pictures import RenderedModel, plantuml_available
 
-pytestmark = pytest.mark.skipif(not plantuml_available(), reason="PlantUML is not installed")
+pytestmark = [
+    pytest.mark.skipif(not plantuml_available(), reason="PlantUML is not installed"),
+    # A worker that has loaded tests/tools has the picture's rules switched off; these tests are about them.
+    pytest.mark.usefixtures("plantuml_syntax_check"),
+]
 
 _SCENE = "top-to-bottom"
 #: Where the customer is put, clear of everything else the scene draws, and how large it is drawn.
