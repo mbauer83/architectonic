@@ -89,13 +89,14 @@ const load = () => {
   contextQuery.run(svc.getDiagramContext(diagramId.value))
 }
 
+const containerRef = ref<HTMLElement | null>(null)
 const selection = useDiagramSvgSelection({
-  svc, router, svgHtml, detail, diagramEntities, diagramConnections, drilldownByEntityId, diagramId, reload: load,
+  svc, router, svgHtml, detail, diagramEntities, diagramConnections, drilldownByEntityId, diagramId,
+  viewport: containerRef, reload: load,
 })
 // `ref="svgContainer"` needs a top-level binding by that name: the composable's ref, aliased, not copied.
 const { svgContainer } = selection
 
-const containerRef = ref<HTMLElement | null>(null)
 const fullscreen = useFullscreen(containerRef)
 const panZoom = useFittedPanZoom(containerRef, svgContainer, fullscreen.isFullscreen)
 useDiagramLinksInView({ diagramId, diagramType: () => detail.value?.diagram_type, svgContainer,

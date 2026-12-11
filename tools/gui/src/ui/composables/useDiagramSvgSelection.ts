@@ -23,6 +23,19 @@ export interface DiagramSvgSelectionDetail {
   diagram_entities?: unknown
 }
 
+/** What a click lands on when it selects something: an element, a relation, or a part of an element. */
+const SELECTABLE = '[data-entity-id], [data-conn-id], [data-subpart]'
+
+/**
+ * Whether a click landed on the picture's background: on nothing selectable, and on the picture or on what
+ * holds it. A viewport also holds what is laid over the picture — its controls, a docked sidebar in
+ * fullscreen — and a click on one of those is addressed to it, so it holds no part of the picture.
+ */
+export const landsOnTheBackground = (target: EventTarget | null, picture: Element | null): boolean =>
+  target instanceof Element
+  && target.closest(SELECTABLE) === null
+  && (picture === null || target.contains(picture) || picture.contains(target))
+
 /**
  * Wires click-to-select interactivity into a rendered diagram SVG (entities, connections,
  * diagram-type-specific sub-parts, C4 drill-down badges) and owns the resulting selection
@@ -40,9 +53,13 @@ export function useDiagramSvgSelection(options: {
   diagramConnections: Ref<readonly DiagramConnection[]>
   drilldownByEntityId: Ref<Record<string, DrilldownTarget[]>>
   diagramId: Ref<string>
+  /** The window the picture is moved inside. A click on its bare surface, beside the picture, deselects too. */
+  viewport: Ref<HTMLElement | null>
   reload: () => void
 }) {
-  const { svc, router, svgHtml, detail, diagramEntities, diagramConnections, drilldownByEntityId, diagramId, reload } = options
+  const {
+    svc, router, svgHtml, detail, diagramEntities, diagramConnections, drilldownByEntityId, diagramId, viewport, reload,
+  } = options
 
   const viewerExtension = ref(lookupViewerExtension(detail.value?.diagram_type))
   watch(detail, (d) => { viewerExtension.value = lookupViewerExtension(d?.diagram_type) })
@@ -273,13 +290,14 @@ export function useDiagramSvgSelection(options: {
     // handler forgets to stop the event. A *drag* never arrives here — `usePanGesture` swallows the
     // click that follows a pan in the capture phase, which is the same reason an entity's own
     // handler is not fired by panning across it.
-    svgEl.addEventListener(
+    //
+    // Heard on the viewport, not on the picture: a picture fitted to its window leaves the window's
+    // own surface on either side of it, and that is where a reader clicks to mean "nothing". Heard on
+    // the `<svg>` alone, only the boxes drawn behind the elements were away from everything.
+    const surface = viewport.value ?? svgEl
+    surface.addEventListener(
       'click',
-      (ev) => {
-        const target = ev.target
-        if (target instanceof Element && target.closest('[data-entity-id], [data-conn-id], [data-subpart]')) return
-        clearSelection()
-      },
+      (ev) => { if (landsOnTheBackground(ev.target, svgContainer.value)) clearSelection() },
       { signal },
     )
 
