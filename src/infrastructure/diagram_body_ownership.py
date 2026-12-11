@@ -240,9 +240,11 @@ def written_by_hand(
     """Why the diagram stating *frontmatter* over *body* keeps a body the generator may not write again, or None
     where the body is the generator's.
 
-    *gone* is what the diagram records that the model has since lost, which a reconcile asks about. The body
-    is compared with the one generated before the loss — its relations drawn again as the ids state them —
-    and the elements gone are not counted: a generated body drew them once, so they are not the hand's.
+    *gone* is what the diagram records that the model has since lost; a reconcile states it, and for every
+    other write it is read off the diagram (`lost_by_the_model`). The body is compared with the one generated
+    before the loss — its relations drawn again as the ids state them — and the elements gone are not
+    counted: a generated body drew them once, so they are not the hand's. Uncounted only by a reconcile, a
+    relation the model had deleted read as drawn by hand to the next edit of the diagram.
 
     Compared only where the body is composed from the model (`diagram_body_is_reconcile_owned`). A type whose
     body is rendered from its own records, or drawn by a projector, has no hand-written body to keep: its
@@ -252,7 +254,12 @@ def written_by_hand(
         return HandWrittenBody(manual_layout=True)
     if not diagram_body_is_reconcile_owned(frontmatter, diagram_types):
         return None
-    lost = gone or ModelNoLongerHolds()
+    if gone is None:
+        from src.infrastructure.app_bootstrap import process_runtime_catalogs  # noqa: PLC0415
+        from src.infrastructure.write.artifact_write._sync_ownership import lost_by_the_model  # noqa: PLC0415
+
+        gone = lost_by_the_model(frontmatter, body, store=repo, ontology=process_runtime_catalogs().ontology)
+    lost = gone
     generated = render_composition(
         stored_composition(frontmatter), repo=repo, repo_root=repo_root, proposed_connections=lost.relations,
         proposed_entities=lost.entities,
