@@ -20,6 +20,7 @@ from src.domain.artifact_id import stable_id
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.artifact_index.events import AuthoritativeIndexMutationCommitted, event_bus
 from src.infrastructure.mcp import mcp_artifact_server as mcp
+from src.infrastructure.mcp.artifact_mcp.bulk.write_refusals import ROLLED_BACK
 from src.infrastructure.mcp.artifact_mcp.bulk_tools import (
     artifact_bulk_delete,
     artifact_bulk_write,
@@ -420,7 +421,8 @@ class TestErrorHandling:
         )
         assert "error" in results[0] or results[0]["wrote"] is False
         assert results[1]["wrote"] is False
-        assert "Skipped because an earlier batch item failed" in cast(str, results[1]["error"])
+        # Tried and staged on its own account, then not committed for the refused item's sake.
+        assert cast(str, results[1]["error"]).startswith("Rolled back: another item of this batch was refused")
         assert not list((repo / "model").rglob("*.md"))
 
         registry = ArtifactRegistry(shared_artifact_index(repo))
@@ -620,9 +622,9 @@ class TestConflictsAndDependencies:
         )
         assert len(results) == 3
         assert results[0]["wrote"] is False
-        assert results[0]["error"] == "Rolled back: a later item in this batch failed, so no changes were committed"
+        assert results[0]["error"] == ROLLED_BACK
         assert results[1]["wrote"] is False
-        assert results[1]["error"] == "Rolled back: a later item in this batch failed, so no changes were committed"
+        assert results[1]["error"] == ROLLED_BACK
         assert "already exists" in results[2]["error"]
 
     def test_same_ref_used_in_multiple_connections(self, repo: Path) -> None:

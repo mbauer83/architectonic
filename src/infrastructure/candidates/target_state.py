@@ -51,8 +51,11 @@ def apply_as_target_state(service: CandidateService, ref: str, *, dry_run: bool)
     """
     candidate = service.store.require(ref)
     application = application_of(candidate, service.store, service.registry)
-    refusal = application.refusal
-    plan = None if refusal else _plan(service, candidate)
+    plan = None if application.refusal else _plan(service, candidate)
+    # The write path is asked on a dry run as well: what it refuses is part of what would happen.
+    previewed = write_operations(replace(application, applying=plan.changes), service.root, dry_run=True) \
+        if plan and dry_run else None
+    refusal = application.refusal or (previewed.refusal if previewed else None)
     answer = _answer(candidate, application, plan, dry_run=dry_run, refusal=refusal)
     if refusal and not dry_run:
         raise CandidateConflict(refusal)

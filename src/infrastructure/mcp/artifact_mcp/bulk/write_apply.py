@@ -19,16 +19,7 @@ from src.infrastructure.write.artifact_write.boundary import assert_engagement_w
 
 from .common import resolve_ref, strip_content
 from .delete_apply import apply_single_delete
-
-
-def skipped_result(op: str, *, dry_run: bool, operation_id: str) -> dict[str, object]:
-    return {
-        "op": op,
-        "error": "Skipped because an earlier batch item failed",
-        "wrote": False,
-        "dry_run": dry_run,
-        "operation_id": operation_id,
-    }
+from .refused_items import RefusedItems, awaiting_result, verification_refusal
 
 
 def error_result(
@@ -56,16 +47,11 @@ def apply_create_entities(
     staged_root: Path,
     dry_run: bool,
     operation_id: str,
-) -> bool:
-    skipped = False
+    refused: RefusedItems,
+) -> None:
     for index, item in creates_ent:
         ref = item.get("_ref")
-        if skipped:
-            results[index] = skipped_result("create_entity", dry_run=dry_run, operation_id=operation_id)
-            continue
         try:
-            from src.domain.repository.groups import UNCATEGORIZED  # noqa: PLC0415
-
             result = artifact_write_ops.create_entity(
                 repo_root=staged_root,
                 verifier=build_artifact_verifier(None, catalogs=process_runtime_catalogs()),
@@ -89,13 +75,14 @@ def apply_create_entities(
             out = strip_content(_out(result, roots=(staged_root,), dry_run=False))
             out["op"] = "create_entity"
             results[index] = out
-            if ref:
+            if not result.wrote:
+                out["error"] = verification_refusal(out)
+                refused.refuse(index, item)
+            elif ref:
                 ref_map[ref] = str(out["artifact_id"])
-            skipped = skipped or not result.wrote
         except Exception as exc:  # noqa: BLE001
             results[index] = error_result("create_entity", exc, dry_run=dry_run, operation_id=operation_id)
-            skipped = True
-    return skipped
+            refused.refuse(index, item)
 
 
 def apply_add_connections(
@@ -107,15 +94,15 @@ def apply_add_connections(
     staged_root: Path,
     dry_run: bool,
     operation_id: str,
-    skipped: bool,
+    refused: RefusedItems,
     current_registry: Callable[[], ArtifactRegistry],
-) -> bool:
+) -> None:
     for index, item in creates_con:
-        if skipped:
-            results[index] = skipped_result("add_connection", dry_run=dry_run, operation_id=operation_id)
+        if (awaited := refused.awaited_by(item)) is not None:
+            results[index] = awaiting_result("add_connection", awaited, dry_run=dry_run, operation_id=operation_id)
+            refused.refuse(index, item)
             continue
         try:
-
             source = resolve_ref(item["source_entity"], ref_map)
             target = resolve_ref(item["target_entity"], ref_map)
             registry = current_registry()
@@ -141,11 +128,12 @@ def apply_add_connections(
             out = strip_content(_out(result, roots=(staged_root,), dry_run=False))
             out["op"] = "add_connection"
             results[index] = out
-            skipped = skipped or not result.wrote
+            if not result.wrote:
+                out["error"] = verification_refusal(out)
+                refused.refuse(index, item)
         except Exception as exc:  # noqa: BLE001
             results[index] = error_result("add_connection", exc, dry_run=dry_run, operation_id=operation_id)
-            skipped = True
-    return skipped
+            refused.refuse(index, item)
 
 
 def apply_edits(
@@ -157,16 +145,16 @@ def apply_edits(
     staged_root: Path,
     dry_run: bool,
     operation_id: str,
-    skipped: bool,
+    refused: RefusedItems,
     current_registry: Callable[[], ArtifactRegistry],
-) -> bool:
+) -> None:
     for index, item in edits:
         op = str(item.get("op", ""))
-        if skipped:
-            results[index] = skipped_result(op, dry_run=dry_run, operation_id=operation_id)
+        if (awaited := refused.awaited_by(item)) is not None:
+            results[index] = awaiting_result(op, awaited, dry_run=dry_run, operation_id=operation_id)
+            refused.refuse(index, item)
             continue
         try:
-
             registry = current_registry()
             verifier = build_artifact_verifier(registry, catalogs=process_runtime_catalogs())
             result = _apply_single_edit(
@@ -180,13 +168,14 @@ def apply_edits(
             out = strip_content(_out(result, roots=(staged_root,), dry_run=False))
             out["op"] = op
             results[index] = out
-            if (ref := item.get("_ref")) and out.get("artifact_id"):
+            if not result.wrote:
+                out["error"] = verification_refusal(out)
+                refused.refuse(index, item)
+            elif (ref := item.get("_ref")) and out.get("artifact_id"):
                 ref_map[str(ref)] = str(out["artifact_id"])
-            skipped = skipped or not result.wrote
         except Exception as exc:  # noqa: BLE001
             results[index] = error_result(op, exc, dry_run=dry_run, operation_id=operation_id)
-            skipped = True
-    return skipped
+            refused.refuse(index, item)
 
 
 def _with_refs_resolved(item: dict[str, Any], ref_map: dict[str, str]) -> dict[str, Any]:

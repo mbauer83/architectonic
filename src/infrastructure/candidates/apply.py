@@ -15,6 +15,7 @@ from typing import Any
 
 from src.application.change_sets.candidate_apply import Application
 from src.application.group_registry import load_group_registry
+from src.domain.provisional_reference import named_in_text
 from src.infrastructure.mcp.artifact_mcp.bulk.change_set_items import GroupName, Untranslatable, to_bulk_items
 from src.infrastructure.mcp.artifact_mcp.bulk.write import CHANGE_SET_OPS, write_batch
 from src.infrastructure.mcp.artifact_mcp.bulk.write_refusals import BATCH_VERIFICATION_FAILED
@@ -43,12 +44,12 @@ def write_operations(application: Application, root: Path, *, dry_run: bool) -> 
         )
     except Untranslatable as refusal:
         return Written(committed=False, refusal=str(refusal), operation_id=None)
+    batch = [*items.write, *items.delete]
     answer = write_batch(
-        items=[*items.write, *items.delete], accepted_ops=CHANGE_SET_OPS, tool_name="candidate_apply",
-        dry_run=dry_run, repo_root=str(root),
+        items=batch, accepted_ops=CHANGE_SET_OPS, tool_name="candidate_apply", dry_run=dry_run, repo_root=str(root),
     )
     return Written(
-        committed=bool(answer.get("committed")), refusal=_refusal_of(answer),
+        committed=bool(answer.get("committed")), refusal=_refusal_of(answer, batch),
         operation_id=str(answer.get("operation_id") or "") or None,
     )
 
@@ -59,21 +60,40 @@ def _slug_of_group(root: Path) -> GroupName:
     return lambda group: slugs.get(group, group)
 
 
-def _refusal_of(answer: dict[str, Any]) -> str | None:
-    """The write path's own reasons for refusing the batch, or None when it accepted it."""
+def _refusal_of(answer: dict[str, Any], batch: list[dict[str, Any]]) -> str | None:
+    """Every reason the write path refused the batch for, one to a line, or None when it accepted it.
+
+    Each item's reason is led by what the item does, since a rule's own words name types and not the
+    operation they refused. A finding only the verification of the whole makes names its file.
+    """
     rows = answer.get("items")
-    items: list[Any] = rows if isinstance(rows, list) else []
+    answered: list[Any] = rows if isinstance(rows, list) else []
     causes = [
-        str(item["error"]) for item in items
-        if isinstance(item, dict) and item.get("error") and not str(item["error"]).startswith(_NOT_THE_CAUSE)
+        f"{_what(item)}: {row['error']}" for item, row in zip(batch, answered, strict=False)
+        if isinstance(row, dict) and row.get("error") and not str(row["error"]).startswith(_NOT_THE_CAUSE)
     ]
     verification = answer.get("batch_verification")
     if isinstance(verification, dict) and verification.get("executed") and not verification.get("valid"):
         causes += [
-            f"{result.get('path')}: {issue.get('message')}"
+            f"{result.get('path')}: {issue.get('code')}: {issue.get('message')}"
             for result in verification.get("results", []) if isinstance(result, dict) and not result.get("valid")
             for issue in result.get("issues", []) if isinstance(issue, dict) and issue.get("severity") == "error"
         ]
     if causes or answer.get("failed_count"):
-        return " ".join(causes) or "The write path refused the operations."
+        return named_in_text("\n".join(causes), _names_created(batch)) or "The write path refused the operations."
     return None
+
+
+def _names_created(batch: list[dict[str, Any]]) -> dict[str, str]:
+    """What each alias of the batch stands for to a reader: the id chosen for it, or else its name."""
+    return {
+        str(item["_ref"]): str(item.get("artifact_id") or f"'{item.get('name')}'")
+        for item in batch if item.get("_ref")
+    }
+
+
+def _what(item: dict[str, Any]) -> str:
+    """What a bulk item does, in the words its operation was recorded in."""
+    if "source_entity" in item:
+        return f"{item.get('op')} {item['source_entity']} {item.get('connection_type')} {item.get('target_entity')}"
+    return f"{item.get('op')} {item.get('artifact_id') or item.get('name')}"

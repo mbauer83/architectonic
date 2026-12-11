@@ -103,6 +103,7 @@ li small { color: var(--muted); }
 .skipped { color: var(--muted); }
 .standing { font-size: 11px; font-weight: 600; padding: 0 5px; border-radius: 3px; background: var(--soft); }
 .standing--conflicting, .standing--drifted { color: var(--danger-strong); }
-.refusal { color: var(--danger-strong); margin: 6px 0 0; }
+/* One reason to a line, as the server states them. */
+.refusal { color: var(--danger-strong); margin: 6px 0 0; white-space: pre-line; }
 footer { display: flex; gap: 8px; margin-top: 8px; }
 </style>

@@ -26,7 +26,9 @@ def register(mcp: MCPServer) -> None:
         description=(
             "Change the model, the documents about it and the diagrams that draw it in one "
             "transaction: every item is staged, the repository is verified as a whole, and all of "
-            "them are written or none. Items are applied in stages, whatever order they are listed "
+            "them are written or none. Every item is tried, so one answer names each item that is "
+            "refused; an item naming what a refused item would have created says which item it "
+            "waits on. Items are applied in stages, whatever order they are listed "
             "in: entity creates, document creates, connection adds, edits, diagram creates and "
             "edits, then removals (diagrams, documents and connections before entities).\n"
             "op values: create_entity (artifact_type, name), "

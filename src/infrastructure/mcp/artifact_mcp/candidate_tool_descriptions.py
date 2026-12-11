@@ -90,7 +90,9 @@ CANDIDATE_APPLY = (
     "Write a draft or offered candidate's operations onto the model in one transaction, all or none, and "
     "mark it integrated. Refused while an operation conflicts or has drifted, or a candidate it stacks on is "
     "not integrated; operations already in the model are skipped. dry_run (default true) answers what would "
-    "be written and the refusal, if any, instead of raising it. operation_id is for artifact_get_operation."
+    "be written and the refusal, if any, instead of raising it. It runs the checks the write runs, so it is "
+    "refused for what the apply would be refused for: every reason, one to a line, each led by the operation "
+    "it refuses. operation_id is for artifact_get_operation."
 )
 
 CANDIDATE_APPLY_AS_TARGET_STATE = (
@@ -100,7 +102,8 @@ CANDIDATE_APPLY_AS_TARGET_STATE = (
     "Baseline and a Target plateau aggregating originals and replacements with a «gap» assessment associated "
     "with both. The originals are not changed; the candidate keeps its operations and is offered (state "
     "candidate) with its target_state recorded. Refused as candidate_apply is. dry_run (default true) answers "
-    "the generated operations and the target_state ids. Move it into the baseline with "
+    "the generated operations, the target_state ids and the refusal, if any: every reason the write would be "
+    "refused for, as candidate_apply's dry run states them. Move it into the baseline with "
     "candidate_move_into_baseline."
 )
 

@@ -288,7 +288,9 @@ it is now, keeping the value it asks for.
 `candidate_apply` writes every operation in one transaction and marks the candidate `integrated`.
 It is refused while an operation conflicts or has drifted, or while a candidate beneath it is not
 integrated. Operations already in the model are skipped. A dry run, the default, answers what would be
-written and the refusal, if any.
+written and the refusal, if any. It runs the checks the write runs: a relation the ontology does not
+permit or a property the attribute schema refuses is reported by the dry run. Every reason is stated,
+one to a line, each led by the operation it refuses.
 
 ### Applying as a target state
 
@@ -305,7 +307,8 @@ the elements it changes as they are:
 The Target plateau aggregates the added elements and the "(target)" copies. The Baseline plateau
 aggregates the originals they replace and the elements the candidate removes. An element type a plateau
 may not aggregate is left out and listed as `unheld`. Everything is written in one transaction and is
-refused as a direct apply is. A dry run, the default, answers the generated operations and the ids.
+refused as a direct apply is. A dry run, the default, answers the generated operations, the ids and
+the refusal, with every reason the write would be refused for.
 
 The candidate becomes `candidate` (offered) and records where its target state stands under
 `target-state`. While it stands, the candidate cannot be applied directly, deleted, returned to draft

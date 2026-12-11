@@ -14,7 +14,8 @@ from src.infrastructure.verification.verifier_factory import build_artifact_veri
 from src.infrastructure.write import artifact_write_ops
 
 from .common import resolve_ref, strip_content
-from .write_apply import error_result, skipped_result
+from .refused_items import RefusedItems, awaiting_result, verification_refusal
+from .write_apply import error_result
 
 
 def apply_create_documents(
@@ -26,9 +27,9 @@ def apply_create_documents(
     staged_root: Path,
     dry_run: bool,
     operation_id: str,
-    skipped: bool,
+    refused: RefusedItems,
     current_registry: Callable[[], ArtifactRegistry],
-) -> bool:
+) -> None:
     """Documents, created after the entities so a reference can point at one of them.
 
     `entity_refs` is what makes a document a *commentary* on the model: each entry — an id, or the
@@ -38,8 +39,9 @@ def apply_create_documents(
     """
     for index, item in creates_doc:
         ref = item.get("_ref")
-        if skipped:
-            results[index] = skipped_result("create_document", dry_run=dry_run, operation_id=operation_id)
+        if (awaited := refused.awaited_by(item)) is not None:
+            results[index] = awaiting_result("create_document", awaited, dry_run=dry_run, operation_id=operation_id)
+            refused.refuse(index, item)
             continue
         try:
             references = _reference_paths(item.get("entity_refs"), ref_map, current_registry)
@@ -63,13 +65,14 @@ def apply_create_documents(
             out = strip_content(_out(result, roots=(staged_root,), dry_run=False))
             out["op"] = "create_document"
             results[index] = out
-            if ref:
+            if not result.wrote:
+                out["error"] = verification_refusal(out)
+                refused.refuse(index, item)
+            elif ref:
                 ref_map[ref] = str(out["artifact_id"])
-            skipped = skipped or not result.wrote
         except Exception as exc:  # noqa: BLE001
             results[index] = error_result("create_document", exc, dry_run=dry_run, operation_id=operation_id)
-            skipped = True
-    return skipped
+            refused.refuse(index, item)
 
 
 def _reference_paths(

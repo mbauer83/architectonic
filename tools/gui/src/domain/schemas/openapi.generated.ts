@@ -8837,7 +8837,7 @@ export interface components {
             operation_id?: string;
             /**
              * Refusal
-             * @description Why the candidate cannot be applied, in the refusing rule's words.
+             * @description Why the candidate cannot be applied, in the refusing rules' words: every reason, one to a line. A dry run states what the write would be refused for.
              */
             refusal?: string;
             /**
@@ -9323,7 +9323,7 @@ export interface components {
             operations?: components["schemas"]["Fields"][];
             /**
              * Refusal
-             * @description Why the candidate cannot be applied, in the refusing rule's words.
+             * @description Why the candidate cannot be applied, in the refusing rules' words: every reason, one to a line. A dry run states what the write would be refused for.
              */
             refusal?: string;
             /**

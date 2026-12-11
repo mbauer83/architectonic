@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from src.application.verification.artifact_verifier import ArtifactRegistry
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.mcp.artifact_mcp.context import authoritative_callbacks_for
 from src.infrastructure.verification.verifier_factory import build_artifact_verifier
@@ -28,6 +29,7 @@ from .common import (
 )
 from .diagram_refs import collect_bulk_write_auto_sync_diagram_ids
 from .document_apply import apply_create_documents
+from .refused_items import RefusedItems
 from .staged_state import staged_registry, staged_store
 from .write_apply import (
     apply_add_connections,
@@ -164,85 +166,46 @@ def _execute_staged(
     clear_repo_caches, changed_paths = temp_repo_callbacks(staged_root)
     ref_map: dict[str, str] = {}
     results: dict[int, dict[str, object]] = {}
+    # Every item is tried: a refused one stops the commit, not the report of what else is refused.
+    refused = RefusedItems()
+
+    def current_registry() -> ArtifactRegistry:
+        return staged_registry(live_root=live_root, staged_root=staged_root, touched_paths=changed_paths)
+
     with staged_write_guard(staged_root):
-        skipped = apply_create_entities(
-            creates_ent,
-            ref_map=ref_map,
-            results=results,
-            clear_repo_caches=clear_repo_caches,
-            staged_root=staged_root,
-            dry_run=dry_run,
-            operation_id=operation_id,
+        apply_create_entities(
+            creates_ent, ref_map=ref_map, results=results, clear_repo_caches=clear_repo_caches,
+            staged_root=staged_root, dry_run=dry_run, operation_id=operation_id, refused=refused,
         )
-        skipped = apply_create_documents(
-            creates_doc,
-            ref_map=ref_map,
-            results=results,
-            clear_repo_caches=clear_repo_caches,
-            staged_root=staged_root,
-            dry_run=dry_run,
-            operation_id=operation_id,
-            skipped=skipped,
-            current_registry=lambda: staged_registry(
-                live_root=live_root,
-                staged_root=staged_root,
-                touched_paths=changed_paths,
-            ),
+        apply_create_documents(
+            creates_doc, ref_map=ref_map, results=results, clear_repo_caches=clear_repo_caches,
+            staged_root=staged_root, dry_run=dry_run, operation_id=operation_id, refused=refused,
+            current_registry=current_registry,
         )
-        skipped = apply_add_connections(
-            creates_con,
-            ref_map=ref_map,
-            results=results,
-            clear_repo_caches=clear_repo_caches,
-            staged_root=staged_root,
-            dry_run=dry_run,
-            operation_id=operation_id,
-            skipped=skipped,
-            current_registry=lambda: staged_registry(
-                live_root=live_root,
-                staged_root=staged_root,
-                touched_paths=changed_paths,
-            ),
+        apply_add_connections(
+            creates_con, ref_map=ref_map, results=results, clear_repo_caches=clear_repo_caches,
+            staged_root=staged_root, dry_run=dry_run, operation_id=operation_id, refused=refused,
+            current_registry=current_registry,
         )
-        skipped = apply_edits(
-            edits,
-            ref_map=ref_map,
-            results=results,
-            clear_repo_caches=clear_repo_caches,
-            staged_root=staged_root,
-            dry_run=dry_run,
-            operation_id=operation_id,
-            skipped=skipped,
-            current_registry=lambda: staged_registry(
-                live_root=live_root,
-                staged_root=staged_root,
-                touched_paths=changed_paths,
-            ),
+        apply_edits(
+            edits, ref_map=ref_map, results=results, clear_repo_caches=clear_repo_caches,
+            staged_root=staged_root, dry_run=dry_run, operation_id=operation_id, refused=refused,
+            current_registry=current_registry,
         )
         # Last: an entity is removed only once the connections the batch removes from it are gone.
-        skipped = apply_edits(
-            removals,
-            ref_map=ref_map,
-            results=results,
-            clear_repo_caches=clear_repo_caches,
-            staged_root=staged_root,
-            dry_run=dry_run,
-            operation_id=operation_id,
-            skipped=skipped,
-            current_registry=lambda: staged_registry(
-                live_root=live_root, staged_root=staged_root, touched_paths=changed_paths,
-            ),
+        apply_edits(
+            removals, ref_map=ref_map, results=results, clear_repo_caches=clear_repo_caches,
+            staged_root=staged_root, dry_run=dry_run, operation_id=operation_id, refused=refused,
+            current_registry=current_registry,
         )
 
-    if skipped:
+    committed, verification = False, unexecuted_batch_verification()
+    if refused:
         mark_batch_aborted_by_item_failure(
             indexed=indexed, results=results, dry_run=dry_run, operation_id=operation_id
         )
-
-    # Verification reads the staged repository as the batch left it, so a batch an item stopped has
-    # nothing to verify: it says so rather than answering with a verdict about a partial staging.
-    committed, verification = False, unexecuted_batch_verification()
-    if not skipped:
+        verification = _findings_in_what_was_staged(staged_root, live_root, changed_paths)
+    else:
         committed, verification = _sync_verify_and_commit(
             indexed=indexed,
             results=results,
@@ -273,6 +236,22 @@ def _execute_staged(
         committed=committed,
         batch_verification=verification,
     )
+
+
+def _findings_in_what_was_staged(staged_root: Path, live_root: Path, changed_paths: set[Path]) -> dict[str, object]:
+    """What verifying the staged items finds in a batch an item was refused in: findings, never a verdict.
+
+    Some refusals are only the verifier's to make — a property the attribute schema refuses on a created
+    entity, say — and a batch stopped by an item used to hide them until that item was fixed. The items a
+    refused one stopped were never staged, so nothing here is found for their absence. Not valid whatever
+    is found: the batch was refused. Not executed where nothing was staged to read.
+    """
+    if not changed_paths:
+        return unexecuted_batch_verification()
+    found = stage_batch_verification(
+        staged_root, changed_paths=changed_paths, directly_changed_paths=changed_paths, live_root=live_root,
+    )
+    return {**found, "valid": False}
 
 
 def _sync_verify_and_commit(

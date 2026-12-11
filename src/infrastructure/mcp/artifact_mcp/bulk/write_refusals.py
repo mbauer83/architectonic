@@ -18,6 +18,10 @@ BATCH_VERIFICATION_FAILED = (
 )
 
 
+#: What an item says that was staged on its own account in a batch another item stopped.
+ROLLED_BACK = "Rolled back: another item of this batch was refused, so no changes were committed"
+
+
 def unknown_op_items(
     *,
     indexed: list[tuple[int, dict[str, Any]]],
@@ -64,23 +68,23 @@ def mark_batch_aborted_by_item_failure(
     dry_run: bool,
     operation_id: str,
 ) -> None:
-    """Backfill a reason on items that succeeded during staging before a later
-    item failed. Without this, a caller cannot tell such an item apart from one
-    that silently no-op'd — items with their own real error (the failing item)
-    or an explicit "Skipped because..." (items after it) already carry one.
+    """Backfill a reason on items that were staged in a batch another item stopped.
+
+    Without this, a caller cannot tell such an item apart from one that silently no-op'd. A refused
+    item carries its own reason, and one that waited on a refused item says which.
     """
     for index, item in indexed:
         existing = results.get(index)
         if existing is None:
             results[index] = {
                 "op": str(item.get("op", "unknown")),
-                "error": "Skipped because an earlier batch item failed",
+                "error": "Skipped because another item of this batch was refused",
                 "wrote": False,
                 "dry_run": dry_run,
                 "operation_id": operation_id,
             }
         elif "error" not in existing:
-            existing["error"] = "Rolled back: a later item in this batch failed, so no changes were committed"
+            existing["error"] = ROLLED_BACK
 
 
 def mark_verification_failure(

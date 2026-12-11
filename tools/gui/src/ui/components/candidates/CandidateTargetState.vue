@@ -164,6 +164,7 @@ ul { margin: 4px 0 0; padding-left: 18px; }
 li { margin: 2px 0; }
 .edit { display: block; margin: 2px 0 4px; }
 .note { color: var(--muted); margin: 6px 0 0; }
-.refusal { color: var(--danger-strong); margin: 6px 0 0; }
+/* One reason to a line, as the server states them. */
+.refusal { color: var(--danger-strong); margin: 6px 0 0; white-space: pre-line; }
 footer { display: flex; gap: 8px; margin-top: 8px; }
 </style>

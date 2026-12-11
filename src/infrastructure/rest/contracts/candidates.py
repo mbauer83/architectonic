@@ -258,7 +258,10 @@ class CandidateApplication(NullsOmitted):
     candidate: str
     dry_run: bool
     integrated: bool = Field(description="Whether the operations were written and the candidate integrated.")
-    refusal: str | None = Field(None, description="Why the candidate cannot be applied, in the refusing rule's words.")
+    refusal: str | None = Field(
+        None, description="Why the candidate cannot be applied, in the refusing rules' words: every reason, one to "
+                          "a line. A dry run states what the write would be refused for.",
+    )
     operation_id: str | None = Field(None, description="The write's operation, when one ran.")
     standing: list[OperationStanding] = Field(
         description="Each operation's standing; those already there are skipped, the rest are written.",
@@ -281,7 +284,10 @@ class CandidateTargetStateApplication(NullsOmitted):
     candidate: str
     dry_run: bool
     applied: bool = Field(description="Whether the target state was written and recorded on the candidate.")
-    refusal: str | None = Field(None, description="Why the candidate cannot be applied, in the refusing rule's words.")
+    refusal: str | None = Field(
+        None, description="Why the candidate cannot be applied, in the refusing rules' words: every reason, one to "
+                          "a line. A dry run states what the write would be refused for.",
+    )
     operation_id: str | None = Field(None, description="The write's operation, when one ran.")
     standing: list[OperationStanding] = Field(description="Each of the candidate's own operations' standing.")
     target_state: TargetStateIds | None = Field(None, description="Where it stands, or would, once written.")
