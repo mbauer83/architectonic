@@ -22,6 +22,7 @@ from src.application.global_reference_endpoints import (
     EffectiveEndpoint,
     effective_endpoint,
 )
+from src.application.modeling.relationship_refusal import refusal_sentence
 from src.application.verification._verifier_rules_junction_ends import (
     check_junction_multiplicity,
     check_mediated_leg,
@@ -308,16 +309,8 @@ def check_connection_semantics(
         if ok:
             continue
 
-        alt_str = ", ".join(alternatives) if alternatives else "none"
         result.issues.append(
-            Issue(
-                Severity.ERROR,
-                "E126",
-                f"Relationship '{conn_type}' is not permitted from "
-                f"'{source_type}' to '{target_type}'. "
-                f"Permitted alternatives: {alt_str}.",
-                loc,
-            )
+            Issue(Severity.ERROR, "E126", refusal_sentence(conn_type, source_type, target_type, alternatives), loc)
         )
 
         if (

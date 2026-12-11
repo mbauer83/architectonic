@@ -28,6 +28,7 @@ from src.infrastructure.mcp.artifact_mcp import candidate_tools as mcp
 from src.infrastructure.rest.routers import candidate_target_state, candidates, state
 from tests.support.api_app import build_api_app
 from tests.support.rest_state import reset_state_for_test
+from tests.support.unwritable_candidates import rewrite_stored_operations
 
 _SERVES = "archimate-serving"
 _MINTED = re.compile(r"@\d+\.[A-Za-z0-9_-]+?\.")
@@ -73,14 +74,26 @@ def unwritable(root: Path, client: TestClient) -> str:
     recorded = client.post(f"/api/candidates/{ref}/operations", json={"based_on": version, "operations": [
         {"op": "create_entity", "artifact_id": port,
          "fields": {"artifact_type": "application-interface", "name": "Ledger port", "group": "uncategorized"}},
-        {"op": "add_connection", "source_entity": port, "connection_type": _SERVES, "target_entity": ledger},
-        {"op": "add_connection", "source_entity": posting, "connection_type": _SERVES, "target_entity": closing},
+        {"op": "add_connection", "source_entity": port, "connection_type": "archimate-association",
+         "target_entity": ledger},
+        {"op": "add_connection", "source_entity": posting, "connection_type": "archimate-flow",
+         "target_entity": closing},
         {"op": "create_entity", "artifact_id": generate_entity_id("APP", "Journal"),
          "fields": {"artifact_type": "application-component", "name": "Journal", "group": "uncategorized",
                     "properties": {"Source Repository": "https://example.org/ledger.git",
-                                   "Source Paths": 7}}},
+                                   "Source Paths": ["src/journal"]}}},
     ]})
     assert recorded.status_code == 200, recorded.text
+
+    def made_unwritable(operations: list[dict[str, Any]]) -> None:
+        for operation in operations:
+            if operation["op"] == "add_connection":
+                operation["connection_type"] = _SERVES
+            elif "properties" in operation["fields"]:
+                operation["fields"]["properties"]["Source Paths"] = 7
+
+    # Recording refuses each of these, so they are written as a hand edit of the stored record writes them.
+    rewrite_stored_operations(root, str(ref), made_unwritable)
     return str(ref)
 
 

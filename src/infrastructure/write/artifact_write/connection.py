@@ -4,6 +4,7 @@ from pathlib import Path
 
 from src.application.global_reference_endpoints import GLOBAL_REFERENCE_SOURCE_ERROR, effective_endpoint
 from src.application.modeling.artifact_write import format_outgoing_markdown
+from src.application.modeling.relationship_refusal import unpermitted_relationship
 from src.application.verification.artifact_verifier import ArtifactRegistry, ArtifactVerifier
 from src.domain.artifact_id import connection_id, stable_id
 from src.domain.modules.module_types import ConnectionTypeName, ElementClassName
@@ -82,17 +83,13 @@ def _validate_inputs(
     if src_type and tgt_type:
         # A GAR endpoint is judged as the type it references; the source-side invariant
         # above already excludes directed relationships FROM a global reference.
-        allowed = catalogs.connections.permissible_connection_types(src_type, tgt_type)
-        if connection_type not in allowed:
-            alt_str = ", ".join(allowed) if allowed else "none"
-            gar_note = " (resolved through the global reference)" if (
-                source_endpoint.is_global_reference or target_endpoint.is_global_reference
-            ) else ""
-            raise ValueError(
-                f"Relationship '{connection_type}' is not permitted from "
-                f"'{src_type}' to '{tgt_type}'{gar_note}. "
-                f"Permitted alternatives: {alt_str}."
-            )
+        through_reference = source_endpoint.is_global_reference or target_endpoint.is_global_reference
+        refusal = unpermitted_relationship(
+            catalogs.connections, connection_type, src_type, tgt_type,
+            note=" (resolved through the global reference)" if through_reference else "",
+        )
+        if refusal:
+            raise ValueError(refusal)
 
 
 def _assert_pair_writable(

@@ -70,7 +70,10 @@ CANDIDATE_RECORD = (
     "key for a keyed field), remove_entity, add_connection / edit_connection / remove_connection "
     "(source_entity, connection_type, target_entity), and drop (takes back what the candidate records about "
     "an entity or a connection, or one field of it). An edit of a field replaces an earlier one; an edit "
-    "back to the value beneath drops it. Ids in either spelling. " + VERSIONED
+    "back to the value beneath drops it. Ids in either spelling. Refused, with every refused edit named, where "
+    "the write would refuse it: a relation the ontology does not permit between its ends' types (an end the "
+    "candidate creates is judged as the type it is created as), or a property value its element type's "
+    "attribute schema cannot read. " + VERSIONED
 )
 
 CANDIDATE_EDIT = (

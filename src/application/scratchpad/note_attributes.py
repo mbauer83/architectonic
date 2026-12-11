@@ -15,53 +15,18 @@ carried as an ad-hoc property, which is permitted and worth knowing.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
-from src.application.verification._verifier_rules_schema import stated_property_issues
 from src.application.verification.artifact_verifier_types import Severity
+from src.application.verification.typed_property_values import AttributeSchemaSource, as_cells, typed_property_issues
 from src.domain.ontology_representation.classification_levels import ClassificationLevel
-from src.domain.ontology_representation.property_value import encode
 from src.domain.scratchpad import Note, NoteFinding, attribute_level_of
-
-#: The effective attribute schema of an element type under the specializations applied to it, or
-#: `None` where nothing declares one — which is a free schema, and nothing is checked.
-AttributeSchemaSource = Callable[[str, Sequence[str]], Mapping[str, Any] | None]
-
-#: The verifier's code for a property value that cannot be read as its declared type. Used for the
-#: one case the verifier never meets, because the entity write fails before it is reached: a value
-#: no property cell can hold at all.
-_UNREADABLE_VALUE = "E042"
 
 
 def free_attribute_schema(_element_type: str, _specializations: Sequence[str]) -> None:
     """No type declares a schema. What a caller with no repository to ask is given."""
     return None
-
-
-def adhoc_attribute_types(attributes: Mapping[str, object]) -> dict[str, str]:
-    """The type each attribute's value was written as, where it is not text.
-
-    An entity states the type of an attribute its schema does not declare beside its properties,
-    and reads the cell as text when it states none. A note holds typed values, so the statement is
-    read off them — which is what lets a number or a list written on a note still be one on the
-    entity. A schema-declared attribute ignores it: its type is the schema's.
-    """
-    return {str(name): kind for name, value in attributes.items() if (kind := _written_as(value))}
-
-
-def _written_as(value: object) -> str:
-    match value:
-        case bool():
-            return "boolean"
-        case int():
-            return "integer"
-        case float():
-            return "number"
-        case list():
-            return "array"
-        case _:
-            return ""
 
 
 def attribute_findings(
@@ -84,47 +49,17 @@ def attribute_findings(
     schema = schema_of(note.element_type, applied)
     if schema is None:
         return ()
-    cells, unreadable = _as_cells(note.attributes)
     declared: Mapping[str, Any] = schema.get("properties") or {}
     return (
-        *unreadable,
         *(
-            NoteFinding(
-                message=issue.message, blocks=issue.severity is Severity.ERROR, code=issue.code
-            )
-            for issue in stated_property_issues(
-                cells, schema, artifact_type=note.element_type,
-                attribute_types=adhoc_attribute_types(note.attributes), loc="",
-            )
+            NoteFinding(message=issue.message, blocks=issue.severity is Severity.ERROR, code=issue.code)
+            for issue in typed_property_issues(note.attributes, schema, artifact_type=note.element_type)
         ),
         *(
             NoteFinding(message=(
                 f"Attribute '{name}' is not declared for {note.element_type}; it is carried as an "
                 "ad-hoc property."
             ))
-            for name in sorted(cells) if name not in declared
+            for name in sorted(as_cells(note.attributes)) if name not in declared
         ),
     )
-
-
-def _as_cells(attributes: Mapping[str, object]) -> tuple[dict[str, str], list[NoteFinding]]:
-    """Each attribute as the property cell the entity write would store it in.
-
-    Encoded by the property codec, which is what that write does — so the verifier's rule then
-    reads exactly what it would read from the written file.
-    """
-    cells: dict[str, str] = {}
-    unreadable: list[NoteFinding] = []
-    for name, value in attributes.items():
-        try:
-            cells[str(name)] = encode(value)  # type: ignore[arg-type]  # refused below if not one
-        except TypeError:
-            unreadable.append(NoteFinding(
-                message=(
-                    f"Attribute '{name}' holds a {type(value).__name__}, which no property can: a "
-                    "property is text, a number, true or false, or a list of those."
-                ),
-                blocks=True,
-                code=_UNREADABLE_VALUE,
-            ))
-    return cells, unreadable

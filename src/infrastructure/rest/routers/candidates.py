@@ -109,7 +109,9 @@ def candidates_edit_candidate(artifact_id: str, body: CandidateEdit) -> dict[str
 )
 def candidates_record_operation(artifact_id: str, body: CandidateOperations) -> dict[str, Any]:
     """Merged per claim: an edit replaces the one before it, and an edit back to its base drops it. All the
-    edits are written or none; the answer is the record and its new version."""
+    edits are written or none; the answer is the record and its new version. Refused with 422, every refused
+    edit named, where the write would refuse it: a relation the ontology does not permit between its ends'
+    types, or a property value the attribute schema cannot read."""
     with refusals():
         return s.authorized_write(
             "candidates_record_operation", service().record, artifact_id, body.based_on,

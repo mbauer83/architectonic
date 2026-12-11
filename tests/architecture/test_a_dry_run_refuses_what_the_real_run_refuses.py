@@ -43,6 +43,7 @@ from tests.support.dry_run_probes import (
     Scene,
 )
 from tests.support.rest_state import reset_state_for_test
+from tests.support.unwritable_candidates import rewrite_stored_operations
 
 _SERVERS = (mcp_read, mcp_write, mcp_assurance_read, mcp_assurance_write)
 _HTTP_METHODS = frozenset({"get", "post", "put", "patch", "delete"})
@@ -123,6 +124,12 @@ def _made(answer: dict[str, Any]) -> str:
     return str(answer["artifact_id"])
 
 
+def _serving_between_the_functions(operations: list[dict[str, Any]]) -> None:
+    for operation in operations:
+        if operation["op"] == "add_connection":
+            operation["connection_type"] = "archimate-serving"
+
+
 @pytest.fixture
 def scene(root: Path, client: TestClient) -> Scene:
     def entity(artifact_type: str, name: str) -> str:
@@ -148,14 +155,17 @@ def scene(root: Path, client: TestClient) -> Scene:
         "based_on": created["version"], "operations": [
             {"op": "create_entity", "artifact_id": generate_entity_id("REQ", "Close on time"),
              "fields": {"artifact_type": "requirement", "name": "Close on time", "group": "uncategorized"}},
-            {"op": "add_connection", "source_entity": post, "connection_type": "archimate-serving",
+            {"op": "add_connection", "source_entity": post, "connection_type": "archimate-flow",
              "target_entity": close},
         ],
     })
     assert recorded.status_code == 200, recorded.text
+    # Recording refuses a relation the ontology forbids, so it is written as a hand edit of the record is.
+    rewrite_stored_operations(root, str(created["record"]["id"]), _serving_between_the_functions)
+    version = client.get(f"/api/candidates/{created['record']['id']}").json()["version"]
     return Scene(
         post=post, close=close, ledger=ledger, billing=billing, diagram=diagram, document=document,
-        unwritable_candidate=str(created["record"]["id"]), candidate_version=str(recorded.json()["version"]),
+        unwritable_candidate=str(created["record"]["id"]), candidate_version=str(version),
     )
 
 

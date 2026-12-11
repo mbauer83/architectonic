@@ -261,6 +261,12 @@ An edit names what it changes and the value it asks for. The server reads the va
 the model and the candidates beneath, and records it as the operation's base; the caller never states
 a base. Several edits are recorded in one call, in order, and either all of them are recorded or none.
 
+An edit the write of the candidate would refuse is refused when it is recorded, in the same words: a
+relation the ontology does not permit between the types of its two ends, and a property value the
+attribute schema of its element type cannot read. An end the candidate itself creates is judged by the
+type it is created as. Every refused edit of the call is named. Operations recorded earlier are not
+judged again; the dry run of an apply reports those.
+
 ```json
 {"based_on": "2af7398b5ba0bf27", "operations": [
   {"op": "create_entity", "fields": {"artifact_type": "application-component",

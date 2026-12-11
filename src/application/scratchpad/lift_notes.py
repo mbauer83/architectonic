@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from src.application.scratchpad.lift_plan import LiftItem, LiftTarget
-from src.application.scratchpad.note_attributes import adhoc_attribute_types
+from src.application.verification.typed_property_values import adhoc_attribute_types
 from src.domain.ontology_representation.classification_levels import ClassificationLevel
 from src.domain.scratchpad import LinkVerdict, Note, may_be_lifted, unreached_required
 

@@ -123,6 +123,14 @@ def reading_beneath(
     return compose(ChangeSet((), candidate.changes.repository_revision), live, beneath=sets_beneath(stack))
 
 
+def reading_with(
+    candidate: CandidateArchitecture, store: CandidateLookup, registry: ArtifactRegistry,
+) -> ModelReading:
+    """What *candidate*'s operations leave: the model with the stack beneath it and the candidate itself laid over."""
+    stack = stack_of(candidate, store.find)
+    return compose(candidate.changes, live_reading(stack, registry), beneath=sets_beneath(stack))
+
+
 def rebase(
     candidate: CandidateArchitecture, store: CandidateLookup, registry: ArtifactRegistry, revision: str,
 ) -> CandidateArchitecture:

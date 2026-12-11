@@ -37,6 +37,7 @@ from src.application.change_sets.candidate_reads import (
     comparison,
     created_beneath,
     reading_beneath,
+    reading_with,
     rebase,
     standing_report,
     wire_standing,
@@ -65,6 +66,7 @@ from src.infrastructure.app_bootstrap import get_module_registry
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.candidates.apply import write_operations
 from src.infrastructure.candidates.hosting import refuse_unless_it_hosts
+from src.infrastructure.candidates.record_checks import refuse_what_the_write_refuses
 from src.infrastructure.candidates.references import held_by
 from src.infrastructure.candidates.repository import (
     KIND,
@@ -277,6 +279,7 @@ class CandidateService:
     ) -> CandidateArchitecture:
         created = created_beneath(candidate, self.store)
         answerable = self._answerable(candidate)
+        before = candidate.changes.operations
         for edit in edits:
             intent = _with_minted_id(edit)
             named = [
@@ -288,6 +291,11 @@ class CandidateService:
             )
             beneath = reading_beneath(candidate, self.store, self.registry, named)
             candidate = recorded(candidate, intent, beneath, created)
+        # Judged once the whole list is laid over: an edit may name what a later one of the same call creates.
+        changed = [operation for operation in candidate.changes.operations if operation not in before]
+        refuse_what_the_write_refuses(
+            changed, reading_with(candidate, self.store, self.registry), self.registry, self.root,
+        )
         return candidate
 
     def compare(
