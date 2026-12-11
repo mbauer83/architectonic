@@ -44,6 +44,7 @@ _ENGAGEMENT_OPERATIONS: tuple[str, ...] = (
     "diagrams_arrange_diagram_layout",
     "diagrams_create_diagram",
     "diagrams_delete_diagram",
+    "diagrams_patch_diagram",
     "diagrams_patch_diagram_layout",
     "diagrams_replace_diagram",
     "diagrams_set_diagram_edge_label",

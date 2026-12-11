@@ -3475,7 +3475,12 @@ export interface paths {
         delete: operations["diagrams_delete_diagram"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Change part of a diagram
+         * @description Each field of the body is a delta over the stored diagram; what none names is kept. A dry run answers
+         *     the refusals and the content the write would store, and writes nothing.
+         */
+        patch: operations["diagrams_patch_diagram"];
         trace?: never;
     };
     "/api/diagrams/{artifact_id}/attribute-panel": {
@@ -12037,6 +12042,76 @@ export interface components {
             svg: string | null;
             /** Warnings */
             warnings: string[];
+        };
+        /**
+         * DiagramPatch
+         * @description What to change of a stored diagram. Each field is a delta; what none of them names stays as stored.
+         */
+        DiagramPatch: {
+            /**
+             * Add Connection Ids
+             * @description Model relations to draw as well. Both ends must be drawn, by the diagram or by this patch.
+             */
+            add_connection_ids?: string[];
+            /**
+             * Add Entity Ids
+             * @description Model elements to draw as well, on a diagram drawn from the model. Full or short ids.
+             */
+            add_entity_ids?: string[];
+            /**
+             * Dry Run
+             * @default true
+             */
+            dry_run: boolean;
+            /**
+             * Parts
+             * @description Changes to the diagram's own content, for a type drawn from its elements (sequence, activity, data-type, …), applied in order to the stored content, each under the type's declared rules: diagram.part.create {node, kind, fields, ends, at} / edit {node, fields — a field given as null is removed} / remove {node, resolution?} / move {node, at?, ends?} / connect {link, connection, source, target, fields} / disconnect {link}, and diagram.subpart.create / edit / remove / move for a part inside a node (an attribute, a literal). `node` is the id of an element or, for edit, of a connection. An id the diagram does not hold, or a removal that would leave a reference to nothing, is refused naming the ids.
+             */
+            parts?: components["schemas"]["DiagramPartCommand"][];
+            /**
+             * Remove Binding Ids
+             * @description Bindings to take away, by id. One the diagram does not hold is refused.
+             */
+            remove_binding_ids?: string[];
+            /**
+             * Remove Connection Ids
+             * @description Model relations to stop drawing; their ends stay. One the diagram does not draw is refused.
+             */
+            remove_connection_ids?: string[];
+            /**
+             * Remove Entity Ids
+             * @description Model elements to stop drawing. Each takes with it the relations it was an end of and its place in the diagram's boxes; a box left without a member goes too. One the diagram does not draw is refused.
+             */
+            remove_entity_ids?: string[];
+            /**
+             * Set Bindings
+             * @description Bindings to store: one whose id the diagram holds replaces that binding, any other is added.
+             */
+            set_bindings?: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
+         * DiagramPatchResponse
+         * @description What a patch wrote, and the relations it took off the diagram with an element it was asked to remove.
+         */
+        DiagramPatchResponse: {
+            /** Artifact Id */
+            artifact_id: string;
+            /** Content */
+            content: string | null;
+            /**
+             * Path
+             * @description POSIX path relative to the repository that contains the artifact.
+             */
+            path: string;
+            /** Removed Connection Ids */
+            removed_connection_ids: string[];
+            verification: components["schemas"]["WriteVerificationResponse"] | null;
+            /** Warnings */
+            warnings: string[];
+            /** Wrote */
+            wrote: boolean;
         };
         /**
          * DiagramPictureExtent
@@ -34446,6 +34521,115 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation error (bad or ambiguous write) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Write forbidden (e.g. admin mode not enabled, or mutation denied) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Artifact not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Write conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request body larger than the operation accepts; the details carry the limit */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Write temporarily rejected by the workspace gate (retryable) */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `rate_limited`: where accounts are served, the caller — or, before sign-in, its client address or every address together — is over a limit of the `limits:` settings for this operation; `Retry-After` and the details say when to ask again */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before asking again */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    diagrams_patch_diagram: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiagramPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiagramPatchResponse"];
+                };
             };
             /** @description Validation error (bad or ambiguous write) */
             400: {

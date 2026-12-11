@@ -105,6 +105,7 @@ MCP_PROBES: dict[str, McpProbe] = {
     "artifact_delete_entity": lambda s: {"artifact_id": s.ledger},
     "artifact_delete_diagram": lambda s: {"artifact_id": NO_DIAGRAM},
     "artifact_arrange_diagram": lambda s: {"artifact_id": NO_DIAGRAM, "patch": {}},
+    "artifact_patch_diagram": lambda s: {"artifact_id": s.diagram, "remove_entity_ids": [s.post]},
     "scratchpad_lift": lambda s: {"artifact_id": NO_PAD, "selection": ["n1"], "version": "v0"},
     "candidate_apply": lambda s: {"artifact_id": s.unwritable_candidate},
     "candidate_apply_as_target_state": lambda s: {"artifact_id": s.unwritable_candidate},
@@ -134,6 +135,9 @@ REST_PROBES: dict[str, RestProbe] = {
     ),
     "diagrams_create_diagram": lambda s: RestCall("POST", "/api/diagrams", _DIAGRAM_OF_NOTHING),
     "diagrams_replace_diagram": lambda s: RestCall("PUT", f"/api/diagrams/{NO_DIAGRAM}", _DIAGRAM_OF_NOTHING),
+    "diagrams_patch_diagram": lambda s: RestCall("PATCH", f"/api/diagrams/{s.diagram}", {
+        "remove_entity_ids": [s.post],
+    }),
     "diagrams_delete_diagram": lambda s: RestCall("DELETE", f"/api/diagrams/{NO_DIAGRAM}"),
     "diagrams_update_diagram_classifier_metadata": lambda s: RestCall(
         "PATCH", f"/api/diagrams/{NO_DIAGRAM}/entities/none/metadata", {"patch": {}},

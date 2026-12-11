@@ -83,8 +83,20 @@ EDIT_CONNECTION_ASSOCIATIONS_DESCRIPTION = (
     "source_entity/target_entity: full (PREFIX@epoch.random.slug) or short (PREFIX@epoch.random) form."
 )
 
+#: Said in one place: what each argument of the edit does to what is stored.
+EDIT_DIAGRAM_ARGUMENT_RULES = (
+    "What each argument does to what the diagram stores — REPLACES the whole set: diagram_entities, "
+    "diagram_connections, view_derivations, authored_groupings, keywords, stakeholders, concerns, viewpoint, "
+    "layout, and entity_ids / connection_ids as set out below. LAID OVER the stored ones by key: bindings (a "
+    "binding whose id is stored replaces that binding, any other is added; shorthand on an element is "
+    "normalized into one), edge_labels (null removes a key) and rendering_options. Every other field is set "
+    "when given and kept when omitted. To change one element, connection, member or binding and keep the "
+    "rest, call artifact_patch_diagram instead: its arguments are deltas, so a dry run of it shows nothing "
+    "else leaving. "
+)
+
 EDIT_DIAGRAM_DESCRIPTION = (
-    "Edit an existing diagram. "
+    "Edit an existing diagram. " + EDIT_DIAGRAM_ARGUMENT_RULES +
     "Binding modes (pass mode=): 'refresh-derivation'"
     " (requires derivation_id — runs strategy, returns diff + base_revision, no write); "
     "'apply-diff' (requires diff + base_revision — applies diff with stale-write check); "
@@ -126,7 +138,7 @@ EDIT_DIAGRAM_DESCRIPTION = (
     "belongs to one box, first declaration winning. The look is DERIVED — members all in one domain "
     "give that domain's look, members from several give the dashed ArchiMate grouping look — so omit "
     "stereotype unless you mean to override it. " + GROUPING_RULES_AND_IDS + " " + LAYOUT_ARGUMENT + " "
-    "Frontmatter fields updated if provided; bindings merges + normalizes shorthand. "
+    "Frontmatter fields updated if provided. "
     "ArchiMate occurrence edits may pass diagram_entities={'occurrence': "
     "[{'id': '<occurrence-id>', 'backing_entity_id': '<model-entity-id>'}]}; "
     "the occurrence id distinguishes the diagram element and visual_role is optional metadata. "

@@ -208,6 +208,7 @@ export const OPERATION_SUMMARIES: Readonly<Record<string, string>> = {
   "diagrams_list_diagram_type_entity_types": "Entity types a diagram type accepts",
   "diagrams_list_diagram_types": "List diagram types",
   "diagrams_list_diagrams": "List diagrams",
+  "diagrams_patch_diagram": "Change part of a diagram",
   "diagrams_patch_diagram_layout": "Change entries of a diagram's layout",
   "diagrams_preview_diagram": "Preview a diagram write (dry-run)",
   "diagrams_preview_diagram_layout_geometry": "Draw an unsaved diagram composition with layout keys",

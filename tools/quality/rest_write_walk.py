@@ -374,6 +374,16 @@ STEPS: tuple[Step, ...] = (
         },
     ),
     Step(
+        # A delta: the one relation the diagram draws is taken off and drawn again, the lists not restated.
+        "diagrams_patch_diagram", "PATCH",
+        lambda c: f"/api/diagrams/{_q(c.fixture_diagram)}",
+        lambda c: {
+            "remove_connection_ids": [c.backend.workspace.ids("connection")[0]],
+            "add_connection_ids": [c.backend.workspace.ids("connection")[0]],
+            "dry_run": False,
+        },
+    ),
+    Step(
         "diagrams_update_diagram_classifier_metadata", "PATCH",
         lambda c: (
             f"/api/diagrams/{_q(c.annotated[0])}/entities/{_q(c.annotated[1])}/metadata"

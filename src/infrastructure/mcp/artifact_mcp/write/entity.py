@@ -172,7 +172,7 @@ def register_guidance(mcp: MCPServer) -> None:
             "accepted_domains, own entity types, diagram_entities schema, optional puml_notes, and "
             "structure: every rule the type declares about a diagram's own content (kinds, what each "
             "lives in, bounds, ordering, deletion, arrangement) — what diagram.part.* commands in "
-            "artifact_replace_diagram are checked against.\n"
+            "artifact_patch_diagram and artifact_replace_diagram are checked against.\n"
             "• filter (list[str]): entity type guidance — create_when, never_create_when, "
             "permitted_connections (when the filter names types; a domain answers which types it "
             "holds, and the matrix is read by naming one), specializations (available specialization slugs for that "

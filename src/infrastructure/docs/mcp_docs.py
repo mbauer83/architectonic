@@ -95,7 +95,8 @@ _ARCH_WRITE_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ),
     (
         "Diagrams",
-        ("artifact_create_diagram", "artifact_edit_diagram", "artifact_replace_diagram", "artifact_arrange_diagram",
+        ("artifact_create_diagram", "artifact_edit_diagram", "artifact_replace_diagram", "artifact_patch_diagram",
+         "artifact_arrange_diagram",
          "artifact_delete_diagram", "artifact_create_matrix"),
     ),
     ("Viewpoints", ("artifact_viewpoint",)),

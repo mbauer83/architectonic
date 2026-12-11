@@ -85,6 +85,7 @@ looking entirely normal. See
 | Diagrams | `artifact_create_diagram` | Write | Create a diagram. |
 | Diagrams | `artifact_edit_diagram` | Destructive | Edit an existing diagram. |
 | Diagrams | `artifact_replace_diagram` | Destructive | Save a diagram whole, with its layout and any model edits, in one write. |
+| Diagrams | `artifact_patch_diagram` | Destructive | Change part of a diagram and leave the rest as stored. |
 | Diagrams | `artifact_arrange_diagram` | Destructive | Change a diagram's layout or groupings: exactly one of `patch` or `intents`. |
 | Diagrams | `artifact_delete_diagram` | Destructive | Delete a single diagram, including its rendered PNG/SVG output. |
 | Diagrams | `artifact_create_matrix` | Destructive | Create a markdown connection-matrix diagram. |

@@ -43,6 +43,12 @@ DIAGRAM_ROWS: tuple[RouteRow, ...] = (
         "PUT", "/api/diagrams/{artifact_id}", "detail", "diagrams_replace_diagram", TYPED,
         identity_parameters=_ID, mutation_domain="repository", timeout_class="derived-graph",
     ),
+    # A delta over the stored diagram — parts, members, bindings — where the PUT states it whole. It draws
+    # the diagram again, hence `derived-graph`.
+    RouteRow(
+        "PATCH", "/api/diagrams/{artifact_id}", "detail", "diagrams_patch_diagram", TYPED,
+        identity_parameters=_ID, mutation_domain="repository", timeout_class="derived-graph",
+    ),
     RouteRow(
         "DELETE", "/api/diagrams/{artifact_id}", "detail", "diagrams_delete_diagram", TYPED,
         identity_parameters=_ID, mutation_domain="repository",

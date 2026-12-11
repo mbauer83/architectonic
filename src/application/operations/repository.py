@@ -90,6 +90,13 @@ OPERATIONS = (
         cost="heavy",
     ),
     Operation(
+        "diagrams_patch_diagram",
+        "write",
+        r.repository("diagram", "artifact_id"),
+        "artifact_patch_diagram",
+        cost="heavy",
+    ),
+    Operation(
         "diagrams_delete_diagram",
         "write",
         r.repository("diagram", "artifact_id"),

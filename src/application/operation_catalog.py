@@ -40,6 +40,8 @@ _REPLACE = frozenset({"diagrams_replace_diagram", "artifact_replace_diagram"})
 _ARRANGE = frozenset({"diagrams_arrange_diagram_layout", "artifact_arrange_diagram"})
 _PATCH = frozenset({"diagrams_patch_diagram_layout", "artifact_arrange_diagram"})
 _LAYOUT = _REPLACE | _ARRANGE | _PATCH
+#: A delta of a diagram's own parts, members and bindings: the rest stays as stored.
+_PATCH_DIAGRAM = frozenset({"diagrams_patch_diagram", "artifact_patch_diagram"})
 _RECORD = frozenset({"candidates_record_operation", "candidate_record"})
 
 COMPOSE = "diagram.compose"
@@ -207,7 +209,7 @@ OPERATION_CATALOG: Mapping[str, CatalogOperation] = {
     **{name: CatalogOperation(summary, carriers) for name, (summary, carriers) in _ARTIFACT_WRITES.items()},
     COMPOSE: CatalogOperation(
         "Change what a diagram draws: add or remove elements, relations and occurrences, its boxes and their members",
-        _REPLACE | _ARRANGE,
+        _REPLACE | _ARRANGE | _PATCH_DIAGRAM,
     ),
     PLACE: CatalogOperation("Move or size an element or a box on a diagram", _LAYOUT),
     ROUTE: CatalogOperation("Change a relation's route, its ends or its label's place", _LAYOUT),

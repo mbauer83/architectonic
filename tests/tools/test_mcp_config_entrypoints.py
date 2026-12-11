@@ -227,6 +227,8 @@ def test_architecture_write_mount_annotations_match_expected_intent() -> None:
         "artifact_arrange_diagram": (False, True, False, False),
         # Replaces the diagram whole, and may delete or edit elements in the same write.
         "artifact_replace_diagram": (False, True, False, False),
+        # Destructive: a part, a member or a binding it names is removed.
+        "artifact_patch_diagram": (False, True, False, False),
         "artifact_delete_diagram": (False, True, False, False),
         # create_matrix is also its content-upsert operation when artifact_id already exists.
         "artifact_create_matrix": (False, True, False, False),

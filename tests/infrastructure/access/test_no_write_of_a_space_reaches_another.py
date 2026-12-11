@@ -92,6 +92,7 @@ _ADDRESSED: dict[str, dict[str, Any] | None] = {
     "connections_delete_connection": None,
     "connections_update_connection_associations": {"add_entities": [OPEN_A]},
     "diagrams_replace_diagram": _DIAGRAM,
+    "diagrams_patch_diagram": {"add_entity_ids": [OPEN_A]},
     "diagrams_delete_diagram": None,
     "diagrams_update_diagram_classifier_metadata": {"patch": {"description": "Defaced."}},
     "diagrams_update_diagram_attribute_metadata": {"patch": {"description": "Defaced."}},
@@ -116,6 +117,10 @@ _NAMING: dict[str, tuple[tuple[str, dict[str, Any]], ...]] = {
     ),
     "diagrams_create_diagram": (("/api/diagrams", {**_DIAGRAM, "group": "open", "entity_ids": [_X]}),),
     "diagrams_replace_diagram": ((f"/api/diagrams/{OPEN_VIEW}", {**_DIAGRAM, "entity_ids": [OPEN_A, _X]}),),
+    "diagrams_patch_diagram": (
+        (f"/api/diagrams/{OPEN_VIEW}", {"add_entity_ids": [_X]}),
+        (f"/api/diagrams/{OPEN_VIEW}", {"remove_entity_ids": [_X]}),
+    ),
     "matrices_create_matrix": (
         ("/api/matrices", {**_MATRIX, "entity_ids": [OPEN_A, _X]}),
         ("/api/matrices", {**_MATRIX, "from_entity_ids": [OPEN_A], "to_entity_ids": [_X]}),

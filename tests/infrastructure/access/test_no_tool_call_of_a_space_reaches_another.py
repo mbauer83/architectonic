@@ -95,6 +95,12 @@ _ASKED: dict[str, tuple[tuple[dict[str, Any], tuple[str, ...], str], ...]] = {
         ({"artifact_id": _X, "replacement": _PICTURE}, (SHUT_VIEW, CROSSING_VIEW), _NO_VIEW),
         ({"artifact_id": OPEN_VIEW, "replacement": {**_PICTURE, "entity_ids": [OPEN_A, _X]}}, (SHUT_A,), _NO_ENTITY),
     ),
+    "artifact_patch_diagram": (
+        ({"artifact_id": _X, "remove_binding_ids": ["b"]}, (SHUT_VIEW, CROSSING_VIEW), _NO_VIEW),
+        ({"artifact_id": _X, "add_entity_ids": [OPEN_A]}, (SHUT_VIEW, CROSSING_VIEW), _NO_VIEW),
+        ({"artifact_id": OPEN_VIEW, "add_entity_ids": [_X]}, (SHUT_A,), _NO_ENTITY),
+        ({"artifact_id": OPEN_VIEW, "remove_entity_ids": [_X]}, (SHUT_A,), _NO_ENTITY),
+    ),
     "artifact_delete_diagram": (({"artifact_id": _X}, (SHUT_VIEW, CROSSING_VIEW), _NO_VIEW),),
     "artifact_create_matrix": (
         ({"name": "Widget matrix", "matrix_markdown": "| | a |\n|---|---|\n| b | |\n", "group": "open",

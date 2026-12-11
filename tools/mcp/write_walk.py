@@ -378,6 +378,15 @@ WRITE_CALLS: tuple[WriteCall, ...] = (
             },
         },
     ),
+    # A patch names what changes: one member leaves, and comes back, without the lists being restated.
+    WriteCall(
+        "artifact_patch_diagram",
+        lambda c: {"artifact_id": c.created["diagram"], "remove_entity_ids": [c.fixture_entity], "dry_run": False},
+    ),
+    WriteCall(
+        "artifact_patch_diagram",
+        lambda c: {"artifact_id": c.created["diagram"], "add_entity_ids": [c.fixture_entity], "dry_run": False},
+    ),
     # A grouping intent regenerates the body for the new groupings, in the same write as the layout.
     WriteCall(
         "artifact_arrange_diagram",

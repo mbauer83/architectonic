@@ -47,6 +47,7 @@ from src.infrastructure.mcp.artifact_mcp.notice_tools import (  # noqa: F401
     register_notice_read_tools,
     register_notice_write_tools,
 )
+from src.infrastructure.mcp.artifact_mcp.patch_tools import register_patch_tools
 from src.infrastructure.mcp.artifact_mcp.review_tools import (  # noqa: F401
     artifact_accept_changes,
     artifact_list_reviews,
@@ -131,6 +132,7 @@ mcp_write = OperationServer(
 register_write_tools(mcp_write)
 register_edit_tools(mcp_write)
 register_layout_tools(mcp_write)
+register_patch_tools(mcp_write)
 register_scratchpad_write_tools(mcp_write)
 register_change_write_tools(mcp_write)
 register_review_write_tools(mcp_write)
