@@ -77,7 +77,7 @@ def verification_refusal(staged: dict[str, object]) -> str:
     a caller looking for the cause found none.
     """
     verification = staged.get("verification")
-    issues = verification.get("issues", []) if isinstance(verification, dict) else []
+    issues: list[object] = verification.get("issues", []) if isinstance(verification, dict) else []
     errors = [
         f"{issue.get('code')}: {issue.get('message')}"
         for issue in issues if isinstance(issue, dict) and issue.get("severity") == "error"

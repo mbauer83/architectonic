@@ -48,8 +48,9 @@ from src.domain.modules.module_types import ConnectionTypeName, EntityTypeName
 from src.domain.ontology_representation.target_state_relations import TargetStateRelations
 from src.infrastructure.app_bootstrap import get_module_registry
 from src.infrastructure.candidates.apply import Written, write_operations
+from src.infrastructure.candidates.minted_ids import minted_entity_id
 from src.infrastructure.candidates.repository import CandidateConflict
-from src.infrastructure.candidates.service import CandidateService, minted_entity_id
+from src.infrastructure.candidates.service import CandidateService
 
 #: The state a candidate is in while its target state is in the model: offered, and no longer drafted.
 OFFERED: CandidateState = "candidate"

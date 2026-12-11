@@ -51,21 +51,19 @@ from src.application.change_sets.recorded_form import operation_to_mapping
 from src.application.change_sets.recorded_form import to_mapping as set_to_mapping
 from src.application.change_sets.recording import recorded
 from src.application.change_sets.stacking import drawn_on, stack_of
-from src.application.identifier_allocator import get_default_allocator
 from src.application.modeling.artifact_write import generate_entity_id
 from src.application.modeling.diagram_layout_statement import DeclaresElementKinds
 from src.application.response_shaping import page_body
 from src.application.verification.artifact_verifier_registry import ArtifactRegistry
 from src.application.viewpoints.placed_occurrences import resolve_placed_entities
 from src.domain.artifact_id import canonical_entity_key
-from src.domain.modules.module_types import EntityTypeName
 from src.domain.ontology_representation.artifact_types import DiagramRecord
 from src.domain.paging import PageRequest, SortKey, page_in_order
 from src.domain.repository.repo_default_stress_analysis import STRESS_ANALYSIS
-from src.infrastructure.app_bootstrap import get_module_registry
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.candidates.apply import write_operations
 from src.infrastructure.candidates.hosting import refuse_unless_it_hosts
+from src.infrastructure.candidates.minted_ids import with_minted_id
 from src.infrastructure.candidates.record_checks import refuse_what_the_write_refuses
 from src.infrastructure.candidates.references import held_by
 from src.infrastructure.candidates.repository import (
@@ -281,7 +279,7 @@ class CandidateService:
         answerable = self._answerable(candidate)
         before = candidate.changes.operations
         for edit in edits:
-            intent = _with_minted_id(edit)
+            intent = with_minted_id(edit)
             named = [
                 str(intent[part]) for part in ("artifact_id", "source_entity", "target_entity") if intent.get(part)
             ]
@@ -361,26 +359,6 @@ def _a_draft(candidate: CandidateArchitecture, done: str) -> CandidateArchitectu
             "(candidate_edit, or PATCH, with state draft)."
         )
     raise CandidateConflict(f"{candidate.id} is {candidate.state}, which is final; only a draft is {done}.")
-
-
-def _with_minted_id(edit: Mapping[str, Any]) -> Mapping[str, Any]:
-    """*edit*, or for a create that names no id, the create with one minted as the write path mints one."""
-    if edit.get("op") != "create_entity" or edit.get("artifact_id"):
-        return edit
-    fields: Mapping[str, Any] = edit.get("fields") or {}
-    minted = minted_entity_id(str(fields.get("artifact_type") or ""), str(fields.get("name") or ""))
-    return {**edit, "artifact_id": minted}
-
-
-def minted_entity_id(artifact_type: str, name: str) -> str:
-    """A new id for an entity of *artifact_type* named *name*, minted as the write path mints one."""
-    info = get_module_registry().find_entity_type(EntityTypeName(artifact_type))
-    if info is None:
-        raise ValueError(
-            f"A new entity names its artifact_type, and {artifact_type!r} is not one: see the "
-            "entity types `artifact_help` lists."
-        )
-    return str(get_default_allocator().allocate(prefix=info.prefix, name_hint=name))
 
 
 def _header_names(header: Mapping[str, Any]) -> tuple[str, ...]:

@@ -43,9 +43,9 @@ def evaluation(service: CandidateService, ref: str) -> dict[str, Any]:
                     known=[one.id for one in candidates], frameworks=repository_perspectives(service.root))
     # An architecture that is a stored integration says which candidates it holds, so its verdicts are tied
     # to them: a later integration of the same candidates is another architecture, judged apart.
-    holds = {one.id: list(one.integrates) for one in candidates if one.integrates}
+    holds = {canonical_entity_key(one.id): list(one.integrates) for one in candidates if one.integrates}
     architectures = [
-        line | ({"integrates": holds[line["architecture"]]} if line["architecture"] in holds else {})
+        line | ({"integrates": held} if (held := holds.get(canonical_entity_key(line["architecture"]))) else {})
         for line in read["architectures"]
     ]
     return {
