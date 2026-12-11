@@ -25,6 +25,7 @@ from typing import Any
 
 from src.application.response_contract import NARROWING_ARGUMENTS
 from src.infrastructure.mcp.read_tool_responses import READ_TOOL_RESPONSES
+from tests.support.registered_mcp_tools import registered_mcp_tools
 
 DOES_NOT_GROW_WITH_CONTENT: Mapping[str, str] = {
     "artifact_query_stats": "counts by type, domain and status: as many rows as the ontology has of those",
@@ -63,20 +64,6 @@ ANSWERED_WHOLE: Mapping[str, str] = {
 ANSWERED_WHOLE_CEILING = 14
 
 
-def _registered_tools() -> dict[str, Any]:
-    from src.infrastructure.mcp.mcp_artifact_server import mcp_read, mcp_write  # noqa: PLC0415
-    from src.infrastructure.mcp.mcp_assurance_server import (  # noqa: PLC0415
-        mcp_assurance_read,
-        mcp_assurance_write,
-    )
-
-    return {
-        tool.name: tool
-        for server in (mcp_read, mcp_write, mcp_assurance_read, mcp_assurance_write)
-        for tool in server._tool_manager.list_tools()  # noqa: SLF001
-    }
-
-
 def _takes_no_narrowing_argument(tool: Any) -> bool:
     return not set(NARROWING_ARGUMENTS) & set((tool.parameters or {}).get("properties") or {})
 
@@ -92,7 +79,7 @@ def _answered_whole() -> set[str]:
 def _without_a_remedy() -> set[str]:
     """Of those, the registered tools that take no narrowing argument. A mount this process does not
     register (the assurance tools without their store) is not judged, and its entries stand."""
-    tools = _registered_tools()
+    tools = registered_mcp_tools()
     return {name for name in _answered_whole() if name in tools and _takes_no_narrowing_argument(tools[name])}
 
 
@@ -107,7 +94,7 @@ def test_every_read_answered_whole_is_bounded_or_named_as_a_debt() -> None:
 
 def test_a_read_stands_in_one_register_and_only_while_it_has_no_remedy() -> None:
     both = set(DOES_NOT_GROW_WITH_CONTENT) & set(ANSWERED_WHOLE)
-    tools = _registered_tools()
+    tools = registered_mcp_tools()
     entered = set(DOES_NOT_GROW_WITH_CONTENT) | set(ANSWERED_WHOLE)
     stale = (entered - _answered_whole()) | {
         name for name in entered if name in tools and not _takes_no_narrowing_argument(tools[name])

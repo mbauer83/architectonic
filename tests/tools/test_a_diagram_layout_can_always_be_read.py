@@ -45,6 +45,7 @@ from src.infrastructure.write.artifact_write.parse_existing import parse_diagram
 from tests.support.api_app import build_api_app
 from tests.support.diagram_layout_pages import whole_arrangement
 from tests.support.mcp_client_session import answer_as_a_client
+from tests.support.page_walks import every_page
 from tests.support.rendered_pictures import plantuml_available
 from tests.support.rest_state import reset_state_for_test
 
@@ -133,11 +134,7 @@ def _page(diagram: str, **arguments: object) -> dict[str, Any]:
 
 
 def _pages(diagram: str, **arguments: object) -> list[dict[str, Any]]:
-    pages = [_page(diagram, **arguments)]
-    while pages[-1]["next_cursor"] is not None:
-        pages.append(_page(diagram, **arguments, cursor=pages[-1]["next_cursor"]))
-        assert pages[-1]["items"], "a page before the last held nothing"
-    return pages
+    return every_page(lambda cursor: _page(diagram, **arguments, **({"cursor": cursor} if cursor else {})))
 
 
 @pytest.mark.parametrize("arguments", [{}, {"limit": 7}], ids=["default-page", "seven-rows"])

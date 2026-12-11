@@ -11,6 +11,7 @@ from typing import Any
 
 from src.infrastructure.mcp.artifact_mcp.layout_page import STORED_ONLY
 from src.infrastructure.mcp.artifact_mcp.layout_tools import artifact_query_diagram_layout
+from tests.support.page_walks import every_page
 
 _LISTED = {"element": "elements", "box": "boxes", "relation": "relations"}
 
@@ -36,8 +37,6 @@ def whole_arrangement(pages: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 
 def read_whole_layout(artifact_id: str, repo_root: str) -> dict[str, Any]:
     """Every page of a stored diagram's layout read, followed to the last, as one arrangement."""
-    pages = [artifact_query_diagram_layout(artifact_id, repo_root=repo_root)]
-    while pages[-1]["next_cursor"] is not None:
-        following = str(pages[-1]["next_cursor"])
-        pages.append(artifact_query_diagram_layout(artifact_id, repo_root=repo_root, cursor=following))
-    return whole_arrangement(pages)
+    return whole_arrangement(every_page(
+        lambda cursor: artifact_query_diagram_layout(artifact_id, repo_root=repo_root, cursor=cursor),
+    ))

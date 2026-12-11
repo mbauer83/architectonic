@@ -31,6 +31,7 @@ from src.infrastructure.mcp.mcp_artifact_server import mcp_read, mcp_write
 from src.infrastructure.rest.routers import candidates, state
 from tests.support.api_app import build_api_app
 from tests.support.mcp_client_session import answer_as_a_client
+from tests.support.page_walks import every_row
 from tests.support.rest_state import reset_state_for_test
 from tests.support.typed_table_documents import repository_in
 
@@ -81,20 +82,8 @@ def _size(answer: dict[str, Any]) -> int:
     return len(json.dumps(answer))
 
 
-def _pages(read_page: Any) -> list[dict[str, Any]]:
-    rows: list[dict[str, Any]] = []
-    cursor = None
-    while True:
-        page = read_page(cursor)
-        rows.extend(page["items"])
-        cursor = page["next_cursor"]
-        if cursor is None:
-            assert page["total"] == len(rows)
-            return rows
-
-
 def _operations(root: Path, ref: str) -> list[dict[str, Any]]:
-    return _pages(lambda cursor: _read("candidate_read", root, artifact_id=ref, cursor=cursor))
+    return every_row(lambda cursor: _read("candidate_read", root, artifact_id=ref, cursor=cursor))
 
 
 def test_a_create_answers_what_it_recorded_once_and_counts_it(large: dict[str, Any]) -> None:
@@ -154,7 +143,7 @@ def test_detail_full_answers_the_whole_record(root: Path, large: dict[str, Any])
     assert edited["record"]["changes"]["operations"] == _operations(root, large["candidate"])
 
 
-def test_the_read_answers_the_header_whole_and_the_operations_in_pages(root: Path, large: dict[str, Any]) -> None:
+def test_the_read_answers_the_header_whole_and_the_operations_inevery_row(root: Path, large: dict[str, Any]) -> None:
     first = _read("candidate_read", root, artifact_id=large["candidate"])
 
     assert first["record"]["name"] == "A Large Change" and "operations" not in first["record"]["changes"]
@@ -179,7 +168,7 @@ def test_the_standings_are_read_in_pages_on_both_surfaces_and_none_is_lost(root:
     ref = large["candidate"]
     recorded = _operations(root, ref)
 
-    over_mcp = _pages(lambda cursor: _read("candidate_standing", root, artifact_id=ref, cursor=cursor))
+    over_mcp = every_row(lambda cursor: _read("candidate_standing", root, artifact_id=ref, cursor=cursor))
     app = build_api_app(candidates.router)
     app.add_middleware(ResponseBudget)
     with TestClient(app) as client:
@@ -188,7 +177,7 @@ def test_the_standings_are_read_in_pages_on_both_surfaces_and_none_is_lost(root:
             assert answered.status_code == 200, answered.text[:400]
             return dict(answered.json())
 
-        over_rest = _pages(over_http)
+        over_rest = every_row(over_http)
 
     assert [row["operation"]["artifact_id"] for row in over_mcp] == [one["artifact_id"] for one in recorded]
     assert over_rest == over_mcp

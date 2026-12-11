@@ -352,9 +352,8 @@ def edit_document_table(artifact_id: str, table: str, req: EditDocumentTableRequ
     A change or a removal states the row it was based on. Where the row has since changed, the
     request is refused with 409 naming the row and both values, and nothing is written; edits of
     other rows are unaffected by it. An added row takes the next id, answered in `added_row_ids`.
-    A refused write answers every finding. One that is written answers under `verification.issues`
-    the warnings it caused and the warnings about the table written, and counts in
-    `verification.other_warnings` the warnings the document already had elsewhere.
+    A write that is allowed answers under `verification.issues` the warnings it caused and those
+    about the table written, and counts the document's other warnings in `other_warnings`.
     """
     from src.infrastructure.write.artifact_write.document import edit_document as _edit
 

@@ -26,6 +26,7 @@ from src.application.response_contract import CLASS_BUDGETS, ResponseContract
 from src.infrastructure.backend.arch_backend_app import _build_app
 from src.infrastructure.mcp.read_tool_responses import READ_TOOL_RESPONSES
 from src.infrastructure.rest.route_policy import BY_KEY, ROUTE_POLICY, STREAM, RouteRow
+from tests.support.registered_mcp_tools import registered_mcp_tools
 from tests.support.response_contract_audit import schema_component_name
 
 _PAGE_PARAMETERS = frozenset({"limit", "cursor"})
@@ -60,17 +61,6 @@ def _reads(rows: tuple[RouteRow, ...]) -> list[RouteRow]:
     ]
 
 
-def _registered_tools() -> dict[str, Any]:
-    from src.infrastructure.mcp.mcp_artifact_server import mcp_read, mcp_write
-    from src.infrastructure.mcp.mcp_assurance_server import mcp_assurance_read, mcp_assurance_write
-
-    return {
-        tool.name: tool
-        for server in (mcp_read, mcp_write, mcp_assurance_read, mcp_assurance_write)
-        for tool in server._tool_manager.list_tools()
-    }
-
-
 def _read_only(tool: Any) -> bool:
     return tool.annotations is not None and bool(tool.annotations.read_only_hint)
 
@@ -84,7 +74,7 @@ class TestEveryReadDeclaresAClass:
             if row in _reads(ROUTE_POLICY) and row.response is None
         )
         undeclared_mcp = sorted(
-            name for name, tool in _registered_tools().items()
+            name for name, tool in registered_mcp_tools().items()
             if _read_only(tool) and name not in READ_TOOL_RESPONSES
         )
 
@@ -93,7 +83,7 @@ class TestEveryReadDeclaresAClass:
 
     def test_every_read_tool_row_names_a_registered_read_tool(self) -> None:
         """A row for a tool that is gone, or that writes, is a declaration about nothing."""
-        tools = _registered_tools()
+        tools = registered_mcp_tools()
         stale = sorted(name for name in READ_TOOL_RESPONSES if name not in tools or not _read_only(tools[name]))
 
         assert stale == [], stale
@@ -135,7 +125,7 @@ class TestEveryPageTakesALimitAndACursor:
 
     def _mcp_pages_without(self) -> set[str]:
         return {
-            name for name, tool in _registered_tools().items()
+            name for name, tool in registered_mcp_tools().items()
             if (contract := READ_TOOL_RESPONSES.get(name)) is not None and contract.response_class == "page"
             and not _PAGE_PARAMETERS <= set((tool.parameters or {}).get("properties") or {})
         }
@@ -166,7 +156,7 @@ class TestEveryMcpPageTakesAProjection:
 
     def test_every_page_class_tool_takes_fields(self) -> None:
         without = sorted(
-            name for name, tool in _registered_tools().items()
+            name for name, tool in registered_mcp_tools().items()
             if (contract := READ_TOOL_RESPONSES.get(name)) is not None and contract.response_class == "page"
             and "fields" not in set((tool.parameters or {}).get("properties") or {})
         )

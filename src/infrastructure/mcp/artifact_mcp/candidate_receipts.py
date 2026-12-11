@@ -7,7 +7,8 @@ which a client put in a file because it was more than it takes as one result.
 
 The read was no better off: a candidate of ninety operations is 54 KB as sent, over the budget of the one
 tool that reads it, and the refusal could name nothing to ask less with. `operations_page` answers the
-record's header whole and its operations a page at a time, in the order the candidate records them.
+record's header whole and its operations a page at a time, in the order the candidate records them
+(`paging.page_of_ranking`: a list whose only order is its own).
 
 So a write answers its **summary** unless `detail='full'` asks for the whole answer, which is unchanged
 and is what REST answers (a typed receipt an editor reads back; `detail`, like `fields`, trims what an
@@ -31,7 +32,7 @@ from typing import Any
 
 from src.application.response_contract import Detail
 from src.application.response_shaping import page_body
-from src.domain.paging import PageRequest, page_after
+from src.domain.paging import PageRequest, page_of_ranking
 
 #: The standings an application acts on without its author: written, or skipped as already there.
 _SETTLED = frozenset({"applies", "already-there"})
@@ -47,14 +48,10 @@ def operations_of(record: Mapping[str, Any]) -> list[Any]:
 def operations_page(read: Mapping[str, Any], request: PageRequest) -> dict[str, Any]:
     """A candidate's read as a page: `record` without its operations, and those as `items`, in order."""
     record = read["record"]
-    rows = list(enumerate(operations_of(record)))
-    cut = page_after(rows, key=lambda row: (f"{row[0]:06d}",), limit=request.limit, cursor=request.cursor)
+    cut = page_of_ranking(operations_of(record), limit=request.limit, cursor=request.cursor)
     changes = record.get("changes")
     beside = {key: value for key, value in changes.items() if key != "operations"} if changes else changes
-    return {
-        **read, "record": {**record, "changes": beside}, **page_body(cut),
-        "items": [operation for _ordinal, operation in cut.items],
-    }
+    return {**read, "record": {**record, "changes": beside}, **page_body(cut)}
 
 
 def _header(record: Mapping[str, Any]) -> dict[str, Any]:

@@ -30,6 +30,7 @@ from src.infrastructure.mcp.mcp_artifact_server import mcp_read
 from src.infrastructure.rest.routers import candidates, documents, state, stress_evaluation
 from tests.support.api_app import build_api_app
 from tests.support.mcp_client_session import answer_as_a_client
+from tests.support.page_walks import every_page
 from tests.support.rest_state import reset_state_for_test
 from tests.support.typed_table_documents import repository_in
 
@@ -91,19 +92,12 @@ def _mcp_page(document: str, **arguments: object) -> dict[str, Any]:
 
 
 def _mcp_pages(document: str, **arguments: object) -> list[dict[str, Any]]:
-    pages = [_mcp_page(document, **arguments)]
-    while pages[-1]["next_cursor"] is not None:
-        pages.append(_mcp_page(document, **arguments, cursor=pages[-1]["next_cursor"]))
-        assert pages[-1]["items"], "a page before the last held nothing"
-    return pages
+    return every_page(lambda cursor: _mcp_page(document, **arguments, **({"cursor": cursor} if cursor else {})))
 
 
 def _rest_pages(client: TestClient, document: str, limit: int) -> list[dict[str, Any]]:
     path = f"/api/stress-analyses/{document}/test-set"
-    pages = [client.get(path, params={"limit": limit}).json()]
-    while pages[-1]["next_cursor"] is not None:
-        pages.append(client.get(path, params={"limit": limit, "cursor": pages[-1]["next_cursor"]}).json())
-    return pages
+    return every_page(lambda cursor: client.get(path, params={"limit": limit, "cursor": cursor}).json())
 
 
 @pytest.mark.parametrize("arguments", [{}, {"limit": 4}], ids=["default-page", "four-stressors"])

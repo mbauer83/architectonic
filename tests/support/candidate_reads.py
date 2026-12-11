@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from src.infrastructure.mcp.artifact_mcp import candidate_tools
+from tests.support.page_walks import every_page
 
 _PAGE_KEYS = frozenset({"items", "next_cursor", "total"})
 
@@ -24,7 +25,6 @@ def whole_record(pages: Sequence[dict[str, Any]]) -> dict[str, Any]:
 
 def read_whole_candidate(artifact_id: str, repo_root: str) -> dict[str, Any]:
     """Every page of `candidate_read`, as one record."""
-    pages = [candidate_tools.candidate_read(artifact_id, repo_root=repo_root)]
-    while (cursor := pages[-1]["next_cursor"]) is not None:
-        pages.append(candidate_tools.candidate_read(artifact_id, repo_root=repo_root, cursor=cursor))
-    return whole_record(pages)
+    return whole_record(every_page(
+        lambda cursor: candidate_tools.candidate_read(artifact_id, repo_root=repo_root, cursor=cursor),
+    ))
