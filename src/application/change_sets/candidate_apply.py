@@ -6,8 +6,10 @@ decided here from facts already computed elsewhere — the candidate's state, th
 each operation's standing — so nothing about operations is judged a second time:
 
 * a terminal candidate is a record of what happened, and is not applied again;
-* a candidate read on top of another needs that one integrated first, or its operations would name
-  what the model does not hold;
+* a candidate read on top of another is written over what the model holds of that one. Onto the
+  baseline that is the other integrated, or its operations would name what the baseline does not hold.
+  As a target state it may also be the other's own target state (`in_the_model`), beside which this
+  one is then written (`target_stack`);
 * a `conflicting` operation has nothing to apply to, and its own reason is the refusal;
 * a `drifted` operation would overwrite what someone wrote since, and the candidate is re-based
   first — that is the operation that writes it again against the model as it stands now;
@@ -18,7 +20,7 @@ each operation's standing — so nothing about operations is judged a second tim
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 
 from src.application.change_sets.candidate_architecture import CandidateArchitecture, CandidateState
@@ -57,19 +59,36 @@ class Application:
         return replace(self.candidate, state=INTEGRATED)
 
 
+#: Whether a candidate beneath the one applied is in the model in the form the application is written over.
+StandsBeneath = Callable[[CandidateArchitecture], bool]
+
+
+def integrated(layer: CandidateArchitecture) -> bool:
+    """What an application onto the baseline needs of each candidate beneath: its operations in the baseline."""
+    return layer.state == INTEGRATED
+
+
+def in_the_model(layer: CandidateArchitecture) -> bool:
+    """What an application as a target state needs of each candidate beneath: integrated, or a target state."""
+    return integrated(layer) or layer.target_state is not None
+
+
 def application_of(
     candidate: CandidateArchitecture, store: CandidateLookup, registry: ArtifactRegistry,
+    *, stands_on: StandsBeneath = integrated,
 ) -> Application:
     """Applying *candidate* to the model as it stands now, judged against the live records."""
     stack = stack_of(candidate, store.find)
     standing = standing_of(candidate.changes, live_reading(stack, registry), beneath=sets_beneath(stack))
-    return judged(candidate, stack, standing)
+    return judged(candidate, stack, standing, stands_on=stands_on)
 
 
 def judged(
     candidate: CandidateArchitecture,
     stack: Sequence[CandidateArchitecture],
     standing: Sequence[OperationStanding],
+    *,
+    stands_on: StandsBeneath = integrated,
 ) -> Application:
     """The application, refused in a sentence where the state, the stack or a standing forbids it."""
     revision = candidate.changes.repository_revision
@@ -89,7 +108,7 @@ def judged(
         applying=ChangeSet(applying, revision),
         named=ChangeSet((*lower, *present), revision),
         ids=ids,
-        refusal=_refusal(candidate, stack, standing),
+        refusal=_refusal(candidate, stack, standing, stands_on),
     )
 
 
@@ -97,6 +116,7 @@ def _refusal(
     candidate: CandidateArchitecture,
     stack: Sequence[CandidateArchitecture],
     standing: Sequence[OperationStanding],
+    stands_on: StandsBeneath,
 ) -> str | None:
     if candidate.state in TERMINAL:
         return f"{candidate.id} is {candidate.state}, so it is not applied again. Start a new candidate."
@@ -105,13 +125,9 @@ def _refusal(
             f"{candidate.id} is in the model as a target state, so it is applied by moving that into the "
             "baseline (candidate_move_into_baseline)."
         )
-    pending = [layer.id for layer in stack[:-1] if layer.state != INTEGRATED]
+    pending = [layer for layer in stack[:-1] if not stands_on(layer)]
     if pending:
-        return (
-            f"{candidate.id} is read on top of {', '.join(pending)}, which "
-            f"{'is' if len(pending) == 1 else 'are'} not integrated. Apply "
-            f"{'it' if len(pending) == 1 else 'them'} first."
-        )
+        return _not_beneath(candidate, pending)
     if not candidate.changes.operations:
         return f"{candidate.id} has no operations, so there is nothing to apply."
     conflicting = [item.reason for item in standing if item.standing == "conflicting"]
@@ -125,6 +141,23 @@ def _refusal(
             f"{' '.join(drifted)}"
         )
     return None
+
+
+def _not_beneath(candidate: CandidateArchitecture, pending: Sequence[CandidateArchitecture]) -> str:
+    """Why *candidate* cannot be written over *pending*, the candidates beneath it, and what would let it be."""
+    named, one = ", ".join(layer.id for layer in pending), len(pending) == 1
+    if all(layer.target_state is not None for layer in pending):
+        return (
+            f"{candidate.id} is read on top of {named}, which {'stands' if one else 'stand'} in the model as "
+            f"{'a target state' if one else 'target states'} and {'is' if one else 'are'} not integrated. Apply "
+            f"{candidate.id} as a target state beside {'it' if one else 'them'} "
+            f"(candidate_apply_as_target_state), or move {'it' if one else 'them'} into the baseline first "
+            "(candidate_move_into_baseline)."
+        )
+    return (
+        f"{candidate.id} is read on top of {named}, which {'is' if one else 'are'} not integrated. Apply "
+        f"{'it' if one else 'them'} first."
+    )
 
 
 def _count(drifted: int) -> str:

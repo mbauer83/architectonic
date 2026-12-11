@@ -21,7 +21,13 @@ from typing import Any
 from pydantic_core import to_jsonable_python
 
 from src.application.change_sets.base import record_revision
-from src.application.change_sets.candidate_apply import INTEGRATED, Application, application_of, judged
+from src.application.change_sets.candidate_apply import (
+    INTEGRATED,
+    Application,
+    application_of,
+    in_the_model,
+    judged,
+)
 from src.application.change_sets.candidate_architecture import DRAFT, CandidateArchitecture, CandidateState
 from src.application.change_sets.candidate_reads import live_reading, wire_standing
 from src.application.change_sets.candidate_recorded_form import to_mapping
@@ -30,6 +36,12 @@ from src.application.change_sets.recorded_form import operation_to_mapping
 from src.application.change_sets.stacking import sets_beneath, stack_of
 from src.application.change_sets.standing import standing_of
 from src.application.change_sets.target_move import move_into_baseline
+from src.application.change_sets.target_stack import (
+    recorded_by_original,
+    sets_laid_over,
+    standing_on,
+    written_beneath,
+)
 from src.application.change_sets.target_state import TargetPlan, target_plan
 from src.application.change_sets.target_withdraw import withdrawal_of
 from src.domain.modules.module_types import ConnectionTypeName, EntityTypeName
@@ -50,7 +62,7 @@ def apply_as_target_state(service: CandidateService, ref: str, *, dry_run: bool)
     and also when its target state is already in the model. A dry run answers what would be written.
     """
     candidate = service.store.require(ref)
-    application = application_of(candidate, service.store, service.registry)
+    application = application_of(candidate, service.store, service.registry, stands_on=in_the_model)
     plan = None if application.refusal else _plan(service, candidate)
     # The write path is asked on a dry run as well: what it refuses is part of what would happen.
     previewed = write_operations(replace(application, applying=plan.changes), service.root, dry_run=True) \
@@ -168,19 +180,21 @@ def _released(service: CandidateService, withdrawn: CandidateArchitecture) -> bo
 
 
 def _plan(service: CandidateService, candidate: CandidateArchitecture) -> TargetPlan:
+    """What applying *candidate* as a target state writes, beside the target states beneath it (`target_stack`)."""
     stack = stack_of(candidate, service.store.find)
     registry = get_module_registry()
     rules = registry.aggregated_permitted_relationships()
-    return target_plan(
-        candidate, live_reading(stack, service.registry),
+    plan = target_plan(
+        standing_on(stack), live_reading(stack, service.registry, also=written_beneath(stack)),
         revision=service.index.read_model_version().etag,
         allocate=minted_entity_id,
         permits=lambda source, target, kind: rules.permits(
             EntityTypeName(source), EntityTypeName(target), ConnectionTypeName(kind),
         ),
         relations=target_state_relations(),
-        beneath=sets_beneath(stack),
+        beneath=sets_laid_over(stack),
     )
+    return replace(plan, state=recorded_by_original(plan.state, stack))
 
 
 def target_state_relations() -> TargetStateRelations:

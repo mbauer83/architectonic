@@ -67,6 +67,11 @@ def named_by_alias(operation: Operation, chosen: ChosenIds) -> Operation:
     return _renamed(operation, lambda reference: reference_for(reference, chosen))
 
 
+def named_through(operation: Operation, name: Callable[[str], str]) -> Operation:
+    """*operation* with each entity it names given the name *name* gives it; a create is left as it is."""
+    return _renamed(operation, name)
+
+
 def named_in_sentence(sentence: str, chosen: ChosenIds) -> str:
     """*sentence* — a standing's reason, a refusal — with each alias of a create in *chosen* written as its id."""
     return named_in_text(sentence, {alias: canonical_entity_key(artifact_id) for alias, artifact_id in chosen.items()})

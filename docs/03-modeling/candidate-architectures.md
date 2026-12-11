@@ -320,6 +320,14 @@ The candidate becomes `candidate` (offered) and records where its target state s
 `target-state`. While it stands, the candidate cannot be applied directly, deleted, returned to draft
 or given other operations; a re-base still works.
 
+A candidate stacked on one that stands as a target state is applied as a target state too. A direct
+apply of it is refused, because the baseline does not hold what the lower candidate changes. Its
+target state is written beside the lower one: where the lower candidate changed an element, the upper
+candidate's copy is a copy of the lower "(target)" copy and traces to it, and its Baseline plateau
+aggregates the lower copies it replaces. An element the lower candidate added is the draft the model
+already holds. The two are moved into the baseline lower first, and the lower target state cannot be
+withdrawn while the upper one stands on it.
+
 `candidate_move_into_baseline` applies the candidate's own operations to the originals, moves any
 relation drawn to a "(target)" copy since onto its original, removes the copies, the plateaus and the
 gap with their relations, and sets each added element `active`. It is one generated operation list,
