@@ -29,8 +29,9 @@ _ONE_ARTIFACT = frozenset({
     "diagrams_create_diagram", "diagrams_delete_diagram",
     "matrices_create_matrix", "matrices_replace_matrix",
 })
-#: Edits of one diagram, all of which end in the diagram edit: a patch of its parts, members and bindings,
-#: its layout, its arrangement, a label on one of its edges, the metadata of what it holds.
+#: Edits of one diagram, all of which end in the diagram edit: a patch of its parts, members and bindings —
+#: with a layout change, the save of a canvas session, which carries no model changes — its layout, its
+#: arrangement, a label on one of its edges, the metadata of what it holds.
 _ONE_DIAGRAM_EDITED = frozenset({
     "diagrams_patch_diagram", "diagrams_patch_diagram_layout", "diagrams_arrange_diagram_layout",
     "diagrams_set_diagram_edge_label",

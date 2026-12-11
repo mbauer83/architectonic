@@ -21,7 +21,7 @@ const service = {
   getDiagramTypeUiConfig: () => Effect.fail(new Error('none')),
   previewDiagramParts: () => Effect.succeed({ diagram_entities: {}, svg: '<svg/>', warnings: [], findings: [],
     refusal: null }),
-} as unknown as Pick<ModelService, 'getDiagramTypeStructure' | 'getDiagramTypeUiConfig' | 'editDiagram'
+} as unknown as Pick<ModelService, 'getDiagramTypeStructure' | 'getDiagramTypeUiConfig' | 'patchDiagram'
   | 'previewDiagramParts' | 'createDiagram' | 'deleteDiagram'>
 const remove = (node: string): readonly PartCommand[] => [{ op: 'diagram.part.remove', node }]
 

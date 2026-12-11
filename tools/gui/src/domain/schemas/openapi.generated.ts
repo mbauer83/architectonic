@@ -3479,7 +3479,8 @@ export interface paths {
          * Change part of a diagram
          * @description Each field of the body is a delta over the stored diagram; what none names is kept. A dry run answers
          *     the refusals and the content the write would store, and writes nothing. A `base_revision` the diagram no
-         *     longer has is refused as a replacement over one is (409).
+         *     longer has is refused as a replacement over one is (409). With `layout_patch` or `layout_automatic` it is
+         *     the save of a canvas session: the parts and where they were put, in one write.
          */
         patch: operations["diagrams_patch_diagram"];
         trace?: never;
@@ -12069,6 +12070,14 @@ export interface components {
              * @default true
              */
             dry_run: boolean;
+            /**
+             * Layout Automatic
+             * @description true sets the stored layout aside first: the diagram returns to automatic layout, and a layout_patch stated beside it applies to the picture PlantUML draws, taken over whole.
+             * @default false
+             */
+            layout_automatic: boolean;
+            /** @description Entries of the diagram's layout to change in the same write, as `PATCH …/layout` takes them, for a type arranged on the canvas: applied to the stored layout, which then drops what names something the diagram no longer holds and places what the parts added. Stated with parts or alone, not with members or bindings. An entry whose based_on no longer holds refuses the whole patch (409). */
+            layout_patch?: components["schemas"]["LayoutPatch"] | null;
             /**
              * Parts
              * @description Changes to the diagram's own content, for a type drawn from its elements (sequence, activity, data-type, …), applied in order to the stored content, each under the type's declared rules: diagram.part.create {node, kind, fields, ends, at} / edit {node, fields — a field given as null is removed} / remove {node, resolution?} / move {node, at?, ends?} / connect {link, connection, source, target, fields} / disconnect {link}, and diagram.subpart.create / edit / remove / move for a part inside a node (an attribute, a literal). `node` is the id of an element or, for edit, of a connection. An id the diagram does not hold, or a removal that would leave a reference to nothing, is refused naming the ids.

@@ -337,6 +337,8 @@ export const makeHttpModelRepository = (): ModelRepository => ({
   createDiagram: (body) => postJson(buildUrl('/diagrams'), body, WriteResultSchema),
   editDiagram: (id, body) =>
     putJson(buildUrl(`/diagrams/${encodeIdentitySegment(id)}`), body, WriteResultSchema),
+  patchDiagram: (id, body) =>
+    patchJson(buildUrl(`/diagrams/${encodeIdentitySegment(id)}`), body, WriteResultSchema),
   patchDiagramClassifierMetadata: (id, classifierId, body) =>
     patchJson(
       buildUrl(

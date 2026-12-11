@@ -92,6 +92,8 @@ export const makeModelService = (repo: ModelRepository) =>
     createDiagram: (body: Parameters<ModelRepository['createDiagram']>[0]) => repo.createDiagram(body),
     editDiagram: (id: string, body: Parameters<ModelRepository['editDiagram']>[1]) =>
       repo.editDiagram(id, body),
+    patchDiagram: (id: string, body: Parameters<ModelRepository['patchDiagram']>[1]) =>
+      repo.patchDiagram(id, body),
     patchDiagramClassifierMetadata: (
       id: string, classifierId: string,
       body: Parameters<ModelRepository['patchDiagramClassifierMetadata']>[2],

@@ -203,6 +203,20 @@ export type DiagramReplaceBody = DiagramWriteBody & {
   layout_automatic?: boolean
   commands?: readonly SaveCommand[]
 }
+/**
+ * What `patchDiagram` takes: deltas over the stored diagram, which keeps whatever none of them names. An edit
+ * session of a diagram drawn from its own elements saves this — its part commands and where it put things —
+ * and never restates the diagram.
+ */
+export type DiagramPatchBody = {
+  parts?: readonly PartCommand[]
+  layout_patch?: LayoutPatch
+  /** The stored layout set aside first: automatic layout, the patch (if any) taken over from PlantUML's picture. */
+  layout_automatic?: boolean
+  /** The diagram's `revision` as read: a diagram changed since is refused (409) rather than patched. */
+  base_revision?: string
+  dry_run?: boolean
+}
 export type GeometryComposition = DiagramComposition & {
   arrangement?: import('../domain/layout/arrangementLayout').ArrangedLayout
   proposed_elements?: {

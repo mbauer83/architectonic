@@ -17,7 +17,7 @@ from pydantic import Field
 from src.application.modeling.diagram_revision import replaced_revision
 from src.domain.paging import MAX_LIMIT, PageRequest
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
-from src.infrastructure.diagram_composition import DiagramReplacement, replace_diagram
+from src.infrastructure.diagram_composition import DiagramReplacement, each_path, replace_diagram
 from src.infrastructure.diagram_layout_wire import ArrangeIntent, LayoutPatch, stated_intents
 from src.infrastructure.mcp.artifact_mcp.context import (
     authoritative_callbacks_for,
@@ -187,15 +187,10 @@ def artifact_replace_diagram(
     roots = _roots(repo_root)
     key = roots_key(roots)
     mutation_context, record_changed = authoritative_callbacks_for(roots)
-
-    def changed(paths: Path | list[Path]) -> None:  # one file, or every file a staged commit published
-        for path in paths if isinstance(paths, list) else [paths]:
-            record_changed(path)
-
     try:
         result = replace_diagram(
             artifact_id, replacement, root=roots[0], catalogs=process_runtime_catalogs(), live_repo=repo_cached(key),
-            live_verifier=verifier_for(key, include_registry=True), clear_caches=changed,
+            live_verifier=verifier_for(key, include_registry=True), clear_caches=each_path(record_changed),
         )
     finally:
         mutation_context.finalize()

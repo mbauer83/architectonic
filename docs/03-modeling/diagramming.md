@@ -553,6 +553,14 @@ drawings goes too: its further drawings (`occurrence` items), and the `display_l
 
 The result is verified and drawn like any diagram write, and a dry run answers the same refusals.
 
+On a type arranged on the canvas, a patch can change the layout in the same write. `layout_patch`
+takes the entries `PATCH /api/diagrams/{id}/layout` takes and applies them to the stored layout. The
+layout then drops entries for parts the patch removed, and a part the patch added is placed beside
+its neighbours. `layout_automatic: true` sets the stored layout aside first. Both are stated with
+`parts` or alone; a patch that also changes members or bindings is refused. The editor saves a
+session on a data-type diagram this way: the request carries the session's part commands and the
+entries of the cards it moved.
+
 A patch names ids its caller read, so it can state the diagram's `revision` as read in
 `base_revision`. `GET /api/diagrams/{id}` answers the revision, and so does
 `artifact_query_read_artifact` with `detail="full"` or a `section`. A patch stated against a diagram

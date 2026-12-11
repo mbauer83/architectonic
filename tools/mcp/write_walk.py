@@ -387,6 +387,11 @@ WRITE_CALLS: tuple[WriteCall, ...] = (
         "artifact_patch_diagram",
         lambda c: {"artifact_id": c.created["diagram"], "add_entity_ids": [c.fixture_entity], "dry_run": False},
     ),
+    # A patch that states a layout change is the save of a canvas session: here the one that sets it aside.
+    WriteCall(
+        "artifact_patch_diagram",
+        lambda c: {"artifact_id": c.created["diagram"], "layout_automatic": True, "dry_run": False},
+    ),
     # A grouping intent regenerates the body for the new groupings, in the same write as the layout.
     WriteCall(
         "artifact_arrange_diagram",

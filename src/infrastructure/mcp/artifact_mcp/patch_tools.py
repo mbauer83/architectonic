@@ -8,6 +8,7 @@ from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 from pydantic import Field
 
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
+from src.infrastructure.diagram_layout_wire import LayoutPatch
 from src.infrastructure.diagram_part_wire import DiagramPartCommand
 from src.infrastructure.diagram_patch import DiagramPatch, patch_diagram
 from src.infrastructure.mcp.artifact_mcp.context import (
@@ -44,6 +45,11 @@ PATCH_DIAGRAM_DESCRIPTION = (
     "both ends drawn. An id the diagram does not draw, or the model does not hold, is refused. "
     "set_bindings: a binding whose id the diagram holds replaces that binding, any other is added; "
     "remove_binding_ids takes bindings away. "
+    "layout_patch, for a type arranged on the canvas: entries of the layout to change in the same write, as "
+    "artifact_arrange_diagram takes them ({elements | boxes | relations | z: {key: {value, based_on?} | null}}, "
+    "keys as artifact_query_diagram_layout names them). They apply to the stored layout, which then drops what "
+    "names something the diagram no longer holds and places what the parts added; layout_automatic=true sets "
+    "the stored layout aside first. Stated with parts or alone, not with members or bindings. "
     "base_revision: the `revision` artifact_query_read_artifact answers (detail='full' or a section), as "
     "read. A diagram changed since is not patched: the patch is refused, naming what changed, as "
     "artifact_replace_diagram refuses; omitted, the patch applies to whatever the diagram holds now. "
@@ -62,6 +68,8 @@ def artifact_patch_diagram(
     remove_connection_ids: list[str] | None = None,
     set_bindings: list[dict[str, Any]] | None = None,
     remove_binding_ids: list[str] | None = None,
+    layout_patch: LayoutPatch | None = None,
+    layout_automatic: bool = False,
     base_revision: str | None = None,
     dry_run: bool = True,
     repo_root: Annotated[
@@ -75,7 +83,7 @@ def artifact_patch_diagram(
         parts=parts or [], add_entity_ids=add_entity_ids or [], remove_entity_ids=remove_entity_ids or [],
         add_connection_ids=add_connection_ids or [], remove_connection_ids=remove_connection_ids or [],
         set_bindings=set_bindings or [], remove_binding_ids=remove_binding_ids or [],
-        base_revision=base_revision, dry_run=dry_run,
+        layout_patch=layout_patch, layout_automatic=layout_automatic, base_revision=base_revision, dry_run=dry_run,
     )
     store = repo_cached(key)
     patched = patch_diagram(

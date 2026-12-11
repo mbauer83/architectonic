@@ -23,7 +23,7 @@ const service = {
   previewDiagramParts: () => Effect.succeed({
     diagram_entities: {}, svg: '<svg/>', warnings: [], findings: [], refusal: null,
   }),
-} as unknown as Pick<ModelService, 'getDiagramTypeStructure' | 'getDiagramTypeUiConfig' | 'editDiagram'
+} as unknown as Pick<ModelService, 'getDiagramTypeStructure' | 'getDiagramTypeUiConfig' | 'patchDiagram'
   | 'previewDiagramParts' | 'createDiagram' | 'deleteDiagram'>
 
 const create = (node: string, kind: string, label: string): PartCommand =>

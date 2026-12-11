@@ -5,6 +5,12 @@ that states a patch and its one application. Every field of the body is a delta 
 there is none that states a whole set, which is what `artifact_edit_diagram` and a replacement are for — so
 changing one message label is a request naming one message, and a dry run shows nothing else leaving.
 
+A patch that also changes the layout (`layout_patch`, `layout_automatic`) is what an edit session of the
+canvas saves: its part commands and where it put things, in one write. That write is the replacement's — the
+layout is reconciled with what the diagram then holds, which only the composition rendered whole can say — so
+it is made as one: the stored composition restated (`stored_composition`, what a replacement changing nothing
+would send) with the patch's parts and layout laid over it.
+
 Nothing is read or written here that another module owns. A diagram's own parts are changed by the part
 commands a canvas save carries (`diagram_part_save.with_parts_applied`, the domain's one application of
 them, with its refusals); a membership is drawn by the membership edit (`drawn_for_edit`); bindings are laid
@@ -24,7 +30,14 @@ from pydantic import BaseModel, ConfigDict, Field
 from src.application.modeling.diagram_revision import refuse_a_stale_write
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.artifact_id import stable_conn_id, stable_id
-from src.infrastructure.diagram_composition import DiagramNotStored
+from src.infrastructure.diagram_composition import (
+    LAYOUT_AUTOMATIC,
+    DiagramNotStored,
+    DiagramReplacement,
+    each_path,
+    replace_diagram,
+)
+from src.infrastructure.diagram_layout_wire import LayoutPatch
 from src.infrastructure.diagram_part_save import PartsApplied, with_parts_applied
 from src.infrastructure.diagram_part_wire import DiagramPartCommand
 from src.infrastructure.diagram_transport_rows import split_diagram_entities
@@ -70,6 +83,12 @@ class DiagramPatch(BaseModel):
         "Bindings to store: one whose id the diagram holds replaces that binding, any other is added."))
     remove_binding_ids: list[str] = Field(default_factory=list, description=(
         "Bindings to take away, by id. One the diagram does not hold is refused."))
+    layout_patch: LayoutPatch | None = Field(default=None, description=(
+        "Entries of the diagram's layout to change in the same write, as `PATCH …/layout` takes them, for a type "
+        "arranged on the canvas: applied to the stored layout, which then drops what names something the diagram "
+        "no longer holds and places what the parts added. Stated with parts or alone, not with members or "
+        "bindings. An entry whose based_on no longer holds refuses the whole patch (409)."))
+    layout_automatic: bool = Field(default=False, description=LAYOUT_AUTOMATIC)
     base_revision: str | None = Field(default=None, description=(
         "The diagram's `revision` as read. One changed since is not patched: the patch is refused (409), naming "
         "what changed, on a dry run too. Absent patches whatever the diagram holds now."))
@@ -77,6 +96,9 @@ class DiagramPatch(BaseModel):
 
     def states_nothing(self) -> bool:
         return not any(getattr(self, name) for name in type(self).model_fields if name not in _NOT_A_CHANGE)
+
+    def states_layout(self) -> bool:
+        return self.layout_patch is not None or self.layout_automatic
 
     def states_members(self) -> bool:
         return bool(
@@ -235,13 +257,40 @@ def _bindings_stated(
     return {"bindings": after, "replace_bindings": True, **({} if recorded is None else {"entity_ids_used": recorded})}
 
 
+def _saved_with_its_layout(
+    patch: DiagramPatch, parsed: Any, *, root: Path, catalogs: RuntimeCatalogs, store: Any,
+    verifier: ArtifactVerifier, clear_repo_caches: Callable[[Path], None],
+) -> WriteResult:
+    """The patch's parts and its layout change, written as the replacement of the stored composition they are."""
+    from src.infrastructure.diagram_body_ownership import stored_composition  # noqa: PLC0415
+    from src.infrastructure.write.artifact_write.diagram_layout_patch import stored_diagram  # noqa: PLC0415
+
+    if patch.states_members() or patch.set_bindings or patch.remove_binding_ids:
+        raise DiagramPatchRefused(
+            "A layout change is stated with parts or alone. State members and bindings in a patch of their own, "
+            "and arrange the diagram after it.", field="layout_patch")
+    artifact_id = str(parsed.frontmatter.get("artifact-id"))
+    stored_diagram(root, verifier, artifact_id)  # refuses a type that is not arranged on the canvas, naming them
+
+    body = DiagramReplacement(
+        **stored_composition(parsed.frontmatter).model_dump(exclude_unset=True), commands=list(patch.parts),
+        layout_patch=patch.layout_patch, layout_automatic=patch.layout_automatic,
+        base_revision=patch.base_revision, dry_run=patch.dry_run,
+    )
+    return replace_diagram(
+        artifact_id, body, root=root, catalogs=catalogs, live_repo=store, live_verifier=verifier,
+        clear_caches=each_path(clear_repo_caches),
+    )
+
+
 def patch_diagram(
     artifact_id: str, patch: DiagramPatch, *, root: Path, catalogs: RuntimeCatalogs, store: Any,
     verifier: ArtifactVerifier, clear_repo_caches: Callable[[Path], None], served: Any = None,
 ) -> PatchedDiagram:
     """Apply *patch* to the stored diagram *artifact_id* in one write (or one dry run).
 
-    Raises `DiagramPatchRefused` for an id the patch names that is not there, `DiagramChanged` for a patch
+    Raises `DiagramPatchRefused` for an id the patch names that is not there, `LayoutConflict` for a layout
+    entry whose `based_on` no longer holds, `DiagramChanged` for a patch
     stated against a revision the diagram no longer has (asked of the file as it is when the write queue reaches
     the patch, as a replacement is), and `ValueError` for anything else the membership edit or the diagram edit
     refuses. A part command the type's rules refuse is answered
@@ -258,6 +307,11 @@ def patch_diagram(
     parsed = parse_diagram_file(Path(record.path))
     if patch.base_revision is not None:
         refuse_a_stale_write(artifact_id, read=patch.base_revision, source=parsed.raw_text)
+    if patch.states_layout():
+        return PatchedDiagram(_saved_with_its_layout(
+            patch, parsed, root=root, catalogs=catalogs, store=store, verifier=verifier,
+            clear_repo_caches=clear_repo_caches,
+        ))
     stated: dict[str, Any] = {}
     notices: list[str] = []
     removed_connections: list[str] = []

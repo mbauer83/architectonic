@@ -10,7 +10,7 @@ import { shallowRef } from 'vue'
 import type { ModelService } from '../../../application/ModelService'
 import type { DiagramDetail } from '../../../domain/schemas/diagrams'
 import type { DiagramLayoutBreach } from '../../../domain/schemas/diagramParts'
-import type { DiagramPartsPreviewBody, DiagramReplaceBody } from '../../../ports/diagramWriteBodies'
+import type { DiagramPartsPreviewBody, DiagramPatchBody } from '../../../ports/diagramWriteBodies'
 import { useStructureEditing } from '../useStructureEditing'
 
 const detail = (diagramType: string) => ({
@@ -26,7 +26,7 @@ const answer = (laidOut: boolean, breaches: readonly DiagramLayoutBreach[]) => (
 const serviceFor = (arrangement: string, laidOut = true,
   breaches: () => readonly DiagramLayoutBreach[] = () => []) => {
   const asked: DiagramPartsPreviewBody[] = []
-  const saved: DiagramReplaceBody[] = []
+  const saved: DiagramPatchBody[] = []
   const service = {
     getDiagramTypeStructure: () => Effect.succeed({ kinds: ['classifier'], facets: [],
       arrangement: arrangement === 'ordinal' ? { arrangement, axes: { x: 'lifeline', y: 'message' } }
@@ -36,11 +36,11 @@ const serviceFor = (arrangement: string, laidOut = true,
       asked.push(body)
       return Effect.succeed(answer(laidOut || !body.layout?.patch.elements, breaches()))
     },
-    editDiagram: (_id: string, body: DiagramReplaceBody) => {
+    patchDiagram: (_id: string, body: DiagramPatchBody) => {
       saved.push(body)
       return Effect.succeed({ wrote: true, warnings: [] })
     },
-  } as unknown as Pick<ModelService, 'getDiagramTypeStructure' | 'getDiagramTypeUiConfig' | 'editDiagram'
+  } as unknown as Pick<ModelService, 'getDiagramTypeStructure' | 'getDiagramTypeUiConfig' | 'patchDiagram'
     | 'previewDiagramParts' | 'createDiagram' | 'deleteDiagram'>
   return { service, asked, saved }
 }
@@ -87,7 +87,7 @@ describe('layout steps in a data-type session', () => {
 
     expect(await session.save()).toBe(true)
 
-    expect(saved[0]).toMatchObject({ commands: [], layout_automatic: false,
+    expect(saved[0]).toMatchObject({ parts: [], layout_automatic: false,
       layout_patch: { elements: { tag: { value: { x: 600, y: 400 } } } } })
   })
 

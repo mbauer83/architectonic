@@ -69,7 +69,7 @@ interface SessionStep {
 /** The one row the change list gives the session's arranging, as ArchiMate's does. */
 const LAYOUT_ROW = { key: 'layout', text: 'Layout changed' }
 
-type Service = Pick<ModelService, 'getDiagramTypeStructure' | 'getDiagramTypeUiConfig' | 'editDiagram'
+type Service = Pick<ModelService, 'getDiagramTypeStructure' | 'getDiagramTypeUiConfig' | 'patchDiagram'
   | 'previewDiagramParts' | 'createDiagram' | 'deleteDiagram'>
 
 export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDetail | null>>, onSaved: () => void) {
@@ -264,19 +264,17 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
   }
 
   /** Write the session's commands in one save — the new diagrams they refer to created first; the diagram as stored
-   * is what they apply to. */
+   * is what they apply to. A patch: it names the commands and where things were put, and never restates the diagram. */
   const save = async (): Promise<boolean> => {
-    const drawn = membershipOf(detail.value)
     const stored = detail.value
     const unchanged = commands.value.length === 0 && !changesLayout(layout.value)
-    if (!drawn || !stored || unchanged) return unchanged
+    if (!stored || unchanged) return unchanged
     const asking = layoutAsked()
     saving.value = true
     error.value = null
     const write = async (written: readonly PartCommand[]): Promise<string | null> => {
-      const answer = await Effect.runPromise(svc.editDiagram(stored.artifact_id, {
-        ...drawn, entity_ids: [...drawn.entity_ids], connection_ids: [...drawn.connection_ids],
-        commands: written, base_revision: stored.revision, dry_run: false,
+      const answer = await Effect.runPromise(svc.patchDiagram(stored.artifact_id, {
+        parts: written, base_revision: stored.revision, dry_run: false,
         ...(asking ? { layout_patch: asking.patch, layout_automatic: asking.automatic } : {}),
       }))
       return answer.wrote ? null : `The diagram was not written: ${answer.warnings.join(' ') || 'it was refused'}`

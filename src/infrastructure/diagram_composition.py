@@ -159,6 +159,22 @@ class DiagramComposition(BaseModel):
         return self.model_copy(update={"diagram_entities": stated.entities})
 
 
+#: What `layout_automatic` says, on the replacement and on the patch that saves a session as one.
+LAYOUT_AUTOMATIC = (
+    "true sets the stored layout aside first: the diagram returns to automatic layout, and a layout_patch "
+    "stated beside it applies to the picture PlantUML draws, taken over whole."
+)
+
+
+def each_path(changed: Callable[[Path], None]) -> Callable[[Path | list[Path]], None]:
+    """*changed* told of one file, or of every file a staged commit published: what `replace_diagram` reports to."""
+    def told(paths: Path | list[Path]) -> None:
+        for path in paths if isinstance(paths, list) else [paths]:
+            changed(path)
+
+    return told
+
+
 class DiagramReplacement(DiagramComposition, _Body, Rehomeable, StatesPurposeLines):
     """A diagram replaced whole: its composition, its layout, and the model commands saved with it."""
 
@@ -179,13 +195,7 @@ class DiagramReplacement(DiagramComposition, _Body, Rehomeable, StatesPurposeLin
     #: the stored layout in the same write that changes the membership, which then drops whatever names
     #: what the diagram no longer holds (D12). So the stored layout always matches the body written.
     layout_patch: LayoutPatch | None = None
-    layout_automatic: bool = Field(
-        default=False,
-        description=(
-            "true sets the stored layout aside first: the diagram returns to automatic layout, and a layout_patch "
-            "stated beside it applies to the picture PlantUML draws, taken over whole."
-        ),
-    )
+    layout_automatic: bool = Field(default=False, description=LAYOUT_AUTOMATIC)
     manual_layout: bool | None = Field(
         default=None,
         description=(

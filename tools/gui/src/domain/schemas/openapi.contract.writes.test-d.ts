@@ -94,6 +94,15 @@ describe('what the client may send is what the server declares', () => {
     >().toEqualTypeOf<never>()
   })
 
+  it('patches a diagram', () => {
+    expectTypeOf<
+      UndeclaredFields<
+        Parameters<ModelRepository['patchDiagram']>[1],
+        components['schemas']['DiagramPatch']
+      >
+    >().toEqualTypeOf<never>()
+  })
+
   it('replaces a diagram', () => {
     expectTypeOf<
       UndeclaredFields<

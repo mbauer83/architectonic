@@ -8,7 +8,8 @@ import type { DiagramReadingRepository } from './DiagramReadingRepository'
 import type { Effect } from 'effect'
 import type { ListParams } from './ListParams'
 import type {
-  DiagramComposition, DiagramPartsPreviewBody, DiagramPreview, DiagramReplaceBody, DiagramWriteBody, EntityEditBody,
+  DiagramComposition, DiagramPartsPreviewBody, DiagramPatchBody, DiagramPreview, DiagramReplaceBody, DiagramWriteBody,
+  EntityEditBody,
 } from './diagramWriteBodies'
 import type { EnterpriseAdminRepository } from './EnterpriseAdminRepository'
 import type { IconRepository } from './IconRepository'
@@ -225,6 +226,9 @@ export interface ModelRepository
     Effect.Effect<WriteResult, RepoError>
   /** Whole-diagram replacement, so PUT: the body states what the diagram becomes, not a delta. */
   readonly editDiagram: (id: string, body: DiagramReplaceBody) =>
+    Effect.Effect<WriteResult, RepoError>
+  /** A delta over the stored diagram, so PATCH: the body names what changes, and the rest stays as stored. */
+  readonly patchDiagram: (id: string, body: DiagramPatchBody) =>
     Effect.Effect<WriteResult, RepoError>
   /**
    * Merge a whitelisted metadata delta into one datatype classifier. The server reads the file and
