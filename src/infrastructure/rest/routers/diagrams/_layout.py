@@ -18,7 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.application.modeling.diagram_identities import alias_by_instance
-from src.application.modeling.diagram_revision import replaced_revision
+from src.application.modeling.diagram_revision import DiagramChanged, replaced_revision
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.application.viewpoints.diagram_reading_lens import ReadingLens
 from src.domain.diagrams.layout.geometry import Extent, Point
@@ -95,6 +95,11 @@ class PatchLayoutBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     patch: LayoutPatch
+    base_revision: str | None = Field(None, description=(
+        "The diagram's `revision` as read. A patch that applies is written whatever changed since: each entry "
+        "states what it was read as (`based_on`). One naming what the diagram does not hold is refused as stale "
+        "(409, naming what changed) where the diagram is no longer at this revision, and as a mistake (400) "
+        "where it is, or where this is absent."))
     dry_run: bool = Field(True, description="Answer the layout that would be written, and write nothing.")
 
 
@@ -225,7 +230,7 @@ def patch_diagram_layout_gui(artifact_id: str, body: PatchLayoutBody, catalogs: 
 
     return _written_layout(
         "diagrams_patch_diagram_layout", patch_diagram_layout, catalogs,
-        artifact_id=artifact_id, patch=body.patch.stated(), dry_run=body.dry_run,
+        artifact_id=artifact_id, patch=body.patch.stated(), dry_run=body.dry_run, base_revision=body.base_revision,
     )
 
 
@@ -275,7 +280,7 @@ def _written_layout(
                 ontology=catalogs.ontology,
                 **arguments,
             )
-    except LayoutConflict as conflict:
+    except (LayoutConflict, DiagramChanged) as conflict:
         raise HTTPException(409, str(conflict)) from conflict
     except NotDrawn as refusal:
         raise HTTPException(422, str(refusal)) from refusal

@@ -18016,6 +18016,11 @@ export interface components {
          */
         PatchLayoutBody: {
             /**
+             * Base Revision
+             * @description The diagram's `revision` as read. A patch that applies is written whatever changed since: each entry states what it was read as (`based_on`). One naming what the diagram does not hold is refused as stale (409, naming what changed) where the diagram is no longer at this revision, and as a mistake (400) where it is, or where this is absent.
+             */
+            base_revision?: string | null;
+            /**
              * Dry Run
              * @description Answer the layout that would be written, and write nothing.
              * @default true

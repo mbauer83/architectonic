@@ -49,6 +49,9 @@ ARRANGE_DIAGRAM_DESCRIPTION = """Change a diagram's layout or groupings: exactly
 `patch`: entries by section (`elements`, `boxes`, `relations`, `z`) and layout key; each entry is null to
 remove it, or {value, based_on?} — what it becomes and what you read it as (null for absent). A based_on
 that no longer holds is refused and nothing is written; an entry without one is written whatever it holds.
+`base_revision`, with a patch: the diagram's `revision` as read. A patch naming what the diagram does not hold
+is then refused as stale, naming what changed, where the diagram is no longer at that revision; a patch that
+applies is written whatever changed elsewhere.
 
 `intents`, applied in order: align (keys ≥2, edge), distribute (keys ≥3, axis), straighten (relations),
 return_to_automatic (keys; none: the diagram is arranged automatically again and every stored position is
@@ -148,11 +151,14 @@ def artifact_arrange_diagram(
     artifact_id: DiagramId,
     patch: LayoutPatch | None = None,
     intents: Annotated[list[ArrangeIntent] | None, Field(description="Applied in order.")] = None,
+    base_revision: str | None = None,
     dry_run: bool = True,
     repo_root: RepoRoot = None,
 ) -> dict[str, object]:
     if (patch is None) == (intents is None):
         raise ValueError("State exactly one of patch or intents.")
+    if base_revision is not None and patch is None:
+        raise ValueError("base_revision is stated with a patch; intents are measured on the diagram as it is.")
     roots = _roots(repo_root)
     root, key = roots[0], roots_key(roots)
     verifier = verifier_for(key, include_registry=True)
@@ -165,7 +171,9 @@ def artifact_arrange_diagram(
     }
     try:
         if patch is not None:
-            return patch_diagram_layout(patch=patch.stated(), **common).as_answer(with_patch=True)
+            return patch_diagram_layout(
+                patch=patch.stated(), base_revision=base_revision, **common,
+            ).as_answer(with_patch=True)
         return arrange_diagram(
             stated=stated_intents(intents or []), store=repo_cached(key), **common,
         ).as_answer(with_patch=True)

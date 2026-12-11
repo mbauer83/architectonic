@@ -190,8 +190,9 @@ export const makeModelService = (repo: ModelRepository) =>
     placeSurround: (diagramId: string, placement: SurroundPlacement) => repo.placeSurround(diagramId, placement),
     drawResizedShapes: (diagramId: string, shapes: Parameters<ModelRepository['drawResizedShapes']>[1]) =>
       repo.drawResizedShapes(diagramId, shapes),
-    patchLayout: (diagramId: string, patch: Parameters<ModelRepository['patchLayout']>[1], dryRun: boolean) =>
-      repo.patchLayout(diagramId, patch, dryRun),
+    patchLayout: (
+      diagramId: string, patch: Parameters<ModelRepository['patchLayout']>[1], dryRun: boolean, baseRevision?: string,
+    ) => repo.patchLayout(diagramId, patch, dryRun, baseRevision),
     listCandidates: () => repo.listCandidates(),
     createCandidate: (...args: Parameters<ModelRepository['createCandidate']>) => repo.createCandidate(...args),
     readCandidate: (id: string) => repo.readCandidate(id),

@@ -28,6 +28,9 @@ export const diagramLayoutMethods = (): DiagramLayoutRepository => ({
     postJson(layoutUrl(diagramId, '/preview'), { shapes }, ShapeDrawingsSchema).pipe(
       Effect.map((answer) => answer.drawings),
     ),
-  patchLayout: (diagramId, patch, dryRun) =>
-    patchJson(layoutUrl(diagramId), { patch, dry_run: dryRun }, DiagramLayoutPatchResultSchema),
+  patchLayout: (diagramId, patch, dryRun, baseRevision) =>
+    patchJson(
+      layoutUrl(diagramId), { patch, dry_run: dryRun, ...(baseRevision ? { base_revision: baseRevision } : {}) },
+      DiagramLayoutPatchResultSchema,
+    ),
 })

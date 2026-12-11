@@ -8,8 +8,12 @@ and verified exactly as a whole block is. What is decided here is only what the 
   A diagram is taken over from exactly the picture it had, so a patch that moves one element of an
   automatically laid-out diagram leaves every other element where it was drawn.
 
-A patch whose entries moved under it (`LayoutConflict`) applies nothing. Intents are compiled and
-written by `diagram_arrangement`, over the same base.
+A patch whose entries moved under it (`LayoutConflict`) applies nothing. One naming what the diagram
+does not hold is refused; where its caller states the revision it read (`base_revision`) and the diagram
+is no longer at it, that refusal is the stale one a replacement gets (`DiagramChanged`), because the
+diagram changing is then why the patch names it. A patch that applies is written whatever changed
+elsewhere: each entry carries what it was read as. Intents are compiled and written by
+`diagram_arrangement`, over the same base.
 """
 
 from __future__ import annotations
@@ -19,11 +23,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from src.application.modeling.diagram_layout_statement import DeclaresElementKinds, projected_geometry_of
+from src.application.modeling.diagram_revision import refuse_a_stale_write
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.domain.diagrams.diagram_type_field import diagram_type_of
 from src.domain.diagrams.layout.laid_out_diagram import ProjectedGeometry
 from src.domain.diagrams.layout.layout_block import LAYOUT_KEY, Layout, layout_as_written, read_layout
-from src.domain.diagrams.layout.layout_checks import DiagramIdentities, pruned_to
+from src.domain.diagrams.layout.layout_checks import DiagramIdentities, NamesWhatIsNotHeld, pruned_to
 from src.domain.diagrams.layout.layout_patch import LayoutPatch, patched, read_layout_patch
 from src.infrastructure.rendering.layout.box_switching import BoxSwitching
 from src.infrastructure.rendering.layout.diagram_picture import first_layout_of
@@ -138,22 +143,30 @@ def patch_diagram_layout(
     patch: Mapping[str, object],
     ontology: DeclaresElementKinds,
     dry_run: bool,
+    base_revision: str | None = None,
 ) -> LayoutPatchResult:
     """Apply *patch* to *artifact_id*'s layout and write it.
 
-    Raises ValueError for a refused patch.
+    Raises ValueError for a refused patch: `NamesWhatIsNotHeld` for one naming what the diagram does not
+    hold, or — where the diagram is no longer at *base_revision*, the revision its caller read —
+    `DiagramChanged` in its place.
     """
     parsed = stored_diagram(repo_root, verifier, artifact_id)
     change = read_layout_patch(patch)
-    projection = projected_geometry_of(parsed.frontmatter, ontology, repo_root)
-    if projection is not None:
-        _refuse_undrawn_entries(change, projection)
-    stored, base = arranged_by(parsed, repo_root, ontology)
-    block = layout_as_written(patched(base, change, stored=stored))
-    write = edit_diagram(
-        assert_write_root=assert_write_root, repo_root=repo_root, verifier=verifier,
-        clear_repo_caches=clear_repo_caches, artifact_id=artifact_id, layout=block, dry_run=dry_run,
-    )
+    try:
+        projection = projected_geometry_of(parsed.frontmatter, ontology, repo_root)
+        if projection is not None:
+            _refuse_undrawn_entries(change, projection)
+        stored, base = arranged_by(parsed, repo_root, ontology)
+        block = layout_as_written(patched(base, change, stored=stored))
+        write = edit_diagram(
+            assert_write_root=assert_write_root, repo_root=repo_root, verifier=verifier,
+            clear_repo_caches=clear_repo_caches, artifact_id=artifact_id, layout=block, dry_run=dry_run,
+        )
+    except NamesWhatIsNotHeld:
+        if base_revision is not None:
+            refuse_a_stale_write(artifact_id, read=base_revision, source=parsed.raw_text)
+        raise
     return LayoutPatchResult(write=write, layout=block, patch=patch)
 
 
@@ -168,4 +181,4 @@ def _refuse_undrawn_entries(patch: LayoutPatch, projection: ProjectedGeometry) -
         if entry.value is not None and key not in allowed[section]
     ]
     if unknown:
-        raise ValueError(f"The layout names content outside the projected diagram: {', '.join(unknown)}.")
+        raise NamesWhatIsNotHeld(f"The layout names content outside the projected diagram: {', '.join(unknown)}.")

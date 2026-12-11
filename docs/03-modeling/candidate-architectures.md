@@ -466,6 +466,9 @@ and `…/test-set`. Holding out a test set and reading residuality are described
 A layout patch names entries by section (`elements`, `boxes`, `relations`, `z`) and layout key. Each
 entry is `null` to remove it, or `{value, based_on}`: what it becomes, and what it held when it was
 read. When a `based_on` no longer holds, the whole patch is refused with 409 and nothing is written.
+A layout patch may also state the diagram's `revision` as read, in `base_revision`. A patch that
+names something the diagram no longer holds is then refused with 409, naming what changed since that
+revision; without it the refusal is 400. A patch that still applies is written whatever else changed.
 
 A whole save states the diagram's composition (type, name, entity and connection ids, diagram
 entities, authored groupings), its layout as a whole block or as a patch, and model commands. The

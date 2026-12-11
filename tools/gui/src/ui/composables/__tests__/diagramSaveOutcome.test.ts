@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest'
 import { ref, shallowRef } from 'vue'
 import { Effect } from 'effect'
+import { NetworkError } from '../../../domain/errors'
 import type { ArrangedLayout, StoredLayout } from '../../../domain/layout/arrangementLayout'
 import type { PendingChange } from '../../../domain/layout/sessionChanges'
 import type { ArrangementSession, ArrangementState } from '../useArrangementSession'
@@ -18,14 +19,22 @@ const state = (): ArrangementState => ({ arrangement: {}, byHand: true }) as unk
 const moved: ArrangedLayout = { elements: { [ELEMENT]: { x: 40, y: 20 } } } as unknown as ArrangedLayout
 
 
+/** What each layout write was sent as the revision its session read. */
+const revisionsSent: (string | undefined)[] = []
+
 /** A save over a session holding one moved element; *answer* is what the layout write says, when it does. */
-const saving = (answer: () => Promise<{ errors: string[]; layout: StoredLayout }>) => {
+const saving = (answer: () => Promise<{ errors: string[]; layout: StoredLayout }>, revision?: string) => {
   const opened = state()
   const now = shallowRef<ArrangementState | null>(state())
   const saved = shallowRef<ArrangementState | null>(opened)
   const error = ref<string | null>(null)
   const target = {
-    svc: { patchLayout: () => Effect.promise(answer) },
+    svc: {
+      patchLayout: (_id: string, _patch: unknown, _dryRun: boolean, baseRevision?: string) => {
+        revisionsSent.push(baseRevision)
+        return Effect.tryPromise({ try: answer, catch: (failure) => failure })
+      },
+    },
     session: { state: now, geometry: ref({}) } as unknown as ArrangementSession,
     diagramId: () => 'ARC@1',
     saved,
@@ -34,7 +43,7 @@ const saving = (answer: () => Promise<{ errors: string[]; layout: StoredLayout }
     changes: ref<readonly PendingChange[]>([{} as PendingChange]),
     wanted: () => moved,
     removedIds: () => new Set<string>(),
-    revisionRead: () => undefined,
+    revisionRead: () => revision,
     reopen: () => Promise.resolve(),
     onMembershipSaved: () => {},
     error,
@@ -62,6 +71,18 @@ describe('how a save ends', () => {
 
     expect(save.outcome.value).toEqual({ kind: 'refused' })
     expect(save.error.value).toContain('outside its box')
+    expect(save.saved.value).toBe(save.opened)
+  })
+
+  it('states the revision its session read, and is stale where the layout write is refused as a conflict', async () => {
+    const refused = new NetworkError({ status: 409, message: 'Diagram changed since it was read: what it draws.' })
+    const save = saving(() => Promise.reject(refused), 'r-read')
+
+    expect(await save.save()).toBe(false)
+
+    expect(revisionsSent.at(-1)).toBe('r-read')
+    expect(save.stale.value).toBe(true)
+    expect(save.error.value).toContain('changed since it was read')
     expect(save.saved.value).toBe(save.opened)
   })
 

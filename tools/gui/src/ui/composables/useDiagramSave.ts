@@ -4,8 +4,9 @@
  * arrangement does, and what the server said when it refused.
  *
  * Split from the edit session (`useDiagramEditing`), which decides what is drawn; this decides how it is
- * written. A replacement carries the revision the session read (`base_revision`), so a diagram changed since
- * is refused (409) rather than written over: the session is then stale and offers to read the diagram again.
+ * written. Either write carries the revision the session read (`base_revision`): a replacement over a diagram
+ * changed since is refused (409) rather than written over, and so is a layout patch naming what the diagram no
+ * longer holds. The session is then stale and offers to read the diagram again.
  */
 import { type Ref, ref, type ShallowRef } from 'vue'
 import { Effect } from 'effect'
@@ -86,10 +87,11 @@ export function useDiagramSave(target: SaveTarget) {
   /**
    * Write the arrangement alone, as a patch of the stored layout. *written* is the state the patch was read
    * from, and the new starting point: a step taken while the request was under way is not in the file, and
-   * read as saved it would never be written.
+   * read as saved it would never be written. The patch states the revision the session read, so one that
+   * names what the diagram no longer holds is refused as stale (409), not as a malformed layout.
    */
   const writeLayout = async (patch: LayoutPatch, written: ArrangementState): Promise<boolean> => {
-    const result = await Effect.runPromise(svc.patchLayout(target.diagramId(), patch, false))
+    const result = await Effect.runPromise(svc.patchLayout(target.diagramId(), patch, false, target.revisionRead()))
     if (result.errors.length > 0) {
       error.value = result.errors.join(' ')
       return false

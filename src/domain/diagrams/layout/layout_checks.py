@@ -57,6 +57,15 @@ class EntriesNamingNothing:
         return bool(self.elements or self.boxes or self.rules or self.relations or self.stacked)
 
 
+class NamesWhatIsNotHeld(ValueError):
+    """A stated layout names what the diagram does not hold; nothing is written.
+
+    Its own refusal, apart from any other a layout write gives, because it has two causes a caller cannot
+    tell apart from the sentence: a key that was never the diagram's, and a key the diagram held when the
+    caller read it. A write that knows what the caller read (`base_revision`) answers the second as stale.
+    """
+
+
 def entries_naming_nothing(layout: Layout, known: DiagramIdentities) -> EntriesNamingNothing:
     """Every key of *layout* that names nothing *known*."""
     def unsatisfied(key: str) -> bool:

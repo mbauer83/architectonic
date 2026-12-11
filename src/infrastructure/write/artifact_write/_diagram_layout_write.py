@@ -28,7 +28,7 @@ from src.domain.diagrams.authored_groupings import (
     with_grouping_ids,
 )
 from src.domain.diagrams.layout.layout_block import layout_as_written, read_layout
-from src.domain.diagrams.layout.layout_checks import EntriesNamingNothing, pruned_to
+from src.domain.diagrams.layout.layout_checks import EntriesNamingNothing, NamesWhatIsNotHeld, pruned_to
 
 from .diagram_references import diagram_entities_are_authoritative
 from .types import SyncDiagramToModelResult
@@ -129,7 +129,7 @@ def layout_for_write(
     )
     dropped = EntriesNamingNothing(dangling.elements, dangling.boxes, (), dangling.relations, dangling.stacked)
     if dropped.any() and stated is not None:
-        raise ValueError(f"The layout names what this diagram does not hold: {_named(dropped)}.")
+        raise NamesWhatIsNotHeld(f"The layout names what this diagram does not hold: {_named(dropped)}.")
     if dropped.any():
         warnings.append(f"Dropped from the layout, as the diagram no longer holds them: {_named(dropped)}.")
     return layout_as_written(kept) or None

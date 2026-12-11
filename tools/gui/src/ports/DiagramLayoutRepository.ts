@@ -63,9 +63,14 @@ export interface DiagramLayoutRepository {
     diagramId: string,
     shapes: readonly ShapeToDraw[],
   ) => Effect.Effect<readonly DrawingNode[], RepoError>
+  /**
+   * Change entries of the stored layout. *baseRevision* is the diagram's `revision` as the caller read it: a patch
+   * naming what the diagram no longer holds is then refused as stale (409), as a replacement over it would be.
+   */
   readonly patchLayout: (
     diagramId: string,
     patch: LayoutPatch,
     dryRun: boolean,
+    baseRevision?: string,
   ) => Effect.Effect<DiagramLayoutPatchResult, RepoError>
 }
