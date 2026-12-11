@@ -500,11 +500,20 @@ class TestNestedGroupingsSurviveReconciliation:
     """
 
     def _reconcile(self, fm: dict, records: list) -> tuple[list[dict], list[str]]:
+        """As a sync reconciles them: the boxes read, and the members naming nothing taken out by the
+        one owner of what leaves a diagram."""
         from src.infrastructure.write.artifact_write.diagram_reconciled_groupings import (
-            reconciled_authored_groupings,
+            authored_groupings_read,
+            members_naming_nothing,
         )
+        from src.infrastructure.write.artifact_write.diagram_recorded_entities import without_the_drawings_of
 
-        return reconciled_authored_groupings(fm, "@startuml\n@enduml\n", records, frozenset())
+        boxes = authored_groupings_read(fm, "@startuml\n@enduml\n", records)
+        warnings: list[str] = []
+        _statements, kept = without_the_drawings_of(
+            members_naming_nothing(boxes, records, frozenset()), statements=None, groupings=boxes,
+            warnings=warnings)
+        return kept or [], warnings
 
     def _record(self, artifact_id: str):
         from dataclasses import make_dataclass

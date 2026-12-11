@@ -1,54 +1,42 @@
-"""The boxes an author drew on a diagram, as a reconcile against the model leaves them.
+"""The boxes an author drew on a diagram, as a reconcile against the model reads them.
 
-A reconcile drops the entities the model no longer has, so every box that named one has to be read
-again against what survives: a member that left is dropped with a warning, a box that lost every
-member is removed with a warning, and neither happens silently. A diagram that predates the
-``authored-groupings`` field has its boxes read out of its body once, here.
+``authored-groupings`` is authoritative once present. A diagram that predates the field has its boxes read
+out of its body once, here. What a reconcile then takes out of them — the members the model lost, the
+boxes left empty — is the one owner's to say (`diagram_recorded_entities.without_the_drawings_of`).
 """
 
+from collections.abc import Collection
+
 from src.domain.artifact_id import stable_id
+from src.domain.diagrams.recorded_references import grouping_member_ids
 
 
-def reconciled_authored_groupings(
-    fm: dict,
-    puml_body: str,
-    entity_records: list,
-    further_drawings: frozenset[str],
-) -> tuple[list[dict[str, object]], list[str]]:
-    """The diagram's authored groupings, reconciled against the surviving entities.
+def authored_groupings_read(fm: dict, puml_body: str, entity_records: list) -> list[dict[str, object]]:
+    """The diagram's authored groupings: as its frontmatter states them, else as its body draws them.
 
-    A member is an entity or one of its *further_drawings* — an occurrence the diagram states of an
-    entity that survives. Read against the entities alone, a box of second drawings lost every
-    member and was removed, with a warning that they had left a diagram still stating them.
-
-    Frontmatter ``authored-groupings`` is authoritative once present. A diagram that
-    predates the field migrates its hand-authored grouping rectangles out of the
-    body — labeled, alias-less rectangles whose label is NOT one the generator
-    produces (element-type plurals, domain titles). Members that left the diagram
-    are dropped WITH a warning; an emptied grouping is removed with a warning,
-    never silently.
+    A diagram that predates the field migrates its hand-authored grouping rectangles out of the body —
+    labeled, alias-less rectangles whose label is NOT one the generator produces (element-type plurals,
+    domain titles).
     """
     from src.application.puml_grouping_parsing import parse_labeled_groupings  # noqa: PLC0415
-    from src.domain.diagrams.recorded_references import pruned_groupings  # noqa: PLC0415
 
     raw = fm.get("authored-groupings")
     if isinstance(raw, list):
-        source: list[dict[str, object]] = [dict(group) for group in raw if isinstance(group, dict)]
-    else:
-        source = _captured_authored_groupings(puml_body, entity_records, parse_labeled_groupings)
+        return [dict(group) for group in raw if isinstance(group, dict)]
+    return _captured_authored_groupings(puml_body, entity_records, parse_labeled_groupings)
 
-    surviving_short = {stable_id(record.artifact_id) for record in entity_records}
-    pruned = pruned_groupings(
-        source, lambda member: stable_id(member) in surviving_short or member in further_drawings,
-    )
-    warnings = [
-        f"authored grouping '{label}': member {member} left the diagram and was dropped"
-        for label, member in pruned.dropped_members
-    ] + [
-        f"authored grouping '{label}' removed — all its members left the diagram"
-        for label in pruned.emptied_labels
+
+def members_naming_nothing(
+    groupings: list[dict[str, object]], entity_records: list, further_drawings: Collection[str],
+) -> list[str]:
+    """The members of *groupings* that are neither one of *entity_records* nor one of *further_drawings* —
+    an occurrence the diagram states of an entity that survives. Read against the entities alone, a box of
+    second drawings lost every member."""
+    surviving = {stable_id(record.artifact_id) for record in entity_records}
+    return [
+        member for member in dict.fromkeys(grouping_member_ids(groupings))
+        if stable_id(member) not in surviving and member not in further_drawings
     ]
-    return pruned.groupings, warnings
 
 
 def _captured_authored_groupings(puml_body: str, entity_records: list, parse) -> list[dict[str, object]]:

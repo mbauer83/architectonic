@@ -16,6 +16,7 @@ and whose drill-down badges never appeared, with a green suite the whole time.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 
@@ -88,3 +89,14 @@ def diagram_element_ids(diagram_entities: object) -> frozenset[str]:
         for items in diagram_entities.values() if isinstance(items, list)
         for item in items if isinstance(item, dict) and item.get("id") is not None
     )
+
+
+def entity_stated_on(item: Mapping[str, object]) -> str:
+    """The model entity a ``diagram-entities`` item names as its own, by either shorthand; '' where neither.
+
+    An item carries it as ``entity_id`` (the earlier shorthand, as a write in flight states it) or as
+    ``backing_entity_id`` (an occurrence's, and what `render_entities_restored` puts back on a stored item
+    from its binding). The one reading of the pair: read as the first alone, a stored lifeline bound to an
+    element was headed by its own id.
+    """
+    return str(item.get("entity_id") or item.get("backing_entity_id") or "").strip()

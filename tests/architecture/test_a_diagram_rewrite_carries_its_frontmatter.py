@@ -65,15 +65,6 @@ CALL_SITES: tuple[FormatterCallSite, ...] = (
         because="edits a stored diagram; every field is resolved from the argument or the stored value",
     ),
     FormatterCallSite(
-        module=Path("src/infrastructure/write/artifact_write/cascade_delete.py"),
-        function="_rewrite_foreign_diagram",
-        kind="rewrite",
-        because=(
-            "rewrites a foreign diagram after a project cascade delete. This is the site that lost "
-            "nine fields, `tlp` and `manual-layout` among them"
-        ),
-    ),
-    FormatterCallSite(
         module=Path("src/infrastructure/write/artifact_write/diagram.py"),
         function="create_diagram",
         kind="create",

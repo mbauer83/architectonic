@@ -56,7 +56,7 @@ from .coerce import as_optional_str_list
 from .diagram_edit import edit_diagram
 from .diagram_generated_body import further_drawings_of, generated_body, instance_statements
 from .diagram_membership import is_scope_bound
-from .diagram_reconciled_groupings import reconciled_authored_groupings
+from .diagram_reconciled_groupings import authored_groupings_read, members_naming_nothing
 from .diagram_recorded_entities import (
     CarriedReferences,
     entities_that_left,
@@ -342,15 +342,18 @@ def sync_diagram_to_model(
             deleted_diagram=False,
         )
 
-    # An entity the model no longer holds takes what the diagram states of its drawings with it.
-    gone = entities_that_left(existing_entity_ids, [record.artifact_id for record in entity_records])
+    # An entity the model no longer holds takes what the diagram states of its drawings with it, and so
+    # does a box's member that names nothing the diagram holds.
+    stated = instance_statements(parsed)
+    boxes = authored_groupings_read(fm, parsed.puml_body, entity_records)
+    left = entities_that_left(existing_entity_ids, [record.artifact_id for record in entity_records])
+    gone = list(dict.fromkeys([
+        *left, *members_naming_nothing(boxes, entity_records, further_drawings_of(stated, entity_records)),
+    ]))
     leaving: list[str] = []
-    instances, _boxes = without_the_drawings_of(
-        gone, statements=instance_statements(parsed), groupings=None, warnings=leaving)
-    restated = instances if gone else None
-    authored_groupings, grouping_warnings = reconciled_authored_groupings(
-        fm, parsed.puml_body, entity_records, further_drawings_of(instances, entity_records),
-    )
+    instances, kept_boxes = without_the_drawings_of(gone, statements=stated, groupings=boxes, warnings=leaving)
+    restated = instances if left else None
+    authored_groupings = kept_boxes or []
     # Reported on both paths below: a hand-laid-out diagram goes out of date the same way, and
     # keeping its body verbatim is a reason to say so, not a reason to stay quiet.
     staleness_warnings = _undrawn_connection_report(store, entity_records, conn_records)
@@ -379,7 +382,7 @@ def sync_diagram_to_model(
             path=write_result.path,
             artifact_id=write_result.artifact_id,
             content=write_result.content,
-            warnings=[*write_result.warnings, *leaving, *grouping_warnings, *staleness_warnings, not_redrawn(why)],
+            warnings=[*write_result.warnings, *leaving, *staleness_warnings, not_redrawn(why)],
             verification=write_result.verification,
             removed_entity_ids=removed_entity_ids,
             removed_connection_ids=removed_conn_ids,
@@ -411,7 +414,7 @@ def sync_diagram_to_model(
         path=write_result.path,
         artifact_id=write_result.artifact_id,
         content=write_result.content,
-        warnings=[*write_result.warnings, *leaving, *grouping_warnings, *staleness_warnings],
+        warnings=[*write_result.warnings, *leaving, *staleness_warnings],
         verification=write_result.verification,
         removed_entity_ids=removed_entity_ids,
         removed_connection_ids=removed_conn_ids,

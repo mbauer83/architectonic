@@ -29,7 +29,7 @@ from src.domain.diagrams.bindings import (
     parse_binding,
     parse_target,
 )
-from src.domain.diagrams.element_correspondence import diagram_element_ids, element_entity_ids
+from src.domain.diagrams.element_correspondence import diagram_element_ids, element_entity_ids, entity_stated_on
 
 _SHORTHAND_ALLOWED_KINDS: frozenset[str] = frozenset(
     {"represents", "scoped-by", "traces-to", "refines"}
@@ -105,7 +105,7 @@ def normalize_bindings(
                     seen_ids.add(binding.id)
             else:
                 # entity_id shorthand (legacy) / backing_entity_id shorthand (ArchiMate occurrences)
-                entity_id_str = str(item.get("entity_id") or item.get("backing_entity_id") or "").strip()
+                entity_id_str = entity_stated_on(item)
                 if not entity_id_str:
                     continue
                 element_id = str(item.get("id") or "").strip()
@@ -209,7 +209,7 @@ def restore_diagram_shorthand(
 
 
 def _with_backing(item: dict[str, object], backing_by_element: dict[str, str]) -> dict[str, object]:
-    if item.get("backing_entity_id") or item.get("entity_id"):
+    if entity_stated_on(item):
         return item
     backing = backing_by_element.get(str(item.get("id") or "").strip())
     return {**item, "backing_entity_id": backing} if backing else item

@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+from src.domain.diagrams.element_correspondence import entity_stated_on
 from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.infrastructure.rendering.puml_text_escaping import puml_line_text
 
@@ -36,13 +37,16 @@ PARTICIPANT_FIGURES: dict[str, str] = {
 def build_alias_map(lifelines: list[dict[str, Any]], repo_root: Path) -> dict[str, str]:
     """Alias every lifeline by a normalized, stable identity — never a positional ``LL{n}``.
 
-    A bound lifeline's PUML alias must match what ``_diagram_context.py`` publishes as the
-    entity's ``source_alias``/``target_alias`` (both derive from
-    ``normalize_puml_alias(entity.display_alias)``); an unbound lifeline's alias must match
-    the ``display_alias`` the diagram-local entity extraction gives it, which is its own local
-    id (``_diagram_entity_extraction.extract_diagram_entities``). Either way the frontend
-    viewer extension resolves clicks/highlights against the diagram context's entity list — a
-    positional alias has no counterpart there and could never be matched.
+    A lifeline is aliased by its own local id, the ``display_alias`` the diagram-local entity extraction
+    gives it (``_diagram_entity_extraction.extract_diagram_entities``): the viewer resolves clicks and
+    highlights against the diagram context's entity list, where a positional alias has no counterpart.
+
+    One stating the ``entity_id`` shorthand itself takes its element's alias instead. That is not the
+    reading of what a lifeline is bound to (`entity_stated_on`), and is kept apart from it on purpose: a
+    stored lifeline carries its binding in the ``bindings`` block and gets it back as ``backing_entity_id``,
+    so a stored diagram drawn again declares its lifelines under their own ids, and its layout and its
+    viewer address them so. Aliasing those by their elements would rename the participants of diagrams
+    already written.
     """
     from src.infrastructure.artifact_index import shared_artifact_index  # noqa: PLC0415
 
@@ -111,10 +115,7 @@ def bound_names(lifelines: list[dict[str, Any]], repo_root: Path) -> dict[str, s
     """
     from src.infrastructure.artifact_index import shared_artifact_index  # noqa: PLC0415
 
-    bound = {
-        str(ll["id"]): str(ll.get("entity_id") or ll.get("backing_entity_id"))
-        for ll in lifelines if ll.get("entity_id") or ll.get("backing_entity_id")
-    }
+    bound = {str(ll["id"]): entity for ll in lifelines if (entity := entity_stated_on(ll))}
     if not bound:
         return {}
     query = shared_artifact_index([repo_root])

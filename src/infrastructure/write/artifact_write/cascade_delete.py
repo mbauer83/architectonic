@@ -10,12 +10,10 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 
 from src.application.repo_path_helpers import all_model_roots, diagram_source_root, docs_root
-from src.domain.diagrams.diagram_type_field import diagram_type_of
 from src.domain.diagrams.recorded_references import grouping_member_ids
 from src.domain.repository.artifact_location import model_file_kind
 from src.infrastructure.mutation_adapters import run_git
 from src.infrastructure.write.artifact_write._cascade_helpers import (
-    conn_row_touches,
     conn_touches,
     find_broken_links,
     is_puml_customised,
@@ -155,65 +153,36 @@ def _cascade_preflight(repo_root: Path, project_slug: str) -> dict:
 # ---------------------------------------------------------------------------
 
 
-def _rewrite_foreign_diagram(diagram_path: Path, drec: dict, repo_root: Path, warnings: list[str]) -> str:
-    """Compute the new .puml content for a foreign diagram after removing owned entities/connections."""
-    from src.application.modeling.diagram_file_format import (  # noqa: PLC0415
-        carried_diagram_fields,
-        format_diagram_puml,
-    )
-    from src.domain.diagrams.recorded_references import pruned_groupings  # noqa: PLC0415
-    from src.domain.diagrams.rendering_options import stated_options  # noqa: PLC0415
-    from src.infrastructure.write.artifact_write.boundary import modification_stamp  # noqa: PLC0415
-    from src.infrastructure.write.artifact_write.diagram_render import _render_diagram_entities_puml  # noqa: PLC0415
-    from src.infrastructure.write.artifact_write.parse_existing import parse_diagram_file  # noqa: PLC0415
+def _reconcile_foreign_diagram(repo_root: Path, drec: dict, warnings: list[str]) -> list[str]:
+    """Bring one diagram of another project back into line with a model that lost this project's entities;
+    the errors that stop the delete, none where the diagram is settled.
 
-    parsed = parse_diagram_file(diagram_path)
-    fm = parsed.frontmatter
-    remove_eids = set(drec["entities_removed"])
-    remove_cids = set(drec["connections_removed"])
-    raw_eids = fm.get("entity-ids-used")
-    raw_cids = fm.get("connection-ids-used")
-    new_eids = [e for e in (raw_eids if isinstance(raw_eids, list) else []) if e not in remove_eids]
-    new_cids = [c for c in (raw_cids if isinstance(raw_cids, list) else []) if c not in remove_cids]
-    de = fm.get("diagram-entities")
-    new_de: dict | None = None
-    new_dc: list | None = None
-    if isinstance(de, dict):
-        new_de = {k: v for k, v in de.items() if k not in remove_eids and not k.startswith("_")}
-        dc = fm.get("connections")
-        if isinstance(dc, list):
-            new_dc = [c for c in dc if not conn_row_touches(c, remove_eids)]
-        if drec["puml_customised"]:
-            warnings.append(
-                f"PUML body of diagram '{drec['name']}' was regenerated; "
-                "any manual customisations have been replaced."
-            )
-        new_body = _render_diagram_entities_puml(
-            diagram_type_of(fm), str(fm.get("name", "")), new_de, new_dc, repo_root,
-            rendering_options=stated_options(fm),
-        )
-    else:
-        new_body = parsed.puml_body
-    # Everything this rewrite is not changing is handed back: the formatter writes only what it is
-    # given, so an omitted field is a deleted one, and nine were being omitted here.
-    # The carried fields keep everything this rewrite is not changing — but a grouping *does* name
-    # entities being removed, so it is the one carried field the delete has to prune.
-    carried = carried_diagram_fields(fm)
-    if "authored_groupings" in carried:
-        pruned = pruned_groupings(carried["authored_groupings"], lambda m: m not in remove_eids)
-        if pruned.groupings:
-            carried["authored_groupings"] = pruned.groupings
-        else:
-            del carried["authored_groupings"]
-    return format_diagram_puml(
-        artifact_id=str(fm.get("artifact-id", "")),
-        diagram_type=diagram_type_of(fm),
-        name=str(fm.get("name", "")), version=str(fm.get("version", "0.1.0")),
-        status=str(fm.get("status", "draft")), last_updated=modification_stamp(),
-        entity_ids_used=new_eids or None, connection_ids_used=new_cids or None,
-        diagram_entities=new_de, diagram_connections=new_dc, puml_body=new_body,
-        **carried,
+    By the reconcile every deletion uses (`reconcile_diagrams`), so what the diagram states of the entities
+    that left — their further drawings, labels, icons, places in boxes and in the layout — leaves by the one
+    owner (`without_the_drawings_of`) and is named in *warnings*, and the picture is drawn again by its
+    type's own generator. A picture drawn by hand that still draws one of them is written by nobody: it is
+    answered as an error, with what the reconcile said of it.
+    """
+    from src.application.verification.artifact_verifier_registry import ArtifactRegistry  # noqa: PLC0415
+    from src.infrastructure.app_bootstrap import process_runtime_catalogs  # noqa: PLC0415
+    from src.infrastructure.artifact_index import shared_artifact_index  # noqa: PLC0415
+    from src.infrastructure.verification.verifier_factory import build_artifact_verifier  # noqa: PLC0415
+    from src.infrastructure.write.artifact_write.diagram_reconcile import reconcile_diagrams  # noqa: PLC0415
+    from src.infrastructure.write.artifact_write.types import SyncDiagramToModelResult  # noqa: PLC0415
+
+    index = shared_artifact_index([repo_root])
+    index.refresh()
+    heard: list[SyncDiagramToModelResult] = []
+    reconcile_diagrams(
+        repo_root=repo_root,
+        verifier=build_artifact_verifier(ArtifactRegistry(index), catalogs=process_runtime_catalogs()),
+        clear_repo_caches=lambda _changed: None, diagram_ids=[drec["id"]], dry_run=False, reconciled=set(),
+        heard=heard,
     )
+    (result,) = heard
+    named = f"diagram '{drec['name']}'"
+    warnings.extend(f"{named}: {warning}" for warning in result.warnings)
+    return [f"{named}: {message}" for message in result.error_messages]
 
 
 def _stage_deletions(preflight: dict, repo_root: Path, rm: Callable[[Path], None]) -> None:
@@ -261,9 +230,9 @@ def _cascade_apply(repo_root: Path, project_slug: str, preflight: dict) -> dict:
             diagram_path = repo_root / drec["path"]
             if not diagram_path.exists():
                 continue
-            content = _rewrite_foreign_diagram(diagram_path, drec, repo_root, warnings)
             backups.append((diagram_path, diagram_path.read_bytes()))
-            diagram_path.write_text(content, encoding="utf-8")
+            if refused := _reconcile_foreign_diagram(repo_root, drec, warnings):
+                return _failure(refused)
             rel = str(diagram_path.relative_to(repo_root))
             _git(["add", rel])
             staged.append(rel)

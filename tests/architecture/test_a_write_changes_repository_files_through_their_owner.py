@@ -41,7 +41,6 @@ CHANGES_FILES_DIRECTLY: dict[str, tuple[int, str]] = {
     "artifact_write/verify.py": (4, "the verification sandbox, a temporary directory outside the repository"),
     "artifact_write/_entity_rename.py": (1, "`rename_entity_identity`, reached by no write today; to be removed"),
     "artifact_write/_group_fs.py": (2, f"group operations — {_NOT_REACHED}"),
-    "artifact_write/cascade_delete.py": (1, f"deleting a project collection — {_NOT_REACHED}"),
     "artifact_write/_cascade_helpers.py": (3, f"deleting a project collection — {_NOT_REACHED}"),
     "artifact_write/_promote_file_ops.py": (9, f"promotion to the enterprise repository — {_NOT_REACHED}"),
     "artifact_write/_promote_conflicts.py": (3, f"promotion — {_NOT_REACHED}"),
