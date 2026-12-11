@@ -178,7 +178,7 @@ def _derived(pair: dict, connection_type: str) -> dict:
 
 
 def test_authoring_guidance_classifies_the_pair() -> None:
-    answer = mcp.artifact_authoring_guidance(filter=["business-actor"], target="process")
+    answer = mcp.artifact_authoring_guidance(filter=["business-actor"], target="process", detail="full")
     pair = answer["pair_guidance"]
 
     assert "archimate-association" in pair["derivation"]["direct"]
@@ -196,7 +196,7 @@ def test_authoring_guidance_marks_a_storable_derived_relationship() -> None:
 
 
 def test_the_rest_pair_read_classifies_the_pair_as_the_guidance_does() -> None:
-    guided = mcp.artifact_authoring_guidance(filter=["application-component"], target="process")
+    guided = mcp.artifact_authoring_guidance(filter=["application-component"], target="process", detail="full")
 
     response = _ontology_rest_client().get(
         "/api/ontology/pairs", params={"source_type": "application-component", "target_type": "process"}

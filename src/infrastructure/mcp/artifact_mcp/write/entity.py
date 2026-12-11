@@ -1,9 +1,15 @@
 """MCP write tools: entity creation and catalog help."""
 
-from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
+from typing import Annotated
 
+from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
+from pydantic import Field
+
+from src.application.modeling.relationship_check import Relationship, relationship_checks
+from src.application.response_contract import Detail
 from src.infrastructure.advice_wire import AcceptedAdviceEntry, acknowledgements
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
+from src.infrastructure.mcp.artifact_mcp.guidance_answers import CheckedRelationship, pair_alone, stated_once
 from src.infrastructure.mcp.artifact_mcp.write._common import (
     _out,
     artifact_write_ops,
@@ -23,18 +29,32 @@ def artifact_authoring_guidance(
     filter: list[str] | None = None,  # noqa: A002
     diagram_type: str | None = None,
     target: str | None = None,
+    detail: Detail = "summary",
+    check: Annotated[
+        list[CheckedRelationship] | None,
+        Field(description="Relationships to check, each by its types; answered alone, one standing each."),
+    ] = None,
 ) -> dict[str, object]:
     from src.infrastructure.mcp.artifact_mcp.context import resolve_repo_root  # noqa: PLC0415
 
-    return artifact_write_ops.get_type_guidance(
+    catalogs = process_runtime_catalogs()
+    if check is not None:
+        return {"relationships": relationship_checks(
+            catalogs.connections, catalogs.ontology.all_entity_type_names(),
+            catalogs.ontology.all_connection_type_names(), [Relationship(**one.model_dump()) for one in check],
+        )}
+    guidance = artifact_write_ops.get_type_guidance(
         filter=filter,
         diagram_type=diagram_type,
         target=target,
-        catalogs=process_runtime_catalogs(),
+        catalogs=catalogs,
         # REST/MCP parity: the connection metadata schemata are per-repo files, so both
         # transports must resolve a root or neither can carry them.
         repo_root=resolve_repo_root(repo_root=None, repo_preset=None),
     )
+    if target is not None and diagram_type is None and detail == "summary":
+        return pair_alone(guidance)
+    return stated_once(guidance)
 
 
 def artifact_create_entity(
@@ -164,10 +184,19 @@ def register_guidance(mcp: MCPServer) -> None:
             "create_when/never_create_when (which relationship to reach for, and what it is "
             "confused with) plus any declared specializations.\n"
             "• target (str): pair-legality — requires filter with exactly one concrete type name; "
-            "answers only pair_guidance {outgoing, incoming, symmetric, derivation} for the (source, target) pair "
+            "answers pair_guidance {outgoing, incoming, symmetric, derivation} for the (source, target) pair "
             "(derivation: which relationship types hold directly and which are derived, each derived one "
-            "with whether the model may store it and the direct relationships it follows from) and "
-            "connection_types narrowed to the types it permits — ask with filter alone for the type's guidance.\n"
+            "with whether the model may store it). detail='full' adds the direct relationships each derived "
+            "one follows from, and connection_types narrowed to the types the pair permits, each with its "
+            "guidance — ask with filter alone for the source type's guidance.\n"
+            "• check (list of {source_type, connection_type, target_type}): where each relationship stands, "
+            "answered alone under `relationships`, in the order asked: `permitted` (direct), `derived-storable` "
+            "(derived, and a model may store it), `derived` (derived and not stored: a diagram may draw it) or "
+            "`refused`. A derived one names up to three `routes` (the direct relationships it follows from, "
+            "and `more_routes` beyond them); one a model may not store names under `permitted` what it may "
+            "store between the two types; a name that is no type is listed under `unknown`.\n"
+            "Each connection type's metadata schema is stated once, in `metadata_schemata`, and named where "
+            "it applies by `metadata_schema_key`.\n"
             "Omit all to get type_index: every authorable entity type (name, prefix, domain, "
             "classes) and the connection and diagram types by name — what to name in filter, "
             "target or diagram_type for its guidance.\n\n"

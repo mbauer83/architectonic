@@ -54,7 +54,10 @@ Some orders tend to help, and are worth offering when the person has no preferen
 - **Take the type from the product.** `artifact_authoring_guidance(filter=["process"])` says when
   to create a type and when not; `artifact_help` lists every type. With a `target`,
   `artifact_authoring_guidance(filter=["process"], target="function")` answers which relations the
-  pair permits and what each means.
+  pair permits; `detail="full"` adds what each means. Before recording several relations, check
+  them in one call: `artifact_authoring_guidance(check=[{"source_type": "process",
+  "connection_type": "archimate-triggering", "target_type": "function"}, …])` answers each as
+  `permitted`, `derived-storable`, `derived` or `refused`.
 - **Be specific where you can, and commit as late as is responsible.** Use the most specific type,
   name and relation that you know to be true; a vague element helps nobody. Where something is not
   known yet, leave it open instead of guessing: a note on a scratchpad, an element in `draft`, a
