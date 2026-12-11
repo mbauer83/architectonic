@@ -3467,7 +3467,7 @@ export interface paths {
         /**
          * Replace a diagram
          * @description The canvas save: the composition, its layout (whole, or as a patch reconciled with the membership),
-         *     and any model commands, in one write. MCP `artifact_save_diagram` is the same save.
+         *     and any model commands, in one write. MCP `artifact_replace_diagram` is the same save.
          */
         put: operations["diagrams_replace_diagram"];
         post?: never;

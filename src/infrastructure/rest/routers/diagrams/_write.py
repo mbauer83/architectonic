@@ -110,7 +110,7 @@ def edit_diagram_gui(artifact_id: str, body: DiagramReplacement,
     catalogs: RuntimeCatalogs = Depends(runtime_catalogs_dependency),
 ) -> dict[str, Any]:
     """The canvas save: the composition, its layout (whole, or as a patch reconciled with the membership),
-    and any model commands, in one write. MCP `artifact_save_diagram` is the same save."""
+    and any model commands, in one write. MCP `artifact_replace_diagram` is the same save."""
     root, _, live_verifier = s.get_write_deps(catalogs)
     try:
         result = s.authorized_write(
