@@ -29,7 +29,7 @@ from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.mcp import mcp_artifact_server as mcp
 from src.infrastructure.rendering.laid_out_rendering import AS_DRAWN, Finishing, finished_picture
 from src.infrastructure.rendering.layout.arrangement import Arrangement, arrange, routing_input
-from src.infrastructure.rendering.layout.composer import NotComposed, compose
+from src.infrastructure.rendering.layout.composer import Composed, NotComposed, compose
 from src.infrastructure.rendering.layout.first_layout import first_layout
 from src.infrastructure.rendering.layout.plantuml_svg_reader import read_rendered_picture
 from src.infrastructure.rendering.stated_aliases import aliases_stated_at
@@ -84,8 +84,9 @@ def _laid_out(model: RenderedModel, frontmatter: dict[str, object]) -> LaidOutDi
 
 
 def _composed(model: RenderedModel, scene: str, frontmatter: dict[str, object]) -> RenderedPicture:
-    composed = compose(model.scenes[scene].svg, _laid_out(model, frontmatter))
-    assert isinstance(composed, str), composed
+    made = compose(model.scenes[scene].svg, _laid_out(model, frontmatter))
+    assert isinstance(made, Composed), made
+    composed = made.svg
     return _picture(composed)
 
 
@@ -200,9 +201,11 @@ def test_what_the_viewer_s_element_map_reads_is_kept(model: RenderedModel) -> No
         names = ("class", "id", "data-qualified-name", "data-entity-1", "data-entity-2", "data-link-type")
         return sorted(tuple(group.get(name) or "" for name in names) for group in groups if group.get("class"))
 
-    composed = compose(model.scenes["occurrence"].svg, _laid_out(model, _harvested(model, "occurrence")))
+    made = compose(model.scenes["occurrence"].svg, _laid_out(model, _harvested(model, "occurrence")))
 
-    assert isinstance(composed, str)
+    assert isinstance(made, Composed), made
+
+    composed = made.svg
     assert identities(composed) == identities(model.scenes["occurrence"].svg)
 
 

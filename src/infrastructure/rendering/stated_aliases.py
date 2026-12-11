@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.application.modeling.diagram_identities import ElementRecords, StatedAlias, aliases_stated_in
-from src.application.repo_path_helpers import repo_root_for_diagram_path
+from src.application.repo_path_helpers import repository_drawn_in
 
 
 def _served_enterprise_root() -> Path | None:
@@ -35,5 +35,5 @@ def aliases_stated_at(repo_root: Path) -> StatedAlias:
 def aliases_stated_for(diagram_path: Path) -> StatedAlias:
     """The alias each element's record states, for the diagram stored at *diagram_path*; none known for a
     path no repository holds."""
-    root = repo_root_for_diagram_path(diagram_path)
+    root = repository_drawn_in(diagram_path)
     return aliases_stated_in() if root is None else aliases_stated_at(root)

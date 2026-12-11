@@ -18,7 +18,7 @@ from src.diagram_types.datatype.renderer import DatatypePumlRenderer
 from src.domain.diagrams.layout.layout_block import Layout, Placed
 from src.domain.diagrams.layout.rendered_picture import MeasuredWord, RenderedPicture
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
-from src.infrastructure.rendering.layout.composer import compose
+from src.infrastructure.rendering.layout.composer import Composed, compose
 from src.infrastructure.rendering.layout.plantuml_svg_reader import read_rendered_picture
 from src.infrastructure.rendering.puml_runtime import render_puml_svg
 from tests.support.rendered_pictures import plantuml_available
@@ -53,8 +53,9 @@ def _resized(drawn: tuple[dict[str, Any], str], placed: Placed) -> RenderedPictu
     joined = joined_to_its_picture(
         frontmatter, Layout(elements={"doc": placed}), process_runtime_catalogs().ontology, aliases_stated_in(),
     )
-    composed = compose(svg, joined)
-    assert isinstance(composed, str), composed
+    made = compose(svg, joined)
+    assert isinstance(made, Composed), made
+    composed = made.svg
     return _read(composed)
 
 

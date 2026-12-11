@@ -1,10 +1,12 @@
 import os
 import tempfile
 from collections.abc import Callable, Mapping
+from contextlib import nullcontext
 from pathlib import Path
 
 from src.application.artifacts.document_tables import ID_COLUMN_KINDS
 from src.application.document_links import ArtifactPathOf, unresolved_id_links
+from src.application.repo_path_helpers import previewed_for
 from src.application.verification._verifier_document_tables import is_about_a_table_in_progress
 from src.application.verification.artifact_verifier import ArtifactVerifier, VerificationResult
 from src.application.verification.artifact_verifier_rules import unresolvable_id_link_issues
@@ -163,9 +165,20 @@ def verify_content_in_temp_path(
     tmp_root = Path(tempfile.mkdtemp(prefix=f"model-write-verify-{file_type}-"))
     tmp_path = _TEMP_LAYOUTS[file_type](tmp_root, desired_name, support_repo_root)
     tmp_path.write_text(content, encoding="utf-8")
-    if verify_fn is not None:
-        return verify_fn(tmp_path)
-    return verifier.verify_as(file_type, tmp_path)
+    drawn_in = _repository_previewed(support_repo_root) if file_type == "diagram" else None
+    with previewed_for(tmp_root, drawn_in) if drawn_in is not None else nullcontext():
+        if verify_fn is not None:
+            return verify_fn(tmp_path)
+        return verifier.verify_as(file_type, tmp_path)
+
+
+def _repository_previewed(support_repo_root: Path | None) -> Path | None:
+    """The live repository a previewed diagram's elements are in: what a single write's stage overlays."""
+    if support_repo_root is None:
+        return None
+    from .single_write import live_root_of_a_single_write  # noqa: PLC0415 — imports this package
+
+    return live_root_of_a_single_write(support_repo_root) or support_repo_root
 
 
 def collect_verification_errors(repo_root: Path, *, include_diagrams: bool = False) -> list[str]:

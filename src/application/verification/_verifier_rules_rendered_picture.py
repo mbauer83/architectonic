@@ -7,8 +7,12 @@ the picture away. This reads that picture before it goes, so the checks cost a p
 * **W372** — two shapes drawn over each other;
 * **W373** — a label wider than the shape it labels;
 * **W374** — a box drawn over a shape that is not inside it;
-* **W383** — a laid-out diagram whose layout leaves a relation no route that keeps the hard rules;
-  the router never draws one through something instead, and the picture is PlantUML's own;
+* **W383** — a laid-out diagram whose layout leaves a relation no route that keeps the hard rules.
+  The router never draws one through something instead: the relation is drawn as one straight line,
+  every position kept, and the finding names it with what its ends are placed over;
+* **W389** — a laid-out diagram whose layout could not be applied at all, because the picture it is
+  applied to could not be read or holds a drawing that cannot be placed again. The picture is
+  PlantUML's own, and the finding says what stood in the way;
 * **W380** — a relation drawn through text: a label, a box's title band, the diagram's title or
   legend. Only on a picture drawn from a stated layout, where the router owns every line and keeps
   them out of text. GraphViz does not: measured when the rule was written, 33 of the 45 pictures
@@ -53,7 +57,7 @@ rendering options (`_verifier_rules_rendering_options`); E375–E379 are free.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -65,6 +69,7 @@ from src.domain.diagrams.layout.picture_checks import (
     PictureReport,
     check_picture,
 )
+from src.domain.diagrams.layout.relation_without_route import RelationWithoutRoute, said_of
 from src.domain.diagrams.layout.rendered_picture import NotReadable, RenderedPicture
 
 PictureReader = Callable[[str], RenderedPicture | NotReadable]
@@ -97,12 +102,14 @@ _CODE_OF: Mapping[PictureDefect, str] = {
 #: the picture itself, or one composed from the layout the source states — and whether it was.
 @dataclass(frozen=True)
 class DrawnForSource:
-    """The picture drawn for a source, whether it is drawn from a layout, and the relations its layout
-    leaves no route for — which is why such a picture is PlantUML's own."""
+    """The picture drawn for a source and whether it is drawn from a layout; the relations its layout
+    leaves no route for, drawn straight; and what stood in the way of a layout that was not applied —
+    which is why such a picture is PlantUML's own."""
 
     svg: str
     laid_out: bool = False
-    unroutable: tuple[str, ...] = ()
+    without_route: tuple[RelationWithoutRoute, ...] = ()
+    layout_not_applied: str = ""
 
 
 DrawnPicture = Callable[[str, str], DrawnForSource]
@@ -114,6 +121,9 @@ def as_plantuml_drew_it(svg: str, _loc: str) -> DrawnForSource:
 
 #: A laid-out diagram whose layout leaves a relation no route that keeps the hard rules.
 NO_ROUTE_CODE = "W383"
+
+#: A laid-out diagram whose layout was not applied at all.
+LAYOUT_NOT_APPLIED_CODE = "W389"
 
 
 class RenderedPictureChecks(Protocol):
@@ -198,13 +208,30 @@ def _issue(
     )
 
 
-def picture_issues(picture: RenderedPicture, loc: str, *, laid_out: bool = False) -> list[Issue]:
-    """One warning per kind of defect the geometry of *picture* decides, and is reported of it."""
+#: The defects that are a relation's line, by the relation's two ends first.
+_OF_A_LINE = frozenset({
+    PictureDefect.RELATION_THROUGH_ELEMENT, PictureDefect.RELATION_THROUGH_TEXT, PictureDefect.BEND_AT_AN_END,
+    PictureDefect.RUNS_ALONG, PictureDefect.LEAVES_ITS_BOX, PictureDefect.SLANTED,
+})
+
+
+def picture_issues(
+    picture: RenderedPicture, loc: str, *, laid_out: bool = False, without_route: Collection[tuple[str, str]] = (),
+) -> list[Issue]:
+    """One warning per kind of defect the geometry of *picture* decides, and is reported of it.
+
+    A relation in *without_route* (by its ends' aliases) is drawn straight for want of a route, which
+    W383 says once: what its line then runs through is not said again, defect by defect.
+    """
     report = check_picture(picture)
+    straight = {frozenset(ends) for ends in without_route}
     return [
         _issue(picture, report, defect, found, loc)
         for defect in PictureDefect
-        if (laid_out or defect not in KEPT_BY_THE_ROUTER) and (found := report.of(defect))
+        if (laid_out or defect not in KEPT_BY_THE_ROUTER) and (found := tuple(
+            finding for finding in report.of(defect)
+            if defect not in _OF_A_LINE or frozenset(finding.shapes[:2]) not in straight
+        ))
     ]
 
 
@@ -223,18 +250,28 @@ class RenderedPictureRule:
         drawn = self.drawn(svg, loc)
         no_route = [
             Issue(
-                Severity.WARNING, NO_ROUTE_CODE,
-                "The layout leaves no route that keeps every rule for the relation between "
-                + "; between ".join(drawn.unroutable) + ", so the diagram is drawn in its automatic arrangement.",
-                loc, details={"relations": list(drawn.unroutable)},
+                Severity.WARNING, NO_ROUTE_CODE, said_of(drawn.without_route), loc,
+                details={
+                    "relations": [one.between for one in drawn.without_route],
+                    "placed_over": [list(pair) for one in drawn.without_route for pair in one.placed_over],
+                },
             )
-        ] if drawn.unroutable else []
+        ] if drawn.without_route else []
+        if drawn.layout_not_applied:
+            no_route.append(Issue(
+                Severity.WARNING, LAYOUT_NOT_APPLIED_CODE,
+                "The layout could not be applied, so the diagram is drawn in its automatic arrangement and no "
+                f"position it states is used: {drawn.layout_not_applied}.",
+                loc,
+            ))
         picture = self.read(drawn.svg)
         if isinstance(picture, RenderedPicture):
-            return [*no_route, *picture_issues(picture, loc, laid_out=drawn.laid_out)]
+            straight = [one.ends for one in drawn.without_route]
+            return [*no_route, *picture_issues(picture, loc, laid_out=drawn.laid_out, without_route=straight)]
         if not picture.stated_the_kind_read:
-            return []
+            return no_route
         return [
+            *no_route,
             Issue(
                 Severity.WARNING,
                 UNREAD_PICTURE_CODE,

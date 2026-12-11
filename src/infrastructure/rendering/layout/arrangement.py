@@ -10,8 +10,9 @@ picture's own terms — aliases, extents, courses — so it can be checked witho
   states for it and never narrowed;
 * a **relation** runs the course its stated route completes to; one that states no route keeps the
   course the renderer drew wherever nothing that moved touches it (`routing.kept`); every other one is
-  routed by `routing`, which keeps the hard readability rules, and one no route reaches is named, never
-  drawn through something;
+  routed by `routing`, which keeps the hard readability rules; one no route reaches is drawn as one
+  straight line and named with what its ends are placed over (`relation_without_route`), and costs no
+  other part of the layout its place;
 * a **label** sits where its route's anchor says, or beside its route clear of every element, every
   text and every line;
 * **painting** follows containment: a box and everything in it are one unit, siblings in `z` order
@@ -29,6 +30,8 @@ from src.domain.diagrams.layout.laid_out_diagram import LaidOutDiagram
 from src.domain.diagrams.layout.layout_block import Layout, Placed, Route
 from src.domain.diagrams.layout.layout_checks import placed_extent
 from src.domain.diagrams.layout.orthogonal import course_of
+from src.domain.diagrams.layout.picture_checks import are_drawn_over_each_other
+from src.domain.diagrams.layout.relation_without_route import RelationWithoutRoute, straight_between
 from src.domain.diagrams.layout.rendered_picture import MeasuredWord, RenderedPicture
 from src.domain.diagrams.layout.route_quality import square_course
 from src.domain.diagrams.layout.routing.kept import ShownLine, attached, kept_lines
@@ -65,12 +68,12 @@ class Arrangement:
     #: The elements drawn at a stated size that is not the size the renderer drew them.
     resized: frozenset[str]
     boxes: Mapping[str, Extent]
-    #: In the order of the picture's relations; none at all where one is unroutable, since nothing is drawn.
+    #: In the order of the picture's relations; one no route reaches runs straight between its ends.
     relations: tuple[ArrangedRelation, ...]
     #: Every box and element, back to front.
     paint_order: tuple[str, ...]
-    #: The relations no route reaches that keeps every hard rule, by what their ends are called.
-    unroutable: tuple[str, ...] = ()
+    #: The relations no route reaches that keeps every hard rule, each with what its ends are placed over.
+    unroutable: tuple[RelationWithoutRoute, ...] = ()
 
 
 def label_extent(words: Sequence[MeasuredWord]) -> Extent | None:
@@ -249,11 +252,11 @@ class _Arranging:
             for line in lines if line.key in keep
         }
 
-    def relations(self) -> tuple[tuple[ArrangedRelation, ...], tuple[str, ...]]:
+    def relations(self) -> tuple[tuple[ArrangedRelation, ...], tuple[RelationWithoutRoute, ...]]:
         """Every relation's course and label, and the relations no route reaches.
 
         Every relation the layout states no whole route for is routed (`routing`), all of them
-        together, and nudged apart.
+        together, and nudged apart. One no route reaches runs straight between its ends.
         """
         asked = self.routing()
         courses = dict(asked.stated)
@@ -261,14 +264,37 @@ class _Arranging:
         for key, routed in result.routes.items():
             index = int(key)
             courses[index] = routed.course[::-1] if asked.keyed.get(index, ("", False))[1] else routed.course
-        unroutable = tuple(
-            " and ".join(self._picture.label_of(end) or end for end in self._picture.relations[int(key)].ends)
-            for key in result.unroutable
-        )
-        if unroutable:
-            # A relation no route reaches has no course to label, and the picture is not drawn at all.
-            return (), unroutable
-        return self._labelled(courses, asked.routes, asked.keyed), unroutable
+        unroutable = {int(key): self._without_route(int(key)) for key in result.unroutable}
+        for index, one in unroutable.items():
+            courses[index] = straight_between(self._extent_now(one.ends[0]), self._extent_now(one.ends[1]))
+        return self._labelled(courses, asked.routes, asked.keyed), tuple(unroutable.values())
+
+    def _held_by(self, alias: str) -> frozenset[str]:
+        """The boxes *alias* is drawn inside, at any depth."""
+        return frozenset(self._picture.boxes_around(alias))
+
+    def _without_route(self, index: int) -> RelationWithoutRoute:
+        """The picture's relation *index*, which no route reaches, with what its ends are placed over."""
+        ends = self._picture.relations[index].ends
+
+        def called(alias: str) -> str:
+            return self._picture.label_of(alias) or alias
+
+        def over(shapes: Mapping[str, Extent]) -> list[tuple[str, str]]:
+            return [
+                (called(end), called(other))
+                for end in dict.fromkeys(ends)
+                for other, extent in shapes.items()
+                if other not in ends
+                and other not in self._held_by(end)
+                and end not in self._held_by(other)
+                and are_drawn_over_each_other(self._extent_now(end), extent)
+            ]
+
+        # A box is fitted round its members, so one over an end is nearly always an element over it: the
+        # element is the cause named, and a box only where no element is.
+        placed_over = over(self.elements) or over(self.boxes)
+        return RelationWithoutRoute((ends[0], ends[1]), (called(ends[0]), called(ends[1])), tuple(placed_over))
 
     def _labelled(
         self, courses: Mapping[int, tuple[Point, ...]], routes: Mapping[int, Route],

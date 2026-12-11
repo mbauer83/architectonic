@@ -21,6 +21,7 @@ from src.application.verification._verifier_rules_rendered_picture import (
 )
 from src.application.verification.artifact_verifier_types import Issue, Severity
 from src.domain.diagrams.layout.geometry import Extent, Point
+from src.domain.diagrams.layout.relation_without_route import RelationWithoutRoute
 from src.domain.diagrams.layout.rendered_picture import (
     DrawnBox,
     DrawnElement,
@@ -370,10 +371,26 @@ def test_a_relation_drawn_with_a_slanted_run_is_w386_on_a_laid_out_picture() -> 
 
 
 def test_a_layout_that_leaves_a_relation_no_route_is_w383() -> None:
+    unrouted = RelationWithoutRoute(("A", "B"), ("«Orders»", "«Billing»"), (("«Orders»", "«Shipping»"),))
     rule = RenderedPictureRule(
-        read=lambda svg: _THROUGH, drawn=lambda svg, loc: DrawnForSource(svg, unroutable=("«Orders» and «Billing»",)),
+        read=lambda svg: _THROUGH, drawn=lambda svg, loc: DrawnForSource(svg, laid_out=True, without_route=(unrouted,)),
     )
     issues = rule.check("plantuml", _LOC)
 
     assert issues[0].code == "W383"
     assert "«Orders» and «Billing»" in issues[0].message
+    assert "«Orders» is placed over «Shipping», which does not hold it" in issues[0].message
+    assert issues[0].details == {"relations": ["«Orders» and «Billing»"], "placed_over": [["«Orders»", "«Shipping»"]]}
+
+
+def test_a_relation_drawn_straight_for_want_of_a_route_is_reported_once() -> None:
+    """Its line runs through whatever lies between its ends, which W383 already says: W371 and the
+    router's rules say nothing more of it, and go on reporting every other relation."""
+    other = _line("C", "B", (300, 20), (310, 60), (400, 60))
+    picture = _picture(*_THROUGH.elements.values(), relations=(*_THROUGH.relations, other))
+
+    reported = picture_issues(picture, _LOC, laid_out=True, without_route=[("B", "A")])
+
+    assert "W371" not in {issue.code for issue in reported}
+    assert "W386" in {issue.code for issue in reported}
+    assert "W371" in {issue.code for issue in picture_issues(picture, _LOC, laid_out=True)}

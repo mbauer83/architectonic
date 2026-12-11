@@ -1,9 +1,10 @@
-"""A layout that leaves a relation no route is arranged with that relation named — never a crash.
+"""A layout that leaves a relation no route is arranged whole, with that relation drawn straight and named.
 
 The arrangement used to label every relation before anything looked at which were unroutable, and
-labelling one that has no course raised a `KeyError`. The composer never got to answer `NotComposed`:
-a stored picture fell back on the exception, and a request for the server's picture of
-a layout answered 500 (seen on a real diagram once two moves and a resize walled an element in).
+labelling one that has no course raised a `KeyError`: a request for the server's picture of a layout
+answered 500 (seen on a real diagram once two moves and a resize walled an element in). Then it gave
+no relation a course at all, and the whole layout was given up for one line. Now the one relation
+runs straight between its ends, carries its label, and is named with what its end is placed over.
 """
 
 from __future__ import annotations
@@ -36,7 +37,7 @@ def _picture() -> RenderedPicture:
     )
 
 
-def test_the_relation_no_route_reaches_is_named_rather_than_labelled() -> None:
+def test_the_relation_no_route_reaches_is_drawn_straight_labelled_and_named() -> None:
     # The far element moved, so the line is routed rather than kept as drawn.
     diagram = LaidOutDiagram(
         Layout(elements={"far-id": Placed(520, 100)}),
@@ -46,5 +47,11 @@ def test_the_relation_no_route_reaches_is_named_rather_than_labelled() -> None:
 
     arrangement = arrange(_picture(), diagram)
 
-    assert arrangement.unroutable == ("walled and far",)
-    assert arrangement.relations == ()
+    (unrouted,) = arrangement.unroutable
+    assert unrouted.ends == ("walled", "far")
+    assert unrouted.between == "walled and far"
+    (drawn,) = arrangement.relations
+    assert len(drawn.course) == 2  # noqa: PLR2004 — one run, from one end to the other
+    assert drawn.course[0] != drawn.course[1]
+    assert drawn.label_centre is not None
+    assert arrangement.elements["far"].left == 520  # noqa: PLR2004 — where the layout places it

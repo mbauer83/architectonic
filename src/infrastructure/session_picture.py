@@ -21,7 +21,7 @@ from src.domain.diagrams.layout.layout_block import read_layout
 from src.domain.diagrams.layout.picture_checks import KEPT_BY_THE_ROUTER, check_picture
 from src.domain.diagrams.layout.rendered_picture import RenderedPicture
 from src.infrastructure.diagram_layout_reconciliation import LayoutChange, reconciled_source_and_layout
-from src.infrastructure.rendering.laid_out_rendering import Finishing, finished_picture, finishing_of
+from src.infrastructure.rendering.laid_out_rendering import Finishing, composed_from, finished_picture, finishing_of
 from src.infrastructure.rendering.layout.carried_shapes import owners_of
 from src.infrastructure.rendering.layout.drawn_lines import drawn_lines
 from src.infrastructure.rendering.layout.plantuml_svg_reader import read_rendered_picture, relation_text_for
@@ -129,8 +129,8 @@ def drawn_with_layout(
                               breaches=_breaches(corrected, records, laid_out=False),
                               lines=_lines(corrected, joined, layout))
     # Corrected first and composed second, as `finished_picture` does it, so that a warning here is the layout's.
-    composed, why = finished_picture(corrected, Finishing(laid_out=joined))
+    composed, why, applied = composed_from(corrected, joined)
     drawn = read_rendered_picture(corrected, relation_text=relation_text_for(joined))
-    return SessionPicture(composed, [*warnings, *uncorrected, *why], layout, laid_out=not why, breaches=_breaches(
-        composed, records, laid_out=not why, drawn=drawn if isinstance(drawn, RenderedPicture) else None),
+    return SessionPicture(composed, [*warnings, *uncorrected, *why], layout, laid_out=applied, breaches=_breaches(
+        composed, records, laid_out=applied, drawn=drawn if isinstance(drawn, RenderedPicture) else None),
         lines=_lines(composed, joined, layout))

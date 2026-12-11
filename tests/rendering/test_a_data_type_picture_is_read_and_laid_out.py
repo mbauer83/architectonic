@@ -25,7 +25,7 @@ from src.domain.diagrams.layout.layout_block import EndTextOffset, Layout, Place
 from src.domain.diagrams.layout.rendered_picture import RenderedPicture, text_of
 from src.domain.diagrams.layout.text_clearance import text_extent
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
-from src.infrastructure.rendering.layout.composer import compose
+from src.infrastructure.rendering.layout.composer import Composed, compose
 from src.infrastructure.rendering.layout.plantuml_svg_reader import read_rendered_picture
 from src.infrastructure.rendering.puml_runtime import render_puml_svg
 from tests.support.rendered_pictures import plantuml_available
@@ -83,8 +83,9 @@ def _moved(drawn: dict[str, Any], record: str, x: int, y: int) -> RenderedPictur
     joined = joined_to_its_picture(
         _frontmatter(drawn), layout, process_runtime_catalogs().ontology, aliases_stated_in(),
     )
-    composed = compose(drawn["svg"], joined)
-    assert isinstance(composed, str), composed
+    made = compose(drawn["svg"], joined)
+    assert isinstance(made, Composed), made
+    composed = made.svg
     return _read(composed)
 
 
@@ -171,8 +172,9 @@ def test_the_text_at_an_end_is_set_where_its_route_puts_it(drawn: dict[str, Any]
 
     def status_text(route: Route) -> Extent:
         layout = Layout(elements={"st": Placed(900, 40)}, relations={key: route})
-        composed = compose(drawn["svg"], joined_to_its_picture(frontmatter, layout, ontology, aliases_stated_in()))
-        assert isinstance(composed, str), composed
+        made = compose(drawn["svg"], joined_to_its_picture(frontmatter, layout, ontology, aliases_stated_in()))
+        assert isinstance(made, Composed), made
+        composed = made.svg
         relation = next(one for one in _read(composed).relations if "_st" in one.ends)
         text = text_extent(relation.end_words[relation.ends.index("_st")])
         assert text is not None

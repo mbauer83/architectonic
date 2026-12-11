@@ -190,7 +190,7 @@ def test_a_card_added_to_a_laid_out_diagram_is_placed_and_the_others_stay(client
         assert drawn is not None and not drawn.encloses(placed), f"Reference is drawn over {label}"
 
 
-def test_a_layout_that_leaves_a_line_no_route_is_said_and_drawn_automatically(
+def test_a_layout_that_leaves_a_line_no_route_is_said_and_keeps_every_place(
     client: tuple[Path, TestClient],
 ) -> None:
     repo, test_client = client
@@ -200,8 +200,11 @@ def test_a_layout_that_leaves_a_line_no_route_is_said_and_drawn_automatically(
 
     answer = _preview(test_client, layout=_moved(ids["Tag"], round(artifact.left) + 5, round(artifact.top) + 5))
 
-    assert answer["laid_out"] is False
-    assert any("no route keeps every rule" in warning for warning in answer["warnings"])
+    assert answer["laid_out"] is True
+    said = [warning for warning in answer["warnings"] if "no route that keeps every rule" in warning]
+    assert said and "drawn as one straight line" in said[0]
+    tag = _picture(answer["svg"]).extent_of(safe_alias(ids["Tag"]))
+    assert tag is not None and (round(tag.left), round(tag.top)) == (round(artifact.left) + 5, round(artifact.top) + 5)
 
 
 def test_check_layout_names_a_card_moved_over_another(client: tuple[Path, TestClient]) -> None:

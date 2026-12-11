@@ -21,7 +21,8 @@ the ``group`` field on every record.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from src.domain.repository.groups import UNCATEGORIZED
@@ -190,6 +191,34 @@ def repo_root_for_diagram_path(diagram_path: Path) -> Path | None:
         if (parent / DIAGRAM_CATALOG).exists():
             return parent
     return None
+
+
+#: The temp trees a diagram is verified in before it is written, each with the repository it is written to.
+_PREVIEWED_FOR: dict[Path, Path] = {}
+
+
+@contextmanager
+def previewed_for(preview_root: Path, repo_root: Path) -> Iterator[None]:
+    """While this holds, a diagram under *preview_root* is drawn in the repository at *repo_root*.
+
+    A write's preview lays its diagram out in a temp tree of its own, which holds none of the elements
+    the diagram draws. What its picture is joined to — each element's record, a projection's model — is
+    in the repository the write is for, and a preview joined to nothing judges another picture than
+    the one the write then stores.
+    """
+    key = preview_root.resolve()
+    _PREVIEWED_FOR[key] = repo_root
+    try:
+        yield
+    finally:
+        _PREVIEWED_FOR.pop(key, None)
+
+
+def repository_drawn_in(diagram_path: Path) -> Path | None:
+    """The repository whose elements the diagram at *diagram_path* draws: the one that holds it, or for
+    a write's preview the one it is a preview for. None for a path no repository holds."""
+    root = repo_root_for_diagram_path(diagram_path)
+    return _PREVIEWED_FOR.get(root, root) if root is not None else None
 
 
 def repo_root_for_model_path(model_path: Path) -> Path | None:

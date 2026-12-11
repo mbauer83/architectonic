@@ -41,12 +41,13 @@ from defusedxml.ElementTree import fromstring
 from src.application.modeling.diagram_identities import StatedAlias
 from src.application.modeling.diagram_layout_statement import DeclaresElementKinds, laid_out_diagram
 from src.application.modeling.diagram_relation_notation import notated_relations
-from src.application.repo_path_helpers import repo_root_for_diagram_path
+from src.application.repo_path_helpers import repository_drawn_in
 from src.application.verification._verifier_rules_rendered_picture import DrawnForSource
 from src.config.settings import plantuml_limit_size, render_dpi
 from src.domain.diagrams.diagram_type_field import diagram_type_of
 from src.domain.diagrams.layout.drawn_notation import NotatedRelation
 from src.domain.diagrams.layout.laid_out_diagram import LaidOutDiagram
+from src.domain.diagrams.layout.relation_without_route import said_of
 from src.domain.ontology_representation.ontology_protocol import PictureFinish
 from src.infrastructure.rendering.layout.composer import NotComposed, compose
 from src.infrastructure.rendering.layout.notation_correction import with_declared_notation
@@ -123,7 +124,7 @@ def stored_layout(diagram_path: Path, ontology: DeclaresElementKinds) -> LaidOut
 
     return laid_out_diagram(
         parse_diagram_file(diagram_path).frontmatter, ontology, aliases_stated_for(diagram_path),
-        repo_root=repo_root_for_diagram_path(diagram_path),
+        repo_root=repository_drawn_in(diagram_path),
     )
 
 
@@ -148,17 +149,28 @@ def stored_finishing(diagram_path: Path, catalogs: RuntimeCatalogs) -> Finishing
 
     return finishing_of(
         parse_diagram_file(diagram_path).frontmatter, catalogs, aliases_stated_for(diagram_path),
-        repo_root=repo_root_for_diagram_path(diagram_path),
+        repo_root=repository_drawn_in(diagram_path),
     )
+
+
+def _not_applied(composed: NotComposed) -> str:
+    return f"Drawn in its automatic arrangement: its layout could not be applied ({composed.met})"
+
+
+def composed_from(plantuml_svg: str, laid_out: LaidOutDiagram) -> tuple[str, list[str], bool]:
+    """*plantuml_svg* composed from *laid_out*; a warning for what could not be done as the layout says;
+    and whether the layout was applied — which it is where a relation alone was left without a route."""
+    composed = compose(plantuml_svg, laid_out)
+    if isinstance(composed, NotComposed):
+        return plantuml_svg, [_not_applied(composed)], False
+    return composed.svg, [said_of(composed.without_route)] if composed.without_route else [], True
 
 
 def _composed(plantuml_svg: str, laid_out: LaidOutDiagram | None) -> tuple[str, list[str]]:
     if laid_out is None:
         return plantuml_svg, []
-    composed = compose(plantuml_svg, laid_out)
-    if isinstance(composed, NotComposed):
-        return plantuml_svg, [f"Drawn in its automatic arrangement: its layout could not be applied ({composed.met})"]
-    return composed, []
+    composed, said, _applied = composed_from(plantuml_svg, laid_out)
+    return composed, said
 
 
 def finished_picture(plantuml_svg: str, finishing: Finishing) -> tuple[str, list[str]]:
@@ -189,7 +201,7 @@ def drawn_for_source(plantuml_svg: str, loc: str) -> DrawnForSource:
 
     For the verifier, which judges the picture a reader sees: its relation notation finished, and a laid-out
     diagram's composed. A source that cannot be read as a diagram is PlantUML's; one whose layout cannot be
-    applied is the corrected picture in its automatic arrangement.
+    applied is the corrected picture in its automatic arrangement, with what stood in the way.
     """
     from src.infrastructure.app_bootstrap import process_runtime_catalogs  # noqa: PLC0415
 
@@ -203,5 +215,5 @@ def drawn_for_source(plantuml_svg: str, loc: str) -> DrawnForSource:
         return DrawnForSource(corrected)
     composed = compose(corrected, finishing.laid_out)
     if isinstance(composed, NotComposed):
-        return DrawnForSource(corrected, unroutable=composed.relations_unroutable)
-    return DrawnForSource(composed, laid_out=True)
+        return DrawnForSource(corrected, layout_not_applied=composed.met)
+    return DrawnForSource(composed.svg, laid_out=True, without_route=composed.without_route)

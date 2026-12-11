@@ -755,7 +755,10 @@ goes round every element and every title band, enters a grouping only to reach s
 and crosses its border once, at a right angle, and stays inside the smallest grouping that holds both
 its ends unless no route exists there. It leaves an end that carries an arrowhead or other decoration
 by a straight run, and is kept apart from the other lines and from box borders. Where the layout
-leaves a relation no such route, the diagram is drawn in its automatic arrangement instead.
+leaves a relation no such route, every position it states is kept and that relation alone is drawn as
+one straight line between its ends. The warning names the relation and what its ends are placed over:
+the usual cause is an element placed inside another's rectangle. An element is drawn inside another
+only where the diagram draws the relation that makes it a part of the other.
 
 A layout is refused when it is malformed, when it names an element, grouping or relation the diagram
 does not hold, and on a `manual-layout` diagram: a diagram keeps a hand-written body verbatim or
@@ -769,7 +772,8 @@ not leave its element straight outward (`W376`) or runs through one of its own e
 connected elements over each other (`W378`), and a box over an element that is not inside it
 (`W379`). On a diagram drawn from a layout it also warns about a relation drawn through text
 (`W380`), one that bends right behind the decoration at one of its ends (`W381`), one that runs
-along another line or a box border (`W382`), a layout that leaves a relation no route (`W383`), a
+along another line or a box border (`W382`), a layout that leaves a relation no route (`W383`), a layout that could not be applied to the
+picture at all, which is then drawn in its automatic arrangement (`W389`), a
 gap too narrow for the lines that run along it or for the straight run into an arrowhead (`W384`), a
 relation drawn outside the smallest grouping that holds both its ends (`W385`), and a relation drawn
 with a run that is neither upright nor level (`W386`). `W384` names the two shapes either side of

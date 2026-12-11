@@ -24,7 +24,7 @@ PLANTUML_JAR_RELPATHS: tuple[str, ...] = ("plantuml.jar", "tools/plantuml.jar")
 #: `test_each_verifier_declares_its_rule_codes` holds it equal to the codes its modules emit.
 RULE_CODES: frozenset[str] = frozenset({
     "E350", "E353", "W350", "W351", "W352", "W370", "W371", "W372", "W373", "W374", "W380", "W381", "W382",
-    "W383", "W384", "W385", "W386",
+    "W383", "W384", "W385", "W386", "W389",
 })
 
 
