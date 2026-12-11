@@ -41,7 +41,7 @@ from ._diagram_edge_labels import merged_edge_labels
 from .coerce import as_optional_str_list
 from .diagram_generated_body import generated_body, instance_statements
 from .diagram_references import diagram_entities_are_authoritative, full_entity_spellings
-from .diagram_type_facts import declared_rendering_options
+from .diagram_type_facts import declared_rendering_options, is_a_table
 from .parse_existing import ParsedDiagram
 
 
@@ -247,6 +247,9 @@ def stored_statements_redraw_the_body(
     the edit itself, and one drawn by hand is kept as written: the statement is stored, and drawn once the
     picture is given up."""
     parsed = _stored_diagram(repo_root, verifier, artifact_id)
+    # A table has no body to draw again; what it does not take is the table edit's to say.
+    if is_a_table(verifier, stated_diagram_type(parsed.frontmatter)):
+        return False
     return membership_refusal(parsed, verifier, store=store, repo_root=repo_root) is None
 
 
