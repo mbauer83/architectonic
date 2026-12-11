@@ -423,6 +423,8 @@ storable_derived_relationships:
   - [application-component, data-object, [access]]
   - [application-component, [function, process], [assignment]]
   - [application-component, [application-component, application-interface], [serving]]
+  # A component that behaviour uses without the service between them being modelled.
+  - [application-component, [function, process], [serving]]
   - ["@technology-internal-active-structure-element", artifact, [assignment]]
   - ["@technology-internal-active-structure-element", [application-component, application-interface], [serving]]
   - [[event, function, path, process, role, service], goal, [influence]]

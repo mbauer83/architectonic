@@ -175,10 +175,17 @@ def test_the_shipped_lists_do_not_overlap_and_together_are_what_a_model_may_stor
     assert direct | storable == set(module.permitted_relationships.rules())
 
 
-def test_a_component_serving_a_process_is_derived_and_not_stored(shipped: RelationshipClassifier) -> None:
-    standing = shipped.standing("application-component", "process", _SERVING)
+def test_an_actor_serving_a_process_is_derived_and_not_stored(shipped: RelationshipClassifier) -> None:
+    standing = shipped.standing("business-actor", "process", _SERVING)
 
     assert standing.derived and not standing.storable and standing.routes
+
+
+def test_a_component_serving_behaviour_is_derived_and_may_be_stored(shipped: RelationshipClassifier) -> None:
+    for behaviour in ("function", "process"):
+        standing = shipped.standing("application-component", behaviour, _SERVING)
+
+        assert standing.derived and standing.storable and standing.routes
 
 
 def test_a_component_serving_a_component_is_derived_and_may_be_stored(shipped: RelationshipClassifier) -> None:

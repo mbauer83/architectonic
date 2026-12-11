@@ -73,12 +73,12 @@ def _verified(repo: Path, source: str):
 
 
 def test_an_unlisted_derived_relationship_is_refused_with_the_routes_it_follows_from(repo: Path) -> None:
-    component = _entity(repo, "application-component", "Billing Engine")
+    component = _entity(repo, "business-actor", "Billing Clerk")
     process = _entity(repo, "process", "Settle Invoices")
 
     refusal = _refusal(repo, component, _SERVING, process)
 
-    assert "is not permitted from 'application-component' to 'process'" in refusal
+    assert "is not permitted from 'business-actor' to 'process'" in refusal
     assert "It is a derived relationship, which the model does not store" in refusal
     assert "a diagram may draw the derived one" in refusal
     # Several routes, alternatives and not steps: each ends in a service serving the process.
@@ -86,7 +86,7 @@ def test_an_unlisted_derived_relationship_is_refused_with_the_routes_it_follows_
 
 
 def test_the_dry_run_refuses_it_in_the_same_words(repo: Path) -> None:
-    component = _entity(repo, "application-component", "Billing Engine")
+    component = _entity(repo, "business-actor", "Billing Clerk")
     process = _entity(repo, "process", "Settle Invoices")
 
     with pytest.raises(ValueError) as refused:
@@ -178,7 +178,7 @@ def _derived(pair: dict, connection_type: str) -> dict:
 
 
 def test_authoring_guidance_classifies_the_pair() -> None:
-    answer = mcp.artifact_authoring_guidance(filter=["application-component"], target="process")
+    answer = mcp.artifact_authoring_guidance(filter=["business-actor"], target="process")
     pair = answer["pair_guidance"]
 
     assert "archimate-association" in pair["derivation"]["direct"]
