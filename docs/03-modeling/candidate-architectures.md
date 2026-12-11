@@ -461,6 +461,7 @@ and `…/test-set`. Holding out a test set and reading residuality are described
 | Change layout entries | `artifact_arrange_diagram` with `patch` | `PATCH /api/diagrams/{id}/layout` |
 | Align, distribute, straighten, nest, group | `artifact_arrange_diagram` with `intents` | `POST /api/diagrams/{id}/layout/arrange` |
 | Save the diagram whole, with model edits | `artifact_replace_diagram` | `PUT /api/diagrams/{id}` |
+| Change one part, member or binding and keep the rest | `artifact_patch_diagram` | `PATCH /api/diagrams/{id}` |
 
 A layout patch names entries by section (`elements`, `boxes`, `relations`, `z`) and layout key. Each
 entry is `null` to remove it, or `{value, based_on}`: what it becomes, and what it held when it was

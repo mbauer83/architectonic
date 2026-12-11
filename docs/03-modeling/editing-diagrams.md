@@ -291,6 +291,10 @@ The canvas and the MCP tools produce the same layout for the same command:
 group), and `artifact_replace_diagram` saves a whole diagram with its model commands. See
 [Arranging and saving a diagram](candidate-architectures.md#arranging-and-saving-a-diagram).
 
+`artifact_patch_diagram` (`PATCH /api/diagrams/{id}`) changes one part of a stored diagram with the
+canvas's part commands and keeps the rest:
+[Changing one part of a diagram](diagramming.md#changing-one-part-of-a-diagram).
+
 The structure rules of a sequence, activity or data-type diagram are read with
 `artifact_authoring_guidance(diagram_type=…)` and `GET /api/diagram-types/{diagram_type}/structure`,
 and a diagram write through `artifact_edit_diagram` or `artifact_replace_diagram` is held to them

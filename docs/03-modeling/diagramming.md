@@ -526,6 +526,31 @@ showing something else:
 Passing `puml` alongside `entity_ids` is a different request: the caller supplies the body, and the
 recorded references are reconciled against what it draws.
 
+### Changing one part of a diagram
+
+`artifact_edit_diagram` states sets: `diagram_entities`, `diagram_connections`, `entity_ids` and
+`connection_ids` each replace what the diagram holds. `artifact_patch_diagram`
+(`PATCH /api/diagrams/{id}`) states a change, and everything it does not name stays as stored.
+A membership change is refused on the three kinds of diagram in the table above, as it is on an edit.
+
+| To change | Pass | On |
+|---|---|---|
+| A label, a note, a decision text, any field of one element or connection | `parts: [{op: "diagram.part.edit", node: <id>, fields: {…}}]` | sequence, activity, data-type and the other types drawn from their own elements |
+| Add, remove, move or connect an element | `parts` with `diagram.part.create`, `remove`, `move`, `connect`, `disconnect` | the same types |
+| An attribute or literal inside an element | `parts` with `diagram.subpart.create`, `edit`, `remove`, `move` | data-type |
+| Which model elements and relations are drawn | `add_entity_ids`, `remove_entity_ids`, `add_connection_ids`, `remove_connection_ids` | diagrams drawn from the model |
+| A binding | `set_bindings` (a binding whose id is stored replaces it), `remove_binding_ids` | every type |
+
+Part commands are applied in order under the diagram type's
+[structure rules](#structure-rules-of-activity-sequence-and-data-type-diagrams). A command naming an
+id the diagram does not hold is refused with that id. A removal other parts depend on is either
+carried out as the type declares, with the answer naming what went with it (a lifeline takes its
+messages), or refused with the choices it waits for (a lane that holds steps: the lane to move them to). A removed model element takes the relations it was an end of, which the answer lists as
+`removed_connection_ids`, and its place in the diagram's boxes. An added relation needs both ends
+drawn.
+
+The result is verified and drawn like any diagram write, and a dry run answers the same refusals.
+
 ### Correcting what a diagram claims to draw
 
 `entity-ids-used` and `connection-ids-used` answer *which views show this element*, so a wrong entry
