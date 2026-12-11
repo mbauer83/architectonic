@@ -125,3 +125,24 @@ test('a line dragged beyond the picture does not change the size of anything whi
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/3-line-moved.png` })
   await expectStill(grip(page, STAYS), still, 'after the line is dropped')
 })
+
+test('a box is moved by its header however thin the zoom draws it', async ({ page }) => {
+  await edit(page)
+  const header = ownBoxGrip(page)
+  const host = (await page.getByTestId('diagram-canvas-host').boundingBox())!
+  await page.mouse.move(host.x + host.width / 2, host.y + 200)
+  // Out until the header is thinner than twice the band along an element's edge that draws a relation.
+  await expect.poll(async () => {
+    await page.mouse.wheel(0, 300)
+    return (await boxOf(header)).height
+  }).toBeLessThan(8)
+
+  const before = await boxOf(header)
+  await dragBy(page, header, 60, 50)
+  await page.mouse.up()
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/3-thin-header.png` })
+
+  await expect(canvas(page).locator('g.lab-box[data-selected]')).toHaveCount(1)
+  await expect.poll(async () => (await boxOf(header)).y - before.y).toBeGreaterThan(35)
+  expect((await boxOf(header)).x - before.x).toBeGreaterThan(40)
+})

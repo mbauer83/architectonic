@@ -78,7 +78,9 @@ export function useContentGestures(
     if (!el) return null
     const alias = el.dataset.alias ?? ''
     const at = onScreen(el)
-    const edge = sideInBand(at, { x: e.clientX, y: e.clientY })
+    // A box is moved by its header: zoomed out, the whole header is no deeper than the band, and a press
+    // there that drew a relation left the box with nothing to be selected or moved by.
+    const edge = target?.matches('.lab-box > .lab-grip') ? null : sideInBand(at, { x: e.clientX, y: e.clientY })
     return edge ? { kind: 'edge', alias, side: edge, at } : { kind: 'body', alias, at }
   }
 
