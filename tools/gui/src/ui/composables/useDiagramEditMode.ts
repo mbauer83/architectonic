@@ -25,6 +25,7 @@ import { extentOfMarks, type OverviewMark } from '../lib/diagramOverview'
 import type { CanvasFocus } from './useCanvasFocus'
 import { useEditPanel } from './useEditPanel'
 import { useShapesPanel } from './useShapesPanel'
+import { useCanvasBoxes } from './useCanvasBoxes'
 import { useDiagramEditing } from './useDiagramEditing'
 import { type EditKey, editKeyOf } from './editModeKeys'
 import { useEditingPreferences } from './useEditingPreferences'
@@ -97,6 +98,7 @@ export function useDiagramEditMode(
   const toggleCheck = () => { checking.value = !checking.value }
   const told = new Set<string>()
   const session = editing.session
+  const boxes = useCanvasBoxes(editing)
   const permit = useCommandPermission(DIAGRAM_OPERATIONS)
   /** Whether the permission answer allows *command*; where it does not, the reason is said (A-02.24). */
   const allowed = (command: CanvasCommandName): boolean => {
@@ -217,7 +219,11 @@ export function useDiagramEditMode(
           if (allowed('key.remove')) void editing.removeLine(canvas.selectedLine)
         } else {
           canvas.removeSelectedBends()
-          if (canvas.selection.length) editing.remove(canvas.selection)
+          if (canvas.selection.length) {
+            const chosen = canvas.selection
+            editing.remove(chosen)
+            void boxes.removeEmpty(chosen, () => allowed('box.delete'))
+          }
         }
         canvas.clearSelection()
         return true

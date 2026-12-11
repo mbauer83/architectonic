@@ -14,6 +14,7 @@ import type { AuthoredGrouping } from '../../domain/authoredGrouping'
 import {
   type Trail, boxIds, labelTrail, renamedBox, trailOf, trailOfLabels, withNewBox, withTypeBox, withoutBox,
 } from '../../domain/layout/canvasBoxes'
+import { childrenOf } from '../../domain/layout/canvasArrangement'
 import type { DiagramEditing } from './useDiagramEditing'
 
 export function useCanvasBoxes(editing: DiagramEditing) {
@@ -50,16 +51,36 @@ export function useCanvasBoxes(editing: DiagramEditing) {
     })
   }
 
+  const remove = (alias: string): Promise<boolean> => {
+    const box = editing.session.geometry.value?.boxes.find((one) => one.alias === alias)
+    const id = box?.kind === 'authored-grouping' ? box.key : undefined
+    return id !== undefined && boxIds(boxesNow()).includes(id)
+      ? editing.restate((now) => ({
+        ...now, regroupings: [...now.regroupings ?? [], { intent: 'delete_grouping', grouping: id }],
+      }))
+      : edit(alias, withoutBox)
+  }
+  /** Whether nothing is drawn in the box *alias*: the picture says so, or the session removed what it held. */
+  const holdsNothing = (alias: string): boolean => {
+    const picture = editing.session.geometry.value
+    const box = picture?.boxes.find((one) => one.alias === alias)
+    return Boolean(picture && box) && (box?.holds_nothing === true || !childrenOf(picture!).get(alias)?.length)
+  }
+
   return {
     rename: (alias: string, label: string) => edit(alias, (owned, trail) => renamedBox(owned, trail, label)),
-    remove: (alias: string) => {
-      const box = editing.session.geometry.value?.boxes.find((one) => one.alias === alias)
-      const id = box?.kind === 'authored-grouping' ? box.key : undefined
-      return id !== undefined && boxIds(boxesNow()).includes(id)
-        ? editing.restate((now) => ({
-          ...now, regroupings: [...now.regroupings ?? [], { intent: 'delete_grouping', grouping: id }],
-        }))
-        : edit(alias, withoutBox)
+    remove,
+    /**
+     * The boxes among *aliases* that hold nothing, deleted where *permitted* — asked only when there is one:
+     * what the Delete key does with a box. The key takes elements off the diagram, and there is nothing to
+     * take off an empty box but the box. One that holds something stays.
+     */
+    removeEmpty: async (aliases: readonly string[], permitted: () => boolean): Promise<boolean> => {
+      const empty = aliases.filter(holdsNothing)
+      if (empty.length === 0 || !permitted()) return false
+      let any = false
+      for (const alias of empty) any = await remove(alias) || any
+      return any
     },
     addTypeBox: (alias: string, type: string, label: string) =>
       edit(alias, (owned, trail) => withTypeBox(owned, trail, type, label)),
