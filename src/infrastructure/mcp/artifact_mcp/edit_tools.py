@@ -324,7 +324,8 @@ def artifact_edit_diagram(
     )
     out = _finalize_authoritative_write(dry_run, result, mutation_context)
     if drawing.notices:
-        out = {**out, "warnings": [*(out.get("warnings") or []), *drawing.notices]}
+        said = out.get("warnings")
+        out = {**out, "warnings": [*(said if isinstance(said, list) else []), *drawing.notices]}
     # What a new body stopped drawing and the edit therefore took off the diagram's record.
     removed_entities, removed_connections = removed_from_the_record(result)
     if removed_entities or removed_connections:

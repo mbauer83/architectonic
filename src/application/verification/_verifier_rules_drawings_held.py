@@ -25,7 +25,8 @@ def check_drawings_are_of_entities_held(fm: Mapping[str, object], result: Verifi
         return
     recorded = fm.get("entity-ids-used")
     held = [str(one) for one in recorded] if isinstance(recorded, list) else []
-    stated = stated_of_entities_not_held(restore_diagram_shorthand(dict(statements), fm.get("bindings")), held)
+    restored = restore_diagram_shorthand(dict(statements), fm.get("bindings")) or statements
+    stated = stated_of_entities_not_held(restored, held)
     if not stated:
         return
     named = "; ".join(

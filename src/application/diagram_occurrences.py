@@ -116,6 +116,10 @@ def statements_without_the_drawings_of(
     return {key: value for key, value in kept.items() if value or not diagram_entities[key]}, went
 
 
+def _mapping(value: object) -> Mapping[object, object]:
+    return value if isinstance(value, Mapping) else {}
+
+
 def stated_of_entities_not_held(
     diagram_entities: Mapping[str, object], held_entity_ids: Sequence[str],
 ) -> dict[str, list[str]]:
@@ -139,7 +143,7 @@ def stated_of_entities_not_held(
         return {}
     kept, went = statements_without_the_drawings_of(diagram_entities, sorted(not_held))
     left = {
-        key: [str(instance) for instance in stated if instance not in (kept.get(key) or {})]
+        key: [str(instance) for instance in stated if instance not in _mapping(kept.get(key))]
         for key in _STATED_BY_INSTANCE if isinstance(stated := diagram_entities.get(key), Mapping)
     }
     return {key: instances for key, instances in {"occurrence": went, **left}.items() if instances}

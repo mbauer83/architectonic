@@ -1,7 +1,7 @@
 import os
 import tempfile
 from collections.abc import Callable, Mapping
-from contextlib import nullcontext
+from contextlib import ExitStack
 from pathlib import Path
 
 from src.application.artifacts.document_tables import ID_COLUMN_KINDS
@@ -166,7 +166,9 @@ def verify_content_in_temp_path(
     tmp_path = _TEMP_LAYOUTS[file_type](tmp_root, desired_name, support_repo_root)
     tmp_path.write_text(content, encoding="utf-8")
     drawn_in = _repository_previewed(support_repo_root) if file_type == "diagram" else None
-    with previewed_for(tmp_root, drawn_in) if drawn_in is not None else nullcontext():
+    with ExitStack() as preview:
+        if drawn_in is not None:
+            preview.enter_context(previewed_for(tmp_root, drawn_in))
         if verify_fn is not None:
             return verify_fn(tmp_path)
         return verifier.verify_as(file_type, tmp_path)

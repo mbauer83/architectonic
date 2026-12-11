@@ -347,7 +347,7 @@ def sync_diagram_to_model(
     leaving: list[str] = []
     instances, _boxes = without_the_drawings_of(
         gone, statements=instance_statements(parsed), groupings=None, warnings=leaving)
-    restated = {"diagram_entities": instances} if gone and instances is not None else {}
+    restated = instances if gone else None
     authored_groupings, grouping_warnings = reconciled_authored_groupings(
         fm, parsed.puml_body, entity_records, further_drawings_of(instances, entity_records),
     )
@@ -372,7 +372,7 @@ def sync_diagram_to_model(
             connection_ids_used=[c.artifact_id for c in conn_records] if connection_ids is None else connection_ids,
             authored_groupings=authored_groupings,
             dry_run=dry_run,
-            **restated,
+            diagram_entities=restated,
         )
         return SyncDiagramToModelResult(
             wrote=write_result.wrote,
@@ -403,7 +403,7 @@ def sync_diagram_to_model(
         connection_ids_used=[c.artifact_id for c in conn_records],
         authored_groupings=authored_groupings,
         dry_run=dry_run,
-        **restated,
+        diagram_entities=restated,
     )
 
     return SyncDiagramToModelResult(
