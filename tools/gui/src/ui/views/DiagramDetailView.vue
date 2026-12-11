@@ -41,6 +41,7 @@ import { useDiagramPageReader } from '../composables/useDiagramPageReader'
 import { useDiagramDrafts } from '../composables/useDiagramDrafts'
 import PumlSourceToggle from '../components/PumlSourceToggle.vue'
 import DiagramMetaLine from '../components/DiagramMetaLine.vue'
+import DiagramPicturePlaceholder from '../components/DiagramPicturePlaceholder.vue'
 import StructureCanvasEditor from '../components/StructureCanvasEditor.vue'
 import CanvasShapesDock from '../components/CanvasShapesDock.vue'
 import { useStructureCanvasEntry } from '../composables/useStructureCanvasEntry'
@@ -302,30 +303,17 @@ const executeDelete = () => {
                   />
                 </CanvasContentEditor>
               </div>
+              <DiagramPicturePlaceholder
+                v-else-if="reading.loading.value || reading.errorMessage.value || !svgHtml"
+                :loading="reading.loading.value"
+                :error="reading.errorMessage.value"
+              />
               <div
-                v-else-if="reading.loading.value"
-                class="no-img"
-              >
-                Rendering SVG…
-              </div>
-              <div
-                v-else-if="reading.errorMessage.value"
-                class="no-img err-txt"
-              >
-                {{ reading.errorMessage.value }}
-              </div>
-              <div
-                v-else-if="svgHtml"
+                v-else
                 ref="svgContainer"
                 class="svg-wrap"
                 v-html="svgHtml"
               />
-              <div
-                v-else
-                class="no-img"
-              >
-                No diagram rendered.
-              </div>
             </div>
             <CanvasShapesDock
               v-if="editing && edit.shapes.open.value"

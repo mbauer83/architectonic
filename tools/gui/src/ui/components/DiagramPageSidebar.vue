@@ -102,6 +102,12 @@ const choose = (id: string) => {
 </template>
 
 <style scoped>
-.reader-hint { margin: 0; padding: 10px 12px; border-bottom: 1px solid var(--hair); font-size: 12px; color: var(--muted); }
+.reader-hint {
+  margin: 0;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--hair);
+  font-size: 12px;
+  color: var(--muted);
+}
 .reader-hint strong { display: block; margin-bottom: 2px; font-size: 12.5px; color: var(--ink); }
 </style>

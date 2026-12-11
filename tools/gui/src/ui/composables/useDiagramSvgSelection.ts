@@ -13,6 +13,7 @@ import type { MarkdownError } from '../../application/MarkdownService'
 import type { DrilldownTarget } from '../views/DiagramDetailView.helpers'
 import { lookupViewerExtension, resolveElementMap, neutralizeSentinelLink } from '../lib/diagramViewerExtensions'
 import { addConnectionHitAreas } from '../lib/svgHitAreas'
+import { clearOnBackgroundClick } from '../lib/diagramBackgroundClick'
 
 /** The only two `DiagramContext['diagram']` fields this composable actually reads — a real
  * persisted diagram's full detail record satisfies this structurally, but so does an
@@ -22,19 +23,6 @@ export interface DiagramSvgSelectionDetail {
   diagram_type: string
   diagram_entities?: unknown
 }
-
-/** What a click lands on when it selects something: an element, a relation, or a part of an element. */
-const SELECTABLE = '[data-entity-id], [data-conn-id], [data-subpart]'
-
-/**
- * Whether a click landed on the picture's background: on nothing selectable, and on the picture or on what
- * holds it. A viewport also holds what is laid over the picture — its controls, a docked sidebar in
- * fullscreen — and a click on one of those is addressed to it, so it holds no part of the picture.
- */
-export const landsOnTheBackground = (target: EventTarget | null, picture: Element | null): boolean =>
-  target instanceof Element
-  && target.closest(SELECTABLE) === null
-  && (picture === null || target.contains(picture) || picture.contains(target))
 
 /**
  * Wires click-to-select interactivity into a rendered diagram SVG (entities, connections,
@@ -284,22 +272,7 @@ export function useDiagramSvgSelection(options: {
     const svgEl = svgContainer.value?.querySelector('svg')
     if (!svgEl || !diagramEntities.value.length) return
 
-    // Clicking away from every selectable thing deselects. Asked of the event's own ancestry rather
-    // than of whether some handler called `stopPropagation` first: the selectable elements are the
-    // ones this composable marks, so `closest` states the rule directly and stays true if a future
-    // handler forgets to stop the event. A *drag* never arrives here — `usePanGesture` swallows the
-    // click that follows a pan in the capture phase, which is the same reason an entity's own
-    // handler is not fired by panning across it.
-    //
-    // Heard on the viewport, not on the picture: a picture fitted to its window leaves the window's
-    // own surface on either side of it, and that is where a reader clicks to mean "nothing". Heard on
-    // the `<svg>` alone, only the boxes drawn behind the elements were away from everything.
-    const surface = viewport.value ?? svgEl
-    surface.addEventListener(
-      'click',
-      (ev) => { if (landsOnTheBackground(ev.target, svgContainer.value)) clearSelection() },
-      { signal },
-    )
+    clearOnBackgroundClick(viewport.value ?? svgEl, svgContainer, clearSelection, signal)
 
     // Renderer-specific SVG↔artifact matching lives behind the viewer-extension contract; this
     // composable only consumes the resulting maps, never the diagram type's SVG conventions

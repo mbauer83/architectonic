@@ -15,7 +15,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createApp, defineComponent, nextTick, ref } from 'vue'
 import { Effect } from 'effect'
-import { landsOnTheBackground, useDiagramSvgSelection, type DiagramSvgSelectionDetail } from '../useDiagramSvgSelection'
+import { useDiagramSvgSelection, type DiagramSvgSelectionDetail } from '../useDiagramSvgSelection'
+import { landsOnTheBackground } from '../../lib/diagramBackgroundClick'
 import type { DiagramConnection, DiagramContextEntity } from '../../../domain'
 
 const ENTITY_ID = 'ACT@1000000001.aaaaaa.a-step'

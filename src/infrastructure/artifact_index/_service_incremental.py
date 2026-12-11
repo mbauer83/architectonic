@@ -62,6 +62,28 @@ def is_rendered_picture(path: Path, mounts: list[RepoMount]) -> bool:
     return mount is not None and is_within(path, rendered_root(mount.root))
 
 
+def read_path_changes(
+    paths: list[Path], mounts: list[RepoMount], *, domain_names: frozenset[str],
+) -> tuple[list[tuple[ArtifactKindName, Path, object]], bool] | None:
+    """Read each changed file as the change it is, and say whether a rendered picture was among them.
+
+    A rendered picture holds nothing the index reads: it is not scanned again, and it moves the generation,
+    which is what validates a served picture. ``None`` when one of the paths can only be answered by a
+    full refresh.
+    """
+    parsed: list[tuple[ArtifactKindName, Path, object]] = []
+    pictures = False
+    for path in paths:
+        if is_rendered_picture(path, mounts):
+            pictures = True
+            continue
+        change = classify_path_change(path, mounts, domain_names=domain_names)
+        if change is None:
+            return None
+        parsed.append(change)
+    return parsed, pictures
+
+
 def apply_candidate_change(path: Path, candidate: CandidateArchitecture | None, mem: _MemStore) -> None:
     mem.candidate_paths.pop(KIND.file_identity(path), None)
     if candidate is not None:

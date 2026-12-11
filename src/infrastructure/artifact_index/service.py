@@ -42,7 +42,7 @@ from ._reverse_reference_queries import _EntityIds, _ReverseReferenceQueries
 from ._rwlock import _RWLock
 from ._scope_registry import _ScopeRegistry
 from ._scratchpad_note_queries import _ScratchpadNoteQueries
-from ._service_incremental import CHANGE_APPLIERS, classify_path_change, is_rendered_picture
+from ._service_incremental import CHANGE_APPLIERS, read_path_changes
 from ._service_scan import scan_mount
 from ._sqlite_store import _SqliteStore
 from .bootstrap import normalize_mounts, service_key
@@ -160,19 +160,11 @@ class ArtifactIndex(_ArtifactListing, _ReverseReferenceQueries, _ScratchpadNoteQ
         if any(p.is_dir() for p in normalized):
             self.refresh()
             return self.read_model_version()
-        # A rendered picture holds nothing the index reads: it is not scanned again, and it moves the
-        # generation, which is what validates a served picture.
-        pictures = [p for p in normalized if is_rendered_picture(p, self.repo_mounts)]
-        parsed: list[tuple] = []
-        domain_names = self._get_domain_names()
-        for path in normalized:
-            if path in pictures:
-                continue
-            change = classify_path_change(path, self.repo_mounts, domain_names=domain_names)
-            if change is None:
-                self.refresh()
-                return self.read_model_version()
-            parsed.append(change)
+        read = read_path_changes(normalized, self.repo_mounts, domain_names=self._get_domain_names())
+        if read is None:
+            self.refresh()
+            return self.read_model_version()
+        parsed, pictures = read
         with self._lock.writing():
             references_before = self._mem.scratchpad_references_as_listed()
             for kind, path, data in parsed:

@@ -25,8 +25,6 @@
   width: 100vw; height: 100vh; max-height: none;
   border: none; border-radius: 0; background: var(--paper);
 }
-.no-img { padding: 60px 40px; text-align: center; color: var(--on-paper); font-size: 13px; }
-.err-txt { color: var(--danger); }
 .reading-panel { margin: 0 0 0.5rem; }
 .svg-wrap :deep(svg) { display: block; max-width: none; }
 .svg-wrap :deep([data-entity-id]) { cursor: pointer; }
