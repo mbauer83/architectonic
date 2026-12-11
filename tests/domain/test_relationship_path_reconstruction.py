@@ -86,7 +86,8 @@ def test_orientation_that_cannot_join_the_recorded_chain_is_broken() -> None:
 
 def test_retyped_connection_and_new_restriction_make_a_path_no_longer_derive() -> None:
     graph, path_key = _financial_path()
-    graph.connections[1] = replace(graph.connections[1], conn_type="archimate-specialization")
+    # Influence reaches only motivation elements, so no rule carries it between these three.
+    graph.connections[1] = replace(graph.connections[1], conn_type="archimate-influence")
 
     assert isinstance(
         derive_relationship_for_path(path_key, read_access=graph, registries=catalog()), NoLongerDerivedRelationship

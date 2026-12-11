@@ -13,8 +13,12 @@ from src.domain.modules.module_types import ConnectionTypeName, EntityTypeName
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.domain.ontology_representation.ontology_types import ConnectionTypeInfo, EntityTypeInfo
 from src.domain.relationships.path_key import PathStep, path_key
-from src.domain.relationships.relationship_derivation import DerivedStep, OrientedRelation, compose
-from src.domain.relationships.relationship_derivation_rules import CompositionRule
+from src.domain.relationships.relationship_derivation import (
+    DerivedStep,
+    OrientedRelation,
+    compose_either_way,
+    rules_by_roles,
+)
 from src.domain.relationships.relationship_path_reconstruction import (
     PathDerivationOutcome,
     RelationshipPathReadAccess,
@@ -174,17 +178,7 @@ def derive_relationships(
     entity_types = registries.all_entity_types()
     connection_types = registries.all_connection_types()
     rules = tuple(rule for module in registries.all_ontologies().values() for rule in module.derivation_rules)
-    # `compose`'s own first two checks reject a rule outright unless
-    # (first.connection_type.derivation_role, second.connection_type.derivation_role)
-    # exactly matches (rule.first_role, rule.second_role) — indexing on that pair once,
-    # rather than linearly scanning every rule against every one of the ~100K candidate
-    # compositions a bounded BFS considers, is the standard discrimination-network
-    # technique for rule-matching engines (e.g. RETE): narrow to the small matching
-    # bucket before running any of the remaining, more expensive checks.
-    rules_by_role_lists: dict[tuple[str | None, str | None], list[CompositionRule]] = {}
-    for rule in rules:
-        rules_by_role_lists.setdefault((rule.first_role, rule.second_role), []).append(rule)
-    rules_by_role = {key: tuple(bucket) for key, bucket in rules_by_role_lists.items()}
+    rules_by_role = rules_by_roles(rules)
     restrictions = tuple(
         rule for module in registries.all_ontologies().values() for rule in module.derivation_restrictions
     )
@@ -216,18 +210,8 @@ def derive_relationships(
                 continue
             intermediate = shared_entity_info(current.relation, next_relation, memoized, entity_types)
             if intermediate is not None:
-                role_key = (
-                    current.relation.connection_type.derivation_role,
-                    next_relation.connection_type.derivation_role,
-                )
-                candidate_rules = rules_by_role.get(role_key, ())
-                step = compose(
-                    current.relation,
-                    next_relation,
-                    intermediate,
-                    candidate_rules,
-                    permitted,
-                    restrictions,
+                step = compose_either_way(
+                    current.relation, next_relation, intermediate, rules_by_role, permitted, restrictions
                 )
                 if step is None or (step.certainty == "potential" and request.certainty == "certain_only"):
                     continue

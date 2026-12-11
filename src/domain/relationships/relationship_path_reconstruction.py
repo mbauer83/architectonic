@@ -11,7 +11,12 @@ from src.domain.modules.module_types import ConnectionTypeName, EntityTypeName
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.domain.ontology_representation.ontology_types import ConnectionTypeInfo, EntityTypeInfo
 from src.domain.relationships.path_key import read_path_key
-from src.domain.relationships.relationship_derivation import DerivedStep, OrientedRelation, compose
+from src.domain.relationships.relationship_derivation import (
+    DerivedStep,
+    OrientedRelation,
+    compose_either_way,
+    rules_by_roles,
+)
 
 
 class EntityReadAccess(Protocol):
@@ -67,7 +72,9 @@ def derive_relationship_for_path(
         relations.append(relation)
     if len(relations) < 2:
         return NoLongerDerivedRelationship("a derived relationship needs at least two connections")
-    rules = tuple(rule for ontology in registries.all_ontologies().values() for rule in ontology.derivation_rules)
+    rules = rules_by_roles(
+        rule for ontology in registries.all_ontologies().values() for rule in ontology.derivation_rules
+    )
     restrictions = tuple(
         rule for ontology in registries.all_ontologies().values() for rule in ontology.derivation_restrictions
     )
@@ -76,7 +83,7 @@ def derive_relationship_for_path(
         intermediate = shared_entity_info(current, next_relation, read_access, entity_types)
         if intermediate is None:
             return BrokenRelationshipPath("recorded orientation no longer joins adjacent connections")
-        step = compose(
+        step = compose_either_way(
             current,
             next_relation,
             intermediate,

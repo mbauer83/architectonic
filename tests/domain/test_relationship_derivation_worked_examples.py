@@ -54,6 +54,10 @@ def test_flow_relationship_transfers_across_both_service_endpoints() -> None:
     assert _derive(flow_endpoints(), frozenset({"source-function", "source-service"}), hops=3) == {
         ("source-function", "target-service", "archimate-flow", "certain"),
         ("source-service", "target-function", "archimate-flow", "certain"),
+        # Both transfers at once: the flow moved to the realizing function at each end. A rule names
+        # its two relationships in its own order, so this needs the second transfer composed against
+        # the walk's direction.
+        ("source-function", "target-function", "archimate-flow", "certain"),
     }
 
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Literal
 
@@ -85,6 +86,44 @@ def compose(
             source_info,
             target_info,
         )
+    return None
+
+
+RulesByRoles = Mapping[tuple[str | None, str | None], tuple[CompositionRule, ...]]
+
+
+def rules_by_roles(rules: Iterable[CompositionRule]) -> RulesByRoles:
+    """*rules* by the derivation roles of the two relationships each composes.
+
+    `compose` rejects a rule outright unless both roles match, so a search that composes many pairs
+    narrows to the few rules that can apply before running their remaining checks.
+    """
+    buckets: dict[tuple[str | None, str | None], list[CompositionRule]] = {}
+    for rule in rules:
+        buckets.setdefault((rule.first_role, rule.second_role), []).append(rule)
+    return {roles: tuple(bucket) for roles, bucket in buckets.items()}
+
+
+def compose_either_way(
+    reached: OrientedRelation,
+    joined: OrientedRelation,
+    intermediate: EntityTypeInfo,
+    rules: RulesByRoles,
+    permitted_relationships: PermittedRelationshipSet | None = None,
+    restrictions: tuple[DerivationRestriction, ...] = (),
+) -> DerivedStep | None:
+    """Compose the relationship reached so far with the one joined to it, in whichever order a rule reads.
+
+    A rule names its two relationships in its own order, which need not be the order a walk meets them
+    in: "serving a part is serving the whole" reads the composition first, and a walk that arrives at
+    the part by a serving it has itself derived meets the composition second. Trying only the order of
+    the walk derived the relationship from one end of a chain and not from the other.
+    """
+    for first, second in ((reached, joined), (joined, reached)):
+        roles = (first.connection_type.derivation_role, second.connection_type.derivation_role)
+        step = compose(first, second, intermediate, rules.get(roles, ()), permitted_relationships, restrictions)
+        if step is not None:
+            return step
     return None
 
 
