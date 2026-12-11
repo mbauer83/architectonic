@@ -29,6 +29,8 @@ const props = withDefaults(defineProps<{
 }>(), { answersOf: () => [] })
 
 const conflicts = computed(() => props.integration.answer.value?.conflicts ?? [])
+/** The earlier integrations of the chosen candidates the new one takes the place of. */
+const superseded = computed(() => props.integration.answer.value?.supersedes ?? [])
 const merged = reactive<Record<string, string>>({})
 /** The conflict's parties, each edit with the values it changes between. */
 const sides = (conflict: IntegrationConflict) =>
@@ -54,6 +56,14 @@ const raise = (conflict: IntegrationConflict) => props.integration.raiseDecision
       {{ conflicts.length
         ? `${conflicts.length} conflict${conflicts.length === 1 ? '' : 's'} to settle before integrating.`
         : `No conflict stands: the integration holds ${integration.answer.value.operations} operations.` }}
+    </p>
+    <p
+      v-if="superseded.length"
+      class="lead"
+      data-testid="integration-supersedes"
+    >
+      Integrating supersedes {{ superseded.map(props.nameOfSet).join(', ') }}, which
+      {{ superseded.length === 1 ? 'integrates' : 'integrate' }} the same candidates.
     </p>
     <ol
       v-if="integration.resolutions.value.length"

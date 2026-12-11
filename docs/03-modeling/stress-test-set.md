@@ -94,6 +94,10 @@ architecture (`naive`, the candidate's id, or `integration` for candidates integ
 verdict, whether the stressor is usable, and the
 reasoning. A later verdict on the same stressor and architecture replaces the earlier one.
 
+An integration made with `candidate_integrate` is a candidate, and a verdict names it by its id. Its
+line among the architectures lists the candidates it integrates. A later integration of the same
+candidates is another architecture with its own verdicts.
+
 &nbsp;
 
 ## Read the residuality coefficient

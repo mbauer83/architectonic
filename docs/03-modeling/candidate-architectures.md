@@ -361,6 +361,13 @@ A resolution that names no remaining conflict is refused. An integration is writ
 conflict remains. The chosen candidates are left as they are, and nothing reaches the model until the
 integration is applied.
 
+The integration records the candidates it was made from under `integrates`. Integrating candidates
+again supersedes an earlier integration all of whose candidates are among those chosen, so one
+integration of them stands. The answer names it under `supersedes`, on a dry run as well. An earlier
+integration that holds a candidate not chosen now is left standing. Where the earlier integration is in
+the model as a target state, the new integration is refused until that target state is withdrawn or
+moved into the baseline.
+
 ```json
 {"candidates": ["CAND@1795540000.aaaaaa", "CAND@1795540000.bbbbbb"], "name": "Integration",
  "resolutions": [{"kind": "same-key", "subject": "name of SRV@1712870400.Uv9Wx9",

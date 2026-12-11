@@ -24,6 +24,10 @@ candidate that is left, converging ones once (`partition.merge`). Candidates wri
 recorded different repository revisions; the revision is a stamp and drift is decided per operation by
 its base (owner decision D6), so the integration records the revision it is made at. The candidates
 themselves are not changed: what becomes of them is their author's next decision.
+
+**It records what it integrates** (`integrates`), so a verdict on it can be told from a verdict on one of
+its candidates, and so integrating the same candidates again is seen for what it is: the earlier
+integration is taken the place of (`replaced_by`), and the caller supersedes it.
 """
 
 from __future__ import annotations
@@ -35,14 +39,19 @@ from typing import Literal, TypeAlias, get_args
 
 from src.application.change_sets import partition
 from src.application.change_sets.candidate_apply import TERMINAL
-from src.application.change_sets.candidate_architecture import CandidateArchitecture
+from src.application.change_sets.candidate_architecture import CandidateArchitecture, CandidateState
 from src.application.change_sets.change_set import ChangeSet
 from src.application.change_sets.operations import EditConnection, EditEntity, Operation
 from src.application.change_sets.overlap import Overlap, OverlapKind, conflicts
+from src.domain.artifact_id import canonical_entity_key
 
 #: What may be done about a conflict.
 ResolutionAction: TypeAlias = Literal["take", "drop", "merge"]
 RESOLUTION_ACTIONS: tuple[ResolutionAction, ...] = get_args(ResolutionAction)
+
+
+#: Where an integration is once another integration of its candidates has taken its place.
+SUPERSEDED: CandidateState = "superseded"
 
 
 class UnresolvableIntegration(ValueError):
@@ -107,8 +116,25 @@ def integrate(
     return Integration(CandidateArchitecture(
         id=id, name=name, rationale=rationale, state="draft", changes=merged, parent_id=parent,
         answers=_union(one.answers for one in candidates), satisfies=_union(one.satisfies for one in candidates),
-        scope=_union(one.scope for one in candidates),
+        scope=_union(one.scope for one in candidates), integrates=tuple(one.id for one in candidates),
     ), (), count)
+
+
+def replaced_by(
+    integrating: Sequence[CandidateArchitecture], stored: Iterable[CandidateArchitecture],
+) -> tuple[CandidateArchitecture, ...]:
+    """The integrations among *stored* that an integration of *integrating* takes the place of.
+
+    An earlier integration every one of whose candidates is integrated again is held whole by the new one;
+    left standing, the two would say the same candidates integrate two ways. One that integrates a candidate
+    not chosen now is another pairing, and stays. A final one is a record and is not touched.
+    """
+    chosen = {canonical_entity_key(one.id) for one in integrating}
+    return tuple(
+        one for one in stored
+        if one.integrates and one.state not in TERMINAL
+        and {canonical_entity_key(ref) for ref in one.integrates} <= chosen
+    )
 
 
 def _common_parent(candidates: Sequence[CandidateArchitecture]) -> str | None:

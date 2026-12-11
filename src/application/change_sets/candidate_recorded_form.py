@@ -35,12 +35,15 @@ _SCOPE = "scope"
 _DIAGRAM = "diagram"
 _CHANGES = "changes"
 _TARGET_STATE = "target-state"
+_INTEGRATES = "integrates"
 #: The parts of a recorded target state: three ids, then two mappings of ids.
 _TARGET_IDS = ("baseline", "target", "gap")
 _TARGET_MAPS = ("copies", "added")
 
 _REQUIRED = (_ID, _NAME, _STATE, _CHANGES)
-_OPTIONAL = (_DESCRIPTION, _RATIONALE, _PARENT, _ANSWERS, _SATISFIES, _SCOPE, _DIAGRAM, _TARGET_STATE)
+_OPTIONAL = (
+    _DESCRIPTION, _RATIONALE, _PARENT, _ANSWERS, _SATISFIES, _SCOPE, _DIAGRAM, _TARGET_STATE, _INTEGRATES,
+)
 
 
 def to_mapping(
@@ -61,6 +64,7 @@ def to_mapping(
         _DIAGRAM: candidate.diagram,
         _CHANGES: recorded_form.to_mapping(candidate.changes, shown),
         _TARGET_STATE: _target_state_to_mapping(candidate.target_state),
+        _INTEGRATES: list(candidate.integrates),
     }
     return {key: value for key, value in recorded.items() if key in _REQUIRED or value}
 
@@ -78,7 +82,7 @@ def from_mapping(recorded: Mapping[str, Any]) -> CandidateArchitecture:
             key in (_PARENT, _DIAGRAM) and recorded[key] is None
         ):
             raise MalformedCandidateArchitecture(f"The candidate field {key!r} must be text.")
-    for key in (_ANSWERS, _SATISFIES, _SCOPE):
+    for key in (_ANSWERS, _SATISFIES, _SCOPE, _INTEGRATES):
         if key in recorded and not (
             isinstance(recorded[key], list | tuple) and all(isinstance(item, str) for item in recorded[key])
         ):
@@ -96,6 +100,7 @@ def from_mapping(recorded: Mapping[str, Any]) -> CandidateArchitecture:
         scope=tuple(recorded.get(_SCOPE, ())),
         diagram=recorded.get(_DIAGRAM),
         target_state=_target_state_from(recorded.get(_TARGET_STATE)),
+        integrates=tuple(recorded.get(_INTEGRATES, ())),
     )
 
 

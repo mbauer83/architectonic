@@ -50,7 +50,7 @@ from src.application.change_sets.operations import (
 from src.application.change_sets.ordering import application_order
 from src.application.change_sets.reading import FieldValues, ModelReading
 from src.application.modeling.edit_field_catalogue import KEYED, ArtifactKind
-from src.application.modeling.edit_field_values import comparable
+from src.application.modeling.edit_field_values import as_read_back, comparable
 
 #: Where one operation stands against the model as it is now.
 Standing: TypeAlias = Literal["applies", "already-there", "drifted", "conflicting"]
@@ -161,7 +161,7 @@ def _new(
         return "applies", f"creates a new {kind}."
     differing = sorted(
         name for name, value in stated.items()
-        if name in existing and comparable(existing[name]) != comparable(value)
+        if name in existing and comparable(existing[name]) != comparable(_as_the_model_reads(kind, name, value))
     )
     if differing:
         return "conflicting", (
@@ -185,16 +185,21 @@ def _edited(
         return "applies", (
             f"{edit.claim} cannot be read here, so nothing shows it has moved."
         )
-    now = _addressed(kind, current, edit)
-    if says_the_same(edit.base, now, edit.value):
+    now, asked = _addressed(kind, current, edit), _as_the_model_reads(kind, edit.field, edit.value)
+    if says_the_same(edit.base, now, asked):
         return "already-there", f"{edit.claim} already says what this edit asks for."
-    if has_moved(edit.base, current=now, proposed=edit.value):
+    if has_moved(edit.base, current=now, proposed=asked):
         return "drifted", (
             f"{edit.claim} changed since this edit was written, so applying it would overwrite a "
             "value its author has not seen. To keep what the model says, drop the edit; to replace "
             "it, make the edit again against the model as it stands now."
         )
     return "applies", f"{edit.claim} is as this edit expected."
+
+
+def _as_the_model_reads(kind: ArtifactKind, field: str, value: Any) -> Any:
+    """*value* as a reading holds it: a keyed field's typed values as the cells they are stored in."""
+    return as_read_back(value) if field in KEYED[kind] else value
 
 
 def _addressed(kind: ArtifactKind, current: FieldValues, edit: EditEntity | EditConnection) -> Any:

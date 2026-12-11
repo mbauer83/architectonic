@@ -39,10 +39,18 @@ def evaluation(service: CandidateService, ref: str) -> dict[str, Any]:
     integration = integration_of(
         integrated, lambda ref: [one.id for one in stack_of(service.store.require(ref), service.store.find)],
     )
+    read = evaluate(tables, integrated=integrated, integration=integration, adapted=bool(stacked),
+                    known=[one.id for one in candidates], frameworks=repository_perspectives(service.root))
+    # An architecture that is a stored integration says which candidates it holds, so its verdicts are tied
+    # to them: a later integration of the same candidates is another architecture, judged apart.
+    holds = {one.id: list(one.integrates) for one in candidates if one.integrates}
+    architectures = [
+        line | ({"integrates": holds[line["architecture"]]} if line["architecture"] in holds else {})
+        for line in read["architectures"]
+    ]
     return {
         "document": document, "naive_candidate": naive, "design_stressors": len(design),
-        **evaluate(tables, integrated=integrated, integration=integration, adapted=bool(stacked),
-                   known=[one.id for one in candidates], frameworks=repository_perspectives(service.root)),
+        **read, "architectures": architectures,
     }
 
 

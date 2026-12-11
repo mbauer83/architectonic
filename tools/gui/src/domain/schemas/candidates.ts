@@ -194,7 +194,8 @@ export interface Resolution {
 
 /**
  * Candidates integrated into a new one, or a dry run of it: the conflicts still standing, each with the
- * actions it permits, how many operations the integration holds, and the new candidate once written.
+ * actions it permits, how many operations the integration holds, the earlier integrations of the same
+ * candidates it supersedes, and the new candidate once written.
  */
 export const CandidateIntegrationSchema = Schema.Struct({
   candidates: Schema.Array(Schema.String),
@@ -206,6 +207,7 @@ export const CandidateIntegrationSchema = Schema.Struct({
     parties: Schema.Array(Schema.Struct({ set_id: Schema.String, operation: FieldsSchema })),
     actions: Schema.Array(Schema.String),
   })),
+  supersedes: Schema.Array(Schema.String),
   integration: Schema.optional(CandidateResponseSchema),
 })
 export type CandidateIntegration = typeof CandidateIntegrationSchema.Type

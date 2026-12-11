@@ -39,6 +39,7 @@ export const ArchitectureStandingSchema = Schema.Struct({
   naive_survives: Schema.Number,
   residuality: Schema.optional(Schema.Number),
   strict: Schema.optional(Schema.Number),
+  integrates: Schema.optional(Schema.Array(Schema.String)),
 })
 export type ArchitectureStanding = typeof ArchitectureStandingSchema.Type
 

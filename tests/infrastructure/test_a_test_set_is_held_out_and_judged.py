@@ -164,3 +164,32 @@ def test_the_perspectives_are_served_as_declared(client: TestClient) -> None:
     ids = [one["id"] for framework in served["frameworks"] for one in framework["perspectives"]]
     assert len(ids) == len(set(ids))
     assert all(one["question"].endswith("?") for framework in served["frameworks"] for one in framework["perspectives"])
+
+
+def test_a_verdict_names_the_integration_it_was_judged_on_and_a_second_integration_is_judged_apart(
+    client: TestClient,
+) -> None:
+    document, naive = _start(client, 0)
+    one, two = (
+        client.post("/api/candidates", json={"record": {"name": name, "parent": naive}}).json()["record"]["id"]
+        for name in ("Queue", "Gate")
+    )
+    integrate = {"candidates": [one, two], "dry_run": False}
+    first = client.post("/api/candidate-integrations", json=integrate | {"name": "Integration"}).json()
+    first_id = first["integration"]["record"]["id"]
+    (held,) = _rows(client, document, "stressors", [{"op": "add", "cells": {"stressor": "Held", "set": "test"}}])
+    _rows(client, document, "survival", [
+        {"op": "add", "cells": {"stressor": held, "architecture": who, "verdict": verdict, "usable": True,
+                                "reasoning": "walked"}}
+        for who, verdict in (("naive", "fails"), (first_id, "survives"))
+    ])
+
+    second = client.post("/api/candidate-integrations", json=integrate | {"name": "Integration again"}).json()
+
+    read = client.get(f"/api/stress-analyses/{document}/test-set").json()
+    judged = next(line for line in read["architectures"] if line["architecture"] == first_id)
+    assert (judged["integrates"], judged["judged"], judged["residuality"]) == ([one, two], 1, 1.0)
+    # The verdict stays with the integration it was judged on; the one that took its place has none.
+    assert second["supersedes"] == [first_id]
+    assert second["integration"]["record"]["id"] not in {line["architecture"] for line in read["architectures"]}
+    assert read == mcp.analysis_test_set(document, str(client.root))  # type: ignore[attr-defined]

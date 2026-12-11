@@ -44,6 +44,10 @@ class ArchitectureStanding(NullsOmitted):
         "architecture and the naive are judged on every usable stressor, and for the naive itself.",
     )
     strict: float | None = Field(None, description="The same with full survivals only.")
+    integrates: list[str] | None = Field(
+        None, description="The candidates this architecture was integrated from, where it is a stored "
+        "integration: what its verdicts were judged on. Absent for any other architecture.",
+    )
 
 
 class EvaluationStage(NullsOmitted):

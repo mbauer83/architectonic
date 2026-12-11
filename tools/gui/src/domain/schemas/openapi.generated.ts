@@ -6569,6 +6569,11 @@ export interface components {
              * @description Whether this candidate has been integrated into the model.
              */
             integrated: boolean;
+            /**
+             * Integrates
+             * @description The candidates this architecture was integrated from, where it is a stored integration: what its verdicts were judged on. Absent for any other architecture.
+             */
+            integrates?: string[];
             /** Judged */
             judged: number;
             /** Naive Survives */
@@ -6697,6 +6702,11 @@ export interface components {
              * @description Whether this candidate has been integrated into the model.
              */
             integrated: boolean;
+            /**
+             * Integrates
+             * @description The candidates this architecture was integrated from, where it is a stored integration: what its verdicts were judged on. Absent for any other architecture.
+             */
+            integrates?: string[];
             /** Judged */
             judged: number;
             /** Naive Survives */
@@ -9064,13 +9074,18 @@ export interface components {
             conflicts: components["schemas"]["IntegrationConflict"][];
             /** Dry Run */
             dry_run: boolean;
-            /** @description The new candidate, once written. */
+            /** @description The new candidate, once written; its `integrates` names the candidates it holds. */
             integration?: components["schemas"]["CandidateResponse"];
             /**
              * Operations
              * @description How many operations the integration holds, or would once settled.
              */
             operations: number;
+            /**
+             * Supersedes
+             * @description The earlier integrations of these candidates the new one takes the place of: superseded when it is written. Every candidate of each is among those integrated now.
+             */
+            supersedes: string[];
         };
         /**
          * CandidateList

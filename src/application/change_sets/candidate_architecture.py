@@ -194,6 +194,8 @@ class CandidateArchitecture:
     target_state: TargetState | None = None
     #: Its core idea in a sentence or two, at most `DESCRIPTION_LIMIT` characters; empty where none is given.
     description: str = ""
+    #: The candidates it was integrated from, by id, where it is an integration; empty where it is not.
+    integrates: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         # The model's entities by their stable id, as operations name them (`operations`).
@@ -227,7 +229,8 @@ def _refusal(candidate: CandidateArchitecture) -> str | None:
     if candidate.parent_id == candidate.id:
         return f"candidate architecture '{candidate.id}' names itself as its parent"
     for label, references in (
-        ("answers", candidate.answers), ("satisfies", candidate.satisfies), ("reads over", candidate.scope)
+        ("answers", candidate.answers), ("satisfies", candidate.satisfies), ("reads over", candidate.scope),
+        ("integrates", candidate.integrates),
     ):
         if any(not reference for reference in references):
             return f"candidate architecture '{candidate.id}' has an empty reference among what it {label}"

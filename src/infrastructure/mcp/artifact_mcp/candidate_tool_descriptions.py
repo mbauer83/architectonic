@@ -140,7 +140,10 @@ CANDIDATE_INTEGRATE = (
     "(write value in place of the parties' values, where each sets the same field). dry_run (default true) "
     "answers the conflicts still standing, each with the actions it permits, and how many operations the "
     "integration would hold; integrating while a conflict stands is refused. The chosen candidates are not "
-    "changed, and nothing is written to the model."
+    "changed, and nothing is written to the model. The integration records them under `integrates`. An "
+    "earlier integration whose candidates are all among those chosen is superseded by the new one and named "
+    "under `supersedes` (on a dry run: would be); one in the model as a target state refuses the new "
+    "integration instead."
 )
 
 CANDIDATE_SAVE_DIAGRAM = (

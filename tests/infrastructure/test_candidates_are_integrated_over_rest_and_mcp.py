@@ -3,17 +3,22 @@ actions each permits; resolutions settle them in order; the integration is store
 the candidates share, and nothing reaches the model."""
 
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 from shutil import copyfile
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
 from src.application.artifacts.repository import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
+from src.application.change_sets.candidate_architecture import TargetState
+from src.application.change_sets.candidate_recorded_form import dump_candidate
 from src.domain.artifact_id import stable_id
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.candidate_wire import IntegrationResolution
+from src.infrastructure.candidates.repository import CandidateArchitectureStore
 from src.infrastructure.mcp.artifact_mcp import candidate_tools as mcp
 from src.infrastructure.rest.routers import candidates, state
 from tests.support.api_app import build_api_app
@@ -123,3 +128,100 @@ def test_an_agent_integrates_through_mcp_as_the_page_does(
     )
 
     assert made["integration"]["record"]["changes"]["operations"][0]["value"] == "Promotion Gate"
+
+
+def _integrated(client: TestClient, chosen: list[str], name: str, *, value: str, dry_run: bool = False) -> Any:
+    subject = client.post("/api/candidate-integrations", json={
+        "candidates": chosen, "name": name,
+    }).json()["conflicts"][0]["subject"]
+    return client.post("/api/candidate-integrations", json={
+        "candidates": chosen, "name": name, "dry_run": dry_run,
+        "resolutions": [{"kind": "same-key", "subject": subject, "action": "merge", "value": value}],
+    })
+
+
+def test_an_integration_records_the_candidates_it_integrates(
+    client: TestClient, adaptations: tuple[str, str, str],
+) -> None:
+    _parent, ours, theirs = adaptations
+
+    made = _integrated(client, [ours, theirs], "Integration", value="Promotion Gate Queue")
+
+    assert made.json()["integration"]["record"]["integrates"] == [ours, theirs]
+    assert made.json()["supersedes"] == []
+
+
+def test_a_second_integration_supersedes_the_first_and_says_so(
+    client: TestClient, adaptations: tuple[str, str, str],
+) -> None:
+    _parent, ours, theirs = adaptations
+    first = _integrated(client, [ours, theirs], "Integration", value="Promotion Gate Queue").json()["integration"]
+
+    planned = _integrated(client, [ours, theirs], "Integration again", value="Promotion Gate", dry_run=True)
+    assert planned.json()["supersedes"] == [first["record"]["id"]]
+    assert client.get(f"/api/candidates/{first['record']['id']}").json()["record"]["state"] == "draft"
+
+    second = _integrated(client, [ours, theirs], "Integration again", value="Promotion Gate")
+
+    assert second.status_code == 200, second.text
+    assert second.json()["supersedes"] == [first["record"]["id"]]
+    assert client.get(f"/api/candidates/{first['record']['id']}").json()["record"]["state"] == "superseded"
+    standing = [
+        one["name"] for one in client.get("/api/candidates").json()["items"]
+        if one["state"] not in ("superseded", "rejected") and one["name"].startswith("Integration")
+    ]
+    assert standing == ["Integration again"]
+
+
+def test_an_integration_of_other_candidates_is_left_standing(
+    client: TestClient, adaptations: tuple[str, str, str],
+) -> None:
+    parent, ours, theirs = adaptations
+    third = _renaming(client, parent, "Promotion Desk")
+    first = _integrated(client, [ours, theirs], "Integration", value="Promotion Gate Queue").json()["integration"]
+
+    beside = _integrated(client, [ours, third], "Another pairing", value="Promotion Desk Queue")
+
+    assert beside.status_code == 200 and beside.json()["supersedes"] == [], beside.text
+    assert client.get(f"/api/candidates/{first['record']['id']}").json()["record"]["state"] == "draft"
+
+
+def test_a_first_integration_held_as_a_target_state_refuses_the_second(
+    client: TestClient, adaptations: tuple[str, str, str],
+) -> None:
+    _parent, ours, theirs = adaptations
+    root: Path = client.root  # type: ignore[attr-defined]
+    first = _integrated(client, [ours, theirs], "Integration", value="Promotion Gate Queue").json()["integration"]
+    # Stored as an apply as a target state leaves it, without the model a real one needs.
+    store = CandidateArchitectureStore(root)
+    stood = replace(
+        store.require(first["record"]["id"]), state="candidate",
+        target_state=TargetState("PLT@1.aaaaaa.baseline", "PLT@1.bbbbbb.target", "ASS@1.cccccc.gap"),
+    )
+    store.path(stood.id).write_text(dump_candidate(stood), encoding="utf-8")
+    before = client.get("/api/candidates").json()["items"]
+
+    refused = _integrated(client, [ours, theirs], "Integration again", value="Promotion Gate")
+
+    assert refused.status_code == 409, refused.text
+    assert first["record"]["id"] in refused.text and "target state" in refused.text
+    assert client.get("/api/candidates").json()["items"] == before
+
+
+def test_an_agent_supersedes_through_mcp_as_the_page_does(
+    client: TestClient, adaptations: tuple[str, str, str],
+) -> None:
+    root = str(client.root)  # type: ignore[attr-defined]
+    _parent, ours, theirs = adaptations
+    first = _integrated(client, [ours, theirs], "Integration", value="Promotion Gate Queue").json()["integration"]
+    subject = client.post("/api/candidate-integrations", json={
+        "candidates": [ours, theirs], "name": "x",
+    }).json()["conflicts"][0]["subject"]
+
+    made = mcp.candidate_integrate(
+        [ours, theirs], "By an agent", dry_run=False, repo_root=root,
+        resolutions=[IntegrationResolution(kind="same-key", subject=subject, action="take", party=theirs)],
+    )
+
+    assert made["supersedes"] == [first["record"]["id"]]
+    assert made["integration"]["record"]["integrates"] == [ours, theirs]

@@ -367,4 +367,10 @@ class CandidateIntegration(NullsOmitted):
     dry_run: bool
     operations: int = Field(description="How many operations the integration holds, or would once settled.")
     conflicts: list[IntegrationConflict] = Field(description="The conflicts still standing after the resolutions.")
-    integration: CandidateResponse | None = Field(None, description="The new candidate, once written.")
+    supersedes: list[str] = Field(
+        description="The earlier integrations of these candidates the new one takes the place of: superseded "
+        "when it is written. Every candidate of each is among those integrated now.",
+    )
+    integration: CandidateResponse | None = Field(
+        None, description="The new candidate, once written; its `integrates` names the candidates it holds.",
+    )

@@ -24,6 +24,7 @@ from typing import Any
 
 from src.application.artifacts.parsing import parse_entity_content_sections
 from src.domain.ontology_representation.artifact_types import DocumentRecord, EntityRecord
+from src.domain.ontology_representation.property_value import encode
 from src.domain.verification_advice import ACCEPTED_ADVICE_KEY
 
 
@@ -87,3 +88,21 @@ def comparable(value: Any) -> Any:
             return tuple(comparable(v) for v in value)
         case _:
             return value
+
+
+def as_read_back(value: Any) -> Any:
+    """A value stated for a keyed field (a property, a metadata entry) as the model reads it back.
+
+    A property is stored in a table cell, and read back as that cell's text: a list comes back as compact
+    JSON, a number and a boolean as their canonical text. An operation states the typed value. Compared
+    as stated, a create of an element with a list property met its own element after it was written and
+    read as saying something else. Text is left as it is, and so is a value no cell holds.
+    """
+    match value:
+        case Mapping():
+            return {key: as_read_back(held) for key, held in value.items()}
+        case bool() | int() | float() | list():
+            return encode(value)
+        case _:
+            return value
+
