@@ -29,7 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from src.infrastructure.rest.contracts.error_responses import GIT_CREDENTIALS_REQUIRED_STATUS
 from src.infrastructure.rest.contracts.errors import ErrorEnvelope
-from src.infrastructure.rest.contracts.verification import WriteVerificationResponse
+from src.infrastructure.rest.contracts.verification import TableWriteVerificationResponse, WriteVerificationResponse
 
 #: FastAPI tag names, one per surface, so ``/docs`` groups by concept.
 #:
@@ -169,6 +169,7 @@ READ_RESPONSES: dict[int | str, dict[str, Any]] = {404: error_response("Artifact
 class DocumentTableWriteResponse(WriteResultResponse):
     """A write of rows of a document's typed table: the write result, and the ids the added rows took."""
 
+    verification: TableWriteVerificationResponse | None
     #: The id each added row was given, in the order the request added them. A dry run answers the
     #: ids the write would give as the table stands.
     added_row_ids: list[str]

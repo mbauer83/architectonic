@@ -12954,7 +12954,7 @@ export interface components {
              * @description POSIX path relative to the repository that contains the artifact.
              */
             path: string;
-            verification: components["schemas"]["WriteVerificationResponse"] | null;
+            verification: components["schemas"]["TableWriteVerificationResponse"] | null;
             /** Warnings */
             warnings: string[];
             /** Wrote */
@@ -21015,6 +21015,33 @@ export interface components {
             engagement: components["schemas"]["EngagementSyncStateResponse"] | null;
             enterprise: components["schemas"]["EnterpriseSyncStateResponse"] | null;
         };
+        /**
+         * TableWriteVerificationResponse
+         * @description The report of a write of one table's rows, whose `issues` are the write's own.
+         *
+         *     A row write that is allowed answers the warnings it caused and those about the table it wrote
+         *     (`artifact_write/table_write_findings.py`), and counts the rest here. Its own model, because only
+         *     that write produces the count: every other mutation's report is exactly what the verifier's
+         *     serializer emits, and `WriteVerificationResponse` is held to that.
+         */
+        TableWriteVerificationResponse: {
+            /** File Type */
+            file_type?: ("entity" | "connection" | "diagram" | "document" | "icon" | "candidate-architecture") | null;
+            /**
+             * Issues
+             * @default []
+             */
+            issues: components["schemas"]["VerificationIssueResponse"][];
+            /**
+             * Other Warnings
+             * @description How many warnings the document already had, outside the table written, which the write did not cause and `issues` therefore leaves out. Absent on a write that is refused: that one answers every finding.
+             */
+            other_warnings?: number | null;
+            /** Path */
+            path?: string | null;
+            /** Valid */
+            valid: boolean;
+        };
         /** TakeBackBody */
         TakeBackBody: {
             /**
@@ -22423,11 +22450,6 @@ export interface components {
              * @default []
              */
             issues: components["schemas"]["VerificationIssueResponse"][];
-            /**
-             * Other Warnings
-             * @description For a write of one table's rows that is allowed: how many warnings the document already had, outside that table, which the write did not cause and `issues` therefore leaves out.
-             */
-            other_warnings?: number | null;
             /** Path */
             path?: string | null;
             /** Valid */

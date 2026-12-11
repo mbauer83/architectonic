@@ -1,7 +1,7 @@
 import { Schema } from 'effect'
 import { pageFields } from './page'
 import { DiagramLayoutGeometrySchema } from './diagramLayoutGeometry'
-import { WriteVerificationSchema } from './write-results'
+import { TableWriteVerificationSchema } from './write-results'
 
 /**
  * Candidate architectures and the stress-analysis reads over them (`/api/candidates…`,
@@ -284,7 +284,7 @@ export const DocumentTableWriteSchema = Schema.Struct({
   artifact_id: Schema.String,
   content: Schema.NullOr(Schema.String),
   warnings: Schema.Array(Schema.String),
-  verification: Schema.NullOr(WriteVerificationSchema),
+  verification: Schema.NullOr(TableWriteVerificationSchema),
   added_row_ids: Schema.Array(Schema.String),
 })
 export type DocumentTableWrite = typeof DocumentTableWriteSchema.Type

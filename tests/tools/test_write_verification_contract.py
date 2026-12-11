@@ -29,9 +29,11 @@ from src.application.verification.artifact_verifier_types import (
     VerificationResult,
 )
 from src.infrastructure.rest.contracts.verification import (
+    TableWriteVerificationResponse,
     VerificationIssueResponse,
     WriteVerificationResponse,
 )
+from src.infrastructure.write.artifact_write.table_write_findings import table_write_verification
 
 
 def test_the_report_declares_exactly_the_fields_its_serializer_emits() -> None:
@@ -40,6 +42,19 @@ def test_the_report_declares_exactly_the_fields_its_serializer_emits() -> None:
     )
     assert set(WriteVerificationResponse.model_fields) == set(produced)
     assert WriteVerificationResponse.model_validate(produced).valid is True
+
+
+def test_a_table_writes_report_declares_what_its_narrowing_adds_and_nothing_else() -> None:
+    """A row write's report is the verifier's, narrowed to the write's own findings with a count of the
+    rest (`table_write_verification`). Its contract is its own, so the shared one stays what every
+    other mutation emits; the count is optional because a refused row write omits it."""
+    report = as_verification_result_dict(VerificationResult(path=Path("/repo/x.md"), file_type="document", issues=[]))
+    narrowed = table_write_verification(report, [], [], "stressors")
+
+    assert set(TableWriteVerificationResponse.model_fields) == set(narrowed)
+    assert set(narrowed) - set(WriteVerificationResponse.model_fields) == {"other_warnings"}
+    assert TableWriteVerificationResponse.model_validate(narrowed).other_warnings == 0
+    assert TableWriteVerificationResponse.model_validate(report).other_warnings is None
 
 
 def test_the_issue_declares_exactly_the_fields_its_serializer_emits() -> None:

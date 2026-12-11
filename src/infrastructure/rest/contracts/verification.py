@@ -78,7 +78,18 @@ class WriteVerificationResponse(Closed):
     file_type: VerificationFileType | None = None
     valid: bool
     issues: list[VerificationIssueResponse] = []
+
+
+class TableWriteVerificationResponse(WriteVerificationResponse):
+    """The report of a write of one table's rows, whose `issues` are the write's own.
+
+    A row write that is allowed answers the warnings it caused and those about the table it wrote
+    (`artifact_write/table_write_findings.py`), and counts the rest here. Its own model, because only
+    that write produces the count: every other mutation's report is exactly what the verifier's
+    serializer emits, and `WriteVerificationResponse` is held to that.
+    """
+
     other_warnings: int | None = Field(None, description=(
-        "For a write of one table's rows that is allowed: how many warnings the document already had, outside "
-        "that table, which the write did not cause and `issues` therefore leaves out."
+        "How many warnings the document already had, outside the table written, which the write did not "
+        "cause and `issues` therefore leaves out. Absent on a write that is refused: that one answers every finding."
     ))

@@ -39,9 +39,14 @@ export const WriteVerificationSchema = Schema.Struct({
   ),
   valid: Schema.Boolean,
   issues: Schema.Array(VerificationIssueSchema),
-  other_warnings: Schema.optional(Schema.NullOr(Schema.Number)),
 })
 export type WriteVerification = typeof WriteVerificationSchema.Type
+
+/** The report of a write of one table's rows: its own findings, and a count of the document's others. */
+export const TableWriteVerificationSchema = Schema.Struct({
+  ...WriteVerificationSchema.fields,
+  other_warnings: Schema.optional(Schema.NullOr(Schema.Number)),
+})
 
 export const WriteResultSchema = Schema.Struct({
   wrote: Schema.Boolean,
