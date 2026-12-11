@@ -17,6 +17,7 @@ import {
 import { LINE_DRAWING, SHAPE_DRAWING } from './canvasDrawingFixtures'
 import type { LayoutGeometry } from '../../schemas/diagramLayoutGeometry'
 import { changedShapes, placementOf, textRegions } from '../canvasRouting'
+import { withoutElements } from '../arrangementLayout'
 
 const at = (left: number, top: number, right: number, bottom: number): Extent => ({ left, top, right, bottom })
 
@@ -72,6 +73,25 @@ describe('the canvas arrangement', () => {
     expect(fittedBoxes(geometry, grown).get('G')).toEqual(at(10, 10, 400, 200))
     const shrunk = resized(geometry, drawnArrangement(geometry), 'G', at(10, 10, 100, 50))
     expect(fittedBoxes(geometry, shrunk).get('G')).toEqual(at(10, 10, 250, 90))
+  })
+
+  it('draws a box round what is left when an element is removed from it, with the margins it had (B223 #62)', () => {
+    const left = withoutElements(geometry, new Set(['B']))
+    expect(fittedBoxes(left, drawnArrangement(left)).get('G')).toEqual(at(10, 10, 130, 90))
+    // Twice removed is once removed: the margins are still those PlantUML drew.
+    const again = withoutElements(left, new Set(['B']))
+    expect(fittedBoxes(again, drawnArrangement(again)).get('G')).toEqual(at(10, 10, 130, 90))
+  })
+
+  it('lets a box an element left be stated no wider than what it had been drawn round', () => {
+    const left = withoutElements(geometry, new Set(['B']))
+    const narrowed = resized(left, drawnArrangement(left), 'G', at(10, 10, 180, 90))
+    expect(fittedBoxes(left, narrowed).get('G')).toEqual(at(10, 10, 180, 90))
+  })
+
+  it('leaves a box that lost nothing as it was drawn', () => {
+    const left = withoutElements(geometry, new Set(['C']))
+    expect(left.boxes).toEqual(geometry.boxes)
   })
 
   it('names every shape a box holds', () => {

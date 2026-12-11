@@ -17,23 +17,35 @@
  * A relation's route is written as the block spells it (`Route`): only what was stated, by relation key.
  */
 import type { Extent } from './geometry'
-import { heightOf, widthOf } from './geometry'
+import { heightOf, unionOf, widthOf } from './geometry'
 import type { DiagramLayoutSchema } from '../schemas/diagramLayout'
 import type { LayoutGeometry } from '../schemas/diagramLayoutGeometry'
 import type { Route } from './orthogonal'
 import type { Arrangement } from './canvasArrangement'
-import { drawnArrangement } from './canvasArrangement'
+import { type PictureInSession, childrenOf, drawnArrangement } from './canvasArrangement'
 import { placementOf } from './canvasRouting'
 import { statedWhole } from './canvasRouteEdits'
 import type { RoutedConnector } from './routing/scene'
 
-/** *geometry* less the elements *removed* names, by alias, and every line into them. */
-export const withoutElements = (geometry: LayoutGeometry, removed: ReadonlySet<string>): LayoutGeometry =>
-  removed.size === 0 ? geometry : {
+/**
+ * *geometry* less the elements *removed* names, by alias, and every line into them. A box that held one keeps
+ * what it was drawn round (`drawn_round`), so it is fitted to what is left with the margins it had.
+ */
+export const withoutElements = (geometry: PictureInSession, removed: ReadonlySet<string>): PictureInSession => {
+  if (removed.size === 0) return geometry
+  const drawn = new Map([...geometry.elements, ...geometry.boxes].map((shape) => [shape.alias, shape.extent]))
+  const held = childrenOf(geometry)
+  return {
     ...geometry,
     elements: geometry.elements.filter((one) => !removed.has(one.alias)),
+    boxes: geometry.boxes.map((box) => {
+      const inside = held.get(box.alias) ?? []
+      return box.drawn_round || !inside.some((alias) => removed.has(alias)) ? box
+        : { ...box, drawn_round: unionOf(inside.map((alias) => drawn.get(alias) as Extent)) }
+    }),
     relations: geometry.relations.filter((one) => !removed.has(one.source) && !removed.has(one.target)),
   }
+}
 
 /** A shape's place as a layout block states it: its corner, and its size where it states one. */
 export interface Placed {
@@ -54,6 +66,10 @@ export interface ArrangedLayout {
 
 /** The sections of a stored block an arrangement reads and writes: the layout contract's own. */
 export type StoredLayout = Pick<typeof DiagramLayoutSchema.Type, 'elements' | 'boxes' | 'relations' | 'z'>
+
+/** The layout a diagram arranged by hand states: *layout* where it places a shape or stacks one, else null. */
+export const placingLayout = <L extends StoredLayout>(layout: L | null | undefined): L | null =>
+  (layout && (layout.elements || layout.boxes || layout.z) ? layout : null)
 
 /** Every shape's alias by the key a layout names it by; a shape the layout cannot name is absent. */
 const aliasesByKey = (geometry: LayoutGeometry): ReadonlyMap<string, string> =>

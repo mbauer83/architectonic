@@ -89,13 +89,14 @@ const load = () => {
   contextQuery.run(svc.getDiagramContext(diagramId.value))
 }
 
+const containerRef = ref<HTMLElement | null>(null)
 const selection = useDiagramSvgSelection({
-  svc, router, svgHtml, detail, diagramEntities, diagramConnections, drilldownByEntityId, diagramId, reload: load,
+  svc, router, svgHtml, detail, diagramEntities, diagramConnections, drilldownByEntityId, diagramId,
+  viewport: containerRef, reload: load,
 })
 // `ref="svgContainer"` needs a top-level binding by that name: the composable's ref, aliased, not copied.
 const { svgContainer } = selection
 
-const containerRef = ref<HTMLElement | null>(null)
 const fullscreen = useFullscreen(containerRef)
 const panZoom = useFittedPanZoom(containerRef, svgContainer, fullscreen.isFullscreen)
 useDiagramLinksInView({ diagramId, diagramType: () => detail.value?.diagram_type, svgContainer,
@@ -125,7 +126,7 @@ const editBar = ref<EditBarHandle | null>(null)
 const edit = useDiagramEditMode(
   svc, diagramId, {
     canvas: editCanvas, bar: editBar, membership: () => membershipOf(detail.value), lens: () => lens.value,
-    context: () => contextQuery.data.value,
+    context: () => contextQuery.data.value, pageLoading: contextQuery.loading,
     view: panZoom, host: containerRef, large: () => panZoom.large.value,
   }, load, toast,
 )
@@ -257,7 +258,8 @@ const executeDelete = () => {
             v-else
             ref="containerRef"
             class="img-container viewport-host"
-            :class="{ editing, panning: edit.spaceHeld.value }"
+            :class="{ editing, panning: edit.spaceHeld.value, saving: editing && edit.editing.saving.value }"
+            :aria-busy="editing && edit.editing.saving.value"
             :data-mode="editing ? 'edit' : 'view'"
             data-testid="diagram-canvas-host"
             v-bind="reader.hostAttributes.value"
@@ -266,9 +268,11 @@ const executeDelete = () => {
             @pointerdown.capture="editing && edit.holdForPan($event)"
             @pointerdown="editing && !edit.pansFrom($event) && editCanvas?.sweepFrom($event)"
           >
+            <!-- Inert while a save is under way: what is moved then would be read back over, or counted as saved. -->
             <div
               class="pan-canvas"
               :style="panZoom.canvasStyle.value"
+              :inert="(editing && edit.editing.saving.value) || undefined"
             >
               <div
                 v-if="editing"

@@ -109,15 +109,15 @@ const diagramIdRef = ref('')
 
 const rerun = () => void load()
 
+const containerRef = ref<HTMLElement | null>(null)
 const selection = useDiagramSvgSelection({
   svc, router, svgHtml, detail, diagramEntities, diagramConnections,
-  drilldownByEntityId: noDrilldown, diagramId: diagramIdRef, reload: rerun,
+  drilldownByEntityId: noDrilldown, diagramId: diagramIdRef, viewport: containerRef, reload: rerun,
 })
 const { svgContainer } = selection
 
 const { display: witnessChainDisplay } = useSelectedConnectionWitnessChain(svc, selection.selectedConnection)
 
-const containerRef = ref<HTMLElement | null>(null)
 const fullscreen = useFullscreen(containerRef)
 const panZoom = useFittedPanZoom(containerRef, svgContainer, fullscreen.isFullscreen)
 useArrowPanning(containerRef, panZoom.panBy)

@@ -52,6 +52,14 @@ def repo(tmp_path: Path) -> Path:
     return root
 
 
+def _store(repo: Path):
+    """The model as a write reads it, which an edit draws a generated body from."""
+    from src.application.artifacts.repository import ArtifactRepository  # noqa: PLC0415
+    from src.infrastructure.artifact_index import shared_artifact_index  # noqa: PLC0415
+
+    return ArtifactRepository(shared_artifact_index(repo), scope=UNRESTRICTED)
+
+
 def _make_app(repo: Path, name: str) -> str:
     r = mcp.artifact_create_entity(
         artifact_type="application-component",
@@ -202,6 +210,7 @@ def test_set_diagram_edge_label_writes_to_frontmatter(repo: Path) -> None:
 
     result = set_diagram_edge_label(
         repo_root=repo,
+        store=_store(repo),
         verifier=verifier,
         clear_repo_caches=lambda _: None,
         artifact_id=diag_id,
@@ -234,6 +243,7 @@ def test_set_diagram_edge_label_clear_removes_key(repo: Path) -> None:
     # First set a label
     r1 = set_diagram_edge_label(
         repo_root=repo,
+        store=_store(repo),
         verifier=verifier,
         clear_repo_caches=lambda _: None,
         artifact_id=diag_id,
@@ -246,6 +256,7 @@ def test_set_diagram_edge_label_clear_removes_key(repo: Path) -> None:
     # Then clear it (label=None) — the key should be absent from content
     r2 = set_diagram_edge_label(
         repo_root=repo,
+        store=_store(repo),
         verifier=verifier,
         clear_repo_caches=lambda _: None,
         artifact_id=diag_id,
@@ -460,6 +471,7 @@ def test_edge_label_per_diagram_independence(repo: Path) -> None:
     verifier = ArtifactVerifier(catalogs=_catalogs())
     r_a = set_diagram_edge_label(
         repo_root=repo,
+        store=_store(repo),
         verifier=verifier,
         clear_repo_caches=lambda _: None,
         artifact_id=diag_a,
@@ -469,6 +481,7 @@ def test_edge_label_per_diagram_independence(repo: Path) -> None:
     )
     r_b = set_diagram_edge_label(
         repo_root=repo,
+        store=_store(repo),
         verifier=verifier,
         clear_repo_caches=lambda _: None,
         artifact_id=diag_b,
@@ -500,6 +513,7 @@ def test_edge_label_per_diagram_independence_persisted(repo: Path) -> None:
 
     result = set_diagram_edge_label(
         repo_root=repo,
+        store=_store(repo),
         verifier=verifier,
         clear_repo_caches=lambda _: None,
         artifact_id=diag_a,

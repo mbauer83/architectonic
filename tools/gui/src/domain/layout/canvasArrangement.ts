@@ -88,8 +88,17 @@ const wideEnoughForItsTitle = (needed: Extent, box: GeometryBox): Extent => {
   return { ...needed, left: needed.left - grow, right: needed.right + grow }
 }
 
+/**
+ * A picture as a session holds it: the served one, where a box some of whose elements the session removed
+ * says what it had been drawn round (`withoutElements`). Its margins are measured from that, so the room of
+ * what left is not kept as margin. The served picture never says it, and is a picture in session as it is.
+ */
+export type PictureInSession = Omit<LayoutGeometry, 'boxes'> & {
+  readonly boxes: readonly (GeometryBox & { readonly drawn_round?: Extent })[]
+}
+
 /** Every box where it is drawn now, given where the elements are and what is stated for boxes. */
-export const fittedBoxes = (geometry: LayoutGeometry, arrangement: Arrangement): ReadonlyMap<string, Extent> => {
+export const fittedBoxes = (geometry: PictureInSession, arrangement: Arrangement): ReadonlyMap<string, Extent> => {
   const children = childrenOf(geometry)
   const boxes = new Map(geometry.boxes.map((box) => [box.alias, box]))
   const drawn = new Map(
@@ -106,7 +115,7 @@ export const fittedBoxes = (geometry: LayoutGeometry, arrangement: Arrangement):
     const inside = children.get(alias) ?? []
     let needed = box.extent
     if (inside.length > 0) {
-      const before = unionOf(inside.map((child) => drawn.get(child) as Extent))
+      const before = box.drawn_round ?? unionOf(inside.map((child) => drawn.get(child) as Extent))
       const after = unionOf(inside.map(now))
       needed = {
         left: after.left - (before.left - box.extent.left),

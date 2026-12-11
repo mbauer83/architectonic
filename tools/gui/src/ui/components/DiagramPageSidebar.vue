@@ -87,7 +87,21 @@ const choose = (id: string) => {
           v-bind="reader.panel.value"
           v-on="reader.panelEvents"
         />
+        <!-- Before anything is selected the Reading panel is not there, and nothing else said it would be. -->
+        <p
+          v-else-if="!editing && selection.nodeElements.value.size > 0"
+          class="reader-hint"
+          data-testid="reader-hint"
+        >
+          <strong>Reading</strong> Click an element to read the diagram from it: what it reaches and how
+          far, with the flow along its relations.
+        </p>
       </template>
     </DiagramEntitySidebar>
   </FullscreenDock>
 </template>
+
+<style scoped>
+.reader-hint { margin: 0; padding: 10px 12px; border-bottom: 1px solid var(--hair); font-size: 12px; color: var(--muted); }
+.reader-hint strong { display: block; margin-bottom: 2px; font-size: 12.5px; color: var(--ink); }
+</style>

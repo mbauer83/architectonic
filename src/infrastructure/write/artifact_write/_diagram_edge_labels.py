@@ -40,6 +40,7 @@ def merged_edge_labels(
 def set_diagram_edge_label(
     *,
     repo_root: Path,
+    store: object,
     verifier: ArtifactVerifier,
     clear_repo_caches: Callable[[Path], None],
     artifact_id: str,
@@ -52,15 +53,32 @@ def set_diagram_edge_label(
     ``edge_key`` is the drawn relation's key (`src.domain.diagrams.relation_key`): the connection
     id, qualified by the instances at its ends where either is a further occurrence.
     ``label=None`` removes the override, reverting to the derived label.
+
+    Drawn as every diagram edit is (`drawn_for_edit`): a body the model generates is drawn again with the
+    label, in the same write that stores it.
     """
     from .diagram_edit import edit_diagram  # noqa: PLC0415
+    from .diagram_membership import drawn_for_edit  # noqa: PLC0415
 
+    edge_labels = {edge_key: label}
+    drawn = drawn_for_edit(
+        repo_root=repo_root, store=store, verifier=verifier, artifact_id=artifact_id, puml=None,
+        entity_ids=None, connection_ids=None, authored_groupings=None, manual_layout=None,
+        diagram_entities=None, rendering_options=None, edge_labels=edge_labels,
+    )
+    stated = {
+        field: value for field, value in (
+            ("puml", drawn.puml), ("entity_ids_used", drawn.entity_ids_used),
+            ("connection_ids_used", drawn.connection_ids_used), ("authored_groupings", drawn.authored_groupings),
+        ) if value is not None
+    }
     return edit_diagram(
         assert_write_root=assert_engagement_write_root,
         repo_root=repo_root,
         verifier=verifier,
         clear_repo_caches=clear_repo_caches,
         artifact_id=artifact_id,
-        edge_labels={edge_key: label},
+        edge_labels=edge_labels,
         dry_run=dry_run,
+        **stated,  # type: ignore[arg-type]
     )

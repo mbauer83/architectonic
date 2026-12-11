@@ -11,7 +11,7 @@ from .connection_edit import edit_connection, edit_connection_associations, remo
 from .diagram import create_diagram
 from .diagram_delete import delete_diagram
 from .diagram_edit import edit_diagram
-from .diagram_membership import drawn_for_edit, rendered_membership, rendering_options_redraw_the_body
+from .diagram_membership import drawn_for_edit, rendered_membership, stored_statements_redraw_the_body
 from .diagram_sync import refresh_diagram, sync_diagram_to_model
 from .document import create_document, delete_document, edit_document
 from .entity import create_entity
@@ -53,7 +53,7 @@ __all__ = [
     "set_diagram_edge_label",
     "drawn_for_edit",
     "rendered_membership",
-    "rendering_options_redraw_the_body",
+    "stored_statements_redraw_the_body",
     "refresh_diagram",
     "sync_diagram_to_model",
     "delete_diagram",

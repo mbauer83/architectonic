@@ -284,12 +284,14 @@ def artifact_edit_diagram(
         out["deleted_diagram"] = result.deleted_diagram
         return out
 
-    # Membership, groupings or options stated without a body: the picture is regenerated from them, composed
-    # into this same edit so anything else the call carries still applies. One function for every surface.
+    # Membership, groupings, options or arrow labels stated without a body: the picture is regenerated from
+    # them, composed into this same edit so anything else the call carries still applies. One function for
+    # every surface.
     puml, entity_ids, connection_ids, authored_groupings, boxes = artifact_write_ops.drawn_for_edit(
         repo_root=root, store=repo_cached(key), verifier=verifier, artifact_id=artifact_id, puml=puml,
         entity_ids=entity_ids, connection_ids=connection_ids, authored_groupings=authored_groupings,
-        manual_layout=manual_layout, diagram_entities=diagram_entities, rendering_options=rendering_options)
+        manual_layout=manual_layout, diagram_entities=diagram_entities, rendering_options=rendering_options,
+        edge_labels=edge_labels)
 
     kwargs: dict[str, Any] = {
         k: v for k, v in (

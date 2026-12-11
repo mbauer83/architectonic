@@ -417,6 +417,24 @@ class TestTheIncrementalDoorNoticesEveryKind:
 
         assert index.apply_file_changes([path]).generation > before
 
+    def test_a_rendered_picture_moves_the_generation_without_a_rescan(self, repo, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """The one path that is neither classified nor a reason to refresh: a scan reads nothing in the
+        rendered tree, and a diagram write publishes two pictures beside its source. Each cost a rescan of
+        the whole repository, which was most of what a layout save waited for."""
+        root, index = repo
+        before = index.read_model_version().generation
+        rescans: list[None] = []
+        monkeypatch.setattr(type(index), "refresh", lambda _self: rescans.append(None))
+
+        rendered = root / "diagram-catalog" / "rendered"
+        pictures = [rendered / f"ARC@1000000004.CovFF.probe.{kind}" for kind in ("png", "svg")]
+        rendered.mkdir(parents=True, exist_ok=True)
+        for picture in pictures:
+            picture.write_bytes(b"drawn")
+
+        assert index.apply_file_changes(pictures).generation > before
+        assert rescans == []
+
     def test_a_directory_falls_back_to_a_full_refresh(self, repo) -> None:  # type: ignore[no-untyped-def]
         root, index = repo
         before = index.read_model_version().generation

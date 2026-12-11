@@ -25,6 +25,8 @@ import { extentOfMarks, type OverviewMark } from '../lib/diagramOverview'
 import type { CanvasFocus } from './useCanvasFocus'
 import { useEditPanel } from './useEditPanel'
 import { useShapesPanel } from './useShapesPanel'
+import { useCanvasBoxes } from './useCanvasBoxes'
+import { useDiagramChangedElsewhere } from './useDiagramChangedElsewhere'
 import { useDiagramEditing } from './useDiagramEditing'
 import { type EditKey, editKeyOf } from './editModeKeys'
 import { useEditingPreferences } from './useEditingPreferences'
@@ -83,20 +85,30 @@ export function useDiagramEditMode(
     lens?: () => ReadingLens
     /** The diagram's context read: what names the elements in the list of changes. */
     context?: () => PictureContext | null
+    /** Whether the page's own read of the diagram, which `onLeft` starts, is under way. */
+    pageLoading: Readonly<Ref<boolean>>
   },
   onLeft: () => void,
   toast: ShowToast,
 ) {
-  const editing = useDiagramEditing(svc, diagramPicture(svc, () => diagramId.value), parts.membership, {
+  const source = diagramPicture(svc, () => diagramId.value)
+  const opened = useDiagramEditing(svc, source, parts.membership, {
     onMembershipSaved: onLeft, lens: () => parts.lens?.(), context: parts.context,
   })
   const active = ref(false)
+  // Changed elsewhere while it is open here, the diagram is followed or said to be stale; and Reload reads
+  // the page before the session, which starts from what the page says the diagram holds.
+  const elsewhere = useDiagramChangedElsewhere({
+    editing: opened, active, source, reloadPage: onLeft, pageLoading: parts.pageLoading,
+  })
+  const editing: typeof opened = { ...opened, reload: elsewhere.readAgain }
   const spaceHeld = ref(false)
   /** Whether the layout's rule breaches are marked on the canvas: off until asked for, never opened for one. */
   const checking = ref(false)
   const toggleCheck = () => { checking.value = !checking.value }
   const told = new Set<string>()
   const session = editing.session
+  const boxes = useCanvasBoxes(editing)
   const permit = useCommandPermission(DIAGRAM_OPERATIONS)
   /** Whether the permission answer allows *command*; where it does not, the reason is said (A-02.24). */
   const allowed = (command: CanvasCommandName): boolean => {
@@ -217,7 +229,11 @@ export function useDiagramEditMode(
           if (allowed('key.remove')) void editing.removeLine(canvas.selectedLine)
         } else {
           canvas.removeSelectedBends()
-          if (canvas.selection.length) editing.remove(canvas.selection)
+          if (canvas.selection.length) {
+            const chosen = canvas.selection
+            editing.remove(chosen)
+            void boxes.removeEmpty(chosen, () => allowed('box.delete'))
+          }
         }
         canvas.clearSelection()
         return true
@@ -252,7 +268,8 @@ export function useDiagramEditMode(
   }
 
   const onKey = (event: KeyboardEvent) => {
-    if (!active.value || isTypingIn(event.target)) return
+    // While a save is under way the canvas takes nothing: a step taken then would be read back over.
+    if (!active.value || editing.saving.value || isTypingIn(event.target)) return
     const key = editKeyOf(event)
     if (key && perform(key, onTheCanvas(parts.host.value, event.target))) event.preventDefault()
   }

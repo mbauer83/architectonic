@@ -42,7 +42,7 @@ from ._reverse_reference_queries import _EntityIds, _ReverseReferenceQueries
 from ._rwlock import _RWLock
 from ._scope_registry import _ScopeRegistry
 from ._scratchpad_note_queries import _ScratchpadNoteQueries
-from ._service_incremental import CHANGE_APPLIERS, classify_path_change
+from ._service_incremental import CHANGE_APPLIERS, classify_path_change, is_rendered_picture
 from ._service_scan import scan_mount
 from ._sqlite_store import _SqliteStore
 from .bootstrap import normalize_mounts, service_key
@@ -160,9 +160,14 @@ class ArtifactIndex(_ArtifactListing, _ReverseReferenceQueries, _ScratchpadNoteQ
         if any(p.is_dir() for p in normalized):
             self.refresh()
             return self.read_model_version()
+        # A rendered picture holds nothing the index reads: it is not scanned again, and it moves the
+        # generation, which is what validates a served picture.
+        pictures = [p for p in normalized if is_rendered_picture(p, self.repo_mounts)]
         parsed: list[tuple] = []
         domain_names = self._get_domain_names()
         for path in normalized:
+            if path in pictures:
+                continue
             change = classify_path_change(path, self.repo_mounts, domain_names=domain_names)
             if change is None:
                 self.refresh()
@@ -181,7 +186,7 @@ class ArtifactIndex(_ArtifactListing, _ReverseReferenceQueries, _ScratchpadNoteQ
             # kinds have counters of their own (`ReadDependence`): every scratchpad change, every
             # candidate change, and one that alters a reference list.
             kinds = {kind for kind, _path, _data in parsed}
-            if any(artifact_kind(kind).moves_model_generation for kind in kinds):
+            if pictures or any(artifact_kind(kind).moves_model_generation for kind in kinds):
                 self._bump_generation()
             if "scratchpad" in kinds:
                 self._scratchpad_generation += 1

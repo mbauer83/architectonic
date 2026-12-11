@@ -15,6 +15,7 @@ export interface DiagramFixture {
   connection_ids?: string[]
   diagram_entities?: Record<string, unknown>
   layout?: Record<string, unknown>
+  authored_groupings?: Record<string, unknown>[]
 }
 
 /** Registers the make and the delete in the calling spec; `id()` is the made diagram's id once its tests run. */

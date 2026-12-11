@@ -15,7 +15,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createApp, defineComponent, nextTick, ref } from 'vue'
 import { Effect } from 'effect'
-import { useDiagramSvgSelection, type DiagramSvgSelectionDetail } from '../useDiagramSvgSelection'
+import { landsOnTheBackground, useDiagramSvgSelection, type DiagramSvgSelectionDetail } from '../useDiagramSvgSelection'
 import type { DiagramConnection, DiagramContextEntity } from '../../../domain'
 
 const ENTITY_ID = 'ACT@1000000001.aaaaaa.a-step'
@@ -66,6 +66,7 @@ const harness = () => {
           diagramConnections: ref([] as DiagramConnection[]),
           drilldownByEntityId: ref({}),
           diagramId: ref('DGM@1'),
+          viewport: ref(null),
           reload: vi.fn(),
         })
         selection.svgContainer.value = container
@@ -108,6 +109,32 @@ describe('deselecting a diagram entity', () => {
     expect(selection.hasSelection.value).toBe(false)
   })
 
+})
+
+describe('what counts as a click on the background', () => {
+  // The viewport as the page lays it out: the picture inside the moved canvas, a control over it, and the
+  // sidebar the fullscreen dock puts inside the same element.
+  const viewport = () => {
+    const host = document.createElement('div')
+    host.innerHTML = `<div class="pan-canvas"><div class="svg-wrap"><svg xmlns="http://www.w3.org/2000/svg">
+      <rect class="box"></rect><g data-entity-id="E"><rect class="shape"></rect></g></svg></div></div>
+      <button class="control"><span>fit</span></button><aside class="sidebar"><p>details</p></aside>`
+    return { host, picture: host.querySelector('.svg-wrap')!, at: (selector: string) => host.querySelector(selector)! }
+  }
+
+  it('is the viewport beside the picture, the canvas that holds it, and a drawn box that is nothing selectable', () => {
+    const { host, picture, at } = viewport()
+    expect(landsOnTheBackground(host, picture)).toBe(true)
+    expect(landsOnTheBackground(at('.pan-canvas'), picture)).toBe(true)
+    expect(landsOnTheBackground(at('.box'), picture)).toBe(true)
+  })
+
+  it('is not an element, nor a control or a sidebar laid over the picture', () => {
+    const { picture, at } = viewport()
+    expect(landsOnTheBackground(at('.shape'), picture)).toBe(false)
+    expect(landsOnTheBackground(at('.control span'), picture)).toBe(false)
+    expect(landsOnTheBackground(at('.sidebar p'), picture)).toBe(false)
+  })
 })
 
 describe('selecting several entities, as the diagram reader reads them together', () => {

@@ -320,7 +320,7 @@ def _apply_diagram_edit(
         puml=changes.get("puml"), entity_ids=changes.get("entity_ids_used"),
         connection_ids=changes.get("connection_ids_used"), authored_groupings=changes.get("authored_groupings"),
         manual_layout=changes.get("manual_layout"), diagram_entities=changes.get("diagram_entities"),
-        rendering_options=changes.get("rendering_options"),
+        rendering_options=changes.get("rendering_options"), edge_labels=changes.get("edge_labels"),
     )
     for field, value in zip(
         ("puml", "entity_ids_used", "connection_ids_used", "authored_groupings"), drawn[:4], strict=True,

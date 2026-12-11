@@ -34,6 +34,7 @@ const harness = () => {
         diagramConnections: ref([] as DiagramConnection[]),
         drilldownByEntityId: ref({}),
         diagramId: ref('DGM@1'),
+        viewport: ref(null),
         reload,
       })
       return () => null
