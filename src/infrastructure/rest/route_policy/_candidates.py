@@ -35,7 +35,7 @@ CANDIDATE_ROWS = (
              identity_parameters=("artifact_id",), cache_directive="no-cache", timeout_class="derived-graph",
              response=ITEM),
     RouteRow("GET", "/api/candidates/{artifact_id}/standing", "subresource", "candidates_read_standing", TYPED,
-             identity_parameters=("artifact_id",), cache_directive="no-cache", response=ITEM),
+             identity_parameters=("artifact_id",), cache_directive="no-cache", response=PAGE),
     # One check over the candidates the body names: one result, whose conflicts are those candidates'.
     RouteRow("POST", "/api/candidate-checks", "collection", "candidates_check_candidates", TYPED,
              cache_directive="no-cache", response=ITEM),

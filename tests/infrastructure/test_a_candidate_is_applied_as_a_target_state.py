@@ -267,7 +267,7 @@ def test_both_transports_answer_alike(root: Path, client: TestClient, scene: dic
                 if key not in {"operation_id", "target_state", "operations"} and value is not None}
 
     over_rest = client.post(f"/api/candidates/{ref}/apply-as-target-state", json={"dry_run": True}).json()
-    over_mcp = mcp.candidate_apply_as_target_state(ref, dry_run=True, repo_root=str(root))
+    over_mcp = mcp.candidate_apply_as_target_state(ref, dry_run=True, detail="full", repo_root=str(root))
     assert answered(over_rest) == answered(over_mcp)
     assert len(over_rest["operations"]) == len(over_mcp["operations"])
 

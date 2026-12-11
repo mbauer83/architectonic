@@ -7,7 +7,11 @@ line. Each REST route says the same in its own words; the operation is one.
 
 from src.application.change_sets.candidate_architecture import DESCRIPTION_LIMIT
 from src.domain.paging import MAX_LIMIT
-from src.infrastructure.mcp.read_tool_responses import FIELDS_HINT, TEST_SET_PAGE_SIZE
+from src.infrastructure.mcp.read_tool_responses import (
+    CANDIDATE_OPERATIONS_PAGE_SIZE,
+    FIELDS_HINT,
+    TEST_SET_PAGE_SIZE,
+)
 
 VERSIONED = (
     "`based_on` is the `version` the last read or write of the candidate answered; a candidate changed since "
@@ -21,18 +25,36 @@ CANDIDATE_LIST = (
 )
 
 CANDIDATE_READ = (
-    "Read one candidate architecture: its record (header — name, description, rationale and the rest — and the "
-    "operations it records, each with the base "
-    "it was written against) and its `version`, which every edit of it states as `based_on`. What it names that "
+    "Read one candidate architecture: its `record` (the header: name, description, rationale and the rest), the "
+    "operations it records as a page under `items`, in the order it records them, each with the base it was "
+    "written against, and its `version`, which every edit of it states as `based_on`. What it names that "
     "you may not see is left out and counted in `outside_reach`; your edits keep it, and naming it is refused. "
-    "artifact_id takes either spelling of the id."
+    f"artifact_id takes either spelling of the id. limit per answer (default {CANDIDATE_OPERATIONS_PAGE_SIZE}, "
+    f"at most {MAX_LIMIT}); total counts the operations, and next_cursor, when not null, is passed back as "
+    "cursor for the next page. " + FIELDS_HINT
 )
 
 CANDIDATE_STANDING = (
     "How each of a candidate's own operations stands against the model as it is now: `applies`, "
     "`already-there` (skipped by an apply), `drifted` (what it replaces changed since it was written; "
     "candidate_rebase writes it again) or `conflicting` (nothing to apply to; the reason says what), each "
-    "with a sentence saying what to do."
+    "with a sentence saying what to do. A page of the operations in the order the candidate records them: "
+    f"limit per answer (default {CANDIDATE_OPERATIONS_PAGE_SIZE}, at most {MAX_LIMIT}); total counts them, and "
+    "next_cursor, when not null, is passed back as cursor for the next page. " + FIELDS_HINT
+)
+
+#: What a write of a candidate's record answers, said once for the tools that make one.
+RECORD_RECEIPT = (
+    " Answers what the call changed: `recorded` (the operations it added or changed), `removed` (how many it "
+    "took away), `changed` (the header fields it changed), `counts` of the operations and scoped entities the "
+    "candidate now holds, and its new `version`. detail='full' answers the whole record with every operation."
+)
+
+#: What an application of a candidate answers, said once for the tools that make one.
+APPLICATION_RECEIPT = (
+    " Answers `standing_counts` (how many operations stand where), under `standing` only the operations to act "
+    "on (drifted or conflicting), and `operation_count` where it generates operations. detail='full' answers "
+    "every operation's standing and every generated operation; candidate_standing pages the standings."
 )
 
 CANDIDATE_COMPARE = (
@@ -61,7 +83,7 @@ CANDIDATE_CREATE = (
     "longer argument for it), state (draft or candidate), parent (a candidate to stack on), scope (entity ids "
     "it is read over), diagram (the stored diagram it is drawn on; with no scope, its entities become the scope), "
     "answers, satisfies. operations: edits recorded in it in the same write, as candidate_record takes "
-    "them. Answers the record and its version."
+    "them." + RECORD_RECEIPT
 )
 
 CANDIDATE_RECORD = (
@@ -74,20 +96,21 @@ CANDIDATE_RECORD = (
     "back to the value beneath drops it. Ids in either spelling. Refused, with every refused edit named, where "
     "the write would refuse it: a relation the ontology does not permit between its ends' types (an end the "
     "candidate creates is judged as the type it is created as), or a property value its element type's "
-    "attribute schema cannot read. " + VERSIONED
+    "attribute schema cannot read. " + VERSIONED + RECORD_RECEIPT
 )
 
 CANDIDATE_EDIT = (
     "Change header fields of a candidate: name, description, rationale, parent, scope, answers, satisfies, and state — "
     "draft <-> candidate, either -> rejected or superseded; integrated only by candidate_apply; terminal "
-    "states never change. `changes` restores an operation list exactly as a read answered it (an undo); to "
-    "change operations, use candidate_record. " + VERSIONED
+    "states never change. `changes` restores an operation list as a read answered it (an undo): the read's "
+    "`record.changes` with `operations` set to its `items`, every page of them; to "
+    "change operations, use candidate_record. " + VERSIONED + RECORD_RECEIPT
 )
 
 CANDIDATE_REBASE = (
     "Write a draft candidate's drifted operations again against the model as it is now, keeping the value "
     "each asks for: applying it then overwrites deliberately what the model came to say. Nothing drifted, "
-    "nothing changes. A conflicting operation is left for its author to drop. " + VERSIONED
+    "nothing changes. A conflicting operation is left for its author to drop. " + VERSIONED + RECORD_RECEIPT
 )
 
 CANDIDATE_APPLY = (
@@ -98,7 +121,7 @@ CANDIDATE_APPLY = (
     "already in the model are skipped. dry_run (default true) answers what would "
     "be written and the refusal, if any, instead of raising it. It runs the checks the write runs, so it is "
     "refused for what the apply would be refused for: every reason, one to a line, each led by the operation "
-    "it refuses. operation_id is for artifact_get_operation."
+    "it refuses. operation_id is for artifact_get_operation." + APPLICATION_RECEIPT
 )
 
 CANDIDATE_APPLY_AS_TARGET_STATE = (
@@ -111,9 +134,9 @@ CANDIDATE_APPLY_AS_TARGET_STATE = (
     "on may itself stand as a target state: this one is then written beside it, its copy of an element the "
     "lower one changed tracing to the lower copy, and the two are moved into the baseline lower first. "
     "dry_run (default true) answers "
-    "the generated operations, the target_state ids and the refusal, if any: every reason the write would be "
+    "what would be generated, the target_state ids and the refusal, if any: every reason the write would be "
     "refused for, as candidate_apply's dry run states them. Move it into the baseline with "
-    "candidate_move_into_baseline."
+    "candidate_move_into_baseline." + APPLICATION_RECEIPT
 )
 
 CANDIDATE_MOVE_INTO_BASELINE = (
@@ -121,7 +144,7 @@ CANDIDATE_MOVE_INTO_BASELINE = (
     "applied to the originals, relations drawn to a copy moved to its original, the copies, plateaus and gap "
     "removed with their relations, and the added elements set active. Refused while an operation conflicts or "
     "has drifted (re-base with candidate_rebase). On success the candidate is integrated. dry_run (default "
-    "true) answers the generated operations and their standing."
+    "true) answers what would be generated and where the operations stand." + APPLICATION_RECEIPT
 )
 
 CANDIDATE_WITHDRAW_TARGET_STATE = (
@@ -130,7 +153,7 @@ CANDIDATE_WITHDRAW_TARGET_STATE = (
     "operation list, and the candidate is a draft again (apply it, re-apply it as a target state, reject or "
     "delete it). Refused while something written since refers to one of those elements: a relation the target "
     "state did not write, or a diagram drawing one; the refusal names each. dry_run (default true) answers the "
-    "removals and the refusal."
+    "removals and the refusal." + APPLICATION_RECEIPT
 )
 
 CANDIDATE_INTEGRATE = (

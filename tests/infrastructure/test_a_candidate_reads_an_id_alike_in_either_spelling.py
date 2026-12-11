@@ -118,7 +118,7 @@ def test_a_connection_to_an_entity_the_candidate_creates_finds_it_in_either_spel
     _record(client, ref, {"op": "add_connection", "source_entity": source,
                           "connection_type": "archimate-serving", "target_entity": spelled(chosen)})
 
-    standing = client.get(f"/api/candidates/{ref}/standing").json()["standing"]
+    standing = client.get(f"/api/candidates/{ref}/standing").json()["items"]
 
     assert {item["standing"] for item in standing} == {"applies"}, standing
 

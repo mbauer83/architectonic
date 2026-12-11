@@ -21,6 +21,7 @@ from src.infrastructure.mcp import mcp_artifact_server as model
 from src.infrastructure.mcp.artifact_mcp import candidate_tools as mcp
 from src.infrastructure.rest.routers import candidates, state
 from tests.support.api_app import build_api_app
+from tests.support.candidate_reads import read_whole_candidate
 from tests.support.rest_state import reset_state_for_test
 from tests.support.typed_table_documents import repository_in
 
@@ -63,7 +64,7 @@ def test_several_edits_are_one_write_and_a_create_is_given_its_id(client: TestCl
     assert [one["op"] for one in operations] == ["create_entity", "edit_entity"]
     minted = next(one["artifact_id"] for one in operations if one["op"] == "create_entity")
     assert minted.startswith("APP@") and minted.endswith(".catalog-cache")
-    standing = client.get(f"/api/candidates/{ref}/standing").json()["standing"]
+    standing = client.get(f"/api/candidates/{ref}/standing").json()["items"]
     assert {item["standing"] for item in standing} == {"applies"}
 
 
@@ -108,12 +109,12 @@ def test_drop_takes_back_a_create_and_what_names_it(client: TestClient) -> None:
 def test_mcp_records_edits_as_rest_does_and_reads_by_one_tool_each(client: TestClient) -> None:
     root = str(client.root)  # type: ignore[attr-defined]
     created = mcp.candidate_create(CandidateHeader(name="Over MCP"), repo_root=root)
-    ref = created["record"]["id"]
+    ref = created["candidate"]
 
     recorded = mcp.candidate_record(ref, created["version"], EDITS.validate_python(_edits(client)), repo_root=root)
 
-    assert [one["op"] for one in recorded["record"]["changes"]["operations"]] == ["create_entity", "edit_entity"]
-    assert mcp.candidate_read(ref, repo_root=root) == client.get(f"/api/candidates/{ref}").json()
+    assert [one["op"] for one in recorded["recorded"]] == ["create_entity", "edit_entity"]
+    assert read_whole_candidate(ref, root) == client.get(f"/api/candidates/{ref}").json()
     assert mcp.candidate_standing(ref, repo_root=root) == client.get(f"/api/candidates/{ref}/standing").json()
     assert mcp.candidate_compare(ref, repo_root=root) == client.get(f"/api/candidates/{ref}/diff").json()
     assert mcp.analysis_residuality(ref, repo_root=root) == {"candidate": ref, "analyses": []}
@@ -152,6 +153,6 @@ def test_an_edit_of_a_list_field_is_answered_as_it_is_read_back_on_mcp(client: T
     created = mcp.candidate_create(CandidateHeader(name="Over MCP"), repo_root=root)
 
     recorded = mcp.candidate_record(
-        created["record"]["id"], created["version"], EDITS.validate_python([edit]), repo_root=root)
+        created["candidate"], created["version"], EDITS.validate_python([edit]), detail="full", repo_root=root)
 
-    assert recorded == mcp.candidate_read(created["record"]["id"], repo_root=root)
+    assert recorded == read_whole_candidate(created["candidate"], root)

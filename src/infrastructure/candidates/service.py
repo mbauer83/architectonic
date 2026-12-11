@@ -58,7 +58,7 @@ from src.application.verification.artifact_verifier_registry import ArtifactRegi
 from src.application.viewpoints.placed_occurrences import resolve_placed_entities
 from src.domain.artifact_id import canonical_entity_key
 from src.domain.ontology_representation.artifact_types import DiagramRecord
-from src.domain.paging import PageRequest, SortKey, page_in_order
+from src.domain.paging import PageRequest, SortKey, page_after, page_in_order
 from src.domain.repository.repo_default_stress_analysis import STRESS_ANALYSIS
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.candidates.apply import write_operations
@@ -344,9 +344,12 @@ class CandidateService:
             ]} for overlap in conflicts_between(tuple(layers.values()))
         ]}
 
-    def standing(self, ref: str) -> dict[str, Any]:
+    def standing(self, ref: str, request: PageRequest) -> dict[str, Any]:
+        """One page of how each of the candidate's own operations stands, in the order it records them."""
         candidate = within_reach(self.store.require(ref), self.reach).candidate
-        return {"candidate": candidate.id, "standing": standing_report(candidate, self.store, self.registry)}
+        rows = list(enumerate(standing_report(candidate, self.store, self.registry)))
+        cut = page_after(rows, key=lambda row: (f"{row[0]:06d}",), limit=request.limit, cursor=request.cursor)
+        return {"candidate": candidate.id, **page_body(cut), "items": [row for _ordinal, row in cut.items]}
 
 
 def _a_draft(candidate: CandidateArchitecture, done: str) -> CandidateArchitecture:

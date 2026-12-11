@@ -22,6 +22,7 @@ import pytest
 from src.application.change_sets.candidate_recorded_form import to_mapping
 from src.infrastructure.candidates.service import CandidateService
 from src.infrastructure.mcp import mcp_artifact_server as mcp
+from tests.support.candidate_reads import whole_record
 from tests.support.scoped_corpus import OPEN_A, OPEN_B, OPEN_VIEW
 from tests.support.tool_calls import called_as
 from tests.support.withheld_requirements import GOAL, HIDDEN, RestrictedReader, corpus, restricted_reader, serve
@@ -182,7 +183,7 @@ def test_an_edit_by_the_reader_keeps_what_is_outside_their_reach(reader: Restric
     ref = _mixed(reader.root)
     before = _stored(reader.root, ref)
     _ok, said = _read(reader, ref, surface)
-    read = _answer(said)
+    read = _answer(said) if surface == "REST" else whole_record([_answer(said)])
     seen = read["record"]
 
     ok, said = _edit(reader, ref, read["version"], {

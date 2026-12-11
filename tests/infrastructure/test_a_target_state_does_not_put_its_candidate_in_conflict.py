@@ -69,6 +69,6 @@ def test_the_candidate_verifies_clean_and_stands_while_its_target_state_does(roo
     host = SimpleNamespace(registry=CandidateService(root).registry)
     verified = verify_candidate(host, CandidateArchitectureStore(root).path(ref), None)  # type: ignore[arg-type]
 
-    assert [(one["standing"], one.get("reason")) for one in standing["standing"]
+    assert [(one["standing"], one.get("reason")) for one in standing["items"]
             if one["standing"] in ("conflicting", "drifted")] == []
     assert [(issue.code, issue.message) for issue in verified.issues] == []

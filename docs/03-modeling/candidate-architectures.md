@@ -261,6 +261,12 @@ An edit names what it changes and the value it asks for. The server reads the va
 the model and the candidates beneath, and records it as the operation's base; the caller never states
 a base. Several edits are recorded in one call, in order, and either all of them are recorded or none.
 
+Over MCP a write of the record answers what the call changed: the operations it added or changed
+under `recorded`, how many it removed, the header fields it changed, how many operations and scoped
+entities the candidate now holds, and the new `version`. `detail="full"` answers the whole record,
+which is what REST answers. `candidate_read` answers the header under `record` and the operations a
+page at a time under `items`, with `limit` and `cursor`.
+
 An edit the write of the candidate would refuse is refused when it is recorded, in the same words: a
 relation the ontology does not permit between the types of its two ends, and a property value the
 attribute schema of its element type cannot read. An end the candidate itself creates is judged by the
@@ -287,7 +293,8 @@ judged again; the dry run of an apply reports those.
 ### Standing, drift and applying
 
 `standing` reports each operation as `applies`, `already-there`, `drifted` or `conflicting`, with a
-sentence saying what to do. An operation has drifted when the value it replaces changed in the model
+sentence saying what to do. It is a page of the operations in the order the candidate records them,
+on both surfaces, with `limit` and `cursor`. An operation has drifted when the value it replaces changed in the model
 after it was recorded. `candidate_rebase` records each drifted operation again against the model as
 it is now, keeping the value it asks for.
 
@@ -297,6 +304,11 @@ integrated. Operations already in the model are skipped. A dry run, the default,
 written and the refusal, if any. It runs the checks the write runs: a relation the ontology does not
 permit or a property the attribute schema refuses is reported by the dry run. Every reason is stated,
 one to a line, each led by the operation it refuses.
+
+Over MCP an apply answers `standing_counts`, the number of operations at each standing, and under
+`standing` the operations that are drifted or conflicting. A target state, its move into the baseline
+and its withdrawal answer the same, with `operation_count` for the operations they generate.
+`detail="full"` answers every operation's standing and every generated operation, as REST does.
 
 ### Applying as a target state
 

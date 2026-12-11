@@ -264,9 +264,9 @@ def candidates_compare_candidate(
     response_model_exclude_none=True,
     responses=READ_RESPONSES,
 )
-def candidates_read_standing(artifact_id: str) -> dict[str, Any]:
+def candidates_read_standing(artifact_id: str, page: PageQuery) -> dict[str, Any]:
     with refusals():
-        return service().standing(artifact_id)
+        return service().standing(artifact_id, page)
 
 
 @router.post(

@@ -163,12 +163,16 @@ class OperationStanding(NullsOmitted):
         return {**serialize(self), **held}
 
 
-class CandidateStanding(NullsOmitted):
+class CandidateStanding(PageEnvelope):
+    """One page of a candidate's operations, each with its standing, in the order it records them."""
+
+    candidate: str
+    items: list[OperationStanding]
+
+
+class CandidateComparison(NullsOmitted):
     candidate: str
     standing: list[OperationStanding]
-
-
-class CandidateComparison(CandidateStanding):
     base: str
     stack: list[str]
     view: ScopedView

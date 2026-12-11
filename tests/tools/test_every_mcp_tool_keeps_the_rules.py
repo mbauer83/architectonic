@@ -209,8 +209,8 @@ LARGEST: Mapping[str, Callable[..., dict[str, object] | str]] = {
     "scratchpad_read": _scratchpad,
     "artifact_get_operation": _operation,
     **dict.fromkeys(
-        ("candidate_read", "candidate_standing", "candidate_compare", "candidate_check", "analysis_progress",
-         "analysis_incidence", "analysis_test_set", "analysis_residuality"),
+        ("candidate_read", "candidate_compare", "candidate_check", "analysis_progress", "analysis_incidence",
+         "analysis_residuality"),
         _no_candidate,
     ),
     "artifact_read_review": _no_review,
@@ -391,7 +391,7 @@ _EDIT = re.compile(r"_(edit|update)(_|$)")
 #: Arguments that identify what is edited or how the call is made, not a part of it.
 _NOT_A_PART = _CONTROL | {"artifact_id", "node_id", "analysis_id", "version", "source_entity", "target_entity",
                           "connection_type", "operation", "mode", "derivation_id", "diff", "base_revision",
-                          "binding_id"}
+                          "binding_id", "detail"}
 
 
 def _file_record(path: Path) -> dict[str, object]:

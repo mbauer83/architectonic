@@ -72,6 +72,11 @@ DIAGRAM_LAYOUT_PAGE_SIZE = 25
 #: architecture). Ten leave room for a third architecture and longer reasoning; `limit` asks for more.
 TEST_SET_PAGE_SIZE = 10
 
+#: The page of `candidate_read` and of `candidate_standing`, whose row is one recorded operation. A create
+#: carries its element's fields and a standing the value the model holds, so a row is several hundred
+#: bytes in each half of the answer and the house default of 50 leaves no room for long descriptions.
+CANDIDATE_OPERATIONS_PAGE_SIZE = 25
+
 #: A failure mode's read states its factors and the occurrence evidence about its element. The evidence
 #: is the part that grows with the element's neighbourhood, and every read states it a page of facts at
 #: a time (`fmea_occurrence_evidence.FACTS_PER_PAGE` where none is asked for), so the answer grows to
@@ -154,8 +159,8 @@ READ_TOOL_RESPONSES: Mapping[str, ResponseContract] = MappingProxyType({
     "scratchpad_list": PAGE,
     "scratchpad_read": ITEM,
     "candidate_list": PAGE,
-    "candidate_read": ITEM,
-    "candidate_standing": ITEM,
+    "candidate_read": PAGE.with_page_size(CANDIDATE_OPERATIONS_PAGE_SIZE),
+    "candidate_standing": PAGE.with_page_size(CANDIDATE_OPERATIONS_PAGE_SIZE),
     "candidate_compare": ITEM,
     "candidate_check": ITEM,
     "analysis_progress": ITEM,

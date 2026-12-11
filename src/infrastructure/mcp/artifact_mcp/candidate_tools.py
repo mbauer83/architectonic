@@ -5,6 +5,7 @@ mode-multiplexed tools). The arguments are the REST bodies' own models (`candida
 surfaces cannot come to accept different edits; the descriptions are `candidate_tool_descriptions`.
 """
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -12,6 +13,7 @@ from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 from pydantic import Field
 
 from src.application.artifacts.document_part_edits import TableRowEdits
+from src.application.response_contract import Detail
 from src.application.response_shaping import project_page
 from src.domain.paging import PageRequest
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
@@ -27,6 +29,11 @@ from src.infrastructure.candidates.target_state import (
     withdraw_target_state,
 )
 from src.infrastructure.mcp.artifact_mcp import candidate_tool_descriptions as said
+from src.infrastructure.mcp.artifact_mcp.candidate_receipts import (
+    application_receipt,
+    operations_page,
+    record_receipt,
+)
 from src.infrastructure.mcp.artifact_mcp.context import (
     authoritative_callbacks_for,
     registry_cached,
@@ -46,6 +53,7 @@ CandidateId = Annotated[str, Field(description="A candidate architecture's id, i
 AnalysisId = Annotated[str, Field(description="A stress-analysis document's id, in either spelling.")]
 BasedOn = Annotated[str, Field(description="The `version` the last read or write of the candidate answered.")]
 RepoRoot = Annotated[str | None, Field(description="The engagement repository; the active one when omitted.")]
+ReceiptDetail = Annotated[Detail, Field(description="`summary`: what the call changed, and counts; `full`: all of it.")]
 
 
 def _roots(repo_root: str | None) -> list[Path]:
@@ -60,6 +68,16 @@ def _dumped(edits: list[RecordedEdit]) -> list[dict[str, Any]]:
     return [edit.model_dump(exclude_unset=True) for edit in edits]
 
 
+def _written(
+    service: CandidateService, artifact_id: str, detail: Detail, write: Callable[[], dict[str, Any]],
+) -> dict[str, Any]:
+    """A write of an existing candidate's record, answered at `detail`: read first, so the summary can say
+    what the write changed. The write is made over the version its caller states, so a record that moved
+    between the two is refused by it and never summarised."""
+    before = service.read(artifact_id)["record"] if detail == "summary" else None
+    return record_receipt(before, write(), detail)
+
+
 def candidate_list(
     repo_root: RepoRoot = None, limit: int | None = None, cursor: str | None = None,
     fields: list[str] | None = None,
@@ -67,12 +85,20 @@ def candidate_list(
     return project_page(_service(repo_root).list_page(PageRequest(page_size("candidate_list", limit), cursor)), fields)
 
 
-def candidate_read(artifact_id: CandidateId, repo_root: RepoRoot = None) -> dict[str, Any]:
-    return _service(repo_root).read(artifact_id)
+def candidate_read(
+    artifact_id: CandidateId, repo_root: RepoRoot = None, limit: int | None = None, cursor: str | None = None,
+    fields: list[str] | None = None,
+) -> dict[str, Any]:
+    request = PageRequest(page_size("candidate_read", limit), cursor)
+    return project_page(operations_page(_service(repo_root).read(artifact_id), request), fields)
 
 
-def candidate_standing(artifact_id: CandidateId, repo_root: RepoRoot = None) -> dict[str, Any]:
-    return _service(repo_root).standing(artifact_id)
+def candidate_standing(
+    artifact_id: CandidateId, repo_root: RepoRoot = None, limit: int | None = None, cursor: str | None = None,
+    fields: list[str] | None = None,
+) -> dict[str, Any]:
+    request = PageRequest(page_size("candidate_standing", limit), cursor)
+    return project_page(_service(repo_root).standing(artifact_id, request), fields)
 
 
 def candidate_compare(
@@ -101,24 +127,30 @@ def candidate_check(
 def candidate_create(
     record: CandidateHeader,
     operations: Annotated[list[RecordedEdit] | None, Field(description="Edits recorded in the same write.")] = None,
+    detail: ReceiptDetail = "summary",
     repo_root: RepoRoot = None,
 ) -> dict[str, Any]:
-    return _service(repo_root).create(record.model_dump(exclude_unset=True), _dumped(operations or []))
+    created = _service(repo_root).create(record.model_dump(exclude_unset=True), _dumped(operations or []))
+    return record_receipt(None, created, detail)
 
 
 def candidate_record(
     artifact_id: CandidateId,
     based_on: BasedOn,
     operations: Annotated[list[RecordedEdit], Field(min_length=1, description="Edits, recorded in order.")],
+    detail: ReceiptDetail = "summary",
     repo_root: RepoRoot = None,
 ) -> dict[str, Any]:
-    return _service(repo_root).record(artifact_id, based_on, _dumped(operations))
+    service = _service(repo_root)
+    return _written(service, artifact_id, detail, lambda: service.record(artifact_id, based_on, _dumped(operations)))
 
 
 def candidate_edit(
-    artifact_id: CandidateId, based_on: BasedOn, patch: CandidatePatch, repo_root: RepoRoot = None,
+    artifact_id: CandidateId, based_on: BasedOn, patch: CandidatePatch, detail: ReceiptDetail = "summary",
+    repo_root: RepoRoot = None,
 ) -> dict[str, Any]:
-    return _service(repo_root).edit(artifact_id, based_on, patch.stated())
+    service = _service(repo_root)
+    return _written(service, artifact_id, detail, lambda: service.edit(artifact_id, based_on, patch.stated()))
 
 
 def candidate_delete(
@@ -130,30 +162,35 @@ def candidate_delete(
     return _service(repo_root).delete(artifact_id, based_on=based_on, dry_run=dry_run)
 
 
-def candidate_rebase(artifact_id: CandidateId, based_on: BasedOn, repo_root: RepoRoot = None) -> dict[str, Any]:
-    return _service(repo_root).rebase(artifact_id, based_on)
+def candidate_rebase(
+    artifact_id: CandidateId, based_on: BasedOn, detail: ReceiptDetail = "summary", repo_root: RepoRoot = None,
+) -> dict[str, Any]:
+    service = _service(repo_root)
+    return _written(service, artifact_id, detail, lambda: service.rebase(artifact_id, based_on))
 
 
-def candidate_apply(artifact_id: CandidateId, dry_run: bool = True, repo_root: RepoRoot = None) -> dict[str, Any]:
-    return _service(repo_root).apply(artifact_id, dry_run=dry_run)
+def candidate_apply(
+    artifact_id: CandidateId, dry_run: bool = True, detail: ReceiptDetail = "summary", repo_root: RepoRoot = None,
+) -> dict[str, Any]:
+    return application_receipt(_service(repo_root).apply(artifact_id, dry_run=dry_run), detail)
 
 
 def candidate_apply_as_target_state(
-    artifact_id: CandidateId, dry_run: bool = True, repo_root: RepoRoot = None,
+    artifact_id: CandidateId, dry_run: bool = True, detail: ReceiptDetail = "summary", repo_root: RepoRoot = None,
 ) -> dict[str, Any]:
-    return apply_as_target_state(_service(repo_root), artifact_id, dry_run=dry_run)
+    return application_receipt(apply_as_target_state(_service(repo_root), artifact_id, dry_run=dry_run), detail)
 
 
 def candidate_move_into_baseline(
-    artifact_id: CandidateId, dry_run: bool = True, repo_root: RepoRoot = None,
+    artifact_id: CandidateId, dry_run: bool = True, detail: ReceiptDetail = "summary", repo_root: RepoRoot = None,
 ) -> dict[str, Any]:
-    return move_target_into_baseline(_service(repo_root), artifact_id, dry_run=dry_run)
+    return application_receipt(move_target_into_baseline(_service(repo_root), artifact_id, dry_run=dry_run), detail)
 
 
 def candidate_withdraw_target_state(
-    artifact_id: CandidateId, dry_run: bool = True, repo_root: RepoRoot = None,
+    artifact_id: CandidateId, dry_run: bool = True, detail: ReceiptDetail = "summary", repo_root: RepoRoot = None,
 ) -> dict[str, Any]:
-    return withdraw_target_state(_service(repo_root), artifact_id, dry_run=dry_run)
+    return application_receipt(withdraw_target_state(_service(repo_root), artifact_id, dry_run=dry_run), detail)
 
 
 def candidate_integrate(

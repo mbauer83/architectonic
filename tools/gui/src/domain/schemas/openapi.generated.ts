@@ -9282,12 +9282,19 @@ export interface components {
             /** Candidates */
             candidates: string[];
         };
-        /** CandidateStanding */
+        /**
+         * CandidateStanding
+         * @description One page of a candidate's operations, each with its standing, in the order it records them.
+         */
         CandidateStanding: {
             /** Candidate */
             candidate: string;
-            /** Standing */
-            standing: components["schemas"]["OperationStanding"][];
+            /** Items */
+            items: components["schemas"]["OperationStanding"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
         };
         /** CandidateSummary */
         CandidateSummary: {
@@ -32194,7 +32201,12 @@ export interface operations {
     };
     candidates_read_standing: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path: {
                 artifact_id: string;

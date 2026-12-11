@@ -183,7 +183,7 @@ def test_the_dry_run_says_what_each_edit_replaces_and_nothing_for_a_create(root:
     assert [item["operation"]["value"] for item in edits] == ["Keeps every posting twice."]
     assert all("holds" in item for item in edits)
     assert all("holds" not in item for item in standing if item["operation"]["op"] == "create_entity")
-    over_mcp = mcp.candidate_apply(ref, dry_run=True, repo_root=str(root))["standing"]
+    over_mcp = mcp.candidate_apply(ref, dry_run=True, detail="full", repo_root=str(root))["standing"]
     assert [item.get("holds") for item in over_mcp] == [item.get("holds") for item in standing]
 
 
@@ -202,11 +202,11 @@ def test_where_the_model_holds_nothing_both_transports_say_so(root: Path, client
     )
 
     over_rest = client.post(f"/api/candidates/{ref}/apply", json={"dry_run": True}).json()["standing"]
-    over_mcp = mcp.candidate_apply(ref, dry_run=True, repo_root=str(root))["standing"]
+    over_mcp = mcp.candidate_apply(ref, dry_run=True, detail="full", repo_root=str(root))["standing"]
 
     for standing in (over_rest, over_mcp):
         assert [("holds" in item, item.get("holds")) for item in standing] == [(True, None)]
-    read = client.get(f"/api/candidates/{ref}/standing").json()["standing"]
+    read = client.get(f"/api/candidates/{ref}/standing").json()["items"]
     assert [("holds" in item, item.get("holds")) for item in read] == [(True, None)]
 
 
@@ -219,7 +219,8 @@ def test_both_transports_answer_an_apply_alike(root: Path, client: TestClient) -
         return {key: value for key, value in answer.items() if key != "operation_id" and value is not None}
 
     over_rest = client.post(f"/api/candidates/{ref}/apply", json={"dry_run": True}).json()
-    assert answered(over_rest) == answered(mcp.candidate_apply(ref, dry_run=True, repo_root=str(root)))
+    over_mcp = mcp.candidate_apply(ref, dry_run=True, detail="full", repo_root=str(root))
+    assert answered(over_rest) == answered(over_mcp)
 
     applied = mcp.candidate_apply(ref, dry_run=False, repo_root=str(root))
     assert applied["integrated"] is True and _names(root)[stable_id(ledger)] == "Ledger service"

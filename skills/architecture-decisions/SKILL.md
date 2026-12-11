@@ -97,7 +97,9 @@ engagement.
   `description` is the core idea in a sentence or two (at most 300 characters); the argument goes
   in `rationale`; `answers` names the question and `satisfies` the requirements; `diagram` names a
   stored diagram to draw it on. Record edits with `candidate_record`, which takes the `version` of
-  the last read or write as `based_on`. `parent` stacks one candidate on another.
+  the last read or write as `based_on` and answers what the call changed, with the new `version`
+  (`detail="full"` for the whole record). `candidate_read` pages the operations under `items`.
+  `parent` stacks one candidate on another.
 - **Compare** with `candidate_compare(artifact_id=…)` against the model, and with `base` set to
   another candidate's id against that one. Report differences by element name.
 - **Show.** The picture of a candidate is drawn in the GUI (**Plan › Candidate architectures**) and

@@ -91,7 +91,8 @@ def test_a_description_longer_than_a_sentence_or_two_is_refused_on_both_surfaces
 
 def test_mcp_writes_reads_and_lists_the_description_as_rest_does(root: Path) -> None:
     created = mcp.candidate_create(CandidateHeader(name="Rule set", description=_IDEA), repo_root=str(root))
-    ref = created["record"]["id"]
+    ref = created["candidate"]
+    assert created["changed"]["description"] == _IDEA
     assert mcp.candidate_read(ref, repo_root=str(root))["record"]["description"] == _IDEA
 
     mcp.candidate_edit(ref, created["version"], CandidatePatch(description="Rules as data."), str(root))

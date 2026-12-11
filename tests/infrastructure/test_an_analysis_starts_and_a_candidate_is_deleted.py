@@ -127,7 +127,7 @@ def test_a_candidate_is_deleted_only_when_nothing_depends_on_it(client: TestClie
         mcp.candidate_delete(naive, dry_run=False, repo_root=str(root))
     assert _delete(client, on_top).status_code == 404
 
-    loose = mcp.candidate_create(CandidateHeader(name="Loose"), repo_root=str(root))["record"]["id"]
+    loose = mcp.candidate_create(CandidateHeader(name="Loose"), repo_root=str(root))["candidate"]
     planned = mcp.candidate_delete(loose, repo_root=str(root))
     assert (planned["dry_run"], planned["deleted"]) == (True, False)
     assert mcp.candidate_delete(loose, dry_run=False, repo_root=str(root))["deleted"] is True
@@ -193,11 +193,11 @@ def test_a_drifted_candidate_is_rebased_and_then_applies(client: TestClient) -> 
 
     entity.write_text(entity.read_text().replace("name: queueing", "name: Queue desk"))
     notify_paths_changed([entity])
-    assert [s["standing"] for s in client.get(path + "/standing").json()["standing"]] == ["drifted"]
+    assert [s["standing"] for s in client.get(path + "/standing").json()["items"]] == ["drifted"]
 
     rebased = client.post(path + "/rebase", json={"based_on": recorded["version"]})
     assert rebased.status_code == 200, rebased.text
-    assert [s["standing"] for s in client.get(path + "/standing").json()["standing"]] == ["applies"]
+    assert [s["standing"] for s in client.get(path + "/standing").json()["items"]] == ["applies"]
     operation = rebased.json()["record"]["changes"]["operations"][0]
     assert operation["value"] == "Promotion queue"
     again = mcp.candidate_rebase(created["record"]["id"], rebased.json()["version"], str(root))

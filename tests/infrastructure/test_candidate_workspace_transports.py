@@ -14,6 +14,7 @@ from src.infrastructure.candidate_wire import CandidateHeader, CandidatePatch
 from src.infrastructure.mcp.artifact_mcp import candidate_tools as mcp
 from src.infrastructure.rest.routers import candidates, state
 from tests.support.api_app import build_api_app
+from tests.support.candidate_reads import read_whole_candidate
 from tests.support.typed_table_documents import document_path, document_text, repository_in, table_of, table_text
 
 
@@ -26,7 +27,7 @@ def test_agents_and_canvas_share_versions_and_composed_diffs(tmp_path: Path, mon
         document = created.json()
         ref = document["record"]["id"]
         path = f"/api/candidates/{ref}"
-        assert mcp.candidate_read(ref, repo_root=str(root)) == document == client.get(path).json()
+        assert read_whole_candidate(ref, str(root)) == document == client.get(path).json()
         assert client.get("/api/candidates").json() == mcp.candidate_list(str(root))
         patch = {
             "changes": {
@@ -99,7 +100,7 @@ def test_analysis_reads_the_scoped_naive_candidate_on_both_surfaces(tmp_path: Pa
     monkeypatch.setattr(state, "maybe_engagement_root", lambda: root)
     with TestClient(build_api_app(candidates.router)) as client:
         header = CandidateHeader(name="Queued promotion", id=naive_id, diagram=diagram)
-        naive = mcp.candidate_create(header, repo_root=str(root))
+        naive = mcp.candidate_create(header, detail="full", repo_root=str(root))
         stable_service = stable_id(service)  # scope and view hold an entity by its stable id
         assert stable_service in naive["record"]["scope"]
         ops = [
