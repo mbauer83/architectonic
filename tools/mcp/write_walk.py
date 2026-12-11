@@ -572,7 +572,7 @@ WRITE_CALLS: tuple[WriteCall, ...] = (
     WriteCall(
         "candidate_create", lambda _c: {"record": {"name": "Promotion queue"}},
         captures=(
-            Capture("candidate", _answer_field("record", "id")),
+            Capture("candidate", _answer_field("candidate")),
             Capture("candidate_version", _answer_field("version")),
         ),
     ),
@@ -592,7 +592,7 @@ WRITE_CALLS: tuple[WriteCall, ...] = (
         captures=(Capture("candidate_version", _answer_field("version")),),
     ),
     WriteCall(
-        # Nothing in a fresh candidate has drifted, so this answers the record unchanged: the walk
+        # Nothing in a fresh candidate has drifted, so this changes nothing in the record: the walk
         # proves the transport and the queue, and the drift itself is the application tests'.
         "candidate_rebase",
         lambda c: {"artifact_id": c.created["candidate"], "based_on": c.created["candidate_version"]},
