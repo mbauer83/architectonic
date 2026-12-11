@@ -66,6 +66,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from src.application.verification.artifact_verifier_types import Issue, Severity
+from src.domain.diagrams.layout.box_aliases import BoxKind
 from src.domain.diagrams.layout.picture_checks import check_picture
 from src.domain.diagrams.layout.picture_findings import KEPT_BY_THE_ROUTER, PictureDefect, PictureFinding, PictureReport
 from src.domain.diagrams.layout.relation_without_route import RelationWithoutRoute, said_of
@@ -186,20 +187,51 @@ def _advisory(report: PictureReport) -> dict[str, object]:
     }
 
 
+def _computed_boxes(picture: RenderedPicture, found: Sequence[PictureFinding]) -> list[str]:
+    """The boxes *found* names that the renderer computed — a layer's, a type's — in the order named.
+
+    Nobody placed such a box: it is fitted round what it holds, so a finding against it cannot be acted on
+    by moving or sizing it, and a finding that does not say so reads as a fault in a place the author
+    never stated.
+    """
+    named = dict.fromkeys(alias for finding in found for alias in finding.shapes)
+    return [
+        alias for alias in named
+        if (box := picture.boxes.get(alias)) is not None
+        and box.kind(element_aliases=picture.elements) in (BoxKind.DOMAIN, BoxKind.TYPE)
+    ]
+
+
+def _said_of_computed(picture: RenderedPicture, computed: Sequence[str]) -> str:
+    if not computed:
+        return ""
+    names = ", ".join(_called(picture, alias) for alias in computed)
+    one = len(computed) == 1
+    return (
+        f" {names} {'is a box' if one else 'are boxes'} drawn automatically and fitted round what "
+        f"{'it holds' if one else 'they hold'}: {'it has' if one else 'they have'} no place of "
+        f"{'its' if one else 'their'} own to change. Move the elements inside, or make the boxes of that kind "
+        "the diagram's own (a rendering option of the diagram type) and place them."
+    )
+
+
 def _issue(
     picture: RenderedPicture, report: PictureReport, defect: PictureDefect, found: Sequence[PictureFinding], loc: str
 ) -> Issue:
     places = [_place(picture, finding) for finding in found]
     named = "; ".join(places[:_NAMED_IN_MESSAGE])
     rest = len(places) - _NAMED_IN_MESSAGE
+    computed = _computed_boxes(picture, found)
     return Issue(
         Severity.WARNING,
         _CODE_OF[defect],
         f"The rendered picture has {defect.value}, {len(places)} time(s): {named}"
         + (f"; and {rest} more" if rest > 0 else "")
-        + ".",
+        + "."
+        + _said_of_computed(picture, computed),
         loc,
         details={
+            **({"computed_boxes": computed} if computed else {}),
             "places": [
                 {"shapes": list(finding.shapes), "described": place}
                 | ({"lines": finding.lines, "wider_by": finding.wider_by} if finding.wider_by else {})

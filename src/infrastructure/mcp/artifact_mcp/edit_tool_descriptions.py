@@ -4,9 +4,14 @@
 GROUPING_RULES_AND_IDS = (
     "Instead of entity-ids a grouping may state rule: {domain: <name>} or rule: {type: <element type>} "
     "(within its parent) and then holds whatever of the diagram the rule admits; a listed grouping "
-    "claims its members first, then the most specific rule. Once any grouping is ruled, the stated "
-    "groupings are the diagram's whole list of boxes: no domain or type box is computed, and what no "
-    "grouping holds stands unboxed. Every grouping has a stable id ('g-…'): send back the id you read "
+    "claims its members first, then the most specific rule. A ruled grouping stands in place of the "
+    "computed box of its rule and switches no other computed box off: that is decided by "
+    "rendering_options layer_boxes and type_boxes (automatic | own). While type_boxes is automatic a "
+    "type box is still drawn round two or more elements of one type inside a ruled domain box, and "
+    "while layer_boxes is automatic a layer no grouping rules still gets its box. Pass "
+    "rendering_options={layer_boxes: 'own', type_boxes: 'own'} with the groupings for them to be the "
+    "diagram's whole list of boxes; what no grouping holds then stands unboxed. Every grouping has a "
+    "stable id ('g-…'): send back the id you read "
     "to keep a box's identity; one sent without an id is new and is given one."
 )
 

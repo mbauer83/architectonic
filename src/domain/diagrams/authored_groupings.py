@@ -130,7 +130,8 @@ def own_box_kind(entry: Mapping[str, object]) -> RuleKind | None:
 
 
 def states_a_ruled_grouping(groupings: object) -> bool:
-    """Whether any entry is ruled — which is what makes the stated groupings the whole list of boxes."""
+    """Whether any entry is ruled. Before the box switches, that made the stated groupings a diagram's whole
+    list of boxes; the upgrade step that turned such a diagram's switches to `own` is what still asks."""
     return any(GROUPING_RULE_KEY in entry for _trail, entry in walk_groupings(groupings))
 
 
