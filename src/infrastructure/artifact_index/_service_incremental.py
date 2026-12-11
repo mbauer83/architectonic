@@ -15,8 +15,10 @@ from src.application._diagram_entity_extraction import (
 from src.application._diagram_entity_extraction import (
     extract_diagram_entities as _extract_diagram_entities,
 )
-from src.application.artifacts.mounted_readers import artifact_kind_for_path
+from src.application.artifacts.mounted_readers import artifact_kind_for_path, mount_for_path
 from src.application.change_sets.candidate_architecture import CandidateArchitecture
+from src.application.repo_path_helpers import rendered_root
+from src.application.repository_confinement import is_within
 from src.domain.icons.icon_record import IconRecord
 from src.domain.ontology_representation.artifact_types import (
     ConnectionRecord,
@@ -47,6 +49,17 @@ def classify_path_change(
     """
     kind = artifact_kind_for_path(path, mounts)
     return None if kind is None else (kind, path, KIND_BINDINGS[kind].reader(path, mounts, domain_names))
+
+
+def is_rendered_picture(path: Path, mounts: list[RepoMount]) -> bool:
+    """Whether *path* is a picture drawn from a diagram's source: derived output in a mount's rendered tree.
+
+    A scan reads nothing there (`_iter_diagram_sources`), so a change to one leaves the index as it is and a
+    full refresh would rebuild it to the same content. Every diagram write publishes its two pictures beside
+    its source, and answering each with a refresh rescanned the repository twice per save.
+    """
+    mount = mount_for_path(path, mounts)
+    return mount is not None and is_within(path, rendered_root(mount.root))
 
 
 def apply_candidate_change(path: Path, candidate: CandidateArchitecture | None, mem: _MemStore) -> None:
