@@ -37,6 +37,7 @@ from src.infrastructure.composition_box_switching import composition_switching
 from src.infrastructure.rendering.diagram_selection import connections_among, resolve_diagram_selection
 from src.infrastructure.rendering.layout.box_switching import BoxSwitching
 
+from ._diagram_edge_labels import merged_edge_labels
 from .coerce import as_optional_str_list
 from .diagram_generated_body import generated_body, instance_statements
 from .diagram_references import diagram_entities_are_authoritative, full_entity_spellings
@@ -154,6 +155,7 @@ def rendered_membership(
     diagram_entities: dict[str, object] | None = None,
     rendering_options: dict[str, str] | None = None,
     switches_from: Mapping[str, str] | None = None,
+    edge_labels: Mapping[str, str | None] | None = None,
 ) -> RenderedMembership:
     """Resolve a stated membership into a body and the references that match it.
 
@@ -175,6 +177,9 @@ def rendered_membership(
     with the rendering options the diagram stores, *rendering_options* laid over them. The box switches the
     edit turns are turned from the stored options, or from *switches_from* where the stated groupings were
     already written under other ones (as `DiagramComposition.switches_from` says for a composition).
+
+    ``edge_labels`` is what the same edit states about the arrows' labels, merged into the stored ones as the
+    write merges them: the body draws the labels the edit leaves, never the ones it found.
     """
     parsed = _stored_diagram(repo_root, verifier, artifact_id)
     refusal = membership_refusal(parsed, verifier, store=store, repo_root=repo_root, manual_layout=manual_layout)
@@ -206,10 +211,12 @@ def rendered_membership(
         declared_rendering_options(verifier, stated_diagram_type(fm)), stated_options(fm), rendering_options,
     )
 
+    labels = None if edge_labels is None else (merged_edge_labels(fm.get("edge-labels"), edge_labels) or {})
+
     def drawn(stated: list[dict[str, object]], drawn_with: Mapping[str, str]) -> str:
         return generated_body(
             parsed, entities, connections, repo_root=repo_root, verifier=verifier, groupings=stated,
-            instances=instances, rendering_options=drawn_with,
+            instances=instances, rendering_options=drawn_with, edge_labels=labels,
         )
 
     boxes = composition_switching(
@@ -231,13 +238,14 @@ def rendered_membership(
     )
 
 
-def rendering_options_redraw_the_body(
+def stored_statements_redraw_the_body(
     repo_root: Path, verifier: ArtifactVerifier, artifact_id: str, *, store: object,
 ) -> bool:
-    """Whether a change of the stored diagram's rendering options is drawn by regenerating its body from the
-    model, as a membership change is — true exactly where its body is the generator's to rewrite. A body drawn
-    from the diagram's own elements is redrawn by the edit itself, and one drawn by hand is kept as written:
-    the options are stored, and drawn once the picture is given up."""
+    """Whether a change of what the stored diagram states about its picture — its rendering options, its
+    arrows' labels — is drawn by regenerating its body from the model, as a membership change is: true exactly
+    where its body is the generator's to rewrite. A body drawn from the diagram's own elements is redrawn by
+    the edit itself, and one drawn by hand is kept as written: the statement is stored, and drawn once the
+    picture is given up."""
     parsed = _stored_diagram(repo_root, verifier, artifact_id)
     return membership_refusal(parsed, verifier, store=store, repo_root=repo_root) is None
 
@@ -265,22 +273,26 @@ def drawn_for_edit(
     manual_layout: bool | None,
     diagram_entities: dict[str, object] | None,
     rendering_options: dict[str, str] | None,
+    edge_labels: Mapping[str, str | None] | None = None,
 ) -> EditDrawing:
     """What one diagram edit draws, for every surface that edits a diagram.
 
     An edit that states a membership or groupings without a body has the picture regenerated from them,
     so a removal is a removal and a box appears; a diagram whose body is not the generator's to rewrite is
-    refused (`rendered_membership`). An edit that states only rendering options redraws a body the model
-    generates, as a membership change does. Anything else is written as stated.
+    refused (`rendered_membership`). An edit that states only rendering options, or only labels for its
+    arrows, redraws a body the model generates, as a membership change does: stored and not drawn, a label
+    was in the file and not in the picture until a separate sync. Anything else is written as stated.
     """
     states_membership = entity_ids is not None or connection_ids is not None or authored_groupings is not None
-    redraws_for_options = rendering_options is not None and not states_membership and puml is None and (
-        rendering_options_redraw_the_body(repo_root, verifier, artifact_id, store=store))
-    if puml is None and (states_membership or redraws_for_options):
+    restates_the_picture = rendering_options is not None or edge_labels is not None
+    redraws_for_statements = restates_the_picture and not states_membership and puml is None and (
+        stored_statements_redraw_the_body(repo_root, verifier, artifact_id, store=store))
+    if puml is None and (states_membership or redraws_for_statements):
         drawn = rendered_membership(
             repo_root=repo_root, store=store, verifier=verifier, artifact_id=artifact_id,
             entity_ids=entity_ids, connection_ids=connection_ids, authored_groupings=authored_groupings,
             manual_layout=manual_layout, diagram_entities=diagram_entities, rendering_options=rendering_options,
+            edge_labels=edge_labels,
         )
         return EditDrawing(*drawn)
     return EditDrawing(puml, entity_ids, connection_ids, authored_groupings)

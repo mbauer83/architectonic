@@ -63,9 +63,11 @@ def generated_body(
     groupings: list[dict[str, object]],
     instances: dict[str, object] | None,
     rendering_options: Mapping[str, str] | None = None,
+    edge_labels: Mapping[str, str] | None = None,
 ) -> str:
     """The stored diagram's body over *entities* and *connections*, drawn by its type's renderer with the
-    rendering options it states — or *rendering_options*, what the edit in hand stores in their place."""
+    rendering options and the arrow labels it states — or *rendering_options* and *edge_labels*, what the
+    edit in hand stores in their place."""
     from src.infrastructure.rendering.diagram_builder import generate_puml_body  # noqa: PLC0415
 
     frontmatter = parsed.frontmatter
@@ -81,7 +83,9 @@ def generated_body(
             [item for item in drawn_connections if isinstance(item, dict)]
             if isinstance(drawn_connections, list) else None
         ),
-        edge_labels=labels_by_relation(frontmatter.get("edge-labels")) or None,
+        edge_labels=(
+            labels_by_relation(frontmatter.get("edge-labels")) if edge_labels is None else dict(edge_labels)
+        ) or None,
         authored_groupings=groupings or None,
         icon_source=icons_for(verifier, instances),
         rendering_options=stated_options(frontmatter) if rendering_options is None else rendering_options,
