@@ -152,9 +152,15 @@ and the custom renderer builds the swimlane layout from them.
 
 A flow that returns to an earlier step is drawn as a repetition. A decision whose branch leads back
 to a step already reached becomes a loop with the condition at its foot, and the other branch is the
-one that leaves it. Where the returning flow runs through more than one step on its way back, the
-drawing cannot carry it and verification says so (**W049**) rather than drawing a picture that claims
-the flow falls through.
+one that leaves it. A decision inside the loop may leave it too, where that branch ends on every
+path: it is drawn in the loop with its end. Where the returning flow runs through more than one step
+on its way back, the drawing cannot carry it and verification says so (**W049**) rather than drawing a
+picture that claims the flow falls through.
+
+A decision branch that goes straight to an end in another lane is drawn below the decision, in the
+end's lane, where every other branch ends as well. Where another branch runs on, the end is drawn in
+the lane of the decision. A note on a decision is drawn at its diamond; where a branch of the decision
+changes lane, it is drawn beside the step above the decision, without a pointer.
 
 ![Activity diagram](../media/diagram-activity.png)
 
@@ -333,6 +339,11 @@ nothing.
 | ArchiMate views | `type_markers` | `icons` (the type's glyph before each name), `labels` (the name alone; the fill tells the type) | `icons`, or the deployment's `diagrams.archimate_type_markers` |
 | C4 views | `direction` | `left_to_right`, `top_to_bottom` | `left_to_right` |
 | C4 views | `node_descriptions` | `hidden`, `shown` | `hidden`, or the type's `show_node_descriptions` |
+
+On an ArchiMate view, `direction` is the direction relations run in and the elements of a box follow
+one another in. Boxes that no relation connects are set across it: with `top_to_bottom` the elements of
+a box are drawn one below the other and the layer boxes side by side, and with `left_to_right` the
+elements are drawn in a row and the layer boxes one below the other.
 
 A diagram stores the values it chooses under `rendering-options:` in its frontmatter, and only those
 that differ from the default:

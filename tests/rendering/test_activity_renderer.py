@@ -284,12 +284,13 @@ def test_note_on_action_follows_action_line() -> None:
     assert action_pos < note_pos
 
 
-def test_note_on_decision_precedes_the_if() -> None:
-    """A decision's note is emitted BEFORE its `if`, not between the `if` and the then-branch.
+def test_note_on_a_decision_in_one_lane_is_set_in_its_first_arm() -> None:
+    """Where no arm of the decision changes lane, its note is set between the `if` and the then-branch,
+    where the notation attaches it to the diamond. Before the `if` it is attached to the step above.
 
-    Emitted inside the then-branch, PlantUML renders the note once per lane the branch touches, so a
-    note on a decision appeared twice in a two-lane diagram while a note on an action appeared once.
-    Measured on a minimal case: inside-branch 2, floating-inside-branch 2, before-the-if 1."""
+    Where an arm changes lane, PlantUML renders a note set there once per lane the branch touches
+    (measured on a minimal case: inside-branch 2, floating-inside-branch 2), and the note is set before
+    the `if`, floating — `test_an_activity_picture_shows_what_its_structure_states` holds that case."""
     puml = _render(
         diagram_entities={
             "decision": [_D1_VALID],
@@ -301,7 +302,8 @@ def test_note_on_decision_precedes_the_if() -> None:
     if_pos = puml.index("if ([[arch://d1 Valid?]])")
     note_pos = puml.index("note left: Check validity")
     proceed_pos = puml.index(":[[arch://a1 Proceed]];")
-    assert note_pos < if_pos < proceed_pos
+    assert if_pos < note_pos < proceed_pos
+    assert "floating" not in puml
 
 
 def test_note_on_fork_follows_fork_keyword() -> None:

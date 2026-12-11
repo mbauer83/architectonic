@@ -161,7 +161,8 @@ def _walk(
             break
         drawn.add(step_id)
         walked = walked | {step_id}
-        convergence = graph.convergence_point(step_id)
+        # Asked of the graph as this walk goes on in it: not into a step it is inside, nor past a stop.
+        convergence = graph.closed_at(stops | (walked - {step_id})).convergence_point(step_id)
         arm_stops = stops | ({convergence} if convergence else frozenset())
         surfaced = _emit_step(step, step_id, ctx, lines, drawn, arm_stops, walked)
         if surfaced is not None and surfaced_join is None:
@@ -272,7 +273,7 @@ def _emit_step(
         case "end":
             emit_end(step, step_id, ctx, lines)
         case "decision":
-            return emit_decision(step, step_id, ctx, lines, walk, path)
+            return emit_decision(step, step_id, ctx, lines, walk, path, stops)
         case "switch":
             return emit_switch(step, step_id, ctx, lines, walk)
         case "fork":

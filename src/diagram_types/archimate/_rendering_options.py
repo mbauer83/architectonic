@@ -39,7 +39,12 @@ def archimate_rendering_options(type_markers_default: str = ICONS) -> tuple[Rend
         RenderingOption(
             name=DIRECTION,
             label="Direction",
-            description="Which way the picture reads: the order PlantUML ranks the elements and their boxes in.",
+            description=(
+                "The direction relations run in and the elements of a box follow one another in. Boxes that "
+                "no relation connects are set across it: top to bottom sets the elements of a box one below "
+                "the other and the layer boxes side by side; left to right sets the elements in a row and the "
+                "layer boxes one below the other."
+            ),
             values=(OptionValue("top_to_bottom", "Top to bottom"), OptionValue("left_to_right", "Left to right")),
             default=DEFAULT_DIRECTION,
         ),

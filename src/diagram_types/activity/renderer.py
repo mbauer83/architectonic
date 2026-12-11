@@ -130,6 +130,7 @@ class ActivityPumlRenderer:
         drawn: set[str] = set()
         if root_id:
             emit_from(root_id, ctx, body_lines, drawn)
+        from_the_root = len(body_lines)
         # Whenever steps remain, not only when there was no root: a diagram may declare two chains
         # with no edge between them, and both are declared, so both are drawn.
         emit_orphans(owned, ctx, body_lines, drawn)
@@ -154,8 +155,12 @@ class ActivityPumlRenderer:
         lines.append("")
         lines.extend(body_lines)
         lines.append("")
-        # A flow whose last step is an end has ended there; a second `stop` would hang below it.
-        if not body_lines or body_lines[-1] not in _ENDING_LINES:
+        # A flow whose last step is an end has ended there; a second `stop` would hang below it. So has
+        # one whose every path ended inside a decision's arms: its last line is an `endif` nothing leaves,
+        # and a `stop` below that is drawn as a circle no arrow reaches (measured).
+        ended = bool(body_lines) and (body_lines[-1] in _ENDING_LINES or (
+            len(body_lines) == from_the_root and graph.ends_on_every_path(root_id)))
+        if not ended:
             lines.append("stop")
         lines.append("@enduml")
 

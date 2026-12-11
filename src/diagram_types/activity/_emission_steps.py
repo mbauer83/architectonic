@@ -25,7 +25,7 @@ import re
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from ._emission_context import EmissionContext, asked, emit_step_note, maybe_switch_lane
+from ._emission_context import EmissionContext, asked, emit_step_note, maybe_switch_lane, step_note_lines
 from ._step_graph import Arm
 from ._step_links import is_lane_header, puml_text, sentinel_wrapped, user_link_suffix
 
@@ -71,7 +71,8 @@ def _onto_the_arrow(label: str, before: str) -> str:
 
 
 def emit_end(step: dict[str, Any], step_id: str, ctx: EmissionContext, lines: list[str]) -> None:
-    maybe_switch_lane(step_id, ctx, lines)
+    if step_id not in ctx.kept_in_the_arm:
+        maybe_switch_lane(step_id, ctx, lines)
     keyword = _END_KEYWORDS.get(str(step.get("end_kind") or ""), "stop")
     before = next((line for line in reversed(lines) if not is_lane_header(line)), "")
     drawn = "end" if keyword == "kill" and not before.startswith(_AFTER_A_STEP) else keyword
@@ -99,30 +100,66 @@ def arm_label(label: str, first: str | None, ctx: EmissionContext, path: frozens
 
 def emit_decision(
     step: dict[str, Any], step_id: str, ctx: EmissionContext, lines: list[str], walk: Walk, path: frozenset[str],
+    stops: frozenset[str] = frozenset(),
 ) -> str | None:
-    """`if` / `elseif` … / `else` / `endif`, each arm walked; hands back a join reached in any arm."""
+    """`if` / `elseif` … / `else` / `endif`, each arm walked; hands back a join reached in any arm.
+
+    *path* is the chain of steps the walk is inside and *stops* where it ends for an enclosing construct
+    to draw on: neither is walked into from here.
+
+    **An arm that is an end in another lane.** The pinned PlantUML draws nothing for an arm that holds only
+    a lane change and an end — no circle and no arrow — and the flow then reads as running on past the
+    `endif`. Where every other arm ends on every path and no step follows the decision, nothing else
+    leaves the `endif`, so the end is
+    drawn there, past it, in its own lane, and the notation draws the arrow from the diamond round to it
+    (measured). Where another arm runs on, that place is on its path: the end stays in its arm and is
+    drawn in the lane the arm is in, which keeps its arrow and gives up its lane.
+
+    **Its note.** Set in the first arm, where the notation attaches it to the diamond — unless an arm
+    changes lane: then the pinned PlantUML draws a note in an arm once in every lane the decision reaches
+    (measured: two lanes, two notes). There it is set before the `if` as a floating note, which is
+    drawn once and attached to no step; a plain one there is attached to the step above.
+    """
     maybe_switch_lane(step_id, ctx, lines)
+    graph = ctx.graph
     then_label = puml_text(str(step.get("then_label") or ""))
     else_label = puml_text(str(step.get("else_label") or ""))
-    # Before the `if`, never inside the then-branch. A note emitted after `then (...)` sits in a
-    # branch, and a branch that switches lane renders the note once per lane — so a note on a
-    # decision appeared twice while a note on an action appeared once. Measured on a minimal
-    # two-lane diagram: inside-branch 2, floating-inside-branch 2, before-the-if 1.
-    emit_step_note(step_id, ctx, lines)
-    then_first = ctx.graph.then_target.get(step_id)
-    else_first = ctx.graph.else_target.get(step_id)
+    then_first = graph.then_target.get(step_id)
+    else_first = graph.else_target.get(step_id)
+    arms = graph.arms_of(step_id)
+    set_past: list[str] = []
+
+    def walked(first: str | None) -> str | None:
+        lane = ctx.lanes.index.get(first or "")
+        if not first or graph.kind_of(first) != "end" or lane in (None, ctx.lanes.cursor.current):
+            return walk(first) if first else None
+        nothing_follows = graph.flow_next.get(step_id) is None and graph.convergence_point(step_id) is None
+        alone = not set_past and nothing_follows and all(
+            graph.ends_on_every_path(other, path | stops) for other in arms if other != first)
+        if alone:
+            set_past.append(first)
+            return None
+        ctx.kept_in_the_arm.add(first)
+        return walk(first)
+
+    opened = len(lines)
     lines.append(
         f"if ({sentinel_wrapped(step, asked(step))}{user_link_suffix(step)}) "
         f"then ({arm_label(then_label, then_first, ctx, path)})"
     )
-    reached = [walk(then_first) if then_first else None]
-    for arm in ctx.graph.elseif_arms.get(step_id, ()):
+    reached = [walked(then_first)]
+    for arm in graph.elseif_arms.get(step_id, ()):
         label = arm_label(puml_text(arm.label or ""), arm.target, ctx, path)
         lines.append(f"elseif ({asked({'condition': arm.condition})}) then ({label})")
-        reached.append(walk(arm.target))
+        reached.append(walked(arm.target))
     lines.append(f"else ({arm_label(else_label, else_first, ctx, path)})")
-    reached.append(walk(else_first) if else_first else None)
+    reached.append(walked(else_first))
     lines.append("endif")
+    changes_lane = any(is_lane_header(line) for line in lines[opened + 1:])
+    at = opened if changes_lane else opened + 1
+    lines[at:at] = step_note_lines(step_id, ctx, floating=changes_lane)
+    for end in set_past:
+        walk(end)
     return next((join for join in reached if join is not None), None)
 
 

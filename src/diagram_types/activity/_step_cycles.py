@@ -15,6 +15,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from ._loop_feet import feet_of, single_successor_chain
 from ._step_graph import StepGraph
 
 
@@ -57,24 +58,6 @@ class UndrawableCycle:
     #: edge "goes back" depends on where a traversal started, and the cycle does not.
     steps: tuple[str, ...]
     reason: str
-
-
-def _single_successor_chain(graph: StepGraph, start: str, stop_at: frozenset[str]) -> tuple[str, ...]:
-    """*start* and each step reachable from it by exactly one successor, until a branch or a stop.
-
-    A chain, not a traversal: the moment a step offers two ways on, the chain ends and the caller
-    decides what that branching means. Guarded against a cycle by `stop_at` plus its own visited set,
-    since the graphs this reads are the cyclic ones.
-    """
-    chain: list[str] = []
-    seen: set[str] = set()
-    step_id: str | None = start
-    while step_id and step_id not in seen and step_id not in stop_at:
-        chain.append(step_id)
-        seen.add(step_id)
-        successors = graph.successors_of(step_id)
-        step_id = successors[0] if len(successors) == 1 else None
-    return tuple(chain)
 
 
 def _cyclic_groups(graph: StepGraph) -> tuple[frozenset[str], ...]:
@@ -184,24 +167,6 @@ def _region_reaching(graph: StepGraph, start: str, stop_at: frozenset[str]) -> t
     return tuple(order)
 
 
-def _conditions_in(graph: StepGraph, group: frozenset[str]) -> tuple[str, ...]:
-    """The decisions of *group* with exactly one arm inside it — the candidates for the loop's foot.
-
-    **Not "the step with a successor outside the group".** That reading counted a decision in the
-    *body* as a second exit, because its arms end in steps that never return and so are not part of
-    the cycle. It is what refused every loop holding a decision. What distinguishes the foot of a loop
-    is that one arm goes round again and the other does not: exactly one arm inside the cycle.
-    """
-    return tuple(
-        step_id for step_id in sorted(group)
-        if graph.kind_of(step_id) == "decision"
-        and sum(
-            1 for arm in (graph.then_target.get(step_id), graph.else_target.get(step_id))
-            if arm in group
-        ) == 1
-    )
-
-
 def _returns_into(graph: StepGraph, group: frozenset[str], header: str) -> tuple[str, ...]:
     """The steps of *group* that point at *header* — the loop's back edges.
 
@@ -303,14 +268,15 @@ def _as_loop(
             "a repeat has one head"
         )
     header = entries[0]
-    candidates = _conditions_in(graph, group)
+    candidates = feet_of(graph, group, header)
     if len(candidates) != 1:
         return None, (
             "no decision in this loop has one arm going round again and the other leaving, so "
             "nothing chooses whether to run it again"
             if not candidates
             else f"{len(candidates)} decisions could each close this loop "
-            f"({', '.join(candidates)}); a repeat has one condition at its foot"
+            f"({', '.join(candidates)}); a repeat has one condition at its foot. A decision in the body "
+            f"is drawn there where the arm of it that leaves the loop ends on every path"
         )
     condition = candidates[0]
     returns = _returns_into(graph, group, header)
@@ -341,7 +307,7 @@ def _as_loop(
     body = _region_reaching(graph, header, stop_at=frozenset({condition}))
     backward_start = arms[arm]
     backward = (
-        _single_successor_chain(graph, str(backward_start), stop_at=frozenset({header}))
+        single_successor_chain(graph, str(backward_start), stop_at=frozenset({header}))
         if backward_start
         else ()
     )

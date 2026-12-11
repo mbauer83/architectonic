@@ -24,7 +24,7 @@ one name.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 
@@ -154,6 +154,43 @@ class StepGraph:
                 return True
             pending.extend(successors)
         return False
+
+    def closed_at(self, closed: frozenset[str]) -> StepGraph:
+        """This graph without the ways into *closed*: where control goes when those steps are not gone to.
+
+        A walk does not go on into a step it is already inside, nor past the place an enclosing construct
+        draws once. Asked of the whole graph, where its arms meet follows those ways too: inside a loop
+        every arm reaches every step again by going round, and an end one arm stops at read as the place
+        both arms meet, so it was drawn below the `endif`, on the path that goes round.
+        """
+        def kept(arms: Mapping[str, Sequence[Arm]]) -> dict[str, tuple[Arm, ...]]:
+            return {step: tuple(arm for arm in opened if arm.target not in closed) for step, opened in arms.items()}
+
+        def open_to(targets: Mapping[str, str]) -> dict[str, str]:
+            return {step: target for step, target in targets.items() if target not in closed}
+
+        return replace(
+            self, flow_next=open_to(self.flow_next), then_target=open_to(self.then_target),
+            else_target=open_to(self.else_target), elseif_arms=kept(self.elseif_arms), case_arms=kept(self.case_arms),
+            fork_branches={
+                fork: tuple(branch for branch in branches if branch not in closed)
+                for fork, branches in self.fork_branches.items()
+            },
+        )
+
+    def ends_on_every_path(self, start: str | None, inside: frozenset[str] = frozenset()) -> bool:
+        """Does every way on from *start* arrive at an end, with none running out, going round or
+        coming back to a step the asking walk is *inside*?
+
+        What lets a drawing set something below a construct: a path that ends draws nothing past the
+        place it ends, so what is drawn there is reached only by the paths that did not.
+        """
+        if not start or start in inside or start not in self.step_by_id:
+            return False
+        if self.kind_of(start) == "end":
+            return True
+        onward = self.successors_including_merge(start)
+        return bool(onward) and all(self.ends_on_every_path(step, inside | {start}) for step in onward)
 
     def _finishes_alone(self, arm: str, others: tuple[str, ...]) -> bool:
         """Does *arm* end at an end of its own — reaching an end and nothing another arm reaches?"""

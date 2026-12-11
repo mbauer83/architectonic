@@ -46,6 +46,9 @@ class EmissionContext:
     loops: Mapping[str, Loop] = field(default_factory=dict)
     #: The partitions and regions around runs of steps, and which of them are open as the walk stands.
     groups: Groupings = field(default_factory=lambda: Groupings(of_step={}, opening={}))
+    #: The ends drawn in the lane their arm is in rather than their own (`_emission_steps.emit_decision`
+    #: says when): gathered by the walk as it meets them, like the lane it stands in.
+    kept_in_the_arm: set[str] = field(default_factory=set)
 
 
 def maybe_switch_lane(step_id: str, ctx: EmissionContext, lines: list[str]) -> None:
@@ -63,23 +66,25 @@ def maybe_switch_lane(step_id: str, ctx: EmissionContext, lines: list[str]) -> N
         lanes.cursor.current = lane_id
 
 
-def emit_step_note(step_id: str, ctx: EmissionContext, lines: list[str]) -> None:
+def step_note_lines(step_id: str, ctx: EmissionContext, *, floating: bool = False) -> list[str]:
+    """The lines of the note on *step_id*, none where it has no note or the note no text.
+
+    A plain note is attached by the notation to the step written before it; a *floating* one is set
+    beside that place and attached to nothing.
+    """
     note = ctx.notes.get(step_id)
-    if not note:
-        return
+    text = str(note.get("text") or "") if note else ""
+    if not note or not text:
+        return []
     side = str(note.get("side") or "right")
-    if side not in ("left", "right"):
-        side = "right"
-    text = str(note.get("text") or "")
-    if not text:
-        return
+    opening = f"{'floating ' if floating else ''}note {side if side in ('left', 'right') else 'right'}"
     if "\n" in text:
-        lines.append(f"note {side}")
-        for note_line in text.split("\n"):
-            lines.append(puml_text(note_line))
-        lines.append("end note")
-    else:
-        lines.append(f"note {side}: {puml_text(text)}")
+        return [opening, *(puml_text(note_line) for note_line in text.split("\n")), "end note"]
+    return [f"{opening}: {puml_text(text)}"]
+
+
+def emit_step_note(step_id: str, ctx: EmissionContext, lines: list[str]) -> None:
+    lines.extend(step_note_lines(step_id, ctx))
 
 
 def asked(step: Mapping[str, Any], field_name: str = "condition") -> str:
