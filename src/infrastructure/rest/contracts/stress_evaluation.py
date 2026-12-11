@@ -3,6 +3,7 @@ from typing import Literal
 
 from pydantic import Field
 
+from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.wire_nulls import NullsOmitted
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
@@ -17,7 +18,6 @@ class HeldApartStressor(NullsOmitted):
 
 class StressVerdict(NullsOmitted):
     id: str = Field(description="The survival row holding the verdict.")
-    stressor: str
     architecture: str = Field(
         description="`naive`, the judged candidate's id, or `integration` for candidates integrated apart.",
     )
@@ -26,6 +26,10 @@ class StressVerdict(NullsOmitted):
     )
     usable: bool
     reasoning: str
+
+
+class JudgedStressor(HeldApartStressor):
+    verdicts: list[StressVerdict] = Field(description="Every verdict on this stressor, in the survival table's order.")
 
 
 class ArchitectureStanding(NullsOmitted):
@@ -59,12 +63,17 @@ class EvaluationStage(NullsOmitted):
     integration_judged: bool
 
 
-class AnalysisEvaluation(NullsOmitted):
+class AnalysisEvaluation(PageEnvelope):
+    """A page of a test set's stressors, and the standings of every architecture over the whole set.
+
+    `total` counts the stressors the test set holds."""
+
     document: str
     naive_candidate: str
     design_stressors: int = Field(description="How many stressors the design set holds, which a hold-out draws from.")
-    stressors: list[HeldApartStressor]
-    verdicts: list[StressVerdict]
+    items: list[JudgedStressor] = Field(
+        description="One page of the test stressors, in the document's order, each with the verdicts on it.",
+    )
     unwritten_perspectives: list[str] = Field(
         description="Perspectives no test stressor is written from, by id; empty while no stressor names a kind.",
     )

@@ -30,7 +30,7 @@ export const architectureName = (
  * before the evaluation is read, none is held apart.
  */
 export const heldApartIds = (evaluation: AnalysisEvaluation | null): ReadonlySet<string> =>
-  new Set((evaluation?.stressors ?? []).map((stressor) => stressor.id))
+  new Set((evaluation?.items ?? []).map((stressor) => stressor.id))
 
 /**
  * The survival row holding *architecture*'s verdict on *stressor*: the last, as a later one replaces it. A row

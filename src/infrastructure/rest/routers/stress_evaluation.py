@@ -19,6 +19,7 @@ from src.infrastructure.rest.dependencies import runtime_catalogs_dependency
 from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers._candidate_access import refusals, service
 from src.infrastructure.rest.routers._openapi import READ_RESPONSES, TAG_CANDIDATES, TAG_DOCUMENTS, WRITE_RESPONSES
+from src.infrastructure.rest.routers._paging import PageQuery
 from src.infrastructure.write.artifact_write.boundary import assert_engagement_write_root
 from src.infrastructure.write.artifact_write.document import edit_document
 from src.infrastructure.write.artifact_write.types import WriteResult
@@ -50,10 +51,12 @@ def _table_writer(catalogs: RuntimeCatalogs) -> TableWriter:
     response_model_exclude_none=True,
     responses=READ_RESPONSES,
 )
-def documents_analysis_test_set(artifact_id: str) -> dict[str, Any]:
-    """Residuality (Y − X) / n is given once an architecture and the naive are judged on every usable stressor."""
+def documents_analysis_test_set(artifact_id: str, page: PageQuery) -> dict[str, Any]:
+    """Residuality (Y − X) / n is given once an architecture and the naive are judged on every usable stressor.
+
+    The stressors are a page; the architectures' standings are of the whole test set on every page."""
     with refusals():
-        return evaluation.evaluation(service(), artifact_id)
+        return evaluation.test_set_page(service(), artifact_id, page)
 
 
 @router.post(

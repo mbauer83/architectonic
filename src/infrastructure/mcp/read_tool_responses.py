@@ -66,6 +66,12 @@ ARTIFACT_VERIFICATION_PAGE_SIZE = 15
 #: longer labels and routes than the measured diagram's; `limit` asks for more.
 DIAGRAM_LAYOUT_PAGE_SIZE = 25
 
+#: The page of `analysis_test_set`, whose row is one test stressor with every verdict on it. A stressor
+#: is a sentence and each verdict's reasoning another, so a row judged on two architectures is about
+#: 1.8 KB as the transport frames it (measured on thirty stressors judged on the naive and one adapted
+#: architecture). Ten leave room for a third architecture and longer reasoning; `limit` asks for more.
+TEST_SET_PAGE_SIZE = 10
+
 #: A failure mode's read states its factors and the occurrence evidence about its element. The evidence
 #: is the part that grows with the element's neighbourhood, and every read states it a page of facts at
 #: a time (`fmea_occurrence_evidence.FACTS_PER_PAGE` where none is asked for), so the answer grows to
@@ -154,7 +160,7 @@ READ_TOOL_RESPONSES: Mapping[str, ResponseContract] = MappingProxyType({
     "candidate_check": ITEM,
     "analysis_progress": ITEM,
     "analysis_incidence": ITEM,
-    "analysis_test_set": ITEM,
+    "analysis_test_set": PAGE.with_page_size(TEST_SET_PAGE_SIZE),
     "analysis_residuality": ITEM,
     "analysis_perspectives": CATALOG,
     # ── assurance ───────────────────────────────────────────────────────────

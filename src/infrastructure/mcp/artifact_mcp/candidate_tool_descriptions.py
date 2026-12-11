@@ -6,7 +6,8 @@ line. Each REST route says the same in its own words; the operation is one.
 """
 
 from src.application.change_sets.candidate_architecture import DESCRIPTION_LIMIT
-from src.infrastructure.mcp.read_tool_responses import FIELDS_HINT
+from src.domain.paging import MAX_LIMIT
+from src.infrastructure.mcp.read_tool_responses import FIELDS_HINT, TEST_SET_PAGE_SIZE
 
 VERSIONED = (
     "`based_on` is the `version` the last read or write of the candidate answered; a candidate changed since "
@@ -184,9 +185,13 @@ ANALYSIS_INCIDENCE = (
 )
 
 ANALYSIS_TEST_SET = (
-    "A stress analysis's test set: its stressors, the verdicts, each judged or integrated architecture's "
-    "residuality (Y − X) / n beside the naive, and the procedure's stage. Candidates integrated apart are "
-    "judged together as the architecture `integration`."
+    "A stress analysis's test set, a page of stressors at a time: each row is a test stressor with the "
+    "verdicts on it. Every page states each judged or integrated architecture's residuality (Y − X) / n beside "
+    "the naive, over the whole test set, and the procedure's stage. Candidates integrated apart are judged "
+    "together as the architecture `integration`. "
+    f"limit counts stressors (default {TEST_SET_PAGE_SIZE}, at most {MAX_LIMIT}); total counts the test set's "
+    "stressors, and next_cursor, when not null, is passed back as cursor for the next page. "
+    + FIELDS_HINT
 )
 
 ANALYSIS_PERSPECTIVES = (

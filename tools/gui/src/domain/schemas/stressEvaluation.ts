@@ -1,4 +1,5 @@
 import { Schema } from 'effect'
+import { pageFields } from './page'
 
 /**
  * A stress analysis's test set (`/api/stress-analyses/{id}/test-set`), a candidate's residuality in each
@@ -20,13 +21,19 @@ export type HeldApartStressor = typeof HeldApartStressorSchema.Type
 
 const StressVerdictSchema = Schema.Struct({
   id: Schema.String,
-  stressor: Schema.String,
   architecture: Schema.String,
   verdict: Schema.optional(VerdictSchema),
   usable: Schema.Boolean,
   reasoning: Schema.String,
 })
 export type StressVerdict = typeof StressVerdictSchema.Type
+
+/** A test stressor with every verdict on it: one row of the test set's page. */
+const JudgedStressorSchema = Schema.Struct({
+  ...HeldApartStressorSchema.fields,
+  verdicts: Schema.Array(StressVerdictSchema),
+})
+export type JudgedStressor = typeof JudgedStressorSchema.Type
 
 export const ArchitectureStandingSchema = Schema.Struct({
   architecture: Schema.String,
@@ -43,12 +50,15 @@ export const ArchitectureStandingSchema = Schema.Struct({
 })
 export type ArchitectureStanding = typeof ArchitectureStandingSchema.Type
 
+/**
+ * The test set as the workspace reads it: every stressor of it (the route answers a page, and the
+ * adapter walks them all) beside the standings, which are of the whole set on every page.
+ */
 export const AnalysisEvaluationSchema = Schema.Struct({
   document: Schema.String,
   naive_candidate: Schema.String,
   design_stressors: Schema.Number,
-  stressors: Schema.Array(HeldApartStressorSchema),
-  verdicts: Schema.Array(StressVerdictSchema),
+  ...pageFields(JudgedStressorSchema),
   unwritten_perspectives: Schema.Array(Schema.String),
   architectures: Schema.Array(ArchitectureStandingSchema),
   stage: Schema.Struct({

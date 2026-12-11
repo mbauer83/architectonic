@@ -68,7 +68,7 @@ CANDIDATE_ROWS = (
              identity_parameters=("artifact_id",), cache_directive="no-cache", response=ITEM),
     RouteRow("GET", "/api/stress-analyses/{artifact_id}/test-set", "subresource",
              "documents_analysis_test_set", TYPED,
-             identity_parameters=("artifact_id",), cache_directive="no-cache", response=ITEM),
+             identity_parameters=("artifact_id",), cache_directive="no-cache", response=PAGE),
     RouteRow("POST", "/api/stress-analyses/{artifact_id}/test-set/hold-out", "operation",
              "documents_hold_out_test_set", TYPED, identity_parameters=("artifact_id",), mutation_domain="repository"),
     RouteRow("GET", "/api/candidates/{artifact_id}/residuality", "subresource", "candidates_read_residuality", TYPED,

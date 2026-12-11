@@ -60,14 +60,14 @@ def test_a_hold_out_moves_a_seeded_third_and_the_design_reads_lose_it(client: Te
     planned = client.post(path + "/hold-out", json={"seed": 11})
     assert planned.status_code == 200, planned.text
     assert (planned.json()["dry_run"], planned.json()["wrote"], planned.json()["design_stressors"]) == (True, False, 6)
-    assert client.get(path).json()["stressors"] == []
+    assert client.get(path).json()["items"] == []
 
     held = client.post(path + "/hold-out", json={"seed": 11, "dry_run": False}).json()
     assert (held["seed"], held["held_out"], held["wrote"]) == (11, planned.json()["held_out"], True)
     assert len(held["held_out"]) == 2
 
     read = client.get(path).json()
-    assert [row["id"] for row in read["stressors"]] == held["held_out"]
+    assert [row["id"] for row in read["items"]] == held["held_out"]
     assert read["design_stressors"] == 4
     assert read == mcp.analysis_test_set(document, str(client.root))  # type: ignore[attr-defined]
     design = {row["id"] for row in client.get(f"/api/stress-analyses/{document}/incidence").json()["stressors"]}
@@ -109,7 +109,7 @@ def test_a_retried_hold_out_answers_the_same_draw_and_holds_out_nothing_more(cli
     assert again.status_code == 200, again.text
     assert (again.json()["held_out"], again.json()["wrote"]) == (first["held_out"], False)
     assert seeded_again.json()["held_out"] == first["held_out"]
-    assert [row["id"] for row in client.get(path).json()["stressors"]] == first["held_out"]
+    assert [row["id"] for row in client.get(path).json()["items"]] == first["held_out"]
 
 
 def test_a_different_draw_over_a_held_test_set_is_refused(client: TestClient) -> None:
@@ -146,7 +146,9 @@ def test_verdicts_written_as_rows_read_back_as_residuality_on_every_surface(clie
     assert standing["strict"] == pytest.approx(1 / 3)
     assert read["stage"] == {"naive_judged": True, "adapted": True, "integrated": False,
                              "integration_judged": False}
-    assert [(one["architecture"], one["verdict"]) for one in read["verdicts"]] == verdicts
+    assert {(row["id"], one["architecture"]): one["verdict"] for row in read["items"] for one in row["verdicts"]} == {
+        (tests[n % 3], who): verdict for n, (who, verdict) in enumerate(verdicts)
+    }
 
     by_candidate = client.get(f"/api/candidates/{adapted}/residuality").json()
     assert [one["document"] for one in by_candidate["analyses"]] == [document]

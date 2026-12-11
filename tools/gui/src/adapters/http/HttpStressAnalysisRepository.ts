@@ -59,7 +59,9 @@ export const stressAnalysisMethods = (): StressAnalysisRepository => ({
   ),
   readAnalysisProgress: (documentId) => fetchJson(analysisUrl(documentId, '/progress'), AnalysisProgressSchema),
   readAnalysisIncidence: (documentId) => fetchJson(analysisUrl(documentId, '/incidence'), AnalysisIncidenceSchema),
-  readTestSet: (documentId) => fetchJson(analysisUrl(documentId, '/test-set'), AnalysisEvaluationSchema),
+  readTestSet: (documentId) => fetchEveryPage(
+    `/stress-analyses/${encodeIdentitySegment(documentId)}/test-set`, {}, AnalysisEvaluationSchema,
+  ),
   holdOutTestSet: (documentId, seed) => postJson(
     analysisUrl(documentId, '/test-set/hold-out'), { ...(seed === undefined ? {} : { seed }), dry_run: false },
     HeldOutSchema,

@@ -220,8 +220,15 @@ def analysis_incidence(artifact_id: AnalysisId, repo_root: RepoRoot = None) -> d
     return analysis_reads.incidence(_service(repo_root), artifact_id)
 
 
-def analysis_test_set(artifact_id: AnalysisId, repo_root: RepoRoot = None) -> dict[str, Any]:
-    return evaluation.evaluation(_service(repo_root), artifact_id)
+def analysis_test_set(
+    artifact_id: AnalysisId,
+    repo_root: RepoRoot = None,
+    limit: int | None = None,
+    cursor: str | None = None,
+    fields: list[str] | None = None,
+) -> dict[str, Any]:
+    request = PageRequest(page_size("analysis_test_set", limit), cursor)
+    return project_page(evaluation.test_set_page(_service(repo_root), artifact_id, request), fields)
 
 
 def analysis_perspectives(repo_root: RepoRoot = None) -> dict[str, Any]:

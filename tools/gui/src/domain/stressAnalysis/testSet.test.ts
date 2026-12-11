@@ -9,7 +9,7 @@ const row = (row_id: string, values: Record<string, string | boolean>): Document
   ({ row_id, values, unreadable: {} })
 
 const emptyEvaluation: AnalysisEvaluation = {
-  document: 'STA@1.a', naive_candidate: '', design_stressors: 0, stressors: [], verdicts: [],
+  document: 'STA@1.a', naive_candidate: '', design_stressors: 0, items: [], next_cursor: null, total: 0,
   unwritten_perspectives: [], architectures: [],
   stage: { naive_judged: false, adapted: false, integrated: false, integration_judged: false },
 }
@@ -75,8 +75,11 @@ describe('a judgement', () => {
 
 describe('the test set and its procedure', () => {
   it('holds apart exactly the stressors the evaluation reads as the test set', () => {
-    const stressors = [{ id: 'S1', stressor: 'Flood', usable: true }, { id: 'S4', stressor: 'Fire', usable: false }]
-    expect([...heldApartIds({ ...emptyEvaluation, stressors })]).toEqual(['S1', 'S4'])
+    const items = [
+      { id: 'S1', stressor: 'Flood', usable: true, verdicts: [] },
+      { id: 'S4', stressor: 'Fire', usable: false, verdicts: [] },
+    ]
+    expect([...heldApartIds({ ...emptyEvaluation, items, total: 2 })]).toEqual(['S1', 'S4'])
     expect(heldApartIds(null).size).toBe(0)
   })
 

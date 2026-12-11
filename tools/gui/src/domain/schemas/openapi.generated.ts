@@ -5088,6 +5088,8 @@ export interface paths {
         /**
          * Read a stress analysis's test set, its verdicts and the residuality they give
          * @description Residuality (Y − X) / n is given once an architecture and the naive are judged on every usable stressor.
+         *
+         *     The stressors are a page; the architectures' standings are of the whole test set on every page.
          */
         get: operations["documents_analysis_test_set"];
         put?: never;
@@ -6440,7 +6442,12 @@ export interface components {
             /** Total */
             total: number;
         };
-        /** AnalysisEvaluation */
+        /**
+         * AnalysisEvaluation
+         * @description A page of a test set's stressors, and the standings of every architecture over the whole set.
+         *
+         *     `total` counts the stressors the test set holds.
+         */
         AnalysisEvaluation: {
             /**
              * Architectures
@@ -6454,18 +6461,23 @@ export interface components {
             design_stressors: number;
             /** Document */
             document: string;
+            /**
+             * Items
+             * @description One page of the test stressors, in the document's order, each with the verdicts on it.
+             */
+            items: components["schemas"]["JudgedStressor"][];
             /** Naive Candidate */
             naive_candidate: string;
+            /** Next Cursor */
+            next_cursor: string | null;
             stage: components["schemas"]["EvaluationStage"];
-            /** Stressors */
-            stressors: components["schemas"]["HeldApartStressor"][];
+            /** Total */
+            total: number;
             /**
              * Unwritten Perspectives
              * @description Perspectives no test stressor is written from, by id; empty while no stressor names a kind.
              */
             unwritten_perspectives: string[];
-            /** Verdicts */
-            verdicts: components["schemas"]["StressVerdict"][];
         };
         /** AnalysisIncidence */
         AnalysisIncidence: {
@@ -15574,25 +15586,6 @@ export interface components {
             /** Relations */
             relations: components["schemas"]["HandDrawnRelationResponse"][];
         };
-        /** HeldApartStressor */
-        HeldApartStressor: {
-            /** Id */
-            id: string;
-            /** Kind */
-            kind?: string;
-            /** Stressor */
-            stressor: string;
-            /**
-             * Unusable Reason
-             * @description Why it was struck, in the judge's words.
-             */
-            unusable_reason?: string;
-            /**
-             * Usable
-             * @description False once a judge has struck it; it then leaves every denominator.
-             */
-            usable: boolean;
-        };
         /**
          * HeldBackCellResponse
          * @description A place where the active set answers more than when it was activated, after a change nobody made
@@ -15994,6 +15987,30 @@ export interface components {
             node_id: string;
         };
         JsonValue: unknown;
+        /** JudgedStressor */
+        JudgedStressor: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind?: string;
+            /** Stressor */
+            stressor: string;
+            /**
+             * Unusable Reason
+             * @description Why it was struck, in the judge's words.
+             */
+            unusable_reason?: string;
+            /**
+             * Usable
+             * @description False once a judge has struck it; it then leaves every denominator.
+             */
+            usable: boolean;
+            /**
+             * Verdicts
+             * @description Every verdict on this stressor, in the survival table's order.
+             */
+            verdicts: components["schemas"]["StressVerdict"][];
+        };
         /**
          * KeywordSearchHit
          * @description One artifact matched by keyword, with the display fields its kind actually has.
@@ -20645,8 +20662,6 @@ export interface components {
             id: string;
             /** Reasoning */
             reasoning: string;
-            /** Stressor */
-            stressor: string;
             /** Usable */
             usable: boolean;
             /**
@@ -41279,7 +41294,12 @@ export interface operations {
     };
     documents_analysis_test_set: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path: {
                 artifact_id: string;

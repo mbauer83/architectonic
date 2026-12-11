@@ -1,7 +1,10 @@
 """The test set of a stress analysis, shared by the HTTP and MCP transports.
 
 Reads: the test set and every judged architecture's standing; the residuality a candidate earned in
-each analysis that judged it; the perspectives offered to whoever writes stressors. One write: a
+each analysis that judged it; the perspectives offered to whoever writes stressors. The test set is
+read a page of stressors at a time, each with the verdicts on it: stressors and verdicts are rows an
+analysis keeps adding, and the standings — the figures the procedure ends on — are of every stressor
+and are stated on every page. One write: a
 random third of the design stressors held out into the test set, the seed answered so it can be drawn
 again. Test stressors and verdicts are otherwise ordinary rows of the analysis document, written as
 every row is.
@@ -14,9 +17,11 @@ from typing import Any, TypeAlias
 from src.application.artifacts.document_part_edits import RowChange, TableRowEdits
 from src.application.artifacts.document_table_edits import row_values
 from src.application.change_sets.stacking import descendants, stack_of
+from src.application.response_shaping import page_body
 from src.application.stress_analysis.evaluation import evaluate, held_out, integration_of, seed_for
 from src.application.stress_analysis.rows import held_apart, in_test_set, rows_of
 from src.domain.artifact_id import canonical_entity_key
+from src.domain.paging import PageRequest, page_after
 from src.domain.repository.repo_default_stress_analysis import NAIVE_CANDIDATE, STRESS_ANALYSIS, TEST_SET
 from src.infrastructure.candidates.analysis_reads import analysis_tables
 from src.infrastructure.candidates.perspectives import repository_perspectives
@@ -52,6 +57,23 @@ def evaluation(service: CandidateService, ref: str) -> dict[str, Any]:
         "document": document, "naive_candidate": naive, "design_stressors": len(design),
         **read, "architectures": architectures,
     }
+
+
+def test_set_page(service: CandidateService, ref: str, request: PageRequest) -> dict[str, Any]:
+    """The page `request` asks for of the analysis's test set: its stressors in the document's order,
+    each with the verdicts on it, beside what `evaluation` says of the whole set."""
+    read = evaluation(service, ref)
+    verdicts: dict[str, list[dict[str, Any]]] = {}
+    for verdict in read["verdicts"]:
+        judged = {key: value for key, value in verdict.items() if key != "stressor"}
+        verdicts.setdefault(str(verdict["stressor"]), []).append(judged)
+    rows = [
+        (f"{ordinal:06d}", {**stressor, "verdicts": verdicts.get(str(stressor["id"]), [])})
+        for ordinal, stressor in enumerate(read["stressors"])
+    ]
+    cut = page_after(rows, key=lambda row: (row[0], str(row[1]["id"])), limit=request.limit, cursor=request.cursor)
+    whole = {key: value for key, value in read.items() if key not in {"stressors", "verdicts"}}
+    return {**whole, **page_body(cut), "items": [row for _ordinal, row in cut.items]}
 
 
 def hold_out(
