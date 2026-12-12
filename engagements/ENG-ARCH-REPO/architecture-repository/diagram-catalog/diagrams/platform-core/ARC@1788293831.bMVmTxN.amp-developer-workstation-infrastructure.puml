@@ -13,29 +13,29 @@ diagram-type: archimate-technology
 rendering-options:
   type_boxes: automatic
 entity-ids-used:
-- NOD@1712870400.4EFX7z.developer-workstation
-- ART@1787483097.xKVU0M3.architectonic-source-distribution
+- ART@1792660787.2um_Tr3.embedding-model-files
 - ART@1712870400.FtioFJ.sqlite-database
 - ART@1712870400.YsLpM8.git-repository
-- ART@1792660787.2um_Tr3.embedding-model-files
 - ART@1780656477.tkNvK_.encrypted-assurance-database
-- SSW@1712870400.o7a0ad.python-runtime
-- SSW@1712870400.xVrBYD.plantuml-engine
+- ART@1787483097.xKVU0M3.architectonic-source-distribution
+- NOD@1712870400.4EFX7z.developer-workstation
+- SSW@1780656477.OCX11y.os-keychain
 - SSW@1712870400.T-zzVd.git-vcs
 - SSW@1780656477.nhzGvk.sqlcipher
-- SSW@1780656477.OCX11y.os-keychain
+- SSW@1712870400.o7a0ad.python-runtime
+- SSW@1712870400.xVrBYD.plantuml-engine
 connection-ids-used:
-- NOD@1712870400.4EFX7z---ART@1712870400.FtioFJ@@archimate-aggregation
-- NOD@1712870400.4EFX7z---ART@1712870400.YsLpM8@@archimate-aggregation
 - NOD@1712870400.4EFX7z---ART@1787483097.xKVU0M3@@archimate-assignment
+- NOD@1712870400.4EFX7z---SSW@1780656477.OCX11y@@archimate-aggregation
 - NOD@1712870400.4EFX7z---SSW@1712870400.T-zzVd@@archimate-aggregation
+- NOD@1712870400.4EFX7z---SSW@1780656477.nhzGvk@@archimate-aggregation
 - NOD@1712870400.4EFX7z---SSW@1712870400.o7a0ad@@archimate-aggregation
 - NOD@1712870400.4EFX7z---SSW@1712870400.xVrBYD@@archimate-aggregation
-- NOD@1712870400.4EFX7z---SSW@1780656477.OCX11y@@archimate-aggregation
-- NOD@1712870400.4EFX7z---SSW@1780656477.nhzGvk@@archimate-aggregation
-- NOD@1712870400.4EFX7z---ART@1792660787.2um_Tr3@@archimate-aggregation
-- NOD@1712870400.4EFX7z---ART@1780656477.tkNvK_@@archimate-aggregation
-last-updated: '2026-10-22T09:35:08Z'
+- NOD@1712870400.4EFX7z---ART@1712870400.YsLpM8@@archimate-assignment
+- NOD@1712870400.4EFX7z---ART@1712870400.FtioFJ@@archimate-assignment
+- NOD@1712870400.4EFX7z---ART@1792660787.2um_Tr3@@archimate-assignment
+- NOD@1712870400.4EFX7z---ART@1780656477.tkNvK_@@archimate-assignment
+last-updated: '2026-12-12T14:44:58Z'
 ---
 @startuml amp---developer-workstation-infrastructure
 hide stereotype
@@ -105,6 +105,10 @@ skinparam ranksep 80
 !define Rel_Triggering_Down(from, to, label) from -down-> to
 !define Rel_Triggering_Left(from, to, label) from -left-> to
 !define Rel_Triggering_Right(from, to, label) from -right-> to
+skinparam rectangle<<TechnologyGrouping>> {
+  BackgroundColor #E1EEDB
+  BorderColor #384134
+}
 skinparam rectangle<<artifact>> {
   BackgroundColor #BCD9AE
   BorderColor #384134
@@ -126,26 +130,36 @@ top to bottom direction
 skinparam maxMessageSize 240
 
 title AMP — Developer-Workstation Infrastructure
-rectangle "<$archimate_artifact{scale=1.2}> Architectonic Source Distribution" <<artifact>> as ART_xKVU0M3
-rectangle "<$archimate_technology_node{scale=1.2}> Developer Workstation" <<technology_node>> as NOD_4EFX7z {
-  rectangle "<$archimate_artifact{scale=1.2}> Git Repository" <<artifact>> as ART_YsLpM8
-  rectangle "<$archimate_artifact{scale=1.2}> SQLite Database" <<artifact>> as ART_FtioFJ
+
+rectangle "Artifacts" <<TechnologyGrouping>> as GRPT_1 {
   rectangle "<$archimate_artifact{scale=1.2}> Embedding Model Files" <<artifact>> as ART_2um_Tr3
+  rectangle "<$archimate_artifact{scale=1.2}> SQLite Database" <<artifact>> as ART_FtioFJ
+  rectangle "<$archimate_artifact{scale=1.2}> Git Repository" <<artifact>> as ART_YsLpM8
   rectangle "<$archimate_artifact{scale=1.2}> Encrypted Assurance Database" <<artifact>> as ART_tkNvK_
-  rectangle "<$archimate_system_software{scale=1.2}> Python Runtime" <<system_software>> as SSW_o7a0ad
-  rectangle "<$archimate_system_software{scale=1.2}> PlantUML Engine" <<system_software>> as SSW_xVrBYD
+  rectangle "<$archimate_artifact{scale=1.2}> Architectonic Source Distribution" <<artifact>> as ART_xKVU0M3
+}
+ART_2um_Tr3 -[hidden]right- ART_FtioFJ
+ART_FtioFJ -[hidden]right- ART_YsLpM8
+ART_YsLpM8 -[hidden]right- ART_tkNvK_
+ART_2um_Tr3 -[hidden]down- ART_xKVU0M3
+
+rectangle "<$archimate_technology_node{scale=1.2}> Developer Workstation" <<technology_node>> as NOD_4EFX7z {
+  rectangle "<$archimate_system_software{scale=1.2}> OS Keychain" <<system_software>> as SSW_OCX11y
   rectangle "<$archimate_system_software{scale=1.2}> Git VCS" <<system_software>> as SSW_TzzVd
   rectangle "<$archimate_system_software{scale=1.2}> SQLCipher" <<system_software>> as SSW_nhzGvk
-  rectangle "<$archimate_system_software{scale=1.2}> OS Keychain" <<system_software>> as SSW_OCX11y
-  ART_YsLpM8 -[hidden]down- ART_FtioFJ
-  ART_FtioFJ -[hidden]down- ART_2um_Tr3
-  ART_2um_Tr3 -[hidden]down- ART_tkNvK_
-  SSW_o7a0ad -[hidden]down- SSW_xVrBYD
-  SSW_xVrBYD -[hidden]down- SSW_TzzVd
+  rectangle "<$archimate_system_software{scale=1.2}> Python Runtime" <<system_software>> as SSW_o7a0ad
+  rectangle "<$archimate_system_software{scale=1.2}> PlantUML Engine" <<system_software>> as SSW_xVrBYD
+  SSW_OCX11y -[hidden]down- SSW_TzzVd
   SSW_TzzVd -[hidden]down- SSW_nhzGvk
-  SSW_nhzGvk -[hidden]down- SSW_OCX11y
-  ART_YsLpM8 -[hidden]right- SSW_o7a0ad
+  SSW_nhzGvk -[hidden]down- SSW_o7a0ad
+  SSW_OCX11y -[hidden]right- SSW_xVrBYD
 }
+
 ' Connections
 NOD_4EFX7z -up-> ART_xKVU0M3
+NOD_4EFX7z -up-> ART_YsLpM8
+NOD_4EFX7z -up-> ART_FtioFJ
+NOD_4EFX7z -up-> ART_2um_Tr3
+NOD_4EFX7z -up-> ART_tkNvK_
+
 @enduml
