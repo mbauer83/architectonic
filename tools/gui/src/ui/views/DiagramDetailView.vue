@@ -305,7 +305,7 @@ const executeDelete = () => {
                 </CanvasContentEditor>
               </div>
               <DiagramPicturePlaceholder
-                v-else-if="reading.loading.value || reading.errorMessage.value || !svgHtml"
+                v-else-if="reading.errorMessage.value || !svgHtml"
                 :loading="reading.loading.value"
                 :error="reading.errorMessage.value"
               />

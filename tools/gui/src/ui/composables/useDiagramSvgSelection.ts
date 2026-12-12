@@ -112,11 +112,13 @@ export function useDiagramSvgSelection(options: {
 
   watch([selectedId, selectedSubPart], () => { selectionToken.value += 1 })
 
-  watch(selectedIds, (ids) => {
+  /** Mark what the selection is drawn as, and nothing else: asked on every selection and every mapping. */
+  const markSelected = () => {
     for (const el of prevHighlighted.value) el.classList.remove('svg-selected')
-    prevHighlighted.value = ids.flatMap((id) => svgNodeElems.value.get(id) ?? [])
+    prevHighlighted.value = selectedIds.value.flatMap((id) => svgNodeElems.value.get(id) ?? [])
     for (const el of prevHighlighted.value) el.classList.add('svg-selected')
-  })
+  }
+  watch(selectedIds, markSelected)
 
   /**
    * Hover highlights the whole mapped group, exactly as selection does — not the one element
@@ -259,18 +261,20 @@ export function useDiagramSvgSelection(options: {
 
   const attachInteractivity = async () => {
     const runId = ++attachRun
+    await nextTick()
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+    if (runId !== attachRun) return
+    // What the last mapping gave the picture is taken away only here, with the next one in hand. Taken away
+    // before the wait, a picture that stayed on screen was heard by nothing for a frame — longer on a busy
+    // machine — and a click in that time selected nothing.
     interactivityController?.abort()
     interactivityController = new AbortController()
     const { signal } = interactivityController
+    setHovered(null)
     svgNodeElems.value = new Map()
     svgEdgeElems.value = new Map()
-    prevHighlighted.value = []
-    hoveredElems = []
-    await nextTick()
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
-    if (runId !== attachRun || signal.aborted) return
     const svgEl = svgContainer.value?.querySelector('svg')
-    if (!svgEl || !diagramEntities.value.length) return
+    if (!svgEl || !diagramEntities.value.length) { markSelected(); return }
 
     clearOnBackgroundClick(viewport.value ?? svgEl, svgContainer, clearSelection, signal)
 
@@ -287,6 +291,8 @@ export function useDiagramSvgSelection(options: {
     })
 
     svgNodeElems.value = nodes
+    // The selection outlives the picture it was made on: a picture drawn again shows it again.
+    markSelected()
     for (const [artifactId, elems] of nodes) {
       for (const g of elems) {
         // Mapped representatives may be group/anchor elements OR bare shapes (an activity
@@ -305,6 +311,8 @@ export function useDiagramSvgSelection(options: {
 
     // Inject drill-down badges for entities that scope a child C4 diagram.
     // Badges sit at the node's top-right corner inside the SVG coordinate space (first occurrence).
+    // On a picture mapped before, the badges of that mapping are still drawn.
+    for (const drawn of Array.from(svgEl.querySelectorAll('.c4-drill-badge'))) drawn.remove()
     const drillTargets = drilldownByEntityId.value
     for (const [artifactId, targets] of Object.entries(drillTargets)) {
       if (!targets.length) continue
@@ -343,11 +351,15 @@ export function useDiagramSvgSelection(options: {
       } catch { /* getBBox unavailable in non-rendered contexts */ }
     }
 
+    // A line is one relation's, the first that claims it — in this mapping: the picture may be one mapped
+    // before, whose lines carry the id an earlier mapping gave them and are no longer listened to.
+    const claimed = new Set<SVGGElement>()
     for (const [connArtifactId, elems] of edges) {
       const conn = diagramConnections.value.find((c) => c.artifact_id === connArtifactId)
       if (!conn) continue
       for (const g of elems) {
-        if (!(g instanceof SVGGElement) || g.hasAttribute('data-conn-id')) continue
+        if (!(g instanceof SVGGElement) || claimed.has(g)) continue
+        claimed.add(g)
         addConnectionHitAreas(g)
         g.setAttribute('data-conn-id', conn.artifact_id)
         g.addEventListener('click', (ev) => { ev.stopPropagation(); selectConnection(conn, g) }, { signal })
@@ -356,7 +368,12 @@ export function useDiagramSvgSelection(options: {
     svgEdgeElems.value = edges
   }
 
-  watch([svgHtml, diagramEntities, diagramConnections], () => { void attachInteractivity() }, { flush: 'post' })
+  // The picture is mapped as an element, so a new element is mapped whatever it holds: the same picture
+  // mounted again — after the edit canvas, after a placeholder — is the same text and nothing mapped.
+  watch(
+    [svgHtml, diagramEntities, diagramConnections, svgContainer],
+    () => { void attachInteractivity() }, { flush: 'post' },
+  )
 
   /**
    * Whether the reader has anything selected at all — an entity, a connection, or a sub-part.
