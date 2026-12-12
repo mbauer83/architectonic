@@ -39,7 +39,7 @@ const downloaded = async (page: Page, address: string, path: string): Promise<vo
   await download.saveAs(path)
 }
 
-test('a sequence diagram\'s file walks its messages from lifeline to lifeline', async ({ page, context }, testInfo) => {
+test('a sequence diagram\'s file reads a lifeline by the messages it sends and receives, as the page does', async ({ page, context }, testInfo) => {
   const path = testInfo.outputPath('sequence.html')
   await downloaded(page, SEQUENCE, path)
 
@@ -47,9 +47,13 @@ test('a sequence diagram\'s file walks its messages from lifeline to lifeline', 
   await file.goto(`file://${path}`)
   const stops = file.locator('[data-reading-stop]')
   await expect.poll(() => stops.count()).toBeGreaterThan(1)
+  // The first lifeline sends the first message and receives the last: a message is an element of the picture,
+  // so those two stay lit and every other message is dimmed.
   await file.locator('[data-reading-stop][aria-label*=", lifeline, "]').first().click({ force: true })
-  await expect.poll(() => file.locator('.reading-lit').count()).toBeGreaterThan(0)
-  await expect.poll(() => file.locator('.reading-dim').count()).toBeGreaterThan(0)
+  const messages = file.locator('g.message')
+  await expect(messages.first()).not.toHaveClass(/reading-dim/)
+  await expect(messages.last()).not.toHaveClass(/reading-dim/)
+  await expect(messages.nth(1)).toHaveClass(/reading-dim/)
 })
 
 test('the portable file reads from disk, and runs no script but its reader', async ({ page, context }, testInfo) => {
