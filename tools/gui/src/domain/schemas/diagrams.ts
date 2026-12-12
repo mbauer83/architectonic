@@ -253,6 +253,8 @@ export const PictureStartSchema = Schema.Struct({
   connection_ids_used: Schema.optional(Schema.Array(Schema.String)),
   diagram_entities: Schema.optional(Schema.Record({ key: Schema.String, value: Schema.Unknown })),
   authored_groupings: Schema.optional(Schema.Array(AuthoredGroupingSchema)),
+  /** The rendering options the start is drawn with: the stored diagram's, or those a generated view states. */
+  rendering_options: Schema.optional(Schema.Record({ key: Schema.String, value: Schema.String })),
   extra: Schema.optional(Schema.Record({ key: Schema.String, value: Schema.Unknown })),
 })
 

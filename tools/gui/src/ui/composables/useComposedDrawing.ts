@@ -51,7 +51,9 @@ export function useComposedDrawing(
       entities: context.entities, connections: context.connections, undrawn: context.candidate_connections,
     })
     if (!membership || !commands.length) return base
-    const { preview } = composeCanvas(membership, { commands }, new Set())
+    // Drawn with the options the start states (a generated view states its type boxes), as the start was drawn.
+    const options = membership.rendering_options ? { options: membership.rendering_options } : {}
+    const { preview } = composeCanvas(membership, { commands, ...options }, new Set())
     // A picture arranged by hand stays as arranged; what the candidate adds is placed beside its neighbours.
     const arrangement = base?.layout ? { arrangement: layoutOf(base, arrangedBy(base, base.layout)) } : {}
     return Effect.runPromise(source.preview({ ...preview, ...arrangement }))

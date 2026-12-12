@@ -55,7 +55,7 @@ ReadOn = Annotated[str | None, Query(
 #: What the editor reads of the diagram a picture starts from, as a diagram read answers it.
 _START_FIELDS = (
     "artifact_id", "name", "diagram_type", "entity_ids_used", "connection_ids_used", "diagram_entities",
-    "authored_groupings", "extra",
+    "authored_groupings", "rendering_options", "extra",
 )
 
 
@@ -91,6 +91,8 @@ def candidates_read_candidate_picture_context(
             "artifact_id": "", "name": start.name, "diagram_type": start.generated.diagram_type,
             "entity_ids_used": strings_of(record.extra.get("entity-ids-used")),
             "connection_ids_used": strings_of(record.extra.get("connection-ids-used")),
+            **({"rendering_options": dict(start.generated.rendering_options)}
+               if start.generated.rendering_options else {}),
         }
     return {"diagram": drawn, **picture_context_payload(
         picture_sources(catalogs), record, body, read_entities=drawn.get("diagram_entities") or {},

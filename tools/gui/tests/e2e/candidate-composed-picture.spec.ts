@@ -97,9 +97,6 @@ test('a candidate that relates two elements of its generated view keeps the box 
   await page.goto(`/candidates/${encodeURIComponent(candidate)}`)
   const canvas = page.getByTestId('workspace-canvas')
   // The relation is drawn, and the two components it joins stay in the box the generated view drew them in.
-  // That box is the Application layer's. It was the Application Components type box while an ArchiMate view
-  // stating no box switch drew type boxes; a generated view states none, and since cd2b0f5a a view that states
-  // none draws no type box. Layer boxes kept their default.
   await expect(canvas.locator('g.lab-line[data-relation]')).toHaveCount(1, { timeout: 20_000 })
-  await expect(canvas.locator('g.lab-box[data-alias]', { hasText: /^\s*Application\s*$/ })).toHaveCount(1)
+  await expect(canvas.locator('g.lab-box[data-alias]', { hasText: 'Application Components' })).toHaveCount(1)
 })

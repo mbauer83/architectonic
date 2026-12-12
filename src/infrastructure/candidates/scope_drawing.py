@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from src.application.modeling.diagram_layout_statement import DeclaresElementKinds
+from src.diagram_types.archimate._rendering_options import AUTOMATIC, TYPE_BOXES
 from src.infrastructure.candidates.repository import NotStored
 from src.infrastructure.diagram_composition import DiagramComposition, render_composition
 from src.infrastructure.rendering.layout.diagram_geometry import geometry_response, stored_geometry
@@ -21,6 +22,10 @@ from src.infrastructure.write.artifact_write.parse_existing import parse_diagram
 #: The diagram type a generated view is drawn as: the layered ArchiMate picture a viewpoint draws ad hoc.
 GENERATED_VIEW_TYPE = "archimate-layered"
 
+
+#: How a generated view is drawn. It has no author to switch type boxes on, so it states the value every ArchiMate
+#: view was drawn with before 0.14.0, as a viewpoint's diagram does: a view read on and saved from keeps its boxes.
+GENERATED_VIEW_OPTIONS = {TYPE_BOXES: AUTOMATIC}
 
 def drawing(
     repo: Any, diagram: str | None, scope: Iterable[str], name: str, root: Path, ontology: DeclaresElementKinds,
@@ -62,4 +67,5 @@ def generated_composition(repo: Any, scope: Iterable[str], name: str) -> Diagram
     ] if entities else []
     return DiagramComposition(
         diagram_type=GENERATED_VIEW_TYPE, name=name, entity_ids=entities, connection_ids=relations,
+        rendering_options=dict(GENERATED_VIEW_OPTIONS),
     )

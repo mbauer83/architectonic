@@ -89,7 +89,9 @@ def start_frontmatter(start: PictureStart, repo: Any, root: Path) -> dict[str, A
     if start.diagram is not None:
         return dict(parse_diagram_file(Path(start.diagram.path)).frontmatter)
     rendered = render_composition(start.generated, repo=repo, repo_root=root)
-    return {**rendered.statements(start.generated), "artifact-id": ""}
+    stated = start.generated.rendering_options
+    options = {"rendering-options": dict(stated)} if stated else {}
+    return {**rendered.statements(start.generated), **options, "artifact-id": ""}
 
 
 def placed_instances(frontmatter: dict[str, Any], root: Path) -> frozenset[str]:

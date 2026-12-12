@@ -154,6 +154,9 @@ A candidate drawn on a generated view offers **Save as diagram…**. The new dia
 elements as they are now and becomes the picture the candidate is drawn on. Nothing the candidate
 changes is written before it is applied.
 
+A generated view draws type boxes (`type_boxes: automatic`): it has no author to switch them on, so it is drawn
+as every ArchiMate view was before 0.14.0. A diagram saved from it states the same value.
+
 ### Abandon a candidate
 
 **Abandon…** offers two ways out:

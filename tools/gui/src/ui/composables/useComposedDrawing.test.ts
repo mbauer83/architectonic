@@ -132,6 +132,23 @@ describe('useComposedDrawing', () => {
     }])
   })
 
+  it('draws the composed picture with the rendering options its start states', async () => {
+    // A generated view states its type boxes (`type_boxes: automatic`); the picture composed over it is drawn the
+    // same way, or the view's own type box would go the moment the candidate adds something to it.
+    const server = fakeServer()
+    const svc = {
+      ...server.svc,
+      readCandidatePictureContext: () => Effect.succeed({
+        ...START, diagram: { ...START.diagram, rendering_options: { type_boxes: 'automatic' } },
+      }),
+    } as unknown as ComposedDrawingAccess
+    useComposedDrawing(svc, () => comparison(GENERATED))
+    await settled()
+
+    const composition = server.previews[0]?.composition as { rendering_options?: Record<string, string> }
+    expect(composition.rendering_options).toEqual({ type_boxes: 'automatic' })
+  })
+
   it('composes a candidate read on a stored diagram through its own picture read on that diagram', async () => {
     // Regression: it previewed through the stored diagram's own preview, which stands for a save into the
     // diagram and refuses one drawn by hand — so a read on such a diagram drew nothing the candidate creates.

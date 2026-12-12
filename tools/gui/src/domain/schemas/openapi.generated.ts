@@ -18327,6 +18327,13 @@ export interface components {
             };
             /** Name */
             name: string;
+            /**
+             * Rendering Options
+             * @description The rendering options the start is drawn with: the stored diagram's, or a generated view's.
+             */
+            rendering_options?: {
+                [key: string]: string;
+            };
         };
         /**
          * PlacedChangeContract

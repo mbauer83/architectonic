@@ -26,12 +26,13 @@ from tests.support.typed_table_documents import repository_in
 _SOURCE = Path(__file__).resolve().parents[2] / "engagements/ENG-ARCH-REPO/architecture-repository"
 _DIAGRAM = "ARC@1783185029.4Ayzz3.one-enterprise-repository-many-engagements"
 _SERVICE = "SRV@1712870400.Uv9Wx9.repository-promotion-service"
+_OTHER_SERVICE = "SRV@1776699512.vQKsM9.diagram-verification-service"
 
 
 @pytest.fixture
 def client(tmp_path: Path) -> Iterator[TestClient]:
     root = repository_in(tmp_path)
-    for filename in (f"{_DIAGRAM}.puml", f"{_SERVICE}.md"):
+    for filename in (f"{_DIAGRAM}.puml", f"{_SERVICE}.md", f"{_OTHER_SERVICE}.md"):
         original = next(_SOURCE.rglob(filename))
         target = root / original.relative_to(_SOURCE)
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -102,6 +103,18 @@ def test_a_candidate_reading_over_model_elements_opens_on_their_generated_view(c
     assert [stable_id(one) for one in context["diagram"]["entity_ids_used"]] == [stable_id(_SERVICE)]
     assert [stable_id(entity["artifact_id"]) for entity in context["entities"]] == [stable_id(_SERVICE)]
     assert added.status_code == 200, added.text
+
+
+def test_a_generated_view_draws_its_type_boxes_and_says_so(client: TestClient) -> None:
+    # A generated view has no author to switch type boxes on: it states the value 0.13.0 drew every ArchiMate view
+    # with, and its context carries it, so the picture a candidate composes over it is drawn the same way.
+    ref = _candidate(client, scope=[_SERVICE, _OTHER_SERVICE])
+
+    picture = client.get(f"/api/candidates/{ref}/picture").json()
+    context = client.get(f"/api/candidates/{ref}/picture/context").json()
+
+    assert context["diagram"]["rendering_options"] == {"type_boxes": "automatic"}
+    assert [box["label"] for box in picture["boxes"] if box["kind"] == "type"] == ["Services"], picture["boxes"]
 
 
 def test_a_candidate_drawn_on_a_stored_diagram_opens_on_it_as_the_diagram_editor_does(client: TestClient) -> None:

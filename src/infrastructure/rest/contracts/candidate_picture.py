@@ -29,6 +29,9 @@ class PictureStartResponse(NullsOmitted):
     connection_ids_used: list[str] | None = Field(None, description="The model's relations the start draws.")
     diagram_entities: dict[str, Any] | None = None
     authored_groupings: list[AuthoredGroupingResponse] | None = None
+    rendering_options: dict[str, str] | None = Field(
+        None, description="The rendering options the start is drawn with: the stored diagram's, or a generated view's.",
+    )
     #: Frontmatter the diagram read does not model, as written (a stored start's own connections, say).
     extra: dict[str, Any] | None = None
 
