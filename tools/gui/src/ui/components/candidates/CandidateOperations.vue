@@ -11,6 +11,7 @@
  */
 import { computed, nextTick, ref, watch } from 'vue'
 import { stableEntityId } from '../../../domain/artifactId'
+import { connectionTypeLabel } from '../../../domain/connectionTypeLabel'
 import type { ChangeDifference } from '../../../domain/schemas/candidates'
 import { valueText } from '../../../domain/candidates/fieldChange'
 import { proposal } from '../../../domain/candidates/integration'
@@ -47,7 +48,7 @@ const nameIn = (id: string): string => {
 const targetName = (row: ChangeDifference): string => {
   if (typeof row.target !== 'string') {
     const { source_entity: source, connection_type: type, target_entity: target } = row.target
-    return `${nameIn(source)} → ${nameIn(target)} (${type.replace('archimate-', '')})`
+    return `${nameIn(source)} → ${nameIn(target)} (${connectionTypeLabel(type)})`
   }
   const named = row.fields.name?.after ?? row.fields.name?.before
   return entityFields.value.has(row.target) || typeof named !== 'string' ? nameIn(row.target) : named

@@ -99,4 +99,15 @@ export const sequenceLinkedDiagrams = (svgRoot: SVGSVGElement): readonly Diagram
   })
 
 /** Declare the sequence element map: for the diagram page and for a portable file's reader alike. */
+/**
+ * The relations a reach walks on a sequence's portable picture: the messages the file states from one
+ * lifeline to another, and the returns the picture draws between two participants.
+ */
+export const withDrawnSequenceReturns = (
+  stated: readonly ReadingRelation[], ctx: DiagramMapContext, map: DiagramElementMap,
+): ReadingRelation[] => {
+  const ids = new Set(stated.map((relation) => relation.id))
+  return [...stated, ...drawnSequenceReturns(ctx, map).filter((relation) => !ids.has(relation.id))]
+}
+
 export const registerSequenceElementMap = (): void => registerElementMap('sequence', sequenceMapElements)

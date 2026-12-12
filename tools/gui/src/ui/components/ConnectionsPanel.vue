@@ -3,6 +3,7 @@ import { entityDetailRoute } from '../router/artifactRoutes'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { modelServiceKey } from '../keys'
+import { connectionTypeLabel } from '../../domain/connectionTypeLabel'
 import type {
   ConnectionRowView,
   OntologyClassification,
@@ -226,7 +227,7 @@ const removeModal = ref<InstanceType<typeof ConnectionRemoveModal> | null>(null)
               class="conn-item-wrap"
             >
               <div class="conn-item">
-                <span class="conn-type-badge">{{ c.conn_type.replace('archimate-', '') }}</span>
+                <span class="conn-type-badge">{{ connectionTypeLabel(c.conn_type) }}</span>
                 <DerivedMark v-if="c.relationship_standing === 'derived'" />
                 <span
                   v-for="spec in c.specializations"

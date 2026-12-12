@@ -11,6 +11,7 @@
  * unit-testable without a network.
  */
 
+import { connectionTypeLabel } from './connectionTypeLabel'
 import type { ConnectionRecord } from './schemas/connections'
 
 export interface WitnessChainStep {
@@ -73,7 +74,7 @@ export const witnessChainProse = (steps: readonly WitnessChainStep[]): readonly 
   if (steps.length === 0) return []
   const segments: ProseSegment[] = [{ text: steps[0].fromEntityName, entityId: steps[0].fromEntityId }]
   for (const step of steps) {
-    segments.push({ text: ` —(${step.connectionType.replace('archimate-', '')})→ ` })
+    segments.push({ text: ` —(${connectionTypeLabel(step.connectionType)})→ ` })
     segments.push({ text: step.toEntityName, entityId: step.toEntityId })
   }
   return segments

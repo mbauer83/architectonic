@@ -12,6 +12,7 @@
 import { computed, inject, ref } from 'vue'
 import { Exit } from 'effect'
 import { modelServiceKey } from '../keys'
+import { connectionTypeLabel } from '../../domain/connectionTypeLabel'
 import type { ConnectionRemoval, ConnectionRowView } from '../../domain'
 import type { RepoError } from '../../ports/ModelRepository'
 import { useQuery } from '../composables/useQuery'
@@ -71,7 +72,7 @@ const confirmRemove = () => {
         Delete relation from the model?
       </h3>
       <p class="modal-desc">
-        <strong>{{ removingConn.conn_type.replace('archimate-', '') }}</strong>
+        <strong>{{ connectionTypeLabel(removingConn.conn_type) }}</strong>
         {{ removingConn.source }} → {{ removingConn.target }}
       </p>
       <div

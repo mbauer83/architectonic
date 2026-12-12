@@ -4,6 +4,7 @@
  * witness chain visible at decision time — nothing here persists; accept/reject only
  * changes what the parent's graph currently renders. */
 import type { ConnectionItemSummary } from '../../domain'
+import { connectionTypeLabel } from '../../domain/connectionTypeLabel'
 import { candidateKeyFor, decisionFor, type CandidateReviewState } from '../../domain/derivedCandidateReview'
 import { CERTAINTY_LABELS } from '../lib/viewpointStyleTokens'
 
@@ -27,7 +28,7 @@ const emit = defineEmits<{
         :key="candidateKeyFor(candidate)"
         class="candidate-row"
       >
-        <span class="candidate-type">{{ candidate.type.replace('archimate-', '') }}</span>
+        <span class="candidate-type">{{ connectionTypeLabel(candidate.type) }}</span>
         <span
           class="candidate-certainty"
           :class="`certainty--${candidate.certainty}`"

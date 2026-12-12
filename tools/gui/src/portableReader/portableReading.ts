@@ -8,11 +8,9 @@
  * markup (`readerPanel` writes text).
  */
 import type { ReadingRelation } from '../domain/diagramReading'
-import { registerActivityElementMap } from '../ui/diagram-types/activity/activityElementMapping'
-import { registerC4ElementMaps } from '../ui/diagram-types/c4/c4ElementMapping'
-import { registerDatatypeElementMap } from '../ui/diagram-types/datatype/datatypePicture'
-import { drawnSequenceReturns, registerSequenceElementMap } from '../ui/diagram-types/sequence/sequenceElementMapping'
 import { type DiagramMapContext, resolveElementMap } from '../ui/lib/diagramViewerExtensions'
+import { portableRelationsOf } from './portableRelations'
+import { registerPortableTypes } from './portableTypes'
 
 export interface PortableElement {
   readonly artifact_id: string
@@ -107,20 +105,14 @@ export const withRelationsAsDrawn = <T>(
   }
 }
 
-/** Match the file's picture and data before walking its relations. */
+/**
+ * Match the file's picture and data before walking its relations: the element map and the relations are
+ * each read as the diagram's type declares (`resolveElementMap`, `portableRelationsOf`).
+ */
 export const readPortablePicture = (svg: SVGSVGElement, reading: PortableReading) => {
-  registerC4ElementMaps()
-  registerSequenceElementMap()
-  registerActivityElementMap()
-  registerDatatypeElementMap()
+  registerPortableTypes()
   const context = mapContextOf(reading)
   const found = resolveElementMap(reading.diagram_type, svg, context)
-  const statedRelations = readingRelations(reading)
-  const relations = ['activity', 'datatype'].includes(reading.diagram_type)
-    ? statedRelations.filter((relation) => found.edges.has(relation.id)) : statedRelations
-  if (reading.diagram_type === 'sequence') {
-    const stated = new Set(relations.map((relation) => relation.id))
-    relations.push(...drawnSequenceReturns(context, found).filter((relation) => !stated.has(relation.id)))
-  }
+  const relations = portableRelationsOf(reading.diagram_type, readingRelations(reading), context, found)
   return { ...withRelationsAsDrawn(found, relations), relations }
 }
