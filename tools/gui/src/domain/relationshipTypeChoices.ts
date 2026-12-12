@@ -8,6 +8,7 @@
  * wonder why a type is missing. The classification is the server's (`derivation`); nothing here
  * decides what is derived.
  */
+import { connectionTypeLabel } from './connectionTypeLabel'
 import type { OntologyPair } from './schemas/diagram-types'
 
 /** How many of a derived relationship's routes a reason names before it counts the rest: an editor
@@ -29,7 +30,8 @@ export interface RelationshipTypeChoices {
 }
 
 const followsOf = (routes: readonly string[]): string => {
-  const named = routes.slice(0, ROUTES_NAMED).join('; or ').replaceAll('archimate-', '')
+  // A route reads `type relation type + …`; each word is named as every other surface names it.
+  const named = routes.slice(0, ROUTES_NAMED).join('; or ').split(' ').map(connectionTypeLabel).join(' ')
   const more = routes.length - ROUTES_NAMED
   return more > 0 ? `${named}; or ${more} other ${more === 1 ? 'chain' : 'chains'}` : named
 }

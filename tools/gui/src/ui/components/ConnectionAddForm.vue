@@ -17,6 +17,7 @@ import { useConnectionMetadata } from '../composables/useConnectionMetadata'
 import { metadataWireValues } from '../lib/connectionMetadataValues'
 import { multiplicityProblem } from '../../domain/multiplicity'
 import { refusalReason, relationshipTypeChoices } from '../../domain/relationshipTypeChoices'
+import { connectionTypeLabel } from '../../domain/connectionTypeLabel'
 import ConnectionMetadataFields from './ConnectionMetadataFields.vue'
 import DerivedMark from './DerivedMark.vue'
 import EntitySearchInput from './EntitySearchInput.vue'
@@ -170,7 +171,7 @@ const confirmAdd = () => {
           :key="choice.type"
           :value="choice.type"
         >
-          {{ choice.type.replace('archimate-', '') }}{{ choice.derived ? ' (derived)' : '' }}
+          {{ connectionTypeLabel(choice.type) }}{{ choice.derived ? ' (derived)' : '' }}
         </option>
       </select>
     </div>
@@ -193,7 +194,7 @@ const confirmAdd = () => {
           v-for="choice in choices.refused"
           :key="choice.type"
         >
-          <strong>{{ choice.type.replace('archimate-', '') }}</strong> — {{ refusalReason(choice) }}
+          <strong>{{ connectionTypeLabel(choice.type) }}</strong> — {{ refusalReason(choice) }}
         </li>
       </ul>
     </details>
