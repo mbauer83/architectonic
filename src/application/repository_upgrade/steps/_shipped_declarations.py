@@ -4,8 +4,10 @@ The attribute schemata are copied into each repository, so a declaration the pro
 repository holds reaches it only through a step: `default-schemata-ensure` adds a schema the repository
 does not hold at all, whole, and never touches one it holds. A step built on `ShippedDeclarationsStep` adds
 each of *its* declarations a held schema lacks, after what the schema declares, and changes nothing it
-declares already — an operator's own declaration of the same name is kept as written. Applying it twice
-changes nothing.
+declares already — an operator's own declaration of the same name is kept as written. Where an earlier release
+shipped a declaration the product has since changed, a held copy still stating it as shipped then
+(`superseded`) takes the shipped one in its place: that is the product's text, not an operator's. Applying it
+twice changes nothing.
 """
 
 from __future__ import annotations
@@ -41,6 +43,9 @@ class ShippedDeclarationsStep:
     attributes: frozenset[str]
     #: The finding id's prefix, before the file name.
     finding_prefix: str
+    #: Declarations of `attributes` as earlier releases shipped them, by property name: a held copy still
+    #: stating one of them as shipped takes the shipped declaration in its place.
+    superseded: Mapping[str, tuple[object, ...]] = {}
 
     def files(self) -> frozenset[str]:
         raise NotImplementedError
@@ -50,14 +55,16 @@ class ShippedDeclarationsStep:
         return tuple(one for one in shipped_schemata() if one.key in names)
 
     def _missing(self, held: Mapping[str, object], shipped: ShippedFile) -> dict[str, object]:
-        """The declarations of this step *shipped* makes and *held* lacks, in the shipped order."""
+        """The declarations of this step *shipped* makes and *held* lacks or states as superseded, in the shipped
+        order."""
         shipped_properties = shipped.payload.get("properties")
         held_properties = held.get("properties") or {}
         if not isinstance(shipped_properties, Mapping) or not isinstance(held_properties, Mapping):
             return {}
         return {
             name: declaration for name, declaration in shipped_properties.items()
-            if name in self.attributes and name not in held_properties
+            if name in self.attributes
+            and (name not in held_properties or held_properties[name] in self.superseded.get(name, ()))
         }
 
     def detect(self, view: RepoUpgradeView) -> list[UpgradeFinding]:

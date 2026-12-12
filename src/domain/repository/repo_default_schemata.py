@@ -8,6 +8,7 @@ the base set and the assurance set — at creation, on repair and on upgrade ali
 
 from __future__ import annotations
 
+from src.domain.ontology_representation.specialization_values import specialization_value_schema
 from src.domain.repository.repo_default_arc42 import ARC42_DOCUMENT_SCHEMA
 from src.domain.repository.repo_default_assurance_document_types import ASSURANCE_DOCUMENT_SCHEMAS
 from src.domain.repository.repo_default_assurance_schemata import ASSURANCE_ATTRIBUTE_SCHEMATA
@@ -285,7 +286,7 @@ DEFAULT_SCHEMATA: dict[str, dict] = with_connection_source_evidence({
             "version": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$"},
             "status": {"type": "string", "enum": ["draft", "active", "deprecated"]},
             "keywords": {"type": "array", "items": {"type": "string"}},
-            "specialization": {"type": "string"},
+            "specialization": specialization_value_schema(),
             "last-updated": {"type": "string"},
         },
         "additionalProperties": True,

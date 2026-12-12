@@ -170,6 +170,13 @@ def _build_pre_plan_drift_fixture(root: Path) -> None:
         '{"type": "object", "properties": {"Owner": {"type": "string"}}, "additionalProperties": true}\n',
     )
 
+    # d24-specialization-value-declaration: an entity frontmatter schema declaring `specialization` a string.
+    _write(
+        root,
+        ".arch-repo/schemata/frontmatter.entity.schema.json",
+        '{"type": "object", "properties": {"specialization": {"type": "string"}}, "additionalProperties": true}\n',
+    )
+
     # group-meta-ontology-archimate-4-rename: legacy 'archimate-next' meta_ontology value.
     _write(
         root,
@@ -207,6 +214,7 @@ def test_default_registry_reports_every_applicable_finding(tmp_path: Path) -> No
         "d23-node-artifact-aggregation-assigned",
         "d19-source-evidence-declarations",
         "d20-assurance-clearance-declaration",
+        "d24-specialization-value-declaration",
         "viewpoint-application-scan",
         "unrecognized-structure-scan",
         "connection-metadata-scan",

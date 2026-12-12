@@ -138,3 +138,53 @@ def test_round_trip_preserves_order(tmp_path: Path, count: int) -> None:
     )
     path = next(root.rglob(f"{result.artifact_id}.md"))
     assert parse_entity(path, root, domain_names=frozenset({"business"})).specializations == tuple(applied)
+
+
+class TestSeveralAreValidUnderTheShippedSchemata:
+    """What the writer writes for several specializations — a list — is what the repository's own frontmatter
+    schema permits: it declared the key a string, so every entity and connection carrying two warned W041."""
+
+    def _verified(self, root: Path, path: Path, file_type: str) -> list[str]:
+        _registry, verifier = _deps(root)
+        result = verifier.verify_entity_file(path) if file_type == "entity" else verifier.verify_outgoing_file(path)
+        return [f"{issue.code} {issue.message}" for issue in result.issues if issue.code in {"W041", "W042"}]
+
+    def _repo(self, tmp_path: Path) -> Path:
+        from src.infrastructure.workspace.engagement_repo_template import ensure_arch_repo_defaults
+
+        root = _eng_root(tmp_path)
+        ensure_arch_repo_defaults(root)
+        return root
+
+    def test_an_entity(self, tmp_path: Path) -> None:
+        root = self._repo(tmp_path)
+        _registry, verifier = _deps(root)
+        result = create_entity(
+            repo_root=root, verifier=verifier, clear_repo_caches=lambda p: None,
+            artifact_type="collaboration", name="Cross Team", summary=None, properties=None,
+            notes=None, specializations=["business-collaboration", "application-collaboration"],
+            artifact_id=None, version="0.1.0", status="draft", last_updated=None, dry_run=False,
+        )
+        path = next(root.rglob(f"{result.artifact_id}.md"))
+        assert self._verified(root, path, "entity") == []
+
+    def test_a_connection(self, tmp_path: Path) -> None:
+        root = self._repo(tmp_path)
+        ids = []
+        for name in ("Role A", "Role B"):
+            _registry, verifier = _deps(root)
+            ids.append(create_entity(
+                repo_root=root, verifier=verifier, clear_repo_caches=lambda p: None,
+                artifact_type="role", name=name, summary=None, properties=None, notes=None,
+                specializations=None, artifact_id=None, version="0.1.0", status="draft",
+                last_updated=None, dry_run=False,
+            ).artifact_id)
+        registry, verifier = _deps(root)
+        add_connection(
+            repo_root=root, registry=registry, verifier=verifier, clear_repo_caches=lambda p: None,
+            source_entity=ids[0], connection_type="archimate-assignment", target_entity=ids[1],
+            description=None, version="0.1.0", status="draft", last_updated=None, dry_run=False,
+            specializations=["responsibility-assignment", "behavior-assignment"],
+        )
+        outgoing = next(root.rglob(f"{ids[0]}.outgoing.md"))
+        assert self._verified(root, outgoing, "outgoing") == []

@@ -63,6 +63,12 @@ class TestScanCandidates:
                   "specialization": "ai-inference-service"}
         assert scan_candidates([marked]) == []
 
+    def test_entity_with_several_specializations_as_its_frontmatter_states_them_is_skipped(self) -> None:
+        # Several specializations are written as a list under the same `specialization` key.
+        entity = {"name": "gpt-4o wrapper", "artifact_type": "application-component",
+                  "specialization": ["module", "ai-inference-service"]}
+        assert scan_candidates([entity]) == []
+
     def test_non_ai_specialization_does_not_skip(self) -> None:
         # A plain (non-AI) specialization must NOT suppress a name-matched candidate.
         cand = {"name": "llm-gateway", "entity_type": "application-component",

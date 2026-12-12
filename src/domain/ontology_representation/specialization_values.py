@@ -11,6 +11,14 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 
+def specialization_value_schema() -> dict[str, object]:
+    """The JSON Schema of a ``specialization`` value, as the writer writes it and
+    `applied_specialization_slugs` reads it: one slug, or a list of them. The frontmatter
+    schema a repository holds declares the key with this; declared a string, every entity
+    carrying two specializations warned that its own write was malformed."""
+    return {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}
+
+
 def applied_specialization_slugs(raw: object) -> tuple[str, ...]:
     """The applied specialization slugs from a raw ``specialization`` value. A scalar reads
     as a one-element set; a list reads in order, de-duplicated, with blanks dropped; anything

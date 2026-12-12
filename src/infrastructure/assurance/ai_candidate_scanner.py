@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import re
 
+from src.domain.ontology_representation.specialization_values import applied_specialization_slugs
+
 _NAME_PATTERNS: list[tuple[re.Pattern[str], int, str]] = [
     (re.compile(r"\b(gpt|claude|gemini|mistral|llama|falcon|phi|qwen)\b", re.I), 35, "LLM name pattern"),
     (re.compile(r"\b(llm|large.language.model)\b", re.I), 30, "LLM keyword"),
@@ -39,18 +41,14 @@ _TYPE_BONUSES: dict[str, int] = {
 
 
 def _already_ai_marked(ent: dict[str, object]) -> bool:
-    """True when the entity already carries an AI specialization — a scalar ``specialization``
-    or any of a ``specializations`` list. Such an entity is already an AIBOM component, so the
-    heuristic scan skips it rather than re-suggesting it."""
+    """True when the entity already carries an AI specialization — under ``specialization`` as its
+    frontmatter states it (one slug or a list), or in a served record's ``specializations`` list. Such an
+    entity is already an AIBOM component, so the heuristic scan skips it rather than re-suggesting it."""
     from src.application.aibom.derivation import AI_SPECIALIZATIONS  # noqa: PLC0415
 
-    scalar = ent.get("specialization")
-    if isinstance(scalar, str) and scalar in AI_SPECIALIZATIONS:
-        return True
-    listed = ent.get("specializations")
-    if isinstance(listed, (list, tuple)):
-        return any(isinstance(s, str) and s in AI_SPECIALIZATIONS for s in listed)
-    return False
+    applied = (*applied_specialization_slugs(ent.get("specialization")),
+               *applied_specialization_slugs(ent.get("specializations")))
+    return any(slug in AI_SPECIALIZATIONS for slug in applied)
 
 
 def scan_candidates(entities: list[dict[str, object]]) -> list[dict[str, object]]:

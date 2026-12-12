@@ -42,6 +42,9 @@ from src.application.repository_upgrade.steps.source_evidence_declarations impor
 from src.application.repository_upgrade.steps.specialization_declaration_scan import (
     SpecializationDeclarationScanStep,
 )
+from src.application.repository_upgrade.steps.specialization_value_declaration import (
+    SpecializationValueDeclarationStep,
+)
 from src.application.repository_upgrade.steps.stale_slug_references import StaleSlugReferenceStep
 from src.application.repository_upgrade.steps.unrecognized_structure import UnrecognizedStructureScanStep
 from src.application.repository_upgrade.steps.unstated_property_rows import UnstatedPropertyRowsStep
@@ -95,7 +98,10 @@ from src.domain.repository.repository_upgrade import StepIdentity
 # diagram computes no type box unless its author switches them on, and one drawn with them keeps them.
 # "17" retypes a technology node's aggregation of an artifact to assignment, with every diagram recording it: the
 # catalogue refuses the aggregation, which every earlier release permitted, and states deployment as assignment.
-FORMAT_CONTRACT_VERSION = "17"
+# "18" declares an entity's `specialization` as one slug or a list of them in an entity frontmatter schema a
+# repository holds as an earlier release shipped it: a copy declaring a string warned W041 on every entity
+# carrying two specializations, which is what the write path writes for them.
+FORMAT_CONTRACT_VERSION = "18"
 
 
 def stamped_by_a_newer_product(recorded: str) -> bool:
@@ -150,6 +156,7 @@ def build_registry(selection_resolutions: Mapping[str, SelectionMode] | None = N
     # Before the ensure step, which would otherwise report a schema this step brings in line as customised.
     registry.register(SourceEvidenceDeclarationsStep())
     registry.register(AssuranceClearanceDeclarationStep())
+    registry.register(SpecializationValueDeclarationStep())
     registry.register(DefaultSchemataEnsureStep())
     registry.register(DefaultDocumentTypesEnsureStep())
     registry.register(OrdinalEnumDeclarationStep())
