@@ -1,4 +1,5 @@
 import { Schema } from 'effect'
+import { RelationshipStandingSchema } from './connections'
 import { pageFields } from './page'
 
 import { TraceTableSchema } from './viewpointTrace'
@@ -104,6 +105,8 @@ export const ConnectionItemSummarySchema = Schema.Struct({
   /** A derived connection's witnesses, unordered: the key its chain is read by, one connection at a
    * time, where one is shown (`useWitnessChain`). Empty for a modelled connection. */
   via_connection_ids: Schema.Array(Schema.String),
+  /** A modelled connection's standing in the ontology; null for one the execution derived. */
+  relationship_standing: Schema.NullOr(RelationshipStandingSchema),
 })
 export type ConnectionItemSummary = typeof ConnectionItemSummarySchema.Type
 

@@ -6,13 +6,14 @@ recursion and leaf checks each independently readable.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Literal
 
 from src.domain.modules.module_catalog import ModuleCatalog
 from src.domain.ontology_representation.attribute_scales import ORDINAL_KIND, ordinal_scales_match
 from src.domain.ontology_representation.ontology_types import EntityTypeInfo
+from src.domain.relationships.relationship_standing import RelationshipStanding
 from src.domain.viewpoints.viewpoint_criteria import (
     NUMERIC_OPERATORS,
     ORDERED_ATTRIBUTE_TYPES,
@@ -74,6 +75,9 @@ class RegistrySnapshot:
     entity_type_infos: Mapping[str, EntityTypeInfo] = field(default_factory=dict)
     depth_cap: int = 4
     derivation_catalog: ModuleCatalog | None = None
+    relationship_standing: Callable[[str, str, str], RelationshipStanding] | None = None
+    """The connection catalogue's classification of a relationship by source type, target type and
+    connection type — what an execution's modelled connection rows say their standing by."""
     derivation_max_hops: int = 4
     derivation_max_relationships: int = 2000
     derivation_time_budget_seconds: float = 2.0

@@ -7,6 +7,7 @@ import type { ConnectionItemSummary } from '../../domain'
 import { friendlyEntityName } from '../views/GraphExploreView.helpers'
 import { modelServiceKey } from '../keys'
 import { useWitnessChain } from '../composables/useWitnessChain'
+import DerivedMark from './DerivedMark.vue'
 
 /** Detail-panel content for a selected graph edge: type, endpoints, description, and —
  * for a derived connection — its provenance (certainty, modeled hop count, and the
@@ -69,7 +70,9 @@ watch(
     <span
       v-if="!isDerived"
       class="detail-value"
-    >modeled connection</span>
+    >modeled connection<template v-if="summary?.relationship_standing === 'derived'">
+      · <DerivedMark />
+    </template></span>
     <span
       v-else
       class="detail-value"

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Literal, TypedDict, get_args
+from typing import Any, Literal, NotRequired, TypedDict, get_args
 
 #: What a read's body is a function of, beyond the request's own arguments.
 #:
@@ -87,6 +87,9 @@ class EntityContextConnection(TypedDict):
     target_scope: str
     other_entity_id: str
     direction: ConnectionDirection
+    relationship_standing: NotRequired[Literal["direct", "derived"] | None]
+    """Whether the ontology holds the relationship directly or derives it; stated by the read that has
+    the connection catalogue in hand, and absent from one that has not."""
 
 
 class EntityContextConnections(TypedDict):

@@ -5,9 +5,10 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from src.application.modeling.stored_relationship_standing import StoredStanding, stored_standing
 from src.application.viewpoints.execution_result import MatrixAxisIds
 from src.application.viewpoints.ports import RepositoryReadAccess
-from src.domain.ontology_representation.artifact_types import EntityRecord
+from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.domain.viewpoints.viewpoint_condition_validation import RegistrySnapshot
 from src.domain.viewpoints.viewpoint_criteria_evaluation import evaluate_entity_criteria
 from src.domain.viewpoints.viewpoint_witness_steps import WitnessStep, order_witness_steps
@@ -60,3 +61,18 @@ def ordered_witness_chain(
     if not via_connection_ids or len(records) != len(via_connection_ids):
         return ()
     return order_witness_steps(source, target, records)
+
+
+def modelled_standing(
+    connection: ConnectionRecord | None, read_access: RepositoryReadAccess, registries: RegistrySnapshot,
+) -> StoredStanding | None:
+    """Whether the ontology holds a modelled connection's relationship directly or derives it.
+
+    None for a connection the execution derived — it has no record — and where the snapshot carries
+    no connection catalogue to ask.
+    """
+    if connection is None or registries.relationship_standing is None:
+        return None
+    return stored_standing(
+        registries.relationship_standing, read_access, connection.source, connection.target, connection.conn_type
+    )

@@ -16,7 +16,9 @@ import { useMutation } from '../composables/useMutation'
 import { useConnectionMetadata } from '../composables/useConnectionMetadata'
 import { metadataWireValues } from '../lib/connectionMetadataValues'
 import { multiplicityProblem } from '../../domain/multiplicity'
+import { refusalReason, relationshipTypeChoices } from '../../domain/relationshipTypeChoices'
 import ConnectionMetadataFields from './ConnectionMetadataFields.vue'
+import DerivedMark from './DerivedMark.vue'
 import EntitySearchInput from './EntitySearchInput.vue'
 
 const props = defineProps<{
@@ -80,13 +82,17 @@ const tgtMultError = computed(() => multiplicityProblem(tgtMultInput.value))
 const pairQuery = useQuery<OntologyPair, RepoError>()
 const addMutation = useMutation<WriteResult, RepoError>()
 
-const connTypeOptions = computed((): string[] => {
+/** What the ontology answers for the pair, narrowed to the section's own types: the offered ones a
+ * model may store — a derived one among them marked — and the derived ones it may not, with the reason. */
+const choices = computed(() => {
   const pair = pairQuery.data.value
-  if (!pair) return []
-  return props.direction === 'symmetric'
-    ? pair.connection_types.filter((ct) => props.symmetricConnTypes.has(ct))
-    : [...pair.connection_types]
+  if (!pair) return { offered: [], refused: [] }
+  return relationshipTypeChoices(
+    pair, props.direction === 'symmetric' ? (type) => props.symmetricConnTypes.has(type) : undefined,
+  )
 })
+const connTypeOptions = computed((): string[] => choices.value.offered.map((choice) => choice.type))
+const selectedChoice = computed(() => choices.value.offered.find((choice) => choice.type === connTypeSelected.value))
 
 watch(() => pairQuery.data.value, (pair) => {
   if (!pair || props.initialConnType) return
@@ -111,7 +117,10 @@ const addError = computed(() =>
     : addMutation.errorMessage.value,
 )
 
-pairQuery.run(svc.getOntologyPair(props.entityType, props.typeKey))
+// The pair in the order the relationship will run: an incoming one starts at the other type.
+pairQuery.run(props.direction === 'incoming'
+  ? svc.getOntologyPair(props.typeKey, props.entityType)
+  : svc.getOntologyPair(props.entityType, props.typeKey))
 
 const onSelectTarget = (id: string, name: string) => {
   selectedTarget.value = { id, name }
@@ -157,14 +166,37 @@ const confirmAdd = () => {
           Select connection type...
         </option>
         <option
-          v-for="ct in connTypeOptions"
-          :key="ct"
-          :value="ct"
+          v-for="choice in choices.offered"
+          :key="choice.type"
+          :value="choice.type"
         >
-          {{ ct.replace('archimate-', '') }}
+          {{ choice.type.replace('archimate-', '') }}{{ choice.derived ? ' (derived)' : '' }}
         </option>
       </select>
     </div>
+    <p
+      v-if="selectedChoice?.derived"
+      class="type-note"
+      data-testid="connection-type-derived"
+    >
+      <DerivedMark />
+      {{ selectedChoice.follows ? `It stands for ${selectedChoice.follows}.` : 'The ontology lets a model store it.' }}
+    </p>
+    <details
+      v-if="choices.refused.length"
+      class="type-note"
+      data-testid="connection-types-refused"
+    >
+      <summary>{{ choices.refused.length }} derived, not stored in the model</summary>
+      <ul class="refused">
+        <li
+          v-for="choice in choices.refused"
+          :key="choice.type"
+        >
+          <strong>{{ choice.type.replace('archimate-', '') }}</strong> — {{ refusalReason(choice) }}
+        </li>
+      </ul>
+    </details>
     <div
       v-else
       class="state-msg"
@@ -255,6 +287,9 @@ const confirmAdd = () => {
 <style scoped>
 .state-msg { color: var(--muted); padding: 4px 0; font-size: 13px; }
 .add-meta { margin-bottom: 6px; }
+.type-note { margin: 0 0 6px; font-size: 11.5px; line-height: 1.4; color: var(--muted); }
+.type-note summary { cursor: pointer; }
+.refused { margin: 4px 0 0; padding-left: 16px; }
 .state-msg--error { color: var(--danger); }
 .mult-label { font-size: 11px; color: var(--muted); white-space: nowrap; }
 .mult-input {

@@ -114,7 +114,7 @@ describe('buildConnectionSummaryIndex', () => {
   it('joins each connection summary onto its source/target/type key', () => {
     const derived = {
       id: 'derived::x', type: 'archimate-serving', source: 'ENT@A', target: 'ENT@B',
-      certainty: 'certain' as const, hops: 2, via_connection_ids: ['c1', 'c2'], witness_steps: [],
+      certainty: 'certain' as const, hops: 2, relationship_standing: null, via_connection_ids: ['c1', 'c2'], witness_steps: [],
     }
     const index = buildConnectionSummaryIndex([derived])
     expect(index.get(edgeStyleKey('ENT@A', 'ENT@B', 'archimate-serving'))?.hops).toBe(2)
@@ -137,7 +137,7 @@ describe('projectionByItemId', () => {
 
 describe('buildConnectionStyleIndex', () => {
   it('joins a connection style back onto its source/target/type key', () => {
-    const connections = [{ id: 'CON@ab', type: 'archimate-serving', source: 'ENT@A', target: 'ENT@B', certainty: null, hops: null, via_connection_ids: [], witness_steps: [] }]
+    const connections = [{ id: 'CON@ab', type: 'archimate-serving', source: 'ENT@A', target: 'ENT@B', certainty: null, hops: null, relationship_standing: null, via_connection_ids: [], witness_steps: [] }]
     const projection = repositoryProjection({
       items: [occurrence({ item_id: 'CON@ab', item_kind: 'connection', style: { edge_color: 'critical' } })],
     })
@@ -146,7 +146,7 @@ describe('buildConnectionStyleIndex', () => {
   })
 
   it('omits connections absent from the projection', () => {
-    const connections = [{ id: 'CON@ab', type: 'archimate-serving', source: 'ENT@A', target: 'ENT@B', certainty: null, hops: null, via_connection_ids: [], witness_steps: [] }]
+    const connections = [{ id: 'CON@ab', type: 'archimate-serving', source: 'ENT@A', target: 'ENT@B', certainty: null, hops: null, relationship_standing: null, via_connection_ids: [], witness_steps: [] }]
     expect(buildConnectionStyleIndex(connections, null).size).toBe(0)
   })
 })

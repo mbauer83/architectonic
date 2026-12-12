@@ -292,7 +292,7 @@ def test_connection_to_dict_resolves_live_endpoint_names(engagement_root: Path, 
     gui_state.init_state(repo, engagement_root, enterprise_root)
 
     conn = repo.find_connections_for(src_id)[0]
-    payload = gui_state.connection_to_dict(conn)
+    payload = gui_state.connection_to_dict(conn, process_runtime_catalogs().connections.relationship_standing)
 
     assert payload["source_name"] == "Source Display Name"
     assert payload["target_name"] == "Target Display Name"

@@ -9,6 +9,7 @@ import { useConnectionMetadata } from '../composables/useConnectionMetadata'
 import { metadataInputValue, metadataWireValues } from '../lib/connectionMetadataValues'
 import { multiplicityProblem } from '../../domain/multiplicity'
 import ConnectionMetadataFields from './ConnectionMetadataFields.vue'
+import DerivedMark from './DerivedMark.vue'
 
 const props = defineProps<{ connection: ConnectionRowView; guidance: AuthoringGuidance | null }>()
 const emit = defineEmits<{ saved: []; cancel: [] }>()
@@ -93,6 +94,13 @@ const save = () => {
 
 <template>
   <div class="edit-form">
+    <p
+      v-if="connection.relationship_standing === 'derived'"
+      class="standing"
+      data-testid="connection-edit-standing"
+    >
+      <DerivedMark /> The ontology derives this relationship from a chain of direct ones and lets a model store it.
+    </p>
     <label class="field-label">
       Description
       <textarea
@@ -164,6 +172,7 @@ const save = () => {
 <style scoped>
 .edit-form {
   margin: 4px 0 8px; padding: 10px; background: var(--hover); border: 1px solid var(--border); border-radius: 6px; }
+.standing { margin: 0 0 8px; font-size: 11.5px; color: var(--muted); }
 .field-label { display: grid; gap: 4px; font-size: 11px; color: var(--text-2); }
 .description {
   resize: vertical; padding: 6px 8px; border: 1px solid var(--border-strong); border-radius: 5px; font: inherit; }

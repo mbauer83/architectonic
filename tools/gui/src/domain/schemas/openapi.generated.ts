@@ -9996,6 +9996,8 @@ export interface components {
             hops: number | null;
             /** Id */
             id: string;
+            /** Relationship Standing */
+            relationship_standing: ("direct" | "derived") | null;
             /** Source */
             source: string;
             /** Target */
@@ -10099,6 +10101,11 @@ export interface components {
          *     ``gar_artifact_id`` appears only when the target was reached through a global-artifact
          *     reference: ``target`` is then the enterprise entity the reference stands for, and this is the
          *     reference itself — a client that needs to edit the proxy rather than the referent needs both.
+         *
+         *     ``relationship_standing`` says how the ontology regards the relationship between the two ends'
+         *     types: ``direct``, or ``derived`` — one that stands for a chain of direct relationships and that
+         *     the ontology lets a model store. Null where the ontology classifies it as neither, as for a
+         *     relation a diagram type owns.
          */
         ConnectionSummary: {
             /** Artifact Id */
@@ -10118,6 +10125,8 @@ export interface components {
             metadata: {
                 [key: string]: unknown;
             };
+            /** Relationship Standing */
+            relationship_standing?: ("direct" | "derived") | null;
             /** Source */
             source: string;
             /** Source Name */
@@ -10232,6 +10241,8 @@ export interface components {
              * @description POSIX path relative to the repository that contains the artifact.
              */
             path: string;
+            /** Relationship Standing */
+            relationship_standing?: ("direct" | "derived") | null;
             /** Source */
             source: string;
             /** Source Artifact Type */
@@ -11378,6 +11389,11 @@ export interface components {
             metadata: {
                 [key: string]: unknown;
             };
+            /**
+             * Relationship Standing
+             * @enum {string}
+             */
+            relationship_standing?: "direct" | "derived";
             /** Source */
             source: string;
             /** Source Alias */

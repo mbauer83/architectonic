@@ -262,6 +262,10 @@ class ContextConnection(Closed):
     #: being restated here. It was declared in this file and nowhere else, which put the closed set on
     #: the delivery side of a boundary whose application side decides it.
     direction: ConnectionDirection
+    #: How the ontology regards the relationship between the two ends' types: held directly, or
+    #: derived from a chain of direct relationships. The one field here that may be absent: a relation
+    #: the ontology classifies as neither has none.
+    relationship_standing: Literal["direct", "derived"] | None = None
 
 
 class EntityContextConnectionGroups(NullsOmitted):

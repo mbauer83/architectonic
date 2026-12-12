@@ -150,6 +150,6 @@ def diagram_entity_discovery(
         "items": [item for item in (found.items if found else []) if str(item["artifact_id"]) not in excluded],
         "next_cursor": found.next_cursor if found else None,
         "total": found.total if found else 0,
-        "candidate_connections": candidate_connections_for_entities(repo, included),
+        "candidate_connections": candidate_connections_for_entities(repo, included, catalogs),
         "suggested_entities": hop_suggestions(repo, included, catalogs, max_hops=max_hops, limit_per_hop=limit),
     }

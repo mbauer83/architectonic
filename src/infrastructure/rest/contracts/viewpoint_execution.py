@@ -71,6 +71,10 @@ class ConnectionItemSummaryResponse(Closed):
     certainty: Literal["certain", "potential"] | None
     hops: int | None
     via_connection_ids: list[str]
+    #: A modelled connection only: whether the ontology holds the relationship directly or derives it
+    #: from a chain of direct ones. Null for a connection the execution derived, and for one the
+    #: ontology classifies as neither.
+    relationship_standing: Literal["direct", "derived"] | None
 
 
 class MatrixAxisIdsResponse(Closed):

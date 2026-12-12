@@ -136,6 +136,7 @@ def build_registry_snapshot(
         symmetric_connection_types=symmetric_connection_types,
         entity_type_infos=runtime_catalogs.ontology.all_entity_types(),
         derivation_catalog=runtime_catalogs.module_catalog,
+        relationship_standing=runtime_catalogs.connections.relationship_standing,
         derivation_max_hops=derivation_max_hops,
         derivation_max_relationships=derivation_max_relationships,
         derivation_time_budget_seconds=derivation_time_budget_seconds,

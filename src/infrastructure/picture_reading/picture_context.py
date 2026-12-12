@@ -23,6 +23,7 @@ from src.application._diagram_entity_extraction import (
 )
 from src.application.artifacts.parsing import extract_declared_puml_aliases
 from src.application.entity_type_predicates import is_internal_entity_type
+from src.application.modeling.stored_relationship_standing import with_standing
 from src.application.puml_relation_parsing import explicit_relation_ends
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.application.verification._verifier_contribution_runner import held_record_scopes_from_catalogs
@@ -215,7 +216,9 @@ def picture_context_payload(
         # rather than derived, because a hand-laid body may call an element something its record
         # does not — and an editor that cannot see that would revert it on the first save.
         "drawn_labels": drawn_labels_by_instance(puml, diagram_entities, in_picture),
-        "candidate_connections": repo.candidate_connections_for_entities(reached),
+        "candidate_connections": with_standing(
+            repo.candidate_connections_for_entities(reached), catalogs.connections.relationship_standing, repo
+        ),
         "suggested_entities": hop_suggestions(repo, reached, catalogs, max_hops=2, limit_per_hop=25),
         "explicit_connection_pairs": [list(pair) for pair in sorted(explicit_pairs)],
         "generation": version.generation,

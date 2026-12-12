@@ -9,6 +9,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Literal
 
+from src.application.modeling.stored_relationship_standing import StoredStanding
 from src.application.viewpoints.trace_pipeline import TraceTable
 from src.domain.viewpoints.viewpoint_aggregation import AggregationSummary
 from src.domain.viewpoints.viewpoint_target_population import TargetPopulationSummary
@@ -61,6 +62,10 @@ class ConnectionItemSummary:
     """Derived connections only: the modelled connections the derivation rests on — the key its
     witness chain is read by, one connection at a time, by whoever shows it. The ordered chain is not
     carried here: stated on every row it was most of an execution's bytes."""
+    relationship_standing: StoredStanding | None = None
+    """Modelled connections only: whether the ontology holds the relationship directly or derives it from
+    a chain of direct ones. None for a connection the execution derived — `certainty` says that — and
+    for one the ontology classifies as neither."""
 
 
 @dataclass(frozen=True)

@@ -51,7 +51,7 @@ def picture_sources(catalogs: RuntimeCatalogs) -> PictureSources:
         repo_root=s.maybe_engagement_root(),
         registry=lambda: s.get_write_deps(catalogs)[1],
         entity_row=lambda rec: s.entity_to_summary(rec, standing=standing()(standing_subject(rec))),
-        connection_row=s.connection_to_dict,
+        connection_row=lambda rec: s.connection_to_dict(rec, catalogs.connections.relationship_standing),
     )
 
 

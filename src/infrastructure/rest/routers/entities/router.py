@@ -15,6 +15,7 @@ from src.application.artifacts.schema import load_attribute_schema
 from src.application.artifacts.source_citations import citing_artifact_ids
 from src.application.modeling.proposal_composition import composed_view
 from src.application.modeling.proposal_standing import standing_subject
+from src.application.modeling.stored_relationship_standing import with_standing
 from src.application.read_models import EntityContextReadModel
 from src.application.response_shaping import page_body
 from src.application.runtime_catalogs import RuntimeCatalogs
@@ -223,6 +224,11 @@ def read_entity_context(
         )
         context["entity"]["advice"] = element_advice(entity_rec, repo, catalogs).as_payload(roots=repo.repo_roots)
         context["entity"]["attribute_links"] = _attribute_links(entity_rec, catalogs)
+    grouped = context["connections"]
+    with_standing(
+        (*grouped["outbound"], *grouped["inbound"], *grouped["symmetric"]),
+        catalogs.connections.relationship_standing, repo,
+    )
     return context
 
 

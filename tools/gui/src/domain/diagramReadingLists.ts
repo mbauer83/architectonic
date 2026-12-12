@@ -33,6 +33,7 @@ export interface ModelRelation {
   readonly source_name: string
   readonly target_name: string
   readonly conn_type: string
+  readonly relationship_standing?: 'direct' | 'derived' | null
 }
 
 /** A relation the model has for the selection and this diagram does not draw. */
@@ -46,6 +47,8 @@ export interface NotDrawnRow {
   readonly otherDrawn: boolean
   readonly type: string
   readonly way: Way
+  /** Whether the ontology derives the relation rather than holding it directly. */
+  readonly derived: boolean
 }
 
 /** The model's relations for *selection* that are not drawn, one step out, as far as *reach* shows. */
@@ -68,7 +71,7 @@ export const notDrawnOf = (input: {
     return [{
       id: relation.artifact_id, here: fromHere ? relation.source : relation.target, other,
       otherName: fromHere ? relation.target_name : relation.source_name, otherDrawn: input.drawnEntities.has(other),
-      type: relation.conn_type, way,
+      type: relation.conn_type, way, derived: relation.relationship_standing === 'derived',
     }]
   })
 }

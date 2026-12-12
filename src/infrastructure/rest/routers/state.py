@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from src.application.modeling.enterprise_reference import through_proxy
 from src.application.modeling.proposal_standing import PendingProposal, pending_reader, standing_reader
+from src.application.modeling.stored_relationship_standing import RELATIONSHIP_STANDING, StandingOf, stored_standing
 from src.application.repository_confinement import is_enterprise_owned, repository_path
 from src.application.verification._issue_serialization import diagnostic_text, served_write_verification
 from src.domain.baseline_standing import BASELINE_STANDING, BaselineStanding
@@ -170,10 +171,11 @@ def resolve_gar(artifact_id: str) -> tuple[str, bool]:
     return (artifact_id, False) if repo is None else through_proxy(artifact_id, repo)
 
 
-def connection_to_dict(c: ConnectionRecord) -> dict[str, Any]:
+def connection_to_dict(c: ConnectionRecord, standing_of: StandingOf) -> dict[str, Any]:
     """A connection with both ends as a reader names them: an end at a promoted element's proxy is shown as the
     enterprise element it stands for. The target's proxy stays named in `gar_artifact_id`, which the GUI reads
-    to address the proxy-backed relation."""
+    to address the proxy-backed relation. *standing_of* is the connection catalogue's classification, by which
+    the row says whether the relationship is direct or derived."""
     repo = whole_repo()
     resolved_source, _source_via_gar = resolve_gar(c.source)
     resolved_target, via_gar = resolve_gar(c.target)
@@ -201,6 +203,9 @@ def connection_to_dict(c: ConnectionRecord) -> dict[str, Any]:
         "metadata": dict(c.attributes),
         "source_name": src_name,
         "target_name": tgt_name,
+        RELATIONSHIP_STANDING: (
+            stored_standing(standing_of, repo, c.source, c.target, c.conn_type) if repo is not None else None
+        ),
     }
     if via_gar:
         d["gar_artifact_id"] = c.target

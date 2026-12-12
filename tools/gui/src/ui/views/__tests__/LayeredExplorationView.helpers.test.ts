@@ -8,13 +8,13 @@ const entity = (id: string): EntityItemSummary => ({
   status: 'draft', version: '1', column_values: null, anchor_modeled_distance: null, matched_via_derived_hops: null,
 })
 const conn = (overrides: Partial<ConnectionItemSummary>): ConnectionItemSummary => ({
-  id: 'c', type: 'archimate-serving', source: 'a', target: 'b', certainty: null, hops: null, via_connection_ids: [], ...overrides,
+  id: 'c', type: 'archimate-serving', source: 'a', target: 'b', certainty: null, hops: null, relationship_standing: null, via_connection_ids: [], ...overrides,
 })
 
 describe('buildRenderGraph', () => {
   it('renders every entity as a node and every non-rejected connection as an edge', () => {
     const modeled = conn({ id: 'm1', source: 'a', target: 'b' })
-    const potential = conn({ id: 'd1', source: 'a', target: 'c', certainty: 'potential', via_connection_ids: ['x'] })
+    const potential = conn({ id: 'd1', source: 'a', target: 'c', certainty: 'potential', relationship_standing: null, via_connection_ids: ['x'] })
     const review = initialCandidateReview([modeled, potential])
     const graph = buildRenderGraph([entity('a'), entity('b'), entity('c')], [modeled, potential], review)
     expect(graph.nodes.map((n) => n.id)).toEqual(['a', 'b', 'c'])
@@ -22,7 +22,7 @@ describe('buildRenderGraph', () => {
   })
 
   it('includes a derived edge once the user accepts it', () => {
-    const potential = conn({ id: 'd1', source: 'a', target: 'c', certainty: 'potential', via_connection_ids: ['x'] })
+    const potential = conn({ id: 'd1', source: 'a', target: 'c', certainty: 'potential', relationship_standing: null, via_connection_ids: ['x'] })
     let review = initialCandidateReview([potential])
     review = withDecision(review, candidateKeyFor(potential), 'accepted')
     const graph = buildRenderGraph([entity('a'), entity('c')], [potential], review)
@@ -33,7 +33,7 @@ describe('buildRenderGraph', () => {
 describe('derivedCandidates', () => {
   it('returns only connections with a non-null certainty', () => {
     const modeled = conn({ id: 'm1' })
-    const derived = conn({ id: 'd1', certainty: 'certain', via_connection_ids: ['x'] })
+    const derived = conn({ id: 'd1', certainty: 'certain', relationship_standing: null, via_connection_ids: ['x'] })
     expect(derivedCandidates([modeled, derived])).toEqual([derived])
   })
 })

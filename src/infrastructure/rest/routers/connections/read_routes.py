@@ -61,16 +61,20 @@ def register_connection_read_routes(router: APIRouter) -> None:
         page: PageQuery,
         direction: Literal["any", "outbound", "inbound"] = "any",
         conn_type: str | None = None,
+        catalogs: RuntimeCatalogs = Depends(runtime_catalogs_dependency),
     ) -> dict[str, Any]:
         """One page of the connections touching `entity_id`, by artifact id. `conn_type` filters by connection type."""
         conns = s.get_repo().find_connections_for(entity_id, direction=direction, conn_type=conn_type)
         cut = page_in_order(conns, key=by_artifact_id, request=page)
-        return {**page_body(cut), "items": [s.connection_to_dict(c) for c in cut.items]}
+        standing_of = catalogs.connections.relationship_standing
+        return {**page_body(cut), "items": [s.connection_to_dict(c, standing_of) for c in cut.items]}
 
     @router.post("/api/connections/among", tags=[TAG_CONNECTIONS],
         summary="Connections with both endpoints in a set of entities",
         response_model=ConnectionListResponse)
-    def get_connections_among(body: ConnectionsAmongRequest) -> dict[str, Any]:
+    def get_connections_among(
+        body: ConnectionsAmongRequest, catalogs: RuntimeCatalogs = Depends(runtime_catalogs_dependency),
+    ) -> dict[str, Any]:
         """The model's connections among these entities — the induced subgraph over the set.
 
         What a picture of a set of elements draws without being told: a connection with one
@@ -92,7 +96,8 @@ def register_connection_read_routes(router: APIRouter) -> None:
             if (connection := repo.get_connection(connection_id)) is not None
         ]
         cut = page_in_order(found, key=by_artifact_id, request=body.page_request())
-        return {**page_body(cut), "items": [s.connection_to_dict(connection) for connection in cut.items]}
+        standing_of = catalogs.connections.relationship_standing
+        return {**page_body(cut), "items": [s.connection_to_dict(c, standing_of) for c in cut.items]}
 
     @router.get("/api/search", tags=[TAG_ENTITIES], summary="Keyword search over artifacts",
         response_model=KeywordSearchResponse)

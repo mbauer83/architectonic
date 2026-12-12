@@ -35,6 +35,12 @@ describe('the relations the model has and the diagram does not draw', () => {
     expect(notDrawnOf(input)[1].otherName).toBe('NEAR')
   })
 
+  it('says which undrawn relation the ontology derives, as the model read states it', () => {
+    const stated = [{ ...relation('d', 'sel', 'far'), relationship_standing: 'derived' as const }, relation('p', 'sel', 'x')]
+    expect(notDrawnOf({ ...input, candidates: stated }).map((row) => [row.id, row.derived]))
+      .toEqual([['d', true], ['p', false]])
+  })
+
   it('follows the reach: none incoming hides what leads here', () => {
     expect(notDrawnOf({ ...input, reach: { incoming: 0, outgoing: 1 } }).map((row) => row.id)).toEqual(['out', 'assoc'])
     expect(notDrawnOf({ ...input, reach: { incoming: 0, outgoing: 0 } })).toEqual([])

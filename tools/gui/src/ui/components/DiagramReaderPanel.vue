@@ -17,6 +17,7 @@ import { toGlyphKey } from '../lib/glyphKey'
 import { connectionTypeLabel } from '../../domain/connectionTypeLabel'
 import ArchimateTypeGlyph from './ArchimateTypeGlyph.vue'
 import ReadingFlowToggle from './ReadingFlowToggle.vue'
+import DerivedMark from './DerivedMark.vue'
 import ReadingReachControl from './ReadingReachControl.vue'
 
 const props = defineProps<{
@@ -189,6 +190,7 @@ const notDrawnGroups = computed(() => NOT_DRAWN_WAYS
             <span class="ent-name">{{ row.otherName }}</span>
             <span class="ent-sub">
               {{ connectionTypeLabel(row.type) }}{{ row.otherDrawn ? '' : ' · not on this diagram' }}
+              <DerivedMark v-if="row.derived" />
             </span>
           </li>
         </ul>

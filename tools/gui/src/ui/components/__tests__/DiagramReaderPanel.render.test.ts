@@ -129,4 +129,17 @@ describe('the Reading panel', () => {
     button('[aria-label="Clear the reading"]').click()
     expect(events.map(([name]) => name)).toEqual(['frame', 'copy', 'clear'])
   })
+
+  it('marks a not-drawn relation the ontology derives, and no other', () => {
+    const rows = [
+      { id: 'r1', here: 'S', other: 'X', otherName: 'Entity', otherDrawn: true, type: 'archimate-serving',
+        way: 'outgoing', derived: true },
+      { id: 'r2', here: 'S', other: 'Y', otherName: 'Other', otherDrawn: true, type: 'archimate-composition',
+        way: 'outgoing', derived: false },
+    ]
+    const { host } = mount({ notDrawn: rows })
+    const marked = (id: string) =>
+      host.querySelector(`[data-testid="reader-not-drawn-${id}"] [data-testid="derived-mark"]`) !== null
+    expect([marked('r1'), marked('r2')]).toEqual([true, false])
+  })
 })

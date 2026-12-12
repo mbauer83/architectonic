@@ -9,7 +9,7 @@ const entity = (id: string): EntityItemSummary => ({
 })
 
 const connection = (id: string, source: string, target: string, certainty: 'certain' | 'potential' | null = null): ConnectionItemSummary => ({
-  id, type: 'archimate-serving', source, target, certainty, hops: null, via_connection_ids: [],
+  id, type: 'archimate-serving', source, target, certainty, hops: null, relationship_standing: null, via_connection_ids: [],
 })
 
 const aggregation: AggregationSummary = {

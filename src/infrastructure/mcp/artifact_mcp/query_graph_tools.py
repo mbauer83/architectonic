@@ -3,6 +3,7 @@ from typing import Literal
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
 from src.application.modeling.enterprise_reference import through_proxy
+from src.application.modeling.stored_relationship_standing import RELATIONSHIP_STANDING, stored_standing
 from src.application.response_shaping import hoisted_page_body
 from src.domain.ontology_representation.artifact_types import ConnectionRecord
 from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, SortKey, page_after
@@ -52,6 +53,8 @@ def register_query_graph_tools(mcp: MCPServer) -> None:
             "connection, and next_cursor, when not null, is passed back as cursor for the next page. "
             "A field every row on the page has alike (the source of an outbound list, say) is stated "
             "once in every_row instead of on each row. "
+            "relationship_standing says whether the ontology holds the relationship directly ('direct') or "
+            "derives it from a chain of direct ones ('derived'); a relation it classifies as neither has none. "
             "fields: optional list of keys to project — e.g. "
             "['source','target','source_name','target_name','conn_type'] for fast dedup checks."
             "\n\nAccepts both full (PREFIX@epoch.random.slug) and short (PREFIX@epoch.random) form."
@@ -91,6 +94,7 @@ def register_query_graph_tools(mcp: MCPServer) -> None:
             limit=page_size("artifact_query_find_connections_for", limit), cursor=cursor,
         )
 
+        standing_of = process_runtime_catalogs().connections.relationship_standing
         out: list[dict[str, object]] = []
         for c in page.items:
             d = repo.read_artifact(c.artifact_id, mode="summary")
@@ -108,6 +112,8 @@ def register_query_graph_tools(mcp: MCPServer) -> None:
                     d["source_name"] = src_summary.name
                 if tgt_summary is not None:
                     d["target_name"] = tgt_summary.name
+                if (standing := stored_standing(standing_of, repo, c.source, c.target, c.conn_type)) is not None:
+                    d[RELATIONSHIP_STANDING] = standing
                 out.append(project_artifact_record(d, fields))
         # A field the caller named stays on the row: it asked for it there.
         return hoisted_page_body(page, out, keep=_IDENTITY | frozenset(fields or ()))

@@ -16,7 +16,7 @@ const ROW = {
   target_id: null,
   certainty: null,
   hops: null,
-  via_connection_ids: [],
+  relationship_standing: null, via_connection_ids: [],
   derived_match_hops: null,
   column_values: null,
 }
@@ -52,7 +52,7 @@ describe('ProjectedOccurrenceSchema', () => {
       target_id: 'ENT@b',
       certainty: 'potential',
       hops: 2,
-      via_connection_ids: ['CON@a-x', 'CON@x-b'],
+      relationship_standing: null, via_connection_ids: ['CON@a-x', 'CON@x-b'],
     })
     expect(decoded.certainty).toBe('potential')
     expect(decoded.hops).toBe(2)

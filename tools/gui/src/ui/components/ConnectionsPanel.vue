@@ -15,6 +15,7 @@ import ConnectionAssociationsPanel from './ConnectionAssociationsPanel.vue'
 import ConnectionAddForm from './ConnectionAddForm.vue'
 import ConnectionEditForm from './ConnectionEditForm.vue'
 import ConnectionRemoveModal from './ConnectionRemoveModal.vue'
+import DerivedMark from './DerivedMark.vue'
 import PermittedButton from './PermittedButton.vue'
 import { useArtifactWrites } from '../composables/useArtifactWrites'
 
@@ -226,6 +227,7 @@ const removeModal = ref<InstanceType<typeof ConnectionRemoveModal> | null>(null)
             >
               <div class="conn-item">
                 <span class="conn-type-badge">{{ c.conn_type.replace('archimate-', '') }}</span>
+                <DerivedMark v-if="c.relationship_standing === 'derived'" />
                 <span
                   v-for="spec in c.specializations"
                   :key="spec"

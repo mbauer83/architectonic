@@ -12,6 +12,8 @@ from src.application.modeling.diagram_kind_palette import (
     diagram_kind_connection_types,
     diagram_kind_entity_types,
 )
+from src.application.modeling.stored_relationship_standing import with_standing
+from src.application.read_models import EntityContextConnection
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.ontology_representation.artifact_types import DiagramRecord, EntityRecord
@@ -47,8 +49,13 @@ def diagram_entities_and_puml(
     return drawn_entities(picture_sources(catalogs), diag_rec, puml), puml
 
 
-def candidate_connections_for_entities(repo: Any, entity_ids: list[str]) -> list[dict[str, Any]]:
-    return repo.candidate_connections_for_entities(entity_ids)
+def candidate_connections_for_entities(
+    repo: Any, entity_ids: list[str], catalogs: RuntimeCatalogs
+) -> list[EntityContextConnection]:
+    """The model's connections among and around *entity_ids*, each saying whether it is direct or derived."""
+    return with_standing(
+        repo.candidate_connections_for_entities(entity_ids), catalogs.connections.relationship_standing, repo
+    )
 
 
 def diagram_context_payload(diag_rec: DiagramRecord, catalogs: RuntimeCatalogs) -> dict[str, Any]:

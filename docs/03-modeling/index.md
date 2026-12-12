@@ -106,6 +106,13 @@ relationships a model may store. A stored one is valid, and the advice says what
 the model also holds that chain between the same two elements, in which case the stored relationship
 repeats it.
 
+Every read of a connection says the same in one field, `relationship_standing`: `direct`, or `derived`.
+The connection lists and the entity context of the REST API carry it, as do
+`artifact_query_find_connections_for`, `artifact_query_read_artifact` and the modelled connections of a
+viewpoint execution. A relation the ontology classifies as neither, such as one a diagram type owns, has
+none. In the GUI a derived relationship carries a small *derived* mark where connections are listed: on
+an element's page, in the Reading panel and in the relationship editor.
+
 A derived relationship outside that list is refused when written. The refusal names the direct
 relationships it follows from, as alternatives where there are several, so the model can state those
 instead. A relationship ArchiMate derives nowhere between the two types is refused with the permitted

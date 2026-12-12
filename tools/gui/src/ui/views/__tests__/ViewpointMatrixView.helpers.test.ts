@@ -10,7 +10,7 @@ import { occurrence, repositoryProjection } from './projectionFixtures'
 
 const conn = (overrides: Partial<ConnectionItemSummary> = {}): ConnectionItemSummary => ({
   id: 'c1', type: 'serving', source: 'a', target: 'b',
-  certainty: null, hops: null, via_connection_ids: [], ...overrides,
+  certainty: null, hops: null, relationship_standing: null, via_connection_ids: [], ...overrides,
 })
 
 const entity = (id: string): EntityItemSummary => ({

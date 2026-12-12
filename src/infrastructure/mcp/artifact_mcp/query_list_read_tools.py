@@ -11,6 +11,7 @@ from src.application.modeling.proposal_standing import (
     standing_reader,
     standing_subject_by_id,
 )
+from src.application.modeling.stored_relationship_standing import RELATIONSHIP_STANDING, stored_standing
 from src.application.record_sorting import SUMMARY_SORT_ATTRS, ordered_listing
 from src.application.repository_confinement import is_enterprise_owned
 from src.application.response_contract import Detail
@@ -212,6 +213,8 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
             "heading, or one of a diagram's `sections` (`puml`, or a key of its record such as "
             "diagram-entities). Both kinds list their `sections`; a diagram too large to read whole is read "
             "section by section."
+            "\n\nA connection states its relationship_standing: 'direct', or 'derived' where the ontology "
+            "derives the relationship from a chain of direct ones."
             "\n\nDiagram-only entities (host_diagram_id present): no standalone file; "
             "lives inside that diagram's diagram-entities only. "
             "Edit via artifact_edit_diagram on the owning diagram."
@@ -252,6 +255,12 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
             # Both ends as REST shows them: an end at a promoted element's proxy is the element it stands for.
             for end in ("source", "target"):
                 result[end] = through_proxy(str(result.get(end) or ""), repo)[0]
+            standing = stored_standing(
+                process_runtime_catalogs().connections.relationship_standing,
+                repo, str(result["source"]), str(result["target"]), str(result.get("conn_type") or ""),
+            )
+            if standing is not None:
+                result[RELATIONSHIP_STANDING] = standing
         if result.get("record_type") == "diagram" and (diagram := repo.get_diagram(resolved_id)) is not None:
             result = diagram_as_read(result, diagram.extra, section)
         result["repo_scope"] = repo_scope

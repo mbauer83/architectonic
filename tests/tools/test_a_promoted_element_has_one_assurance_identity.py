@@ -225,6 +225,6 @@ def test_rest_shows_a_relations_source_as_the_element_too(index: Any, monkeypatc
     monkeypatch.setattr(state, "whole_repo", lambda: index)
     [outgoing] = [c for c in index.list_connections() if c.source == PROXY]
 
-    shown = state.connection_to_dict(outgoing)
+    shown = state.connection_to_dict(outgoing, process_runtime_catalogs().connections.relationship_standing)
 
     assert (shown["source"], shown["target"]) == (ORIGINAL, LOCAL)

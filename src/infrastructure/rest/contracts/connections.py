@@ -11,7 +11,7 @@ itself would issue one request per row against data the server already had in ha
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import Field
 
@@ -25,6 +25,11 @@ class ConnectionSummary(Closed):
     ``gar_artifact_id`` appears only when the target was reached through a global-artifact
     reference: ``target`` is then the enterprise entity the reference stands for, and this is the
     reference itself — a client that needs to edit the proxy rather than the referent needs both.
+
+    ``relationship_standing`` says how the ontology regards the relationship between the two ends'
+    types: ``direct``, or ``derived`` — one that stands for a chain of direct relationships and that
+    the ontology lets a model store. Null where the ontology classifies it as neither, as for a
+    relation a diagram type owns.
     """
 
     artifact_id: str
@@ -42,6 +47,7 @@ class ConnectionSummary(Closed):
     source_name: str
     target_name: str
     gar_artifact_id: str | None = None
+    relationship_standing: Literal["direct", "derived"] | None = None
 
 
 class ConnectionListResponse(PageEnvelope):

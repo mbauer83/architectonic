@@ -223,7 +223,9 @@ class TestConnectionToDict:
         repo = ArtifactRepository(shared_artifact_index([eng]), scope=UNRESTRICTED)
         s.init_state(repo, eng, None)
         conn = _make_connection()
-        result = s.connection_to_dict(conn)
+        from src.infrastructure.app_bootstrap import process_runtime_catalogs
+
+        result = s.connection_to_dict(conn, process_runtime_catalogs().connections.relationship_standing)
         assert result["artifact_id"] == conn.artifact_id
         assert result["conn_type"] == "archimate-association"
         assert "source_name" in result

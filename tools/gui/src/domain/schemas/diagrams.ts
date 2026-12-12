@@ -5,7 +5,7 @@ import { DiagramLayoutSchema } from './diagramLayout'
 import { HandDrawnSchema } from './handDrawn'
 import { DiagramPurposeSchema, PurposeEntrySchema } from './purposeLines'
 import { ViewpointApplicationSchema } from './viewpoints'
-import { EntityContextConnectionSchema } from './connections'
+import { EntityContextConnectionSchema, RelationshipStandingSchema } from './connections'
 import { EntityDisplayInfoSchema } from './entities'
 import { pageFields } from './page'
 
@@ -190,6 +190,7 @@ export const DiagramContextConnectionSchema = Schema.Struct({
   specializations: Schema.Array(Schema.String),
   metadata: Schema.Record({ key: Schema.String, value: Schema.Unknown }),
   gar_artifact_id: Schema.optional(Schema.String),
+  relationship_standing: Schema.optional(RelationshipStandingSchema),
 })
 export type DiagramContextConnection = typeof DiagramContextConnectionSchema.Type
 

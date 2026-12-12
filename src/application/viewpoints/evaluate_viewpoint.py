@@ -31,7 +31,7 @@ from src.application.viewpoints.projection_retention import (
 from src.application.viewpoints.reference_report_cache import cached_reference_report
 from src.application.viewpoints.repository_projection import project_repository
 from src.application.viewpoints.result_aggregation import aggregation_for_result
-from src.application.viewpoints.result_summaries import matrix_axis_ids
+from src.application.viewpoints.result_summaries import matrix_axis_ids, modelled_standing
 from src.application.viewpoints.trace_execution import evaluate_declared_trace_table
 from src.application.viewpoints.viewpoint_resolution import (
     UnknownViewpointSlugError as UnknownViewpointSlugError,  # re-exported: this module is the facade
@@ -247,6 +247,7 @@ def evaluate_viewpoint(
                 certainty=item.certainty,
                 hops=item.hops,
                 via_connection_ids=item.via_connection_ids,
+                relationship_standing=modelled_standing(connection, read_access, registries),
             )
         )
     connection_summaries.sort(key=lambda summary: summary.id)

@@ -1,6 +1,14 @@
 import { Schema } from 'effect'
 
 /**
+ * How the ontology regards a stored relationship between its two ends' types: held directly, or
+ * derived from a chain of direct relationships. A relation the ontology classifies as neither — one a
+ * diagram type owns, say — carries none.
+ */
+export const RelationshipStandingSchema = Schema.Literal('direct', 'derived')
+export type RelationshipStanding = typeof RelationshipStandingSchema.Type
+
+/**
  * One connection as the list read serves it, both endpoints resolved.
  *
  * The endpoint names, the association list, the specialization list and the metadata map are
@@ -29,6 +37,7 @@ export const ConnectionRecordSchema = Schema.Struct({
   /** Present only when the target was reached through a global-artifact reference: `target` is then
    *  the enterprise entity the reference stands for, and this is the reference itself. */
   gar_artifact_id: Schema.optional(Schema.NullOr(Schema.String)),
+  relationship_standing: Schema.optional(Schema.NullOr(RelationshipStandingSchema)),
 })
 export type ConnectionRecord = typeof ConnectionRecordSchema.Type
 
@@ -81,6 +90,7 @@ export const EntityContextConnectionSchema = Schema.Struct({
    * here: a symmetric relation has no source-or-target answer, and a reader that treats the
    * value as free text has to reinvent that rule. */
   direction: Schema.Literal('outbound', 'inbound', 'symmetric'),
+  relationship_standing: Schema.optional(Schema.NullOr(RelationshipStandingSchema)),
 })
 export type EntityContextConnection = typeof EntityContextConnectionSchema.Type
 
@@ -113,6 +123,7 @@ export type ConnectionRowView = {
   readonly src_multiplicity?: string | null
   readonly tgt_multiplicity?: string | null
   readonly metadata?: Readonly<Record<string, unknown>>
+  readonly relationship_standing?: RelationshipStanding | null
 }
 
 // ── Diagram preview result ────────────────────────────────────────────────────
