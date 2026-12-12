@@ -1,6 +1,6 @@
 """Frontmatter schemata are configurable per file type, and core-required fields survive that.
 
-verifies: REQ@1712870400.pSvaRl
+verifies: REQ@1797117175.RWaGs8w
 
 This entry sat in `UNVERIFIED_REQUIREMENTS` as a *decision* — the register recorded that the product
 "configures document frontmatter per doc-type and entity/connection attributes per specialization — two
@@ -15,8 +15,8 @@ Neither. The requirement is implemented as written, and reading the code says so
 * `check_frontmatter_schema` is called for `entity` (`artifact_verifier`), for `outgoing`
   (`_verifier_outgoing`) and for `diagram` (`artifact_verifier`, both diagram branches) — the three
   file types the requirement's own file convention names.
-* The fourth, documents, is `.arch-repo/documents/{abbr}.json`, exactly as the requirement's
-  Implementation section states, and is what `REQ@1777369067.3cJ1Yi` verifies.
+* The fourth, documents, is `.arch-repo/documents/{abbr}.json`, as the requirement's Implementation
+  section stated; `test_artifact_document_schema.py` verifies it.
 * Extend-only holds because the core fields are not enforced *through* the JSON Schema at all:
   `check_required_fields(fm, ENTITY_REQUIRED | OUTGOING_FILE_REQUIRED | DIAGRAM_REQUIRED, …)` runs
   beside it and raises E021 regardless of what the configured schema says. A schema that drops
@@ -64,7 +64,7 @@ def _write_frontmatter_schema(repo_root: Path, file_type: str, schema: dict[str,
     )
 
 
-@pytest.mark.verifies("REQ@1712870400.pSvaRl")
+@pytest.mark.verifies("REQ@1797117175.RWaGs8w")
 @pytest.mark.parametrize(("file_type", "_core"), FILE_TYPES, ids=[t for t, _ in FILE_TYPES])
 def test_each_file_type_has_its_own_configurable_frontmatter_schema(
     tmp_path: Path, file_type: str, _core: frozenset[str]
@@ -87,7 +87,7 @@ def test_each_file_type_has_its_own_configurable_frontmatter_schema(
             assert load_frontmatter_schema(tmp_path, other) is None, other
 
 
-@pytest.mark.verifies("REQ@1712870400.pSvaRl")
+@pytest.mark.verifies("REQ@1797117175.RWaGs8w")
 def test_an_absent_schema_is_a_free_schema_rather_than_a_refusal(tmp_path: Path) -> None:
     """The requirement's stated default. A repository with no schemata validates nothing extra, which
     is what makes the mechanism adoptable one file type at a time."""
@@ -95,7 +95,7 @@ def test_an_absent_schema_is_a_free_schema_rather_than_a_refusal(tmp_path: Path)
         assert load_frontmatter_schema(tmp_path, file_type) is None, file_type
 
 
-@pytest.mark.verifies("REQ@1712870400.pSvaRl")
+@pytest.mark.verifies("REQ@1797117175.RWaGs8w")
 @pytest.mark.parametrize(("file_type", "core"), FILE_TYPES, ids=[t for t, _ in FILE_TYPES])
 def test_a_configured_schema_adds_a_constraint_the_verifier_reports(
     tmp_path: Path, file_type: str, core: frozenset[str]
@@ -116,7 +116,7 @@ def test_a_configured_schema_adds_a_constraint_the_verifier_reports(
     assert any("x-owning-team" in issue.message for issue in result.issues), result.issues
 
 
-@pytest.mark.verifies("REQ@1712870400.pSvaRl")
+@pytest.mark.verifies("REQ@1797117175.RWaGs8w")
 @pytest.mark.parametrize(("file_type", "core"), FILE_TYPES, ids=[t for t, _ in FILE_TYPES])
 def test_a_custom_field_the_schema_permits_is_accepted(
     tmp_path: Path, file_type: str, core: frozenset[str]
@@ -143,7 +143,7 @@ def test_a_custom_field_the_schema_permits_is_accepted(
     assert result.issues == [], [(i.code, i.message) for i in result.issues]
 
 
-@pytest.mark.verifies("REQ@1712870400.pSvaRl")
+@pytest.mark.verifies("REQ@1797117175.RWaGs8w")
 @pytest.mark.parametrize(("file_type", "core"), FILE_TYPES, ids=[t for t, _ in FILE_TYPES])
 def test_a_schema_that_drops_a_core_field_cannot_make_it_optional(
     tmp_path: Path, file_type: str, core: frozenset[str]
@@ -172,7 +172,7 @@ def test_a_schema_that_drops_a_core_field_cannot_make_it_optional(
         assert field in result.issues[0].message, (field, result.issues[0].message)
 
 
-@pytest.mark.verifies("REQ@1712870400.pSvaRl")
+@pytest.mark.verifies("REQ@1797117175.RWaGs8w")
 def test_the_shipped_defaults_cover_exactly_these_three_file_types(tmp_path: Path) -> None:
     """The mechanism is only "per file type" if a fresh repository gets one schema per file type.
 

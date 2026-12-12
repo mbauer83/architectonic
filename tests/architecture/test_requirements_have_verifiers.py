@@ -135,8 +135,8 @@ def _short(identifier: str) -> str:
 #: It is *mechanically maintained* even though it is hand-authored: every constituent must itself be
 #: verified for the parent to count, so a child that loses its verifier fails the parent too, and
 #: `test_every_composition_names_requirements_the_model_has` catches a constituent that stops existing.
-#: What that buys is a dependency graph instead of six opaque entries — right now every unresolved
-#: parent traces back to exactly two roots, `pSvaRl` and `NfAmrl`.
+#: What that buys is a dependency graph instead of opaque entries: when this map was written, every
+#: unresolved parent traced back to exactly two roots.
 COMPOSED_REQUIREMENTS: dict[str, tuple[str, ...]] = {
     # "grouping three specific discovery mechanisms: semantic full-text search, metadata-based
     # querying, and graph-based relationship discovery" — named, in that order, in its own prose.
@@ -148,17 +148,15 @@ COMPOSED_REQUIREMENTS: dict[str, tuple[str, ...]] = {
     # "a parent requirement grouping: write-access-only-via-tools ... and GUI exploration and
     # authoring for humans".
     "REQ@1712870400.5PPAX3": ("REQ@1712870400.m117_R", "REQ@1712870400.NfAmrl"),
-    # "the frontmatter (one per file type) and the attribute profile (per specialization ...)".
-    "REQ@1777369633.UoHGZy": ("REQ@1712870400.pSvaRl", "REQ@1712870400.6ZR3nk"),
-    # Prose is one line ("specific aspects of diagrams should be configurable"), so the constituents
-    # come from what it aggregates: the per-file-type frontmatter, and datatype diagram authoring.
-    "REQ@1777370410.qpOBOQ": ("REQ@1712870400.pSvaRl", "REQ@1781704600.TbcGSB"),
-    # Likewise: the four things it aggregates are what "extensible & configurable" means here.
+    # Prose is one line ("aspects ... should be configurable & extensible"), so the constituents come
+    # from what it aggregates: the declarative modelling vocabulary, schema-governed artifact content,
+    # versioned two-level configuration, pluggable diagram types, and datatype diagram authoring.
     "REQ@1777369404.aDohcf": (
-        "REQ@1777369067.3cJ1Yi",
-        "REQ@1777369633.UoHGZy",
-        "REQ@1777370410.qpOBOQ",
+        "REQ@1797117175.ofVUmh_",
+        "REQ@1797117175.RWaGs8w",
+        "REQ@1797117175.BATDiBV",
         "REQ@1781976357.A5WgC8",
+        "REQ@1781704600.TbcGSB",
     ),
 }
 
@@ -166,8 +164,8 @@ COMPOSED_REQUIREMENTS: dict[str, tuple[str, ...]] = {
 def _verified_by_composition(directly_verified: set[str]) -> set[str]:
     """Parents every one of whose constituents is verified, resolved to a fixed point.
 
-    A fixed point rather than one pass, because a parent may be a constituent of another parent —
-    `qpOBOQ` is part of `aDohcf`. Iterating until nothing new resolves means the order entries appear
+    A fixed point rather than one pass, because a parent may be a constituent of another parent.
+    Iterating until nothing new resolves means the order entries appear
     in above cannot change the answer, which a single pass would let it do.
     """
     resolved = set(directly_verified)

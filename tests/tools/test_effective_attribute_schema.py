@@ -56,7 +56,7 @@ class TestComputeEffectiveAttributeSchema:
         assert schema is not None
         assert set(schema["properties"]) == {"rationale"}
 
-    @pytest.mark.verifies("REQ@1712870400.6ZR3nk")
+    @pytest.mark.verifies("REQ@1797117175.RWaGs8w")
     def test_specialization_inline_attributes_merge_in(self, tmp_path: Path) -> None:
         spec_catalog = SpecializationCatalog(
             (

@@ -74,7 +74,7 @@ def _write_schema(repo_root: Path, artifact_type: str, schema: dict) -> None:
 
 
 class TestTypedPropertyRoundTrip:
-    @pytest.mark.verifies("REQ@1781886727.m0KjkK")
+    @pytest.mark.verifies("REQ@1797117175.RWaGs8w")
     def test_integer_survives_roundtrip(self, tmp_path: Path) -> None:
         from src.application.artifacts.parsing import parse_entity_content_sections
 
@@ -163,7 +163,7 @@ class TestTypedPropertyRoundTrip:
 
 
 class TestAttributeTypesFrontmatter:
-    @pytest.mark.verifies("REQ@1781886727.m0KjkK")
+    @pytest.mark.verifies("REQ@1797117175.RWaGs8w")
     def test_attribute_types_written_to_frontmatter(self, tmp_path: Path) -> None:
         content = _write_entity(
             tmp_path / "entity.md",

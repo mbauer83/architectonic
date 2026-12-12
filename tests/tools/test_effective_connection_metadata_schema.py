@@ -76,7 +76,7 @@ class TestComputeEffectiveConnectionMetadataSchema:
         assert schema is not None
         assert set(schema["properties"]) == {"cadence"}
 
-    @pytest.mark.verifies("REQ@1712870400.6ZR3nk")
+    @pytest.mark.verifies("REQ@1797117175.RWaGs8w")
     def test_specialization_inline_attributes_merge_in(self, tmp_path: Path) -> None:
         schema, conflicts = compute_effective_connection_metadata_schema(
             tmp_path, "flow", ["deployment-flow"],
