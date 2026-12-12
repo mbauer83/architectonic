@@ -206,7 +206,10 @@ class IncompleteCell(Closed):
 
 
 class AnalysisOutstanding(Closed):
-    unwalked: list[str]
+    unwalked: list[str] = Field(
+        description="Design stressors not walked yet: their `consequence` cell, what the stressor does to the "
+        "design as a whole, is empty. Incidence notes do not make a stressor walked.",
+    )
     without_end_state: list[str]
     without_required_behaviour: list[str]
     without_adaptation: list[str]

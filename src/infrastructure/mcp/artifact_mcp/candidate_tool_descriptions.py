@@ -199,7 +199,9 @@ ANALYSIS_START = (
 ANALYSIS_PROGRESS = (
     "What is unfinished in a stress analysis (stressors not walked, without end state, end states without "
     "required behaviour or adaptation, hits without a note) and coverage hints: design stressors by kind, "
-    "the perspectives (analysis_perspectives) none is written from, and scoped elements no stressor hits."
+    "the perspectives (analysis_perspectives) none is written from, and scoped elements no stressor hits. "
+    "A stressor is walked once its `consequence` cell, what it does to the design as a whole, is written; "
+    "its incidence notes do not count."
 )
 
 ANALYSIS_INCIDENCE = (

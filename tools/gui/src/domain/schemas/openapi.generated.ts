@@ -6599,7 +6599,10 @@ export interface components {
             incomplete_rows: components["schemas"]["IncompleteCell"][];
             /** Unexplained Hits */
             unexplained_hits: string[];
-            /** Unwalked */
+            /**
+             * Unwalked
+             * @description Design stressors not walked yet: their `consequence` cell, what the stressor does to the design as a whole, is empty. Incidence notes do not make a stressor walked.
+             */
             unwalked: string[];
             /** Without Adaptation */
             without_adaptation: string[];
