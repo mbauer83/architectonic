@@ -7,6 +7,9 @@
  * the selection made before was no longer shown, and the window was back at its opening framing.
  *
  * The write is to another diagram, over REST, as another client's would be.
+ *
+ * And when the write is to this diagram, so that the picture read again is another picture, the window stays
+ * where the reader put it: framing every new picture afresh undid the zoom, and with it hid the overview.
  */
 import { expect, test, type Page } from '@playwright/test'
 import { ownedDiagram } from './ownedDiagram'
@@ -18,6 +21,10 @@ const read = ownedDiagram({
 })
 const other = { diagram_type: 'archimate-layered', name: 'Written elsewhere', entity_ids: ['ACT@1712870400.Pp8Qq8.developer'] }
 const written = ownedDiagram(other)
+const redrawnFrom = {
+  diagram_type: 'archimate-layered', name: 'Drawn again with more in it', entity_ids: ['ACT@1712870400.Pp8Qq8.developer'],
+}
+const redrawn = ownedDiagram(redrawnFrom)
 const SHOTS = process.env.B221_SHOTS
 
 const drawn = (page: Page, id: string) => page.locator(`.svg-wrap [data-entity-id^="${id}"]`).first()
@@ -55,4 +62,30 @@ test('the picture is the one that was there, shows its selection, and still sele
   await expect(page.locator('.svg-wrap .svg-selected[data-entity-id^="APP@1776149382"]').first()).toBeVisible()
   await expect(page.locator('.svg-wrap .svg-selected[data-entity-id^="ACT@1712870400"]')).toHaveCount(0)
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/read-again-selects.png` })
+})
+
+test('a window the reader moved stays where it is when the picture is drawn again with more in it', async ({ page }) => {
+  await page.goto(`/diagrams/${encodeURIComponent(redrawn.id())}`)
+  await expect(drawn(page, 'ACT@1712870400')).toBeVisible({ timeout: 30_000 })
+  const host = (await page.getByTestId('diagram-canvas-host').boundingBox())!
+  await page.mouse.move(host.x + 40, host.y + 40)
+  for (let step = 0; step < 8; step += 1) await page.mouse.wheel(0, -300)
+  const overview = page.getByTestId('diagram-overview')
+  await expect(overview).toBeVisible()
+  const zoom = () => page.getByTestId('zoom-percent').textContent()
+  const zoomed = await zoom()
+
+  const answer = await page.request.put(`/api/diagrams/${encodeURIComponent(redrawn.id())}`, {
+    data: {
+      ...redrawnFrom, connection_ids: [], dry_run: false,
+      entity_ids: [...redrawnFrom.entity_ids, 'APP@1776149382.lmO0mp.gui-authoring-tool'],
+    },
+  })
+  expect(answer.ok(), await answer.text()).toBe(true)
+
+  // The picture now drawn holds what was added, so it is another picture than the one zoomed into.
+  await expect(page.locator('.svg-wrap [data-entity-id^="APP@1776149382"]').first()).toBeAttached({ timeout: 30_000 })
+  await expect(overview).toBeVisible()
+  expect(await zoom()).toBe(zoomed)
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/drawn-again-window-kept.png` })
 })

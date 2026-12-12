@@ -36,7 +36,13 @@ export interface DiagramReading {
    * separate condition lists. False while the offer is still loading, so the panel appears when it
    * has something to say. */
   readonly offersAnything: ComputedRef<boolean>
-  /** The rendered picture, sanitized for `v-html`, or `null` while there is none. */
+  /**
+   * The rendered picture, sanitized for `v-html`, or `null` while there is none — and while what the
+   * diagram can be read by has not been answered yet. The reading controls stand above the picture and
+   * are drawn only once that answer says there are any; a picture shown before it moved down the page
+   * when they arrived, under a pointer the reader had already put on it, and the wheel meant for the
+   * picture scrolled the page.
+   */
   readonly svgHtml: ComputedRef<string | null>
   readonly loading: ComputedRef<boolean>
   readonly errorMessage: ComputedRef<string | null>
@@ -45,7 +51,7 @@ export interface DiagramReading {
   readonly adjusting: ComputedRef<boolean>
   /** Draw this diagram and ask what it can be read by. Called once its type is known. */
   readonly begin: () => void
-  /** Forget the picture, before another diagram's arrives. */
+  /** Forget the picture and its offer, before another diagram's arrive. */
   readonly reset: () => void
 }
 
@@ -59,6 +65,10 @@ export const useDiagramReadingLens = (options: {
   const picture = useQuery<string, RepoError>()
   const offer = useQuery<DiagramAttributePanel, RepoError>()
   const lens = ref<ReadingLens>(EMPTY_READING_LENS)
+  /** Whether the offer has been answered, either way, since this diagram was first asked about. Asking
+   * again — the diagram read again after a write — keeps the picture on screen while it runs. */
+  const offerAnswered = ref(false)
+  watch(offer.loading, (loading, was) => { if (was && !loading) offerAnswered.value = true })
   const render = (next: ReadingLens) => picture.run(svc.getDiagramSvg(diagramId.value, next))
 
   // A lens change *is* a re-render, because there is nothing else it could be: the colouring and the
@@ -72,13 +82,15 @@ export const useDiagramReadingLens = (options: {
   watch(diagramId, () => {
     lens.value = EMPTY_READING_LENS
     offer.reset()
+    offerAnswered.value = false
   })
 
   return {
     lens,
     panel: computed(() => offer.data.value ?? null),
     offersAnything: computed(() => offersAnything(panelOffers(offer.data.value ?? null))),
-    svgHtml: computed(() => (picture.data.value ? sanitizeDiagramSvg(picture.data.value) : null)),
+    svgHtml: computed(() => (picture.data.value && offerAnswered.value
+      ? sanitizeDiagramSvg(picture.data.value) : null)),
     loading: computed(() => picture.loading.value),
     errorMessage: computed(() => picture.errorMessage.value),
     adjusting: computed(() => picture.loading.value && !isEmptyLens(lens.value)),
@@ -86,6 +98,10 @@ export const useDiagramReadingLens = (options: {
       render(lens.value)
       offer.run(svc.getDiagramAttributePanel(diagramId.value))
     },
-    reset: picture.reset,
+    reset: () => {
+      picture.reset()
+      offer.reset()
+      offerAnswered.value = false
+    },
   }
 }

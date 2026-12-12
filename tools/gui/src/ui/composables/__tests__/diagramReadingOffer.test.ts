@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Whether a diagram's reading controls are offered at all.
  *
@@ -105,5 +106,57 @@ describe('whether a diagram offers a reading', () => {
       disputed: ['owner'],
     }))
     expect(reading.offersAnything.value).toBe(true)
+  })
+})
+
+/**
+ * The reading controls stand above the picture. A picture shown before the offer was answered moved
+ * down the page when the controls arrived, under a pointer already on it: the wheel meant for the
+ * picture scrolled the page instead.
+ */
+describe('the picture and what it can be read by arrive together', () => {
+  const settle = async () => { for (let turn = 0; turn < 4; turn += 1) await Promise.resolve() }
+
+  it('holds a drawn picture back until the offer is answered', async () => {
+    let answer!: (panel: DiagramAttributePanel) => void
+    const asked = new Promise<DiagramAttributePanel>((resolve) => { answer = resolve })
+    const svc = {
+      getDiagramSvg: vi.fn(() => Effect.succeed('<svg/>')),
+      getDiagramAttributePanel: vi.fn(() => Effect.promise(() => asked)),
+    } as unknown as ModelService
+    const reading = useDiagramReadingLens({ svc, diagramId: computed(() => 'ACT@1.a.some-flow'), drawn: () => true })
+    reading.begin()
+    await settle()
+    expect(reading.svgHtml.value).toBeNull()
+
+    answer(panel())
+    await settle()
+    expect(reading.svgHtml.value).toContain('<svg')
+  })
+
+  it('shows the picture when the offer could not be answered', async () => {
+    const svc = {
+      getDiagramSvg: vi.fn(() => Effect.succeed('<svg/>')),
+      getDiagramAttributePanel: vi.fn(() => Effect.fail({ _tag: 'NotFound' })),
+    } as unknown as ModelService
+    const reading = useDiagramReadingLens({ svc, diagramId: computed(() => 'ACT@1.a.some-flow'), drawn: () => true })
+    reading.begin()
+    await settle()
+    expect(reading.svgHtml.value).toContain('<svg')
+  })
+
+  it('keeps the picture on screen while the diagram is asked about again', async () => {
+    const svc = {
+      getDiagramSvg: vi.fn(() => Effect.succeed('<svg/>')),
+      getDiagramAttributePanel: vi.fn()
+        .mockReturnValueOnce(Effect.succeed(panel()))
+        .mockReturnValue(Effect.never),
+    } as unknown as ModelService
+    const reading = useDiagramReadingLens({ svc, diagramId: computed(() => 'ACT@1.a.some-flow'), drawn: () => true })
+    reading.begin()
+    await settle()
+    reading.begin()
+    await settle()
+    expect(reading.svgHtml.value).toContain('<svg')
   })
 })

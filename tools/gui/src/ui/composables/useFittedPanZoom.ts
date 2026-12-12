@@ -136,8 +136,12 @@ export function useFittedPanZoom(
     sizeSvgToScale()
   }
 
-  /** Frame the picture as it opens (`openingFramingOf`): the framing *Reset view* returns to. */
-  const fitDiagramToViewport = async () => {
+  /**
+   * Reckon the framing the picture opens in (`openingFramingOf`) — the one *Reset view* returns to — and
+   * show it; or, asked to *keep* the window, leave the window as it is and only size the picture to it.
+   */
+  const framed = async (keep: boolean) => {
+    const held: Framing = { scale: scale.value, tx: tx.value, ty: ty.value }
     await nextTick()
     const inputs = framingInputs()
     if (!inputs) return
@@ -149,8 +153,23 @@ export function useFittedPanZoom(
     fitScale.value = framing.scale
     fitTx.value = framing.tx
     fitTy.value = framing.ty
-    apply(framing)
+    apply(keep ? held : framing)
   }
+
+  /** Frame the picture as it opens (`openingFramingOf`): the framing *Reset view* returns to. */
+  const fitDiagramToViewport = () => framed(false)
+
+  /**
+   * Frame a picture that has just arrived. One *drawn again* over the picture that was on screen — the page
+   * read its diagram again after a write, or the reader changed how it is drawn — leaves a window the reader
+   * has moved where it is, at the zoom it has; a window still at the opening framing is framed again, since
+   * the picture may have grown. Either way *Reset view* returns to the framing of the picture now drawn.
+   *
+   * Framing it afresh every time put the reader back at the opening framing whenever anyone wrote anything
+   * that changed the picture: the zoom, the place, and with them the overview, which shows only while part
+   * of the picture is outside the window.
+   */
+  const framePicture = (drawnAgain: boolean) => framed(drawnAgain && isTransformed.value)
 
   // Entering or leaving fullscreen (`useFullscreen`) is a framing request: re-fit even when the view has been
   // transformed, since the whole point of the gesture is to see the picture against the new space.
@@ -302,6 +321,7 @@ export function useFittedPanZoom(
 
   return {
     scale, tx, ty, fitScale, large, canvasStyle, isTransformed, onMouseDown, resetView, fitDiagramToViewport, fitWhole,
+    framePicture,
     windowView, showView, glide, goTo, frame, reveal, toWindow, windowExtent, zoomBy, panBy,
   }
 }

@@ -109,7 +109,7 @@ const deletePanel = ref<InstanceType<typeof DiagramDeletePanel> | null>(null)
 
 onMounted(load)
 
-watch(svgHtml, (svg) => { if (svg) void panZoom.fitDiagramToViewport() })
+watch(svgHtml, (svg, shown) => { if (svg) void panZoom.framePicture(shown !== null) })
 watch(detail, (next) => { if (diagramNeedsSvg(next?.diagram_type)) reading.begin() })
 watch(diagramId, load)
 
