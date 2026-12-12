@@ -1,6 +1,6 @@
 """Private inference helpers for diagram-to-model sync (ArchiMate reconcile path).
 
-All symbols here are consumed by diagram_sync.py only.
+All symbols here are consumed by diagram_sync.py and diagram_model_reconcile.py only.
 """
 
 from __future__ import annotations

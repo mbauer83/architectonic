@@ -30,16 +30,11 @@ from pydantic import BaseModel, ConfigDict, Field
 from src.application.modeling.diagram_revision import refuse_a_stale_write
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.artifact_id import stable_conn_id, stable_id
-from src.infrastructure.diagram_composition import (
-    LAYOUT_AUTOMATIC,
-    DiagramNotStored,
-    DiagramReplacement,
-    each_path,
-    replace_diagram,
-)
+from src.infrastructure.diagram_composition import LAYOUT_AUTOMATIC, DiagramNotStored, DiagramReplacement
 from src.infrastructure.diagram_layout_wire import LayoutPatch
 from src.infrastructure.diagram_part_save import PartsApplied, with_parts_applied
 from src.infrastructure.diagram_part_wire import DiagramPartCommand
+from src.infrastructure.diagram_replacement import each_path, replace_diagram
 from src.infrastructure.diagram_transport_rows import split_diagram_entities
 from src.infrastructure.write.artifact_write.boundary import assert_engagement_write_root
 from src.infrastructure.write.artifact_write.coerce import as_optional_str_list, mapping_entries

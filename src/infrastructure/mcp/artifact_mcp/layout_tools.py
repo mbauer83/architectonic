@@ -17,8 +17,9 @@ from pydantic import Field
 from src.application.modeling.diagram_revision import replaced_revision
 from src.domain.paging import MAX_LIMIT, PageRequest
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
-from src.infrastructure.diagram_composition import DiagramReplacement, each_path, replace_diagram
+from src.infrastructure.diagram_composition import DiagramReplacement
 from src.infrastructure.diagram_layout_wire import ArrangeIntent, LayoutPatch, stated_intents
+from src.infrastructure.diagram_replacement import each_path, replace_diagram
 from src.infrastructure.mcp.artifact_mcp.context import (
     authoritative_callbacks_for,
     repo_cached,

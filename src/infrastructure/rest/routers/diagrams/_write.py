@@ -17,9 +17,9 @@ from src.infrastructure.diagram_composition import (
     DiagramNotStored,
     DiagramReplacement,
     render_composition,
-    replace_diagram,
 )
 from src.infrastructure.diagram_creation import DiagramFiling, create_composed_diagram
+from src.infrastructure.diagram_replacement import replace_diagram
 from src.infrastructure.picture_reading.derived_entities import derived_entity_rows
 from src.infrastructure.purpose_lines_wire import entries_as_stated
 from src.infrastructure.rest.contracts.diagrams import DiagramPreviewResponse

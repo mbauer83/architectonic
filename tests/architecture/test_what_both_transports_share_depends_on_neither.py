@@ -20,7 +20,7 @@ _TRANSPORTS = ("src.infrastructure.rest", "src.infrastructure.mcp")
 def _shared_modules() -> list[Path]:
     return sorted(
         [*_INFRASTRUCTURE.glob("*_wire.py"), _INFRASTRUCTURE / "diagram_composition.py",
-         _INFRASTRUCTURE / "diagram_creation.py"]
+         _INFRASTRUCTURE / "diagram_creation.py", _INFRASTRUCTURE / "diagram_replacement.py"]
     )
 
 

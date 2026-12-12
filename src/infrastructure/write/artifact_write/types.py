@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -29,3 +30,16 @@ class SyncDiagramToModelResult(WriteResult):
     removed_entity_ids: list[str] = field(default_factory=list)
     removed_connection_ids: list[str] = field(default_factory=list)
     deleted_diagram: bool = False
+
+    @classmethod
+    def of(
+        cls, written: WriteResult, *, removed_entity_ids: list[str], removed_connection_ids: list[str],
+        also_warned: Sequence[str] = (),
+    ) -> "SyncDiagramToModelResult":
+        """The refresh that ended in the write *written*, with what it took off the diagram's record and
+        anything it has to say beside the write's own warnings. No refresh deletes a diagram."""
+        return cls(
+            wrote=written.wrote, path=written.path, artifact_id=written.artifact_id, content=written.content,
+            warnings=[*written.warnings, *also_warned], verification=written.verification,
+            removed_entity_ids=removed_entity_ids, removed_connection_ids=removed_connection_ids,
+        )

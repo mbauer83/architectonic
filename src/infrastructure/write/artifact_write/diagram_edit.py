@@ -9,10 +9,8 @@ from src.application.candidate_repository import CandidateRepository
 from src.application.derivation.refresher_reach import refuse_a_derivation_naming_what_the_writer_does_not_read
 from src.application.derivation.stored_parameters import derivations_as_stored
 from src.application.modeling.artifact_write import format_diagram_puml
-from src.application.modeling.artifact_write_layout import ensure_puml_layout, rebuild_puml_layout
 from src.application.repo_path_helpers import diagram_source_root
 from src.application.verification.artifact_verifier import ArtifactVerifier
-from src.domain.diagrams.bindings import scope_entity_ids
 from src.domain.diagrams.diagram_format_version import (
     newer_format_refusal,
     version_to_stamp,
@@ -37,24 +35,17 @@ from ._workspace_id_refusal import refused_for_workspace_ids
 from .boundary import modification_stamp
 from .coerce import as_optional_str_list, mapping_entries
 from .diagram_binding_patch import bindings_of_elements_kept, bindings_restated
-from .diagram_body_drawing import DiagramElements, DrawnBody, body_drawn_from_elements, body_from_supplied_puml
-from .diagram_body_preparation import _restate_generated_declarations, _with_instances_restated
+from .diagram_body_drawing import DiagramElements
 from .diagram_delete import find_diagram_file
+from .diagram_edited_body import RecordedReferences, body_an_edit_stores
 from .diagram_elements import bound_elements, identified_elements
 from .diagram_recorded_entities import (
     CarriedReferences,
-    connections_a_body_draws,
     groupings_without,
     naming_what_was_removed,
-    recorded_entities_a_body_draws,
     stated_or_carried,
 )
-from .diagram_references import (
-    _merge_reference_ids,
-    _prune_unknown_references,
-    diagram_entities_are_authoritative,
-    full_entity_spellings,
-)
+from .diagram_references import full_entity_spellings
 from .diagram_type_facts import declared_rendering_options, is_a_table, written_format_version
 from .diagram_viewpoint_application import applied_viewpoint
 from .enterprise_edit_arguments import (
@@ -235,14 +226,8 @@ def edit_diagram(
     stated_entity_ids_used = full_entity_spellings(entity_ids_used, named_in)
     carried = carried_references or CarriedReferences.stored_in(fm)
     eff_entity_ids_used = stated_entity_ids_used if stated_entity_ids_used is not None else carried.entity_ids
-    # Kept apart on purpose. Merging a caller's own argument with what a new body draws is right;
-    # carrying the *stored* value across a body replacement is the defect — a connection the new body
-    # stopped drawing kept its reference. The two were conflated here, one line above the merge that
-    # then could not tell them apart.
-    stored_connection_ids_used = carried.connection_ids
-    eff_connection_ids_used = (
-        connection_ids_used if connection_ids_used is not None else stored_connection_ids_used
-    )
+    # The stored list is handed on beside the caller's, never instead of it (`RecordedReferences`).
+    eff_connection_ids_used = connection_ids_used if connection_ids_used is not None else carried.connection_ids
 
     # view_derivations: caller replaces; keep existing from file if caller omits
     existing_vd = mapping_entries(fm.get("view_derivations"))
@@ -291,8 +276,6 @@ def edit_diagram(
         fm.get("edge-labels"), None if edge_labels is EDGE_LABELS_UNSET else edge_labels
     )
 
-    # Determine PUML body: drawn from the elements, where they are the diagram's body; else the one supplied.
-    drawn: DrawnBody | None = None
     # Only an edit that states something the picture is drawn from draws it again. Who a view is for,
     # what it answers, its status or its keywords are not drawn; redrawing for them re-derived a
     # scope-bound view from the model as it is now and changed what it drew (B144).
@@ -300,64 +283,24 @@ def edit_diagram(
         diagram_entities, diagram_connections, bindings, view_derivations, authored_groupings, layout,
         manual_layout, name,
     )) or rebuild_layout or edge_labels is not EDGE_LABELS_UNSET or viewpoint is not VIEWPOINT_UNSET
-    if (
-        isinstance(eff_diagram_entities, dict)
-        and puml is None
-        and states_the_drawing
-        and diagram_entities_are_authoritative(verifier, diagram_type)
-    ):
-        elements = DiagramElements(
+    eff_diagram_conns_raw = eff_diagram_connections if isinstance(eff_diagram_connections, list) else None
+    body = body_an_edit_stores(
+        puml=puml, rebuild_layout=rebuild_layout, redraws=states_the_drawing, stored_body=parsed.puml_body,
+        elements=DiagramElements(
             entities=eff_diagram_entities, bindings=bound.bindings, view_derivations=eff_view_derivations,
-            connections=eff_diagram_connections if isinstance(eff_diagram_connections, list) else None,
-            rendering_options=eff_rendering_options,
-        )
-        drawn = body_drawn_from_elements(
-            elements, diagram_type=diagram_type, name=eff_name, repo_root=repo_root, verifier=verifier,
-            edge_labels=eff_edge_labels,
-        )
-        if scope_entity_ids(bound.bindings):
-            # A projection of a scope decides what the diagram draws, and so what it records: what was
-            # stored is what an earlier projection drew. Carried, an entity the model has since moved
-            # out of the scope stayed recorded on a picture that no longer drew it.
-            eff_entity_ids_used, stored_connection_ids_used = stated_entity_ids_used, None
-    elif puml is not None:
-        drawn = body_from_supplied_puml(
-            puml, diagram_type=diagram_type, repo_root=repo_root,
-            arrange=rebuild_puml_layout if rebuild_layout else ensure_puml_layout,
-        )
-    removed_entity_ids: list[str] = []
-    if drawn is not None:
-        puml_body = drawn.puml_body
-        if stated_entity_ids_used is None:  # a stored list follows the new body; a stated one is kept
-            eff_entity_ids_used, removed_entity_ids = recorded_entities_a_body_draws(
-                eff_entity_ids_used, puml_body=puml_body, raw_bindings=bound.raw_bindings, registry=named_in)
-        eff_entity_ids_used = _merge_reference_ids(eff_entity_ids_used, drawn.entity_ids)
-    else:
-        # No body supplied. A sync asked for the picture to be rebuilt, so its generated
-        # ranking is recomputed; every other edit — a rename, a binding, a status change —
-        # leaves the stored body exactly as the author last left it.
-        puml_body = rebuild_puml_layout(parsed.puml_body) if rebuild_layout else parsed.puml_body
-        # Except the generated declarations it inlines, which the author never wrote: a palette or
-        # a line style is the ontology's, and a body that keeps its own copy had no way of hearing
-        # about a change to one. The only route by which a manual-layout diagram hears at all.
-        puml_body = _restate_generated_declarations(puml_body, repo_root, diagram_type)
-
-    # What the *diagram* states about its instances (labels, icons) reaches a rendered body through the
-    # renderer, and a body that arrived already written — supplied, or kept as laid out — only here.
-    puml_body = _with_instances_restated(puml_body, eff_diagram_entities, diagram_type, verifier, eff_entity_ids_used)
-
-    # One reconcile, above both ways a body arrives. They differ only in how the fresh reference set
-    # was obtained — rendered from `diagram-entities`, or read off a supplied `puml` — and both end
-    # by handing it to the same question, so the answer is stated once.
-    eff_connection_ids_used, removed_connection_ids = connections_a_body_draws(
-        drawn, eff_connection_ids_used, caller_supplied=connection_ids_used, stored=stored_connection_ids_used,
-        recorded_entities=eff_entity_ids_used if removed_entity_ids else None)
-
-    # Drop references to entities/connections that no longer exist (e.g. after a rename or
-    # delete) so a stale cached reference cannot leave the diagram permanently unwritable.
-    eff_entity_ids_used, eff_connection_ids_used = _prune_unknown_references(
-        named_in, eff_entity_ids_used, eff_connection_ids_used
+            connections=eff_diagram_conns_raw, rendering_options=eff_rendering_options,
+        ) if isinstance(eff_diagram_entities, dict) else None,
+        diagram_entities=eff_diagram_entities, raw_bindings=bound.raw_bindings,
+        references=RecordedReferences(
+            stated_entity_ids_used, eff_entity_ids_used, connection_ids_used, carried.connection_ids,
+            eff_connection_ids_used,
+        ),
+        name=eff_name, edge_labels=eff_edge_labels, diagram_type=diagram_type, repo_root=repo_root,
+        verifier=verifier, registry=named_in,
     )
+    puml_body, removed_entity_ids, removed_connection_ids = (
+        body.puml_body, body.removed_entity_ids, body.removed_connection_ids)
+    eff_entity_ids_used, eff_connection_ids_used = body.entity_ids_used, body.connection_ids_used
 
     from src.domain.viewpoints.viewpoint_application_parsing import normalize_viewpoint_frontmatter
 
@@ -368,7 +311,6 @@ def edit_diagram(
         else applied_viewpoint(viewpoint, artifact_id=artifact_id, verifier=verifier)
     )
 
-    eff_diagram_conns_raw = eff_diagram_connections if isinstance(eff_diagram_connections, list) else None
     if stated_groupings is None:
         eff_authored_groupings = groupings_without(eff_authored_groupings, removed_entity_ids, warnings)
     if stated_groupings is not None:  # a saved diagram holds no empty box; one stored before is the verifier's

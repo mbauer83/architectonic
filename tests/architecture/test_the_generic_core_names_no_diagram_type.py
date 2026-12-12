@@ -32,6 +32,7 @@ _PYTHON_CORE = (
     "src/application/verification/_verifier_contribution_runner.py",
     "src/domain/diagrams/diagram_format_version.py",
     "src/infrastructure/write/artifact_write/diagram_edit.py",
+    "src/infrastructure/write/artifact_write/diagram_edited_body.py",
     "src/infrastructure/write/artifact_write/diagram.py",
 )
 _GUI = REPO_ROOT / "tools" / "gui" / "src"
