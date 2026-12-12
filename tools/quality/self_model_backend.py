@@ -95,7 +95,8 @@ def committed_guidance_source() -> str:
     """The guidance source the committed settings name, which CI's browser job imports."""
     from src.domain.yaml_documents import parse_yaml
 
-    guidance = (parse_yaml(_COMMITTED_SETTINGS.read_text(encoding="utf-8")) or {}).get("guidance") or {}
+    settings: dict[str, object] = parse_yaml(_COMMITTED_SETTINGS.read_text(encoding="utf-8")) or {}
+    guidance = settings.get("guidance") or {}
     source = guidance.get("default_source") if isinstance(guidance, dict) else None
     if not isinstance(source, str) or not source:
         raise SystemExit(f"{_COMMITTED_SETTINGS} names no guidance.default_source; pass --guidance-source")
@@ -114,10 +115,10 @@ def import_guidance(root: Path, env: dict[str, str], source: str) -> Path:
     from src.domain.yaml_documents import parse_yaml
 
     settings = fixture_workspace.assurance_settings_document(root)
-    document = parse_yaml(settings.read_text(encoding="utf-8")) or {}
+    document: dict[str, dict[str, object]] = parse_yaml(settings.read_text(encoding="utf-8")) or {}
     cache = root / GUIDANCE_CACHE
     document.setdefault("deployment", {})["guidance_cache_root"] = str(cache)
-    settings.write_text(yaml.safe_dump(document, default_flow_style=False), encoding="utf-8")
+    settings.write_text(str(yaml.safe_dump(document, default_flow_style=False)), encoding="utf-8")
     subprocess.run(  # noqa: S603 - fixed argv, no shell
         [sys.executable, "-m", "src.infrastructure.cli.arch_import_guidance", "--source", source],
         cwd=str(root), env=env, check=True, capture_output=True,
