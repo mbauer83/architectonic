@@ -173,6 +173,8 @@ export const TakeBackOutcomeSchema = Schema.Struct({
   taken_back: Schema.Array(TakenBackPromotionSchema),
   skipped: Schema.Array(Schema.Struct({ artifact_id: Schema.String, reason: Schema.String })),
   verification_errors: Schema.Array(Schema.String),
+  /** Whether the notice goes with the act because nothing else on it is left; as a dry run, whether it would. */
+  notice_dismissed: Schema.Boolean,
 })
 export type TakeBackOutcome = typeof TakeBackOutcomeSchema.Type
 

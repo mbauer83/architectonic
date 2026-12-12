@@ -60,6 +60,25 @@ promoted on, and the original of each relation in the list, under `promoted-from
 frontmatter. Taking a rejected promotion back reads that record
 ([Proposing changes](../03-modeling/proposing-changes.md#when-a-reviewer-rejects)).
 
+### An entity the enterprise repository already holds
+
+Where a selected entity matches an enterprise entity of the same type and name, the plan lists it
+under `conflicts`, and `conflict_resolutions` states which version is kept: `accept_enterprise`,
+`accept_engagement`, or `merge` with the merged fields. Whichever is kept, the engagement's entity
+is replaced by a reference to the enterprise entity, named by the enterprise's id for it, and its
+relations follow the rule above:
+
+- a relation whose target the enterprise repository holds goes along and is owned by the
+  enterprise entity;
+- a relation both versions state is kept once. The enterprise's statement stands, except under
+  `accept_engagement`, where the engagement's replaces it. A warning names the statement that is
+  not kept;
+- a relation whose target stays in the engagement is listed under `leaving_relations` and needs
+  its outcome like any other.
+
+Where the engagement already held a reference to the enterprise entity, that reference is used and
+is not rewritten. A warning names each relation whose original could therefore not be recorded.
+
 &nbsp;
 
 ## Saving — engagement

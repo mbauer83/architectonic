@@ -652,13 +652,12 @@ class TestPromotionExecuteOutgoingRewrite:
             content,
             resolve_target=resolver,
             on_leaving=lambda declaration: None,
-            conn_ids={f"{eng_id}---{gar_id}@@archimate-realization"},
         )
 
         assert gar_id not in rewritten
         assert glo_id in rewritten
         assert "archimate-realization" in rewritten
-        assert "archimate-serving" not in rewritten
+        assert "archimate-serving" in rewritten, "a relation whose target the enterprise holds goes along"
 
     def test_stranded_targets_are_left_out_and_reported_to_the_caller(
         self, engagement_root: Path, enterprise_root: Path
@@ -691,7 +690,6 @@ class TestPromotionExecuteOutgoingRewrite:
             content,
             resolve_target=resolver,
             on_leaving=lambda declaration: left_out.append(declaration.target_id),
-            conn_ids=None,  # None = include all; lets stranded targets reach the caller
         )
 
         assert other_eng not in rewritten

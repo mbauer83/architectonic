@@ -18,8 +18,8 @@ from src.domain.paging import page_after
 from src.infrastructure.enterprise_review.change_notice_store import (
     NoSuchNotice,
     clear_notice,
-    shown_notice,
     shown_notices,
+    take_back_shown_notice,
 )
 from src.infrastructure.rest.contracts.change_notices import (
     ChangeNoticeListResponse,
@@ -31,7 +31,6 @@ from src.infrastructure.rest.routers import _served
 from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers._openapi import READ_RESPONSES, TAG_CHANGES, WRITE_RESPONSES
 from src.infrastructure.rest.routers._paging import PageQuery
-from src.infrastructure.write.artifact_write.promotion_take_back import take_back_promotions
 
 router = APIRouter()
 
@@ -77,12 +76,12 @@ class TakeBackBody(BaseModel):
 def take_back(notice_id: str, body: TakeBackBody) -> dict[str, Any]:
     """Restore every artifact the notice names as a rejected promotion to where it lay in the engagement, with
     the relations it had, name it again wherever its reference was named, and remove the reference. Both
-    repositories are verified whole; a finding the act introduced undoes all of it."""
-    repo = s.get_repo()
+    repositories are verified whole; a finding the act introduced undoes all of it. Where the act leaves
+    nothing else on the notice, the notice is dismissed with it (`notice_dismissed`)."""
     try:
-        notice = shown_notice(repo, _engagement(), notice_id)
         return s.authorized_write(
-            "changes_take_back_promotions", take_back_promotions, repo, notice, dry_run=body.dry_run,
+            "changes_take_back_promotions", take_back_shown_notice, s.get_repo(), _engagement(), notice_id,
+            dry_run=body.dry_run,
         ).row()
     except NoSuchNotice as missing:
         raise ApiError(404, "not_found", str(missing)) from missing

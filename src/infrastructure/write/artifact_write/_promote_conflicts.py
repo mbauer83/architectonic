@@ -1,4 +1,11 @@
-"""Conflict handler classes and resolution helpers for the promotion workflow."""
+"""Resolving a promoted entity the enterprise repository already holds: which version of the entity is kept,
+and what becomes of the relations the engagement's entity owned.
+
+Whichever version is kept, the engagement's entity is replaced by a reference to the enterprise's, so its
+relations are held to the rule of every promotion (`promote_leaving_relations`): none is dropped because
+nothing asked. A relation whose target the enterprise holds goes along and is owned by the enterprise entity
+(`carry_owned_relations`); one whose target stays in the engagement has the outcome its plan states.
+"""
 
 from __future__ import annotations
 
@@ -6,77 +13,47 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
+from src.domain.artifact_id import connection_id, stable_id
 from src.infrastructure.write.artifact_write._promote_file_ops import OnLeaving, TargetResolver, rewrite_outgoing
-from src.infrastructure.write.artifact_write.parse_existing import parse_entity_file
+from src.infrastructure.write.artifact_write.parse_existing import (
+    parse_entity_file,
+    parse_outgoing_file,
+    parse_outgoing_text,
+)
 from src.infrastructure.write.artifact_write.promote_to_enterprise import ConflictResolution
+from src.infrastructure.write.artifact_write.relation_carry import CarriedRelation, carry_relations
+from src.infrastructure.write.artifact_write.relation_ownership import OUTGOING_SUFFIX
 
 
 class _ConflictHandler(Protocol):
-    def handle(
-        self,
-        conflict: Any,
-        eng_root: Path,
-        ent_root: Path,
-        registry: Any,
-        result: Any,
-        backups: Any,
-        resolve_target: Any,
-        conn_ids: Any,
-        on_leaving: OnLeaving,
-    ) -> None: ...
+    #: Whether the engagement's statement of a relation replaces the enterprise's where both state it.
+    engagement_wins: bool
+
+    def handle(self, conflict: Any, ent_root: Path, registry: Any, result: Any, backups: Any) -> None: ...
 
 
+@dataclass
 class _AcceptEnterpriseHandler:
-    def handle(
-        self,
-        conflict: Any,
-        eng_root: Path,
-        ent_root: Path,
-        registry: Any,
-        result: Any,
-        backups: Any,
-        resolve_target: Any,
-        conn_ids: Any,
-        on_leaving: OnLeaving,
-    ) -> None:
+    engagement_wins: bool = False
+
+    def handle(self, conflict: Any, ent_root: Path, registry: Any, result: Any, backups: Any) -> None:
         pass
 
 
 @dataclass
 class _AcceptEngagementHandler:
-    def handle(
-        self,
-        conflict: Any,
-        eng_root: Path,
-        ent_root: Path,
-        registry: Any,
-        result: Any,
-        backups: Any,
-        resolve_target: Any,
-        conn_ids: Any,
-        on_leaving: OnLeaving,
-    ) -> None:
-        replace_enterprise_content(
-            conflict, eng_root, ent_root, registry, result, backups, resolve_target, conn_ids, on_leaving,
-        )
+    engagement_wins: bool = True
+
+    def handle(self, conflict: Any, ent_root: Path, registry: Any, result: Any, backups: Any) -> None:
+        replace_enterprise_content(conflict, ent_root, registry, result, backups)
 
 
 @dataclass
 class _MergeHandler:
     merged_fields: dict[str, Any]
+    engagement_wins: bool = False
 
-    def handle(
-        self,
-        conflict: Any,
-        eng_root: Path,
-        ent_root: Path,
-        registry: Any,
-        result: Any,
-        backups: Any,
-        resolve_target: Any,
-        conn_ids: Any,
-        on_leaving: OnLeaving,
-    ) -> None:
+    def handle(self, conflict: Any, ent_root: Path, registry: Any, result: Any, backups: Any) -> None:
         apply_merge(conflict, ent_root, registry, self.merged_fields, result, backups)
 
 
@@ -94,14 +71,10 @@ def build_handler(resolution: ConflictResolution) -> _ConflictHandler | None:
 
 def replace_enterprise_content(
     conflict: Any,
-    eng_root: Path,
     ent_root: Path,
     registry: Any,
     result: Any,
     backups: list[Any],
-    resolve_target: TargetResolver,
-    conn_ids: Any,
-    on_leaving: OnLeaving,
 ) -> None:
     ent_path = registry.find_file_by_id(conflict.enterprise_id)
     eng_path = registry.find_file_by_id(conflict.engagement_id)
@@ -112,19 +85,55 @@ def replace_enterprise_content(
     backups.append((ent_path, ent_path.read_bytes()))
     ent_path.write_text(content, encoding="utf-8")
     result.updated_files.append(str(ent_path.relative_to(ent_root)))
-    eng_outgoing = eng_path.with_suffix(".outgoing.md")
-    if eng_outgoing.exists():
-        ent_outgoing = ent_root / eng_outgoing.relative_to(eng_root)
-        backups.append((ent_outgoing, ent_outgoing.read_bytes() if ent_outgoing.exists() else None))
-        rewritten = rewrite_outgoing(
-            eng_outgoing.read_text(encoding="utf-8"),
-            resolve_target=resolve_target,
-            on_leaving=on_leaving,
-            conn_ids=conn_ids,
-        ).replace(conflict.engagement_id, conflict.enterprise_id, 1)
-        ent_outgoing.parent.mkdir(parents=True, exist_ok=True)
-        ent_outgoing.write_text(rewritten, encoding="utf-8")
-        result.updated_files.append(str(ent_outgoing.relative_to(ent_root)))
+
+
+def carry_owned_relations(
+    conflict: Any,
+    ent_root: Path,
+    registry: Any,
+    result: Any,
+    backups: list[Any],
+    *,
+    resolve_target: TargetResolver,
+    on_leaving: OnLeaving,
+    engagement_wins: bool,
+) -> None:
+    """Give the enterprise entity each relation the engagement's entity owned to a target the enterprise holds.
+
+    A relation both state is one relation: the enterprise's statement stands unless the engagement's version
+    of the entity was accepted, and the statement that is not kept is named in the plan's warnings. A relation
+    whose target stays in the engagement is `on_leaving`'s, as in any promotion."""
+    ent_path = registry.find_file_by_id(conflict.enterprise_id)
+    eng_path = registry.find_file_by_id(conflict.engagement_id)
+    owned = eng_path.with_suffix(OUTGOING_SUFFIX) if eng_path else None
+    if not ent_path or owned is None or not owned.is_file():
+        return
+    named_there = rewrite_outgoing(
+        owned.read_bytes().decode("utf-8"), resolve_target=resolve_target, on_leaving=on_leaving,
+    )
+    held = ent_path.with_suffix(OUTGOING_SUFFIX)
+    stated = {
+        (str(one["connection_type"]), stable_id(str(one["target_entity"])))
+        for one in (parse_outgoing_file(held).connections if held.is_file() else [])
+    }
+    carried: list[CarriedRelation] = []
+    for section in parse_outgoing_text(named_there).connections:
+        conn_type, target = str(section["connection_type"]), str(section["target_entity"])
+        relation = connection_id(conflict.enterprise_id, target, conn_type)
+        if (conn_type, stable_id(target)) in stated:
+            kept, other = ("engagement", "enterprise") if engagement_wins else ("enterprise", "engagement")
+            result.plan.warnings.append(
+                f"Both versions of {conflict.enterprise_name} state the relation {relation}: the {kept}'s "
+                f"statement is kept, the {other}'s is not."
+            )
+            if not engagement_wins:
+                continue
+        carried.append(CarriedRelation(relation, dict(section)))
+    if not carried:
+        return
+    backups.append((held, held.read_bytes() if held.is_file() else None))
+    carry_relations(held, source_entity=conflict.enterprise_id, carried=carried)
+    result.updated_files.append(str(held.relative_to(ent_root)))
 
 
 def apply_merge(

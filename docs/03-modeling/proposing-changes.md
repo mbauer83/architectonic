@@ -147,6 +147,10 @@ changed. A relation whose target the engagement no longer holds is named as not 
 rejected change to an artifact the enterprise repository already held is not a promotion and stays
 as it is.
 
+A notice that names nothing but the promotions taken back is dismissed with the act, and the answer
+says so (`notice_dismissed`). A notice that also names a rejected change, or a promotion that could
+not be taken back, stays until it is dismissed or expires.
+
 A reference written by an earlier release records no origin. For it the place and the relations
 are read from the engagement's git history, from the commit the promotion was made on. Where the
 history does not hold them either, the artifact returns to the path the enterprise repository gave

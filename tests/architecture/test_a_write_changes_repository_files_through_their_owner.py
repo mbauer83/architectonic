@@ -43,7 +43,7 @@ CHANGES_FILES_DIRECTLY: dict[str, tuple[int, str]] = {
     "artifact_write/_group_fs.py": (2, f"group operations — {_NOT_REACHED}"),
     "artifact_write/_cascade_helpers.py": (3, f"deleting a project collection — {_NOT_REACHED}"),
     "artifact_write/_promote_file_ops.py": (9, f"promotion to the enterprise repository — {_NOT_REACHED}"),
-    "artifact_write/_promote_conflicts.py": (3, f"promotion — {_NOT_REACHED}"),
+    "artifact_write/_promote_conflicts.py": (2, f"promotion — {_NOT_REACHED}"),
     "artifact_write/_promote_groups.py": (1, f"promotion — {_NOT_REACHED}"),
     "artifact_write/promote_execute.py": (2, f"promotion — {_NOT_REACHED}"),
     "artifact_write/_admin_commit.py": (3, _ADMINISTERS),

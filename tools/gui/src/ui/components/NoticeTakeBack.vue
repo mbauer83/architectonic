@@ -2,7 +2,8 @@
 /**
  * Taking the rejected promotions of one notice back into this engagement: the button on the notice. It asks
  * first — a dry run says where each artifact would lie again and what becomes of its relations — and writes
- * only when that is confirmed. Every promotion the notice names comes back in the one act.
+ * only when that is confirmed. Every promotion the notice names comes back in the one act, and where that
+ * leaves nothing else on the notice the notice is dismissed with it, which the answer says.
  */
 import { computed, inject, ref } from 'vue'
 import { Effect } from 'effect'
@@ -10,7 +11,7 @@ import { reviewRepositoryKey } from '../keys'
 import type { TakeBackOutcome } from '../../domain/schemas/reviews'
 
 const props = defineProps<{ noticeId: string }>()
-const emit = defineEmits<{ takenBack: [] }>()
+const emit = defineEmits<{ takenBack: [noticeDismissed: boolean] }>()
 
 const repo = inject(reviewRepositoryKey)!
 const outcome = ref<TakeBackOutcome | null>(null)
@@ -22,7 +23,7 @@ const run = async (dryRun: boolean): Promise<void> => {
   failed.value = ''
   try {
     outcome.value = await Effect.runPromise(repo.takeBackPromotions(props.noticeId, { dryRun }))
-    if (outcome.value.executed) emit('takenBack')
+    if (outcome.value.executed) emit('takenBack', outcome.value.notice_dismissed)
   } catch (error) {
     failed.value = error instanceof Error ? error.message : String(error)
   } finally {
@@ -94,6 +95,14 @@ const places: Record<string, string> = {
           {{ error }}
         </li>
       </ul>
+      <p
+        v-if="outcome.notice_dismissed"
+        data-testid="take-back-dismisses"
+      >
+        {{ outcome.executed
+          ? 'Nothing else is left on this notice, so it is dismissed.'
+          : 'Nothing else is left on this notice: taking back dismisses it.' }}
+      </p>
       <p v-if="proposed">
         <button
           type="button"

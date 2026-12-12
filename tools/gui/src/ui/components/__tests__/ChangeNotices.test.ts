@@ -24,7 +24,18 @@ let app: App | null = null
 let host: HTMLDivElement
 const cleared: string[] = []
 
+const taken = { notice_dismissed: true }
+
 const repository = {
+  takeBackPromotions: (id: string, { dryRun }: { dryRun: boolean }) => Effect.succeed({
+    notice_id: id, dry_run: dryRun, executed: !dryRun, verification_errors: [], skipped: [],
+    notice_dismissed: taken.notice_dismissed,
+    taken_back: [{
+      artifact_id: 'DIA@1.b', kind: 'diagram', name: 'Card flow', reference_id: 'GAR@2.c',
+      restored_to: 'diagram-catalog/diagrams/DIA@1.b.card-flow.puml', origin: 'recorded', relations_restored: [],
+      stand_ins_removed: [], not_restored: [], removed_from_enterprise_checkout: true,
+    }],
+  }),
   listChangeNotices: () => Effect.succeed({ items: [NOTICE], next_cursor: null, total: 1 }),
   clearChangeNotice: (id: string) => Effect.sync(() => { cleared.push(id); return NOTICE }),
 } as unknown as ReviewRepository
@@ -41,7 +52,7 @@ const mounted = async (): Promise<HTMLElement> => {
   return host
 }
 
-afterEach(() => { app?.unmount(); app = null; host.remove(); cleared.length = 0 })
+afterEach(() => { app?.unmount(); app = null; host.remove(); cleared.length = 0; taken.notice_dismissed = true })
 
 describe('the notice of a rejection', () => {
   it('says who rejected what, why, and when the notice goes', async () => {
@@ -63,5 +74,33 @@ describe('the notice of a rejection', () => {
 
     expect(cleared).toEqual([NOTICE.notice_id])
     expect(shown.querySelector('[data-testid="change-notice"]')).toBeNull()
+  })
+
+  const takeBack = async (shown: HTMLElement): Promise<void> => {
+    for (const testid of ['take-back-ask', 'take-back-confirm']) {
+      shown.querySelector<HTMLButtonElement>(`[data-testid="${testid}"]`)!.click()
+      await settle()
+    }
+  }
+
+  it('offers no dismissal and names no expiry once a take-back has dismissed it', async () => {
+    const shown = await mounted()
+
+    await takeBack(shown)
+
+    expect(shown.textContent).toContain('Nothing else is left on this notice, so it is dismissed.')
+    expect(shown.querySelector('.change-notice__dismiss')).toBeNull()
+    expect(shown.textContent).not.toContain('This notice goes on')
+    expect(cleared).toEqual([])
+  })
+
+  it('stays to be dismissed where the take-back left something on it', async () => {
+    taken.notice_dismissed = false
+    const shown = await mounted()
+
+    await takeBack(shown)
+
+    expect(shown.querySelector('.change-notice__dismiss')).not.toBeNull()
+    expect(shown.textContent).toContain('This notice goes on 2027-03-08.')
   })
 })

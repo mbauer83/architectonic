@@ -15,7 +15,8 @@ promotion, for every promotion the notice names, in one act:
 
 Both trees are verified whole afterwards. A finding the act introduced undoes all of it; so does a dry run,
 which answers what the act would do, verified. A relation that cannot be restored — its target is gone — is
-named in the answer and does not refuse the act.
+named in the answer and does not refuse the act. The answer also says whether the act leaves nothing on the
+notice (`notice_dismissed`), which is for whoever shows the notice to act on (`change_notice_store`).
 """
 
 from __future__ import annotations
@@ -29,9 +30,10 @@ from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.modeling.change_notices import ChangeNotice
 from src.application.modeling.enterprise_reference import GLOBAL_ARTIFACT_REFERENCE_TYPE, references_by_target
 from src.application.modeling.promotion_provenance import RelationOriginal
+from src.application.modeling.review_units import DecidedChange
 from src.application.repo_path_helpers import all_model_roots
 from src.application.verification.artifact_verifier import ArtifactRegistry
-from src.domain.artifact_id import connection_id, stable_id
+from src.domain.artifact_id import connection_id, parse_connection_id, stable_id
 from src.domain.ontology_representation.artifact_types import EntityRecord
 from src.domain.repository.connection_declaration import ConnectionDeclaration
 from src.infrastructure.artifact_index import notify_paths_changed, shared_artifact_index
@@ -80,6 +82,9 @@ class TakeBackReport:
     #: Rejected artifacts of the notice nothing was done for, each with the reason.
     skipped: list[dict[str, str]] = field(default_factory=list)
     verification_errors: list[str] = field(default_factory=list)
+    #: Whether the notice goes with the act, because every rejection it names is a promotion taken back;
+    #: in a dry run, whether it would.
+    notice_dismissed: bool = False
 
     def row(self) -> dict[str, object]:
         """The report as every surface answers it."""
@@ -177,6 +182,7 @@ def take_back_promotions(
             _take_back(promotion, act, report)
         notify_paths_changed([engagement_root, enterprise_root])
         report.verification_errors = [error for error in _errors(act) if error not in before]
+        report.notice_dismissed = not report.verification_errors and _leaves_nothing(notice, report)
     except Exception:
         _undo(act)
         raise
@@ -184,6 +190,19 @@ def take_back_promotions(
     if not report.executed:
         _undo(act)
     return report
+
+
+def _leaves_nothing(notice: ChangeNotice, report: TakeBackReport) -> bool:
+    """Whether every rejection the notice names came back with the act: a promoted artifact taken back, or a
+    relation owned by one, which is restored with its owner."""
+    back = {stable_id(one.artifact_id) for one in report.taken_back}
+
+    def came_back(change: DecidedChange) -> bool:
+        if change.key.kind == "relation":
+            return parse_connection_id(change.key.artifact_id).src_short in back
+        return stable_id(change.key.artifact_id) in back
+
+    return all(rejected_as == "promotion" and came_back(change) for change, rejected_as in notice.rejected)
 
 
 def _why_not(

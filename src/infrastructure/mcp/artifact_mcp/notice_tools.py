@@ -14,15 +14,14 @@ from src.domain.paging import PageRequest, page_after
 from src.infrastructure.enterprise_review.change_notice_store import (
     NoSuchNotice,
     clear_notice,
-    shown_notice,
     shown_notices,
+    take_back_shown_notice,
 )
 from src.infrastructure.mcp.artifact_mcp.context import repo_cached, resolve_repo_roots, roots_key
 from src.infrastructure.mcp.artifact_mcp.mutation_registration import register_mutation_tool
 from src.infrastructure.mcp.execution_failure import failure
 from src.infrastructure.mcp.read_tool_responses import page_size
 from src.infrastructure.mcp.tool_annotations import DESTRUCTIVE_LOCAL_WRITE, IDEMPOTENT_LOCAL_WRITE, READ_ONLY
-from src.infrastructure.write.artifact_write.promotion_take_back import take_back_promotions
 
 _LIST_DESCRIPTION = (
     "List the rejections of this engagement's proposed work it is still shown: one notice per rejection a "
@@ -47,7 +46,9 @@ _TAKE_BACK_DESCRIPTION = (
     "again, and the reference is removed. dry_run (the default) answers what would happen, verified, and "
     "changes nothing; pass dry_run=false to carry it out. The answer lists taken_back (restored_to, origin "
     "'recorded' | 'history' | 'enterprise_path', relations_restored, stand_ins_removed, not_restored with the "
-    "reason for each), skipped with the reason for each, and verification_errors, any of which undoes the act."
+    "reason for each), skipped with the reason for each, verification_errors, any of which undoes the act, and "
+    "notice_dismissed: true where every artifact the notice names is taken back, so the notice goes with the "
+    "act (in a dry run: would go) and need not be dismissed."
 )
 
 
@@ -84,9 +85,8 @@ def artifact_take_back_promotions(
     notice_id: str, *, dry_run: bool = True, repo_root: str | None = None, enterprise_root: str | None = None,
 ) -> dict[str, Any]:
     del enterprise_root  # read by the mutation manifest, which names both repositories the act writes
-    repo = _repo(repo_root)
     try:
-        return take_back_promotions(repo, shown_notice(repo, _engagement(), notice_id), dry_run=dry_run).row()
+        return take_back_shown_notice(_repo(repo_root), _engagement(), notice_id, dry_run=dry_run).row()
     except NoSuchNotice as missing:
         return failure("not_found", "notice_id", str(missing))
     except ValueError as refused:

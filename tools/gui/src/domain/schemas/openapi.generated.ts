@@ -3035,7 +3035,8 @@ export interface paths {
          * Take the rejected promotions of a notice back into this engagement
          * @description Restore every artifact the notice names as a rejected promotion to where it lay in the engagement, with
          *     the relations it had, name it again wherever its reference was named, and remove the reference. Both
-         *     repositories are verified whole; a finding the act introduced undoes all of it.
+         *     repositories are verified whole; a finding the act introduced undoes all of it. Where the act leaves
+         *     nothing else on the notice, the notice is dismissed with it (`notice_dismissed`).
          */
         post: operations["changes_take_back_promotions"];
         delete?: never;
@@ -21317,6 +21318,11 @@ export interface components {
             dry_run: boolean;
             /** Executed */
             executed: boolean;
+            /**
+             * Notice Dismissed
+             * @description Whether the notice goes with the act, because every artifact it names is a promotion taken back; with `dry_run`, whether it would.
+             */
+            notice_dismissed: boolean;
             /** Notice Id */
             notice_id: string;
             /** Skipped */

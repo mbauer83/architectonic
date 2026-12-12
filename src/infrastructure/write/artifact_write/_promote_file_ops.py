@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shutil
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Callable
 
@@ -11,11 +12,9 @@ import yaml  # type: ignore[import-untyped]
 from src.application.document_links import iter_markdown_links
 from src.application.repo_path_helpers import all_model_roots
 from src.config.repo_paths import DOCS
-from src.domain.artifact_id import connection_id
 from src.domain.repository.connection_declaration import ConnectionDeclaration, connection_sections
 from src.domain.repository.frontmatter import (
     Frontmatter,
-    parse_frontmatter,
     read_frontmatter,
     replace_frontmatter_text,
 )
@@ -32,11 +31,16 @@ def make_target_resolver(
     gar_map: dict[str, str],
     promoted_ids: set[str],
     enterprise_ids: set[str],
+    held_as: Mapping[str, str] | None = None,
 ) -> TargetResolver:
+    """How the enterprise repository names a relation's target, or None for one it does not hold: a reference
+    by the artifact it stands for, a promoted entity the enterprise already holds (`held_as`) by the
+    enterprise's id for it, and an entity promoted or already there by its own."""
     keep_ids = promoted_ids | enterprise_ids
+    held = dict(held_as or {})
 
     def resolve(target_id: str) -> str | None:
-        eid = gar_map.get(target_id)
+        eid = gar_map.get(target_id) or held.get(target_id)
         return eid if eid is not None else (target_id if target_id in keep_ids else None)
 
     return resolve
@@ -195,7 +199,6 @@ def rewrite_outgoing(
     *,
     resolve_target: TargetResolver,
     on_leaving: OnLeaving,
-    conn_ids: set[str] | None = None,
 ) -> str:
     """The relations file as the enterprise repository holds it: each target named as it is there.
 
@@ -203,18 +206,13 @@ def rewrite_outgoing(
     caller decides whether that was agreed, and raises where it was not."""
     reading = read_frontmatter(content)
     start = reading.end if isinstance(reading, Frontmatter) else 0
-    source = parse_frontmatter(content).get("source-entity") if conn_ids is not None else None
     sections = connection_sections(content, start=start)
     if not sections:
         return content
 
     out = [content[:sections[0].start]]
     for section in sections:
-        target_id = section.declaration.target_id
-        if conn_ids is not None and isinstance(source, str):
-            if connection_id(source, target_id, section.declaration.conn_type) not in conn_ids:
-                continue
-        resolved = resolve_target(target_id)
+        resolved = resolve_target(section.declaration.target_id)
         if resolved is None:
             on_leaving(section.declaration)
             continue

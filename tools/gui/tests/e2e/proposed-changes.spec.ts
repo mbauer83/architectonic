@@ -224,6 +224,7 @@ test.describe('a rejected promotion', () => {
   }
   const OUTCOME = {
     notice_id: NOTICE.notice_id, dry_run: true, executed: false, skipped: [], verification_errors: [],
+    notice_dismissed: true,
     taken_back: [{
       artifact_id: 'REQ@1.a.settle-in-a-day', kind: 'entity', name: 'Settle in a day',
       reference_id: 'GAR@2.b.settle-in-a-day', restored_to: 'model/motivation/requirement/REQ@1.a.settle-in-a-day.md',
@@ -254,12 +255,19 @@ test.describe('a rejected promotion', () => {
     const offer = page.getByTestId('notice-take-back')
     await expect(offer).toContainText('Taking back would restore:')
     await expect(offer).toContainText('model/motivation/requirement/REQ@1.a.settle-in-a-day.md')
+    await expect(offer).toContainText('Nothing else is left on this notice: taking back dismisses it.')
     expect(asked).toEqual([true])
 
     await page.getByTestId('take-back-confirm').click()
 
     await expect(offer).toContainText('Taken back into this engagement:')
     expect(asked).toEqual([true, false])
+    // The notice went with the act: it says so, and offers neither a dismissal nor a date it would go on.
+    const notice = page.getByTestId('change-notice')
+    await expect(notice).toContainText('Nothing else is left on this notice, so it is dismissed.')
+    await expect(notice.getByRole('button', { name: 'Dismiss' })).toHaveCount(0)
+    await expect(notice).not.toContainText('This notice goes on')
+    await page.screenshot({ path: 'test-results/notice-dismissed-by-take-back.png' })
   })
 })
 

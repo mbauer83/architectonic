@@ -24,9 +24,10 @@ from src.infrastructure.write.artifact_write.promotion_take_back import take_bac
 from src.infrastructure.write.artifact_write.relation_carry import CarriedRelation, carry_relations
 from src.infrastructure.write.artifact_write.verify import collect_verification_errors
 from tests.support.change_submission_fixtures import reviewer_clone
-from tests.support.git_workflow_fixtures import git
+from tests.support.git_workflow_fixtures import git, write_entity
 from tests.support.promotion_relation_fixtures import (
     DIRECTED,
+    LEFT_BEHIND_END,
     OTHER_DIRECTED,
     PROMOTED,
     SYMMETRIC,
@@ -55,12 +56,14 @@ def _as_a_promotion_wrote_it_before_anything_was_recorded(engagement: Path) -> N
     )
 
 
-def _promote_and_have_it_rejected(workspace, tmp_path: Path, stated: dict[str, str], *, forget: bool = False):
-    """Promote `PROMOTED`, submit it, have a reviewer reject all of it, and answer the notice of that."""
+def _promote_and_have_it_rejected(
+    workspace, tmp_path: Path, stated: dict[str, str], *, forget: bool = False, also: tuple[str, ...] = (),
+):
+    """Promote `PROMOTED` (and `also`), submit it, have a reviewer reject all of it, and answer the notice."""
     client, engagement, enterprise, repo = workspace
-    done = client.post(
-        "/api/promote/execute", json={"entity_ids": [PROMOTED], "relation_outcomes": stated, "dry_run": False},
-    ).json()
+    done = client.post("/api/promote/execute", json={
+        "entity_ids": [PROMOTED, *also], "relation_outcomes": stated, "dry_run": False,
+    }).json()
     assert done["executed"], done
     if forget:
         _as_a_promotion_wrote_it_before_anything_was_recorded(engagement)
@@ -181,3 +184,51 @@ def test_rest_and_mcp_take_back_the_same_way_and_ask_before_they_write(relations
     assert client.post("/api/change-notices/no-such-notice/take-back", json={}).status_code == 404
     unknown = mcp.artifact_take_back_promotions("no-such-notice", repo_root=str(engagement))
     assert unknown["error"]["code"] == "not_found"
+
+
+def _shown(client) -> list[str]:
+    return [one["notice_id"] for one in client.get("/api/change-notices").json()["items"]]
+
+
+def test_a_notice_goes_with_the_take_back_that_leaves_nothing_on_it(relations_workspace, tmp_path: Path) -> None:
+    from src.infrastructure.mcp import mcp_artifact_server as mcp
+
+    client, engagement, enterprise, _repo = relations_workspace
+    notice = _promote_and_have_it_rejected(
+        relations_workspace, tmp_path, {DIRECTED: "downgrade", OTHER_DIRECTED: "leave_behind"},
+    )
+    address = f"/api/change-notices/{notice.notice_id}/take-back"
+
+    asked = client.post(address, json={}).json()
+
+    assert asked["notice_dismissed"] is True, "a dry run says the notice would go"
+    assert _shown(client) == [notice.notice_id], "and leaves it shown"
+
+    done = client.post(address, json={"dry_run": False}).json()
+
+    assert done["executed"] and done["notice_dismissed"] is True
+    assert _shown(client) == []
+    again = mcp.artifact_take_back_promotions(
+        notice.notice_id, repo_root=str(engagement), enterprise_root=str(enterprise),
+    )
+    assert again["error"]["code"] == "not_found", "nothing is shown under the id any more"
+
+
+def test_a_notice_stays_while_something_it_names_is_not_taken_back(relations_workspace, tmp_path: Path) -> None:
+    from src.infrastructure.mcp import mcp_artifact_server as mcp
+
+    client, engagement, enterprise, _repo = relations_workspace
+    notice = _promote_and_have_it_rejected(
+        relations_workspace, tmp_path, {DIRECTED: "downgrade"}, also=(LEFT_BEHIND_END,),
+    )
+    write_entity(engagement, LEFT_BEHIND_END, "Written Again Meanwhile")
+
+    done = mcp.artifact_take_back_promotions(
+        notice.notice_id, dry_run=False, repo_root=str(engagement), enterprise_root=str(enterprise),
+    )
+
+    assert done["executed"], done
+    assert [one["artifact_id"] for one in done["taken_back"]] == [PROMOTED]
+    assert [one["artifact_id"] for one in done["skipped"]] == [LEFT_BEHIND_END]
+    assert done["notice_dismissed"] is False
+    assert _shown(client) == [notice.notice_id]

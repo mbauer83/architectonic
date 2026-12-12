@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Literal
 
+from pydantic import Field
+
 from src.infrastructure.rest.contracts.enterprise_reviews import ChangeKeyResponse
 from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.wire_shape import Closed
@@ -66,6 +68,10 @@ class TakeBackResponse(Closed):
     taken_back: list[TakenBackPromotion]
     skipped: list[SkippedRejection]
     verification_errors: list[str]
+    notice_dismissed: bool = Field(
+        description="Whether the notice goes with the act, because every artifact it names is a promotion taken "
+                    "back; with `dry_run`, whether it would.",
+    )
 
 
 class ChangeNoticeListResponse(PageEnvelope):

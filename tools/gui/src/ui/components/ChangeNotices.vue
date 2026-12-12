@@ -15,6 +15,8 @@ const repo = inject(reviewRepositoryKey)!
 const attention = useChangeAttention()
 const notices = ref<readonly ChangeNotice[]>([])
 const dismissing = ref<string | null>(null)
+/** Notices a take-back dismissed: shown with what the act did until the list is read again. */
+const gone = ref<ReadonlySet<string>>(new Set())
 
 const load = async (): Promise<void> => {
   notices.value = await Effect.runPromise(repo.listChangeNotices()).then((page) => page.items, () => [])
@@ -28,6 +30,10 @@ const dismiss = async (notice: ChangeNotice): Promise<void> => {
   } finally {
     dismissing.value = null
   }
+}
+const takenBack = (notice: ChangeNotice, noticeDismissed: boolean): void => {
+  if (noticeDismissed) gone.value = new Set([...gone.value, notice.notice_id])
+  void attention.refresh()
 }
 const named = (notice: ChangeNotice, as: 'change' | 'promotion') =>
   notice.changes.filter((one) => one.rejected_as === as).map((one) => one.name).join(', ')
@@ -48,6 +54,7 @@ onMounted(() => { void load() })
       <strong>{{ notice.changes.length }} changes were rejected</strong>
       · {{ notice.decided_by }} · {{ notice.decided_at.slice(0, 16).replace('T', ' ') }}
       <button
+        v-if="!gone.has(notice.notice_id)"
         type="button"
         class="change-notice__dismiss"
         :disabled="dismissing === notice.notice_id"
@@ -74,9 +81,12 @@ onMounted(() => { void load() })
     <NoticeTakeBack
       v-if="named(notice, 'promotion')"
       :notice-id="notice.notice_id"
-      @taken-back="attention.refresh()"
+      @taken-back="takenBack(notice, $event)"
     />
-    <p class="change-notice__expiry">
+    <p
+      v-if="!gone.has(notice.notice_id)"
+      class="change-notice__expiry"
+    >
       This notice goes on {{ notice.expires_at.slice(0, 10) }}.
     </p>
   </section>

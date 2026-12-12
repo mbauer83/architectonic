@@ -1,4 +1,4 @@
-"""The rejections this engagement is shown, and the ones it dismissed.
+"""The rejections this engagement is shown, the ones it dismissed, and taking one's promotions back.
 
 Read from the decision records the enterprise checkout last fetched; a decision is this engagement's when it
 names the engagement, or when the review it decided is a branch this deployment published. Which notices were
@@ -22,6 +22,7 @@ from src.domain.repository.repo_layout import RUNTIME_STATE_DIR
 from src.infrastructure.enterprise_review.decision_records import recorded_decisions
 from src.infrastructure.git.enterprise_branch_lifecycle import WORKING_BRANCH_PREFIX
 from src.infrastructure.git.git_repository_state import local_ref_exists
+from src.infrastructure.write.artifact_write.promotion_take_back import TakeBackReport, take_back_promotions
 
 _DISMISSED = "dismissed-change-notices.json"
 
@@ -63,6 +64,18 @@ def clear_notice(repo: ArtifactRepository, engagement: str | None, notice_id: st
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(sorted(_dismissed(root) | {notice_id})), encoding="utf-8")
     return shown
+
+
+def take_back_shown_notice(
+    repo: ArtifactRepository, engagement: str | None, notice_id: str, *, dry_run: bool = True,
+) -> TakeBackReport:
+    """Take the rejected promotions of the notice shown under `notice_id` back, and dismiss the notice where
+    that leaves nothing on it: a notice whose every artifact is the engagement's again has nothing to tell.
+    A notice that also names a rejected change, or a promotion that could not be taken back, stays."""
+    report = take_back_promotions(repo, shown_notice(repo, engagement, notice_id), dry_run=dry_run)
+    if report.executed and report.notice_dismissed:
+        clear_notice(repo, engagement, notice_id)
+    return report
 
 
 def _engagement_root(repo: ArtifactRepository) -> Path | None:

@@ -17,7 +17,7 @@ from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.artifact_index import notify_paths_changed, shared_artifact_index
 from src.infrastructure.git.git_repository_state import current_commit
 from src.infrastructure.verification.verifier_factory import build_artifact_verifier
-from src.infrastructure.write.artifact_write._promote_conflicts import build_handler
+from src.infrastructure.write.artifact_write._promote_conflicts import build_handler, carry_owned_relations
 from src.infrastructure.write.artifact_write._promote_file_ops import (
     TargetResolver,
     copy_entity,
@@ -57,7 +57,6 @@ class _ExecCtx:
     result: PromotionResult
     eng_repo: ArtifactRepository
     resolve_target: TargetResolver
-    conn_ids: set[str]
     resolutions: dict[str, ConflictResolution]
     slug_remap: dict[str, str]
     ent_copied: list[Path] = field(default_factory=list)
@@ -75,21 +74,27 @@ def _copy_entities(ctx: _ExecCtx) -> None:
 
 
 def _apply_entity_conflicts(ctx: _ExecCtx) -> None:
+    """Keep the version of each conflicting entity its resolution names, then give the enterprise entity the
+    relations the engagement's owned: the engagement's entity becomes a reference whichever version is kept."""
     for conflict in ctx.plan.conflicts:
         res = ctx.resolutions.get(conflict.engagement_id)
+        handler = build_handler(res) if res is not None else None
         if res is None:
-            ctx.result.plan.warnings.append(f"No resolution for conflict {conflict.engagement_id} — skipped")
-            continue
-        handler = build_handler(res)
-        if handler is None:
             ctx.result.plan.warnings.append(
-                f"Unrecognised resolution strategy {res.strategy!r} for {conflict.engagement_id} — skipped"
+                f"No resolution for conflict {conflict.engagement_id} — the enterprise version is kept"
             )
-            continue
-        handler.handle(
-            conflict, ctx.engagement_root, ctx.enterprise_root, ctx.registry,
-            ctx.result, ctx.ent_backups, ctx.resolve_target, ctx.conn_ids,
-            refusing_what_was_not_decided(conflict.engagement_id, ctx.plan.leaving_relations),
+        elif handler is None:
+            ctx.result.plan.warnings.append(
+                f"Unrecognised resolution strategy {res.strategy!r} for {conflict.engagement_id} — "
+                "the enterprise version is kept"
+            )
+        else:
+            handler.handle(conflict, ctx.enterprise_root, ctx.registry, ctx.result, ctx.ent_backups)
+        carry_owned_relations(
+            conflict, ctx.enterprise_root, ctx.registry, ctx.result, ctx.ent_backups,
+            resolve_target=ctx.resolve_target,
+            on_leaving=refusing_what_was_not_decided(conflict.engagement_id, ctx.plan.leaving_relations),
+            engagement_wins=handler is not None and handler.engagement_wins,
         )
 
 
@@ -143,10 +148,13 @@ def _accepted_engagement_ids(confs: list[Any], resolutions: dict[str, ConflictRe
 def _replace_promoted_with_gars(ctx: _ExecCtx) -> None:
     plan = ctx.plan
     promoted_on = current_commit(ctx.engagement_root) or ""
-    for eid in list(plan.entities_to_add) + [c.engagement_id for c in plan.conflicts]:
+    # An entity the enterprise already held is referred to by the enterprise's id for it: that is the artifact
+    # the reference stands for, whichever version of it was kept.
+    stands_for = {eid: eid for eid in plan.entities_to_add} | {c.engagement_id: c.enterprise_id for c in plan.conflicts}
+    for eid, enterprise_id in stands_for.items():
         _replace_artifact_with_gar(
             eid, ctx.engagement_root, ctx.eng_repo, ctx.registry, ctx.result, "entity", promoted_on=promoted_on,
-            leaving=[one for one in plan.leaving_relations if one.source_id == eid],
+            leaving=[one for one in plan.leaving_relations if one.source_id == eid], stands_for=enterprise_id,
         )
     for did in plan.documents_to_add + _accepted_engagement_ids(plan.doc_conflicts, ctx.resolutions):
         doc = ctx.eng_repo.get_document(did)
@@ -190,7 +198,7 @@ def execute_promotion(
     from src.infrastructure.write.artifact_write.global_artifact_reference import build_gar_map  # noqa: PLC0415
 
     eng_repo = ArtifactRepository(shared_artifact_index(engagement_root), scope=UNRESTRICTED)
-    promoted_ids = set(plan.entities_to_add) | {c.engagement_id for c in plan.conflicts}
+    held_as = {c.engagement_id: c.enterprise_id for c in plan.conflicts}
     slug_remap = group_mapping_resolutions or {}
     ctx = _ExecCtx(
         plan=plan,
@@ -199,8 +207,9 @@ def execute_promotion(
         registry=registry,
         result=result,
         eng_repo=eng_repo,
-        resolve_target=make_target_resolver(build_gar_map(eng_repo), promoted_ids, registry.enterprise_entity_ids()),
-        conn_ids=set(plan.connection_ids),
+        resolve_target=make_target_resolver(
+            build_gar_map(eng_repo), set(plan.entities_to_add), registry.enterprise_entity_ids(), held_as,
+        ),
         resolutions={r.engagement_id: r for r in (conflict_resolutions or [])},
         slug_remap=slug_remap,
     )
@@ -323,10 +332,12 @@ def _replace_artifact_with_gar(
     name: str | None = None,
     promoted_on: str = "",
     leaving: Sequence[LeavingRelation] = (),
+    stands_for: str | None = None,
 ) -> None:
     """Replace a promoted engagement artifact with a GAR proxy that records what it replaced: where the
     artifact lay, and the original of each relation that could not go along. The engagement entities at the
-    other end of those relations gain what stands for them."""
+    other end of those relations gain what stands for them. `stands_for` is the enterprise's id for the
+    artifact where that is not the engagement's."""
     src = registry.find_file_by_id(aid)
     if src is None or not is_within(src, eng_root):
         return
@@ -341,7 +352,7 @@ def _replace_artifact_with_gar(
         engagement_root=eng_root,
         verifier=build_artifact_verifier(None, catalogs=process_runtime_catalogs()),
         clear_repo_caches=lambda _: None,
-        global_artifact_id=aid,
+        global_artifact_id=stands_for or aid,
         global_artifact_name=name,
         global_artifact_type=artifact_type,
         global_artifact_entity_type=entity_subtype,
@@ -351,6 +362,13 @@ def _replace_artifact_with_gar(
         ),
         dry_run=False,
     )
+    if leaving and "GAR already exists" in gar_result.warnings:
+        # The engagement referred to the enterprise artifact before, and that reference is not this
+        # promotion's to rewrite: the originals have nowhere to be recorded, so each is named.
+        result.plan.warnings.extend(
+            f"The original of the relation {one.connection_id} ({one.outcome}) is not recorded: the reference "
+            f"{gar_result.artifact_id} was held before this promotion." for one in leaving
+        )
     result.updated_files.append(f"[created GAR] {gar_result.artifact_id}")
     result.created_references.append(gar_result.artifact_id)
 

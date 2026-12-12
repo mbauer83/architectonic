@@ -12,7 +12,7 @@ import type { TakeBackOutcome } from '../../../domain/schemas/reviews'
 import type { ReviewRepository } from '../../../ports/ReviewRepository'
 
 const OUTCOME: TakeBackOutcome = {
-  notice_id: 'n1', dry_run: true, executed: false, verification_errors: [],
+  notice_id: 'n1', dry_run: true, executed: false, verification_errors: [], notice_dismissed: false,
   taken_back: [{
     artifact_id: 'REQ@1.a', kind: 'entity', name: 'Settle in a day', reference_id: 'GAR@2.b',
     restored_to: 'model/motivation/requirement/REQ@1.a.settle-in-a-day.md', origin: 'recorded',
@@ -28,6 +28,7 @@ let host: HTMLDivElement
 const asked: boolean[] = []
 let answer: TakeBackOutcome = OUTCOME
 let takenBack = 0
+const dismissed: boolean[] = []
 
 const repository = {
   takeBackPromotions: (_id: string, { dryRun }: { dryRun: boolean }) => Effect.sync(() => {
@@ -45,14 +46,16 @@ const click = async (root: HTMLElement, testid: string): Promise<void> => {
 const mounted = async (): Promise<HTMLElement> => {
   host = document.createElement('div')
   document.body.appendChild(host)
-  app = createApp({ render: () => h(NoticeTakeBack, { noticeId: 'n1', onTakenBack: () => { takenBack += 1 } }) })
+  app = createApp({ render: () => h(NoticeTakeBack, { noticeId: 'n1', onTakenBack: (gone: boolean) => { takenBack += 1; dismissed.push(gone) },
+  }) })
   app.provide(reviewRepositoryKey, repository)
   app.mount(host)
   await settle()
   return host
 }
 
-afterEach(() => { app?.unmount(); app = null; host.remove(); asked.length = 0; answer = OUTCOME; takenBack = 0 })
+afterEach(() => { app?.unmount(); app = null; host.remove(); asked.length = 0; answer = OUTCOME; takenBack = 0
+  dismissed.length = 0 })
 
 describe('taking a rejected promotion back from its notice', () => {
   it('asks first and says where each artifact would lie and what cannot be restored', async () => {
@@ -81,6 +84,20 @@ describe('taking a rejected promotion back from its notice', () => {
     expect(shown.textContent).toContain('Taken back into this engagement:')
     expect(shown.querySelector('[data-testid="take-back-confirm"]')).toBeNull()
     expect(takenBack).toBe(1)
+    expect(dismissed).toEqual([false])
+    expect(shown.querySelector('[data-testid="take-back-dismisses"]')).toBeNull()
+  })
+
+  it('says that the notice goes with the act where nothing else is left on it', async () => {
+    answer = { ...OUTCOME, skipped: [], notice_dismissed: true }
+    const shown = await mounted()
+
+    await click(shown, 'take-back-ask')
+    expect(shown.textContent).toContain('Nothing else is left on this notice: taking back dismisses it.')
+    await click(shown, 'take-back-confirm')
+
+    expect(shown.textContent).toContain('Nothing else is left on this notice, so it is dismissed.')
+    expect(dismissed).toEqual([true])
   })
 
   it('offers no confirmation where a finding would be introduced or nothing would come back', async () => {
