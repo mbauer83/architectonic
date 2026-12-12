@@ -36,6 +36,7 @@ from src.application.identity.roles import assign_role
 from src.application.identity.tokens import mint_token, principal_of_token
 from src.application.operations import CATALOG
 from src.application.operations.confined_writes import JUDGED_WHERE_PUBLISHED
+from src.domain.clock import epoch_seconds, frozen_now
 from src.domain.identity.grant_scope import GrantScope
 from src.domain.identity.token_scope import TokenScope
 from src.infrastructure.artifact_index import shared_artifact_index
@@ -243,10 +244,13 @@ def test_a_call_naming_what_is_in_another_space_is_answered_as_one_naming_nothin
     stated = {} if tool in _NEVER_PREVIEWED else {"dry_run": dry_run}
 
     for arguments, hidden, nothing in _ASKED[tool]:
-        of_nothing = _called(served, tool, {**_with(arguments, nothing), **stated})
-        for one in hidden:
-            of_the_hidden = _called(served, tool, {**_with(arguments, one), **stated})
-
+        # Asked at one instant. An answer that previews a diagram carries a diff, and a diff says the
+        # modification stamp moved only when it did: asked either side of a second's end, about a diagram
+        # last written in the earlier second, the two answers differ by a line and by nothing she was told.
+        with frozen_now(epoch_seconds()):
+            of_nothing = _called(served, tool, {**_with(arguments, nothing), **stated})
+            answers = [(one, _called(served, tool, {**_with(arguments, one), **stated})) for one in hidden]
+        for one, of_the_hidden in answers:
             assert _told(of_the_hidden[1], one) == [], of_the_hidden[1][:600]
             assert of_the_hidden[0] == of_nothing[0], (one, of_the_hidden[1][:400], of_nothing[1][:400])
             assert _apart_from(of_the_hidden[1], one) == _apart_from(of_nothing[1], nothing)
