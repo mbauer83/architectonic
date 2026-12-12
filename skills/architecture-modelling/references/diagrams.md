@@ -38,6 +38,11 @@ relations first. A relation missing from the picture is usually missing from the
 
 ## Changing
 
+- **One part, the rest kept.** `artifact_patch_diagram(artifact_id=…, parts=[…])` changes part of
+  a diagram and leaves everything it does not name as stored: `parts` for a diagram that owns its
+  content (one message label, one note, one step), `add_entity_ids` and `remove_entity_ids` (and
+  the same for connections) for one drawn from the model, `layout_patch` for positions. The other
+  calls below state a whole set; prefer the patch for a small change.
 - **Members.** `artifact_edit_diagram(artifact_id=…, entity_ids=[…])` sets exactly what is drawn
   and regenerates the body; leaving an id out removes that element and the relations that lose an
   end.
@@ -103,6 +108,7 @@ a batch affects.
 ## On REST and in the GUI
 
 The same operations are served as `POST /api/diagrams`, `PUT /api/diagrams/{id}`,
-`PATCH /api/diagrams/{id}/layout` and `POST /api/diagrams/{id}/layout/arrange`. The rendered
-picture is `GET /api/diagrams/{id}/svg` and the interactive export `GET /api/diagrams/{id}/portable`;
-MCP serves neither. In the GUI a diagram is created from the sidebar and edited on its canvas.
+`PATCH /api/diagrams/{id}` (the patch), `PATCH /api/diagrams/{id}/layout` and
+`POST /api/diagrams/{id}/layout/arrange`. The rendered picture is `GET /api/diagrams/{id}/svg` and
+the interactive export `GET /api/diagrams/{id}/portable`; MCP serves neither. In the GUI a diagram
+is created from the sidebar and edited on its canvas.

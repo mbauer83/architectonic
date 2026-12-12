@@ -57,7 +57,8 @@ Some orders tend to help, and are worth offering when the person has no preferen
   pair permits; `detail="full"` adds what each means. Before recording several relations, check
   them in one call: `artifact_authoring_guidance(check=[{"source_type": "process",
   "connection_type": "archimate-triggering", "target_type": "function"}, …])` answers each as
-  `permitted`, `derived-storable`, `derived` or `refused`.
+  `permitted`, `derived-storable`, `derived` or `refused`, with the chains a derived one follows
+  from; `POST /api/ontology/relationship-checks` answers the same over REST.
 - **Be specific where you can, and commit as late as is responsible.** Use the most specific type,
   name and relation that you know to be true; a vague element helps nobody. Where something is not
   known yet, leave it open instead of guessing: a note on a scratchpad, an element in `draft`, a
@@ -68,9 +69,13 @@ Some orders tend to help, and are worth offering when the person has no preferen
 - **Requirement or decision.** A requirement states what must hold; a decision chooses how. "Store
   artifacts as files" is a decision: propose a decision record that cites the requirement it
   serves (`architecture-decisions`), and keep both.
-- **Relations.** Do not state a relation that two existing relations already give in two steps.
-  Use composition only where the part belongs to that whole alone and is not used elsewhere or on
-  its own; otherwise use aggregation.
+- **Relations.** Do not state a relation that two existing relations already give in two steps,
+  and do not put an association in its place. Use composition only where the part belongs to that
+  whole alone and is not used elsewhere or on its own; otherwise use aggregation.
+- **A flow of data.** Before writing one, name each hop: the behaviour that writes it, the store
+  that holds it (a data object, or an artifact where it is a file or a table), and each behaviour
+  that reads it, each with its access relation to the store. Check the set in one `check=[…]`
+  call; a component's access is derived through the behaviour assigned to it.
 - **Names.** A name is read without its surroundings, in a search result or a list, so it must say
   what the thing is by itself. Use the words its owner would use in a sentence: "Order Intake",
   "Payment Gateway Adapter". Do not lift a name from code or a comment (`OrderSvcImpl`), do not
@@ -78,6 +83,11 @@ Some orders tend to help, and are worth offering when the person has no preferen
   changes out of names and summaries ("Seven Validation Rules"). A summary is one sentence saying
   what the element is and what it is for, without repeating the name; a requirement's summary
   states the constraint.
+- **Descriptions.** A description says what the element is, does and is for, in sentences a
+  reader can check against the model. It does not narrate how the element was found, repeat
+  identifiers from the code, or claim a guarantee (one transaction, exactly once, in order) that
+  no element, requirement or decision of the model carries; state that guarantee where it belongs
+  first. The same holds for a note, a message or a guard in a diagram.
 - **Where it goes.** `group` on a create places the element in the folder a reader would look in.
   Ask when it is not plain, and do not open a group for one element.
 - **Status.** `draft` while undecided or not yet built, `active` once it is the agreed state,
@@ -105,6 +115,11 @@ the detailed technical flow, each decision and each call, and keep those out of 
 To find the level: the reader would use the element's name in a sentence of their own; a decision,
 requirement or constraint attaches to it; and it has neither a single child nor dozens of
 siblings. Do not create a business, an application and a common-domain service with one name.
+
+A process groups steps by when they happen and a function groups behaviour by what it does. A
+grouping gathers elements a reader should see together when none of them owns the others; where
+one does, composition or aggregation states it, and a diagram that draws that relation nests the
+part in its whole.
 
 ## Sketching before the shape is clear
 
