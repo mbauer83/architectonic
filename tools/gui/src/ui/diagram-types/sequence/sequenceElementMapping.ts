@@ -2,7 +2,6 @@ import {
   type DiagramLinkAnchor, type DiagramMapContext, type DiagramElementMap, registerElementMap, sentinelTarget,
 } from '../../lib/diagramViewerExtensions'
 import { graphvizMapElements } from '../../lib/graphvizElementMapping'
-import type { ReadingRelation } from '../../../domain/diagramReading'
 import { structureContent } from '../../../domain/structureOffers'
 import { drawsAnArrow } from './sequencePicture'
 
@@ -67,27 +66,6 @@ export function sequenceMapElements(svgRoot: SVGSVGElement, ctx: DiagramMapConte
   return { nodes, edges }
 }
 
-/** A return has no declared ends. Read the participant ids off the message PlantUML drew. */
-export function drawnSequenceReturns(ctx: DiagramMapContext, map: DiagramElementMap): ReadingRelation[] {
-  const content = structureContent(ctx.diagramEntities, [])
-  const returnIds = new Set(content.nodes.filter((node) => node.kind === 'message'
-    && node.fields['arrow'] === 'return').map((node) => node.id))
-  const participants = new Map<string, string>()
-  for (const [id, elements] of map.nodes) {
-    for (const element of elements) {
-      const uid = element.getAttribute('data-entity-uid')
-      if (uid) participants.set(uid, id)
-    }
-  }
-  return ctx.entities.flatMap((message) => {
-    if (message.artifact_type !== 'message' || !returnIds.has(message.display_alias)) return []
-    const arrow = map.nodes.get(message.artifact_id)?.find((element) => element.classList.contains('message'))
-    const source = participants.get(arrow?.getAttribute('data-entity-1') ?? '')
-    const target = participants.get(arrow?.getAttribute('data-entity-2') ?? '')
-    return source && target ? [{ id: message.artifact_id, source, target, directed: true }] : []
-  })
-}
-
 /**
  * The references' names (SQ-ref1): the renderer writes a reference that points at a stored diagram as a sentinel
  * link on its name, and nothing else in a sequence picture carries one — so every sentinel anchor opens a diagram.
@@ -99,15 +77,4 @@ export const sequenceLinkedDiagrams = (svgRoot: SVGSVGElement): readonly Diagram
   })
 
 /** Declare the sequence element map: for the diagram page and for a portable file's reader alike. */
-/**
- * The relations a reach walks on a sequence's portable picture: the messages the file states from one
- * lifeline to another, and the returns the picture draws between two participants.
- */
-export const withDrawnSequenceReturns = (
-  stated: readonly ReadingRelation[], ctx: DiagramMapContext, map: DiagramElementMap,
-): ReadingRelation[] => {
-  const ids = new Set(stated.map((relation) => relation.id))
-  return [...stated, ...drawnSequenceReturns(ctx, map).filter((relation) => !ids.has(relation.id))]
-}
-
 export const registerSequenceElementMap = (): void => registerElementMap('sequence', sequenceMapElements)

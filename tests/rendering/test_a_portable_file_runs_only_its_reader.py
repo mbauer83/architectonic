@@ -94,7 +94,7 @@ def _reading(name: str = "Order System", classification: str | None = None) -> P
             artifact_id="APP@1.a.orders", name=name, artifact_type="application-component",
             summary=name, attributes={"owner": name}, display_alias="APP_a",
         ),),
-        relations=(), diagram_entities={},
+        relations=(), diagram_entities={}, reading=None,
     )
 
 

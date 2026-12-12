@@ -60,7 +60,7 @@ def test_a_named_exporter_and_a_repository_name_are_written_as_text() -> None:
 def test_the_foot_of_a_file_is_written_as_text() -> None:
     """XC7, in the file: a display name or a repository name spelled as markup stays text at the foot."""
     stamp = PortableStamp("2026-12-09T10:00:00Z", _HOSTILE, "0.14.0", _HOSTILE, "3")
-    reading = PortableReading("ARC@1.x.v", "View", "archimate-layered", None, stamp, (), (), {})
+    reading = PortableReading("ARC@1.x.v", "View", "archimate-layered", None, stamp, (), (), {}, None)
 
     document = portable_file(reading, "<svg/>", ReaderBundle(script="/* r */", style="/* s */"))
 

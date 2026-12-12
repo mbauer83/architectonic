@@ -102,7 +102,8 @@ def export_portable_diagram(
     diagram_entities: dict[str, object] = stated if isinstance(stated, dict) else {}
     reading = portable_reading(
         picture_sources(catalogs), record, puml,
-        statement=statement, diagram_entities=diagram_entities, classification=classification,
+        statement=statement, offer=kind.reading if kind is not None else None,
+        diagram_entities=diagram_entities, classification=classification,
         stamp=_stamp(request, access),
     )
     return Response(

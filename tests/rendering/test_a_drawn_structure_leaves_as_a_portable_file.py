@@ -159,10 +159,19 @@ def test_a_sequence_file_walks_its_messages_from_sender_to_receiver(client: Test
     def message(local: str) -> str:
         return _held(SEQUENCE, "message", local)
 
-    assert relations == {
+    arrows = {relation for relation in relations if "#message/" in relation[0]}
+    assert arrows == {
         (message("m1"), lifeline("shop"), lifeline("stock"), True),
         (message("m2"), lifeline("stock"), lifeline("shop"), True),
     }
+    placements = {
+        (r["conn_type"], r["source"], r["target"]) for r in data["relations"]  # type: ignore[union-attr]
+        if r["conn_type"] in {"seq-from", "seq-to"}
+    }
+    assert placements == {
+        ("seq-from", message("m1"), lifeline("shop")), ("seq-to", message("m1"), lifeline("stock")),
+        ("seq-from", message("m2"), lifeline("stock")), ("seq-to", message("m2"), lifeline("shop")),
+    }, "the placements the page's sequence reading follows"
     elements = {e["artifact_id"]: e for e in data["elements"]}  # type: ignore[union-attr]
     assert set(elements) == {lifeline("shop"), lifeline("stock"), message("m1"), message("m2"), message("m3")}
     assert elements[lifeline("shop")]["attributes"] == {"participant_type": "actor"}
@@ -215,6 +224,19 @@ def _picture_structure(svg: str) -> list[tuple[str, dict[str, str]]]:
                        or key.startswith("data-")})
         for element in ET.fromstring(svg).iter()  # noqa: S314 - sanitised product output
     ]
+
+
+@pytest.mark.parametrize("diagram_id", [SEQUENCE, ACTIVITY, DATATYPE])
+def test_the_file_carries_its_types_reading_offer(client: TestClient, diagram_id: str) -> None:
+    """What reading the type offers — what a reach follows, and whether flow is shown — as the page is told it."""
+    from src.infrastructure.app_bootstrap import process_runtime_catalogs
+
+    _, _, data = _export(client, diagram_id)
+    record = s.get_repo().get_diagram(diagram_id)
+    assert record is not None
+    kind = process_runtime_catalogs().diagram_types.find_diagram_type(record.diagram_type)
+    assert kind is not None and kind.reading is not None
+    assert data["reading"] == kind.reading.as_served()
 
 
 def test_the_reader_fixtures_are_what_the_exporter_writes(client: TestClient) -> None:

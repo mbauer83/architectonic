@@ -491,9 +491,10 @@ their own assurance viewer — see [Assurance diagrams](../04-assurance/diagrams
 **Download → Portable file (HTML)** saves a diagram as one HTML file that opens in a browser from
 disk, with no backend. It holds the diagram's picture, the name, type, summary and attributes of each
 element it draws, and the relations it draws. Selecting an element in the file works as on the diagram
-page: what it does not reach fades, **Leads here** and **Leads on** set the reach each way, **Show
-flow** runs the direction along the lit lines, and the keys are the same (`Enter`, the arrow keys,
-`Shift`+`Enter`, `F`, `Esc`).
+page: what it does not reach fades, **Leads here** and **Leads on** set the reach each way, and the keys
+are the same (`Enter`, the arrow keys, `Shift`+`Enter`, `F`, `Esc`). The file carries what reading its
+diagram's type offers, so a reach follows what it follows on the diagram page, the panel says so under
+the reach controls, and **Show flow** is offered only where the type offers a flow (see the table above).
 
 - **Reach follows only the relations the diagram draws.** The file has no model behind it, so it
   lists neither the relations the diagram leaves out nor derived relationships. The file says so.
@@ -504,8 +505,9 @@ flow** runs the direction along the lit lines, and the keys are the same (`Enter
   them. A diagram that states a classification above what you may take out is refused.
 - **Sequence, activity and data-type diagrams leave with what their picture draws.** Each of these
   types states which of its stored content the picture draws, and the file holds only that. A
-  sequence file's relations are its messages, from the lifeline that sends each to the one that
-  receives it; an activity file's are its flows between steps. A data-type file shows each classifier
+  sequence file holds each message's place on the lifelines it runs between and whether it closes its
+  sender's activation, and is read by what sets off what, as on the diagram page; an activity file's
+  relations are its flows between steps. A data-type file shows each classifier
   with its kind and whether it is abstract. Notes, a classifier's role, provenance and consistency
   rules, and an attribute's notes appear only where the picture draws them.
 - **It is the stored diagram.** The file is drawn from the diagram as stored, without the display

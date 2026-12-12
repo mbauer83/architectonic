@@ -4,8 +4,8 @@
  * Built as a second entry (`vite.reader.config.ts`) and inlined by the server into each file, where it is
  * the only script the file's policy lets run. It reads the file's data, finds the picture's elements by the
  * map the diagram page uses (`resolveElementMap`), and then does what the page's reader does: a selection
- * dims what it does not reach along the drawn relations (`reachOf`, `paintReading`), the reach is set each
- * way, flow can be shown, and the keyboard reads the picture as the page's does (`readingKeyboard`).
+ * dims what it does not reach along what the page's reading of the type follows (`reachOf`, `paintReading`),
+ * the reach is set each way, flow is shown where the type offers it, and the keyboard reads the picture as the page's does (`readingKeyboard`).
  *
  * It reaches nothing outside the file, and writes stored text only as text.
  */
@@ -16,7 +16,7 @@ import { readerPrefersReducedMotion } from '../ui/lib/motionPreference'
 import { readingKeydown, readingStops } from '../ui/lib/readingKeyboard'
 import type { Extent } from '../domain/layout/geometry'
 import {
-  portableReadingFrom, readPortablePicture, type PortableElement,
+  flowOfferedBy, portableReadingFrom, readPortablePicture, type PortableElement,
 } from './portableReading'
 import { renderPanel } from './readerPanel'
 import './reader.css'
@@ -30,7 +30,7 @@ const start = (): void => {
   const reading = portableReadingFrom(data.textContent ?? '{}')
   const terms = document.querySelector('.pr-terms')?.textContent ?? ''
 
-  const { nodes, edges, relations } = readPortablePicture(svg, reading)
+  const { nodes, edges, relations, ends } = readPortablePicture(svg, reading)
   for (const anchor of Array.from(svg.querySelectorAll<SVGAElement>('a'))) neutralizeSentinelLink(anchor)
 
   const byId = new Map(reading.elements.map((element) => [element.artifact_id, element]))
@@ -55,9 +55,9 @@ const start = (): void => {
   })
 
   const show = (): void => {
-    const reached = reachOf(selected, relations, reach)
+    const reached = reachOf(selected, relations, reach, ends)
     const lit = new Set([...selected, ...reached.incoming, ...reached.outgoing])
-    const flow = flowOn && selected.length > 0
+    const flow = flowOn && flowOfferedBy(reading, reducedMotion) && selected.length > 0
       ? new Map(relations.flatMap((relation): [string, FlowOf][] => (reached.relations.has(relation.id)
         ? [[relation.id, { directed: relation.directed, target: nodes.get(relation.target) ?? [] }]] : [])))
       : null
@@ -67,7 +67,7 @@ const start = (): void => {
     }
     renderPanel(panel, {
       selected: elementsOf(selected), incoming: elementsOf(reached.incoming), outgoing: elementsOf(reached.outgoing),
-      reach, flowOn, flowOffered: !reducedMotion, terms,
+      reach, flowOn, flowOffered: flowOfferedBy(reading, reducedMotion), follows: reading.reading?.reach ?? '', terms,
     }, {
       select: (id) => select(id, false),
       reach: (next) => { reach = next; show() },

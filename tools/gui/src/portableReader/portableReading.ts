@@ -1,15 +1,18 @@
 /**
  * What a portable diagram file holds beside its picture, as the server wrote it
  * (`src/domain/diagrams/portable_reading.py`), and what the reader makes of it: the relations the reach
- * walks and what the picture's element map is resolved from.
+ * walks and what the picture's element map is resolved from — each read as the diagram page reads it, by the
+ * reading the diagram's type offers (`reading`), which the file carries.
  *
  * The file is data from somewhere else by the time it is opened, so it is read tolerantly but never
  * trusted: a part that is not the shape it should be is left out, and nothing in it is ever written as
  * markup (`readerPanel` writes text).
  */
 import type { ReadingRelation } from '../domain/diagramReading'
+import type { ReadingOffer } from '../domain/schemas/diagram-types'
 import { type DiagramMapContext, resolveElementMap } from '../ui/lib/diagramViewerExtensions'
-import { portableRelationsOf } from './portableRelations'
+import { type PictureReading, type PictureReadingSource, pictureReadingOf } from '../ui/lib/pictureReadings'
+import { declaredPortableRelations } from './portableRelations'
 import { registerPortableTypes } from './portableTypes'
 
 export interface PortableElement {
@@ -39,7 +42,15 @@ export interface PortableReading {
   readonly elements: readonly PortableElement[]
   readonly relations: readonly PortableRelation[]
   readonly diagram_entities: Readonly<Record<string, unknown>>
+  /** What reading the type offers, as the page is told it; null where it offers none. */
+  readonly reading: ReadingOffer | null
 }
+
+/**
+ * What a file stating no reading is read by: a reach along every relation it draws, with the flow. A file
+ * written before the reading was carried reads as it did then.
+ */
+const ALONG_STATED: ReadingOffer = { reach: '', flow: true, follows: null }
 
 type Raw = Record<string, unknown>
 
@@ -55,6 +66,14 @@ const elementOf = (raw: Raw): PortableElement[] => (text(raw.artifact_id) ? [{
   artifact_id: text(raw.artifact_id), name: text(raw.name), artifact_type: text(raw.artifact_type),
   summary: text(raw.summary), attributes: textsOf(raw.attributes), display_alias: text(raw.display_alias),
 }] : [])
+
+const readingOf = (data: Raw): ReadingOffer | null => {
+  if (!('reading' in data)) return ALONG_STATED
+  const raw = data.reading
+  if (!isRaw(raw)) return null
+  const follows = Array.isArray(raw.follows) ? raw.follows.filter((one): one is string => typeof one === 'string') : null
+  return { reach: text(raw.reach), flow: raw.flow === true, follows }
+}
 
 const relationOf = (raw: Raw): PortableRelation[] => (text(raw.artifact_id) && text(raw.source) && text(raw.target) ? [{
   artifact_id: text(raw.artifact_id), source: text(raw.source), target: text(raw.target),
@@ -74,8 +93,13 @@ export const portableReadingFrom = (json: string): PortableReading => {
     elements: rows(data.elements).flatMap(elementOf),
     relations: rows(data.relations).flatMap(relationOf),
     diagram_entities: isRaw(data.diagram_entities) ? data.diagram_entities : {},
+    reading: readingOf(data),
   }
 }
+
+/** Whether the flow is offered: where the type offers it, and never under reduced motion. */
+export const flowOfferedBy = (reading: PortableReading, reducedMotion: boolean): boolean =>
+  !reducedMotion && reading.reading?.flow === true
 
 /** The relations the reach walks: the ones the picture draws, each with whether its type has a direction. */
 export const readingRelations = (reading: PortableReading): ReadingRelation[] =>
@@ -88,31 +112,31 @@ export const mapContextOf = (reading: PortableReading): DiagramMapContext => ({
   diagramEntities: { ...reading.diagram_entities },
 })
 
-/**
- * The picture's element map with each relation found as an element moved to the relations: a sequence
- * message is drawn as an arrow of its own and found as one, but the file states it as the relation the reach
- * walks from one lifeline to another, so it is painted as a relation is, and lit where the reach crosses it.
- */
-export const withRelationsAsDrawn = <T>(
-  map: { readonly nodes: ReadonlyMap<string, T>, readonly edges: ReadonlyMap<string, T> },
-  relations: readonly ReadingRelation[],
-): { nodes: Map<string, T>, edges: Map<string, T> } => {
-  const ids = new Set(relations.map((relation) => relation.id))
-  const asRelation = [...map.nodes].filter(([id]) => ids.has(id))
-  return {
-    nodes: new Map([...map.nodes].filter(([id]) => !ids.has(id))),
-    edges: new Map([...map.edges, ...asRelation]),
-  }
-}
+/** What the page's reading of a picture is made from, as the file states it. */
+const pictureSourceOf = (reading: PortableReading): PictureReadingSource => ({
+  entities: reading.elements,
+  connections: reading.relations,
+  diagramEntities: { ...reading.diagram_entities },
+  undirected: new Set(reading.relations.filter((relation) => !relation.directed).map((relation) => relation.conn_type)),
+})
+
+const NOTHING_TO_FOLLOW: PictureReading = { relations: [], ends: new Set() }
 
 /**
- * Match the file's picture and data before walking its relations: the element map and the relations are
- * each read as the diagram's type declares (`resolveElementMap`, `portableRelationsOf`).
+ * Match the file's picture and data before walking its relations: the element map is read as the diagram's type
+ * declares it (`resolveElementMap`), and what a reach walks as the diagram page reads it (`pictureReadingOf`),
+ * by the reading the type offers — unless the type declares how its portable picture is read instead
+ * (`declaredPortableRelations`). Nothing is walked where the type offers no reading.
  */
 export const readPortablePicture = (svg: SVGSVGElement, reading: PortableReading) => {
   registerPortableTypes()
   const context = mapContextOf(reading)
   const found = resolveElementMap(reading.diagram_type, svg, context)
-  const relations = portableRelationsOf(reading.diagram_type, readingRelations(reading), context, found)
-  return { ...withRelationsAsDrawn(found, relations), relations }
+  const declared = declaredPortableRelations(reading.diagram_type, readingRelations(reading), context, found)
+  const read = reading.reading === null
+    ? NOTHING_TO_FOLLOW
+    : declared !== null
+      ? { relations: declared, ends: NOTHING_TO_FOLLOW.ends }
+      : pictureReadingOf(reading.diagram_type, pictureSourceOf(reading), reading.reading)
+  return { ...found, relations: read.relations, ends: read.ends }
 }

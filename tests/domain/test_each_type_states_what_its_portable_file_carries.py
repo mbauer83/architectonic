@@ -72,6 +72,20 @@ def test_a_message_the_renderer_keeps_only_as_a_comment_does_not_leave(
     assert "m2" not in str(carried) and "label" not in str(carried)
 
 
+def test_a_sequence_file_carries_what_the_pages_reading_follows(modules: Mapping[str, DiagramTypeModule]) -> None:
+    """The page reads a sequence by its placements (`seq-from`, `seq-to`) and by which message closes its sender's
+    activation (`arrow`, `deactivate_source`): the file carries both, so its reader reads it as the page does."""
+    statement = _statement(modules, "sequence")
+    entities: dict[str, object] = {
+        "lifeline": [{"id": "a"}, {"id": "b"}],
+        "message": [{"id": "m1", "label": "go", "deactivate_source": True}],
+        CONNECTIONS_KEY: _links(("seq-from", "m1", "a"), ("seq-to", "m1", "b")),
+    }
+
+    assert {"seq-from", "seq-to"} <= statement.relation_types
+    assert statement.carried(entities)["message"] == [{"deactivate_source": True, "id": "m1"}]
+
+
 def test_a_card_leaves_with_what_it_draws_and_nothing_it_does_not(modules: Mapping[str, DiagramTypeModule]) -> None:
     statement = _statement(modules, "datatype")
     card = {"id": "CLF@1.x.order", "label": "Order", "classifier_kind": "class", "role": "not drawn",

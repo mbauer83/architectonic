@@ -116,6 +116,15 @@ def test_reach_is_over_the_drawn_relations_only_and_the_file_says_so(rendered_mo
     assert all(isinstance(relation["directed"], bool) for relation in data["relations"])  # type: ignore[union-attr]
 
 
+def test_a_view_file_carries_the_reading_a_view_of_the_model_offers(rendered_model: RenderedModel) -> None:
+    """The reader offers flow where the type does, as the page is told it, and not on every type."""
+    from src.domain.diagrams.reading_offer import ALONG_DRAWN_RELATIONS
+
+    _, data = _export(rendered_model, "top-to-bottom")
+
+    assert data["reading"] == ALONG_DRAWN_RELATIONS.as_served()
+
+
 def test_association_is_walked_both_ways(rendered_model: RenderedModel) -> None:
     _, data = _export(rendered_model, "top-to-bottom")
 
@@ -178,7 +187,7 @@ def test_an_element_the_reader_may_not_read_carries_no_facts(rendered_model: Ren
         with reading_with(lambda: withheld):
                 reading = portable_reading(
                 picture_sources(process_runtime_catalogs()), record, scene.path.read_text(encoding="utf-8"),
-                statement=None, diagram_entities={}, classification=None,
+                statement=None, offer=None, diagram_entities={}, classification=None,
                 stamp=PortableStamp("2026-12-08T00:00:00Z", "ENG-PIC", "0.14.0", None, None),
             )
 

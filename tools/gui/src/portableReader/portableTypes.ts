@@ -5,25 +5,23 @@
  * The reader's counterpart of `ui/diagram-types/index.ts`. It registers from the types' own modules and not
  * through their `register()`, which brings each type's editor with it: the file carries one script, without Vue.
  *
- * Not yet the diagram page's reading (`pictureReadingOf`): the file states a sequence's message as a relation
- * from one lifeline to another and carries neither the placements nor the activation fields the page's
- * sequence reading follows, and it does not carry its type's reading offer, so the reader offers the flow on
- * every type. Both need the file's statement (`PortableContents`, `PortableReading`) to carry more.
+ * A sequence is read by the diagram page's own reading (`sequenceReading`): the file carries the placements
+ * and the activation fields it follows. An activity and a data-type picture walk only the relations drawn as
+ * lines of their own.
  */
 import { registerActivityElementMap } from '../ui/diagram-types/activity/activityElementMapping'
 import { registerC4ElementMaps } from '../ui/diagram-types/c4/c4ElementMapping'
 import { registerDatatypeElementMap } from '../ui/diagram-types/datatype/datatypePicture'
-import {
-  registerSequenceElementMap, withDrawnSequenceReturns,
-} from '../ui/diagram-types/sequence/sequenceElementMapping'
+import { registerSequenceElementMap } from '../ui/diagram-types/sequence/sequenceElementMapping'
+import { registerSequenceReading } from '../ui/diagram-types/sequence/sequenceReading'
 import { drawnAsLines, registerPortableRelations } from './portableRelations'
 
 export const registerPortableTypes = (): void => {
   registerC4ElementMaps()
   registerSequenceElementMap()
+  registerSequenceReading()
   registerActivityElementMap()
   registerDatatypeElementMap()
   registerPortableRelations('activity', drawnAsLines)
   registerPortableRelations('datatype', drawnAsLines)
-  registerPortableRelations('sequence', withDrawnSequenceReturns)
 }

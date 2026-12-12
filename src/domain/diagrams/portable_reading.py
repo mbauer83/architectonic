@@ -145,3 +145,6 @@ class PortableReading:
     relations: tuple[PortableRelation, ...]
     #: The diagram's own statement of what it draws, as the picture's mapping reads it.
     diagram_entities: Mapping[str, object]
+    #: What reading the diagram's type offers, as every surface serves it (`served_reading`): what a reach
+    #: follows and whether flow is shown. None where the type offers none.
+    reading: Mapping[str, object] | None

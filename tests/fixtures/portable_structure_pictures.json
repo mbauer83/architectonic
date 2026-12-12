@@ -56,6 +56,42 @@
       ],
       "relations": [
         {
+          "artifact_id": "SEQ@1790000000.PrtSq1.ordering#conn/c1",
+          "source": "SEQ@1790000000.PrtSq1.ordering#message/m1",
+          "target": "SEQ@1790000000.PrtSq1.ordering#lifeline/shop",
+          "conn_type": "seq-from",
+          "directed": true,
+          "source_alias": "m1",
+          "target_alias": "shop"
+        },
+        {
+          "artifact_id": "SEQ@1790000000.PrtSq1.ordering#conn/c2",
+          "source": "SEQ@1790000000.PrtSq1.ordering#message/m1",
+          "target": "SEQ@1790000000.PrtSq1.ordering#lifeline/stock",
+          "conn_type": "seq-to",
+          "directed": true,
+          "source_alias": "m1",
+          "target_alias": "stock"
+        },
+        {
+          "artifact_id": "SEQ@1790000000.PrtSq1.ordering#conn/c3",
+          "source": "SEQ@1790000000.PrtSq1.ordering#message/m2",
+          "target": "SEQ@1790000000.PrtSq1.ordering#lifeline/stock",
+          "conn_type": "seq-from",
+          "directed": true,
+          "source_alias": "m2",
+          "target_alias": "stock"
+        },
+        {
+          "artifact_id": "SEQ@1790000000.PrtSq1.ordering#conn/c4",
+          "source": "SEQ@1790000000.PrtSq1.ordering#message/m2",
+          "target": "SEQ@1790000000.PrtSq1.ordering#lifeline/shop",
+          "conn_type": "seq-to",
+          "directed": true,
+          "source_alias": "m2",
+          "target_alias": "shop"
+        },
+        {
           "artifact_id": "SEQ@1790000000.PrtSq1.ordering#message/m1",
           "source": "SEQ@1790000000.PrtSq1.ordering#lifeline/shop",
           "target": "SEQ@1790000000.PrtSq1.ordering#lifeline/stock",
@@ -122,6 +158,11 @@
             "target": "shop"
           }
         ]
+      },
+      "reading": {
+        "reach": "From a lifeline, reach follows the messages it sends (outgoing) and receives (incoming). From a message it follows the messages its receiver sends while that message keeps it active, and, incoming, the message that led to it. A return without stated ends is not followed.",
+        "flow": false,
+        "follows": null
       }
     }
   },
@@ -183,6 +224,20 @@
             "id": "pack"
           }
         ]
+      },
+      "reading": {
+        "reach": "Reach follows the flow from a step: control flow, the arms of a decision, switch and fork, object flow and a region's interrupt. A step's lane is where it is drawn and is not followed.",
+        "flow": false,
+        "follows": [
+          "object-flow",
+          "region-interrupt",
+          "step-case",
+          "step-else",
+          "step-elseif",
+          "step-flow",
+          "step-fork-branch",
+          "step-then"
+        ]
       }
     }
   },
@@ -236,6 +291,11 @@
             "id": "CLF@1790000000.PrtCl2.rushorder"
           }
         ]
+      },
+      "reading": {
+        "reach": "Reach follows the relations this diagram draws, each in its direction; a relation without a direction is followed both ways.",
+        "flow": true,
+        "follows": null
       }
     }
   }

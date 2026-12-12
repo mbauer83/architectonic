@@ -15,6 +15,8 @@ export interface PanelState {
   readonly reach: Reach
   readonly flowOn: boolean
   readonly flowOffered: boolean
+  /** What a reach follows on a diagram of the type, as the page says it; empty where the file states none. */
+  readonly follows: string
   readonly terms: string
 }
 
@@ -93,6 +95,7 @@ export const renderPanel = (panel: HTMLElement, state: PanelState, actions: Pane
       stepsControl('Leads here', state.reach.incoming, (incoming) => actions.reach({ ...state.reach, incoming })),
       stepsControl('Leads on', state.reach.outgoing, (outgoing) => actions.reach({ ...state.reach, outgoing })),
       ...(state.flowOffered ? [flow] : [])),
+    ...(state.follows ? [el('p', 'pr-follows', state.follows)] : []),
     reachedList('Leads here', state.incoming, actions),
     reachedList('Leads on', state.outgoing, actions),
     el('p', 'pr-terms', state.terms),

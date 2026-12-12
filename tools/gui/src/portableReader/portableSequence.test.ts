@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_REACH, reachOf } from '../domain/diagramReading'
-import { registerSequenceElementMap } from '../ui/diagram-types/sequence/sequenceElementMapping'
-import { resolveElementMap } from '../ui/lib/diagramViewerExtensions'
 import { FakeElement, FakeSvgRoot, asSvgRoot } from '../ui/lib/__tests__/svgDomFakes'
-import { mapContextOf, portableReadingFrom, readingRelations, withRelationsAsDrawn } from './portableReading'
+import { portableReadingFrom, readPortablePicture } from './portableReading'
 
 /**
- * A sequence diagram in a portable file (B210): the server states each drawn message as the relation from the
- * lifeline sending it to the one receiving it, and carries only what the picture's map finds the arrows by.
- * The reader finds the arrows as the diagram page does, and paints them as the relations they are.
+ * A sequence diagram in a portable file (B210), read as the diagram page reads it (`sequenceReading`): the file
+ * carries each message's placements on its lifelines (`seq-from`, `seq-to`) and the reading its type offers, so
+ * a lifeline reaches the messages it sends and receives, a message is an element of the picture, and no flow is
+ * offered.
  */
 const held = (kind: string, id: string): string => `SEQ@1.x.flow#${kind}/${id}`
 
@@ -22,8 +21,12 @@ const data = JSON.stringify({
     { artifact_id: held('message', 'm2'), name: 'lost', artifact_type: 'message', summary: '', attributes: {}, display_alias: 'm2' },
   ],
   relations: [
+    { artifact_id: held('conn', 'c1'), source: held('message', 'm1'), target: held('lifeline', 'a'), conn_type: 'seq-from', directed: true, source_alias: 'm1', target_alias: 'a' },
+    { artifact_id: held('conn', 'c2'), source: held('message', 'm1'), target: held('lifeline', 'b'), conn_type: 'seq-to', directed: true, source_alias: 'm1', target_alias: 'b' },
+    { artifact_id: held('conn', 'c3'), source: held('message', 'm2'), target: held('lifeline', 'b'), conn_type: 'seq-from', directed: true, source_alias: 'm2', target_alias: 'b' },
     { artifact_id: held('message', 'm1'), source: held('lifeline', 'a'), target: held('lifeline', 'b'), conn_type: 'message', directed: true, source_alias: 'a', target_alias: 'b' },
   ],
+  reading: { reach: 'From a lifeline, reach follows the messages it sends and receives.', flow: false, follows: null },
   diagram_entities: {
     lifeline: [{ id: 'a' }, { id: 'b' }],
     message: [{ id: 'm1' }, { id: 'm2', arrow: 'lost' }],
@@ -47,34 +50,27 @@ const picture = (): FakeSvgRoot => {
 }
 
 describe('a sequence diagram read from a portable file', () => {
-  registerSequenceElementMap()
   const reading = portableReadingFrom(data)
-  const relations = readingRelations(reading)
-  const { nodes, edges } = withRelationsAsDrawn(
-    resolveElementMap('sequence', asSvgRoot(picture()), mapContextOf(reading)), relations,
-  )
+  const { nodes, relations, ends } = readPortablePicture(asSvgRoot(picture()), reading)
 
-  it('finds the lifelines as elements and a message with both ends as the relation it is', () => {
-    expect([...nodes.keys()].sort()).toEqual([held('lifeline', 'a'), held('lifeline', 'b'), held('message', 'm2')])
-    expect([...edges.keys()]).toEqual([held('message', 'm1')])
-  })
-
-  it('reaches the receiving lifeline from the sender along the message', () => {
-    const reached = reachOf([held('lifeline', 'a')], relations, DEFAULT_REACH)
-
-    expect(reached.outgoing).toEqual([held('lifeline', 'b')])
-    expect([...reached.relations]).toEqual([held('message', 'm1')])
-  })
-})
-
-describe('the drawn element map', () => {
-  it('keeps every element that is not a relation, and moves each that is', () => {
-    const moved = withRelationsAsDrawn(
-      { nodes: new Map([['n', 1], ['r', 2]]), edges: new Map([['e', 3]]) },
-      [{ id: 'r', source: 'n', target: 'n', directed: true }],
+  it('finds the lifelines and each drawn message as elements, as the page does', () => {
+    expect([...nodes.keys()].sort()).toEqual(
+      [held('lifeline', 'a'), held('lifeline', 'b'), held('message', 'm1'), held('message', 'm2')].sort(),
     )
+  })
 
-    expect([...moved.nodes]).toEqual([['n', 1]])
-    expect([...moved.edges]).toEqual([['e', 3], ['r', 2]])
+  it('reaches from a lifeline the message it sends, and from that message the lifeline it arrives at', () => {
+    expect(reachOf([held('lifeline', 'a')], relations, DEFAULT_REACH, ends).outgoing).toEqual([held('message', 'm1')])
+    expect(reachOf([held('message', 'm1')], relations, { incoming: 0, outgoing: 1 }, ends).outgoing)
+      .toEqual([held('lifeline', 'b')])
+  })
+
+  it('does not go on through a lifeline to everything it ever sends', () => {
+    const onward = reachOf([held('message', 'm1')], relations, { incoming: 0, outgoing: 'all' }, ends).outgoing
+    expect(onward).not.toContain(held('message', 'm2'))
+  })
+
+  it('reaches a lost message from the lifeline that sends it, though it arrives nowhere', () => {
+    expect(reachOf([held('lifeline', 'b')], relations, DEFAULT_REACH, ends).outgoing).toEqual([held('message', 'm2')])
   })
 })

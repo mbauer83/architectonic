@@ -25,6 +25,7 @@ from src.domain.diagrams.portable_reading import (
     PortableStamp,
     exported_attributes,
 )
+from src.domain.diagrams.reading_offer import ReadingOffer, served_reading
 from src.domain.ontology_representation.artifact_types import DiagramRecord, EntityRecord
 from src.infrastructure.picture_reading.picture_context import (
     drawn_entities,
@@ -42,6 +43,7 @@ def portable_reading(
     puml: str,
     *,
     statement: PortableContents | None,
+    offer: ReadingOffer | None,
     diagram_entities: Mapping[str, object],
     classification: str | None,
     stamp: PortableStamp,
@@ -49,7 +51,7 @@ def portable_reading(
     """What the portable file of *record*, whose body is *puml*, holds beside its picture.
 
     *statement* is what the diagram's type states its picture draws; None for a view whose stored statements
-    are all drawn.
+    are all drawn. *offer* is the reading the type offers, which the file's reader offers as the page does.
     """
     rows = drawn_entities(sources, record, puml)
     scope = held_record_scope(sources.catalogs, record.diagram_type)
@@ -76,6 +78,7 @@ def portable_reading(
         elements=parts.elements,
         relations=parts.relations,
         diagram_entities=parts.diagram_entities,
+        reading=served_reading(offer),
     )
 
 

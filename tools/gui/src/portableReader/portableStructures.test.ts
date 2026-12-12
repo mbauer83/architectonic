@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { reachOf } from '../domain/diagramReading'
 import { structureContent } from '../domain/structureOffers'
-import { portableReadingFrom, readPortablePicture } from './portableReading'
+import { flowOfferedBy, portableReadingFrom, readPortablePicture } from './portableReading'
 
 const fixturePath = (name: string): string => resolve(dirname(fileURLToPath(import.meta.url)),
   '../../../../tests/fixtures', name)
@@ -17,7 +17,6 @@ const svgOf = (picture: string): SVGSVGElement =>
 
 describe('reading a written portable file', () => {
   it.each([
-    ['sequence', '#message/m3', 'Stock', 'Shop'],
     ['activity', '#conn/f1', 'Pick', 'Pack'],
     ['datatype', '#conn/g1', 'RushOrder', 'Order'],
   ])('walks the %s line from each end', (kind, relationSuffix, sourceName, targetName) => {
@@ -32,6 +31,36 @@ describe('reading a written portable file', () => {
     expect(edges.get(relation)?.length ?? 0).toBeGreaterThan(0)
     expect(reachOf([source], relations, { incoming: 0, outgoing: 1 }).relations.has(relation)).toBe(true)
     expect(reachOf([target], relations, { incoming: 1, outgoing: 0 }).relations.has(relation)).toBe(true)
+  })
+
+  it('reads a sequence as the diagram page does: by what sets off what', () => {
+    const { picture, data } = fixtures.sequence
+    const reading = portableReadingFrom(JSON.stringify(data))
+    const { nodes, relations, ends } = readPortablePicture(svgOf(picture), reading)
+    const id = (name: string): string => reading.elements.find((element) => element.name === name)?.artifact_id ?? ''
+    const [shop, stock, reserve, reserved, finished] = ['Shop', 'Stock', 'reserve', 'reserved', 'finished'].map(id)
+
+    // A message is an element of the picture, as on the page, not a line between two lifelines.
+    expect([shop, stock, reserve, reserved].every((one) => nodes.has(one))).toBe(true)
+    const fromShop = reachOf([shop], relations, { incoming: 1, outgoing: 1 }, ends)
+    expect(fromShop.outgoing).toEqual([reserve])
+    expect(fromShop.incoming).toEqual([reserved])
+    // The reply is set off by the message that made its sender active.
+    expect(reachOf([reserve], relations, { incoming: 0, outgoing: 1 }, ends).outgoing).toEqual(expect.arrayContaining([stock, reserved]))
+    // A return without stated ends is not followed.
+    expect(reachOf([finished], relations, { incoming: 'all', outgoing: 'all' }, ends).outgoing).toEqual([])
+  })
+
+  it('offers flow where the type offers it, as the page does', () => {
+    const offered = (kind: string): boolean => flowOfferedBy(portableReadingFrom(JSON.stringify(fixtures[kind].data)), false)
+    expect(offered('sequence')).toBe(false)
+    expect(offered('activity')).toBe(false)
+    expect(flowOfferedBy(portableReadingFrom(JSON.stringify({
+      diagram_type: 'archimate-layered', reading: { reach: 'Reach follows the relations.', flow: true, follows: null },
+    })), false)).toBe(true)
+    expect(flowOfferedBy(portableReadingFrom(JSON.stringify({
+      diagram_type: 'archimate-layered', reading: { reach: 'Reach follows the relations.', flow: true, follows: null },
+    })), true)).toBe(false)
   })
 
   it('finds the strokes through a branch, a lane crossing, a fork and its join', () => {
