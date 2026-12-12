@@ -39,6 +39,8 @@ RuleKind = Literal["domain", "type"]
 _RULE_KINDS: tuple[str, ...] = get_args(RuleKind)
 
 _GROUPING_ID = re.compile(r"g-[A-Za-z0-9]{4,12}")
+#: `_GROUPING_ID` in words, for the refusal of an id and for whoever describes groupings before one is sent.
+GROUPING_ID_FORM = "a grouping id reads 'g-' and 4 to 12 letters or digits"
 _RULE_VALUE = re.compile(r"[a-z0-9][a-z0-9_-]*")
 _RULE_KEY_PREFIX = "rule:"
 _ID_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
@@ -181,7 +183,7 @@ def _entry_problems(entry: Mapping[str, object], where: str) -> list[str]:
     if grouping_id is None:
         problems.append(f"{where} has no id; every grouping carries a stable one. {UPGRADE_SENTENCE}")
     elif not isinstance(grouping_id, str) or not _GROUPING_ID.fullmatch(grouping_id):
-        problems.append(f"{where} has the id {grouping_id!r}; a grouping id reads 'g-' and 4 to 12 letters or digits.")
+        problems.append(f"{where} has the id {grouping_id!r}; {GROUPING_ID_FORM}.")
     if GROUPING_RULE_KEY in entry and entry.get(GROUPING_MEMBERS_KEY):
         problems.append(f"{where} states both a rule and a list of members; a grouping is listed or ruled.")
     if GROUPING_BOX_KIND_KEY in entry and (GROUPING_RULE_KEY in entry or entry[GROUPING_BOX_KIND_KEY] != "type"):

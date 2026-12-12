@@ -1,5 +1,7 @@
 """MCP edit tool description text."""
 
+from src.domain.diagrams.authored_groupings import GROUPING_ID_FORM
+
 #: Said once for the two tools that take groupings, so create and edit cannot describe them apart.
 GROUPING_RULES_AND_IDS = (
     "Instead of entity-ids a grouping may state rule: {domain: <name>} or rule: {type: <element type>} "
@@ -12,7 +14,8 @@ GROUPING_RULES_AND_IDS = (
     "rendering_options={layer_boxes: 'own', type_boxes: 'own'} with the groupings for them to be the "
     "diagram's whole list of boxes; what no grouping holds then stands unboxed. Every grouping has a "
     "stable id ('g-…'): send back the id you read "
-    "to keep a box's identity; one sent without an id is new and is given one."
+    "to keep a box's identity; one sent without an id is new and is given one. To choose one yourself, "
+    + GROUPING_ID_FORM + "."
 )
 
 #: Said once for the two tools that take a whole layout block.
