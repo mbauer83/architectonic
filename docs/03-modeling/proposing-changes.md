@@ -173,9 +173,11 @@ notice, whether the notice is still shown (`notice_shown`), and where the artifa
 
 The cleanup reads a reference as broken when the enterprise repository holds no entity, document or
 diagram under the id it stands for, as the verifier reads it. It reads the enterprise checkout as it
-stands, and its answer says how many commits the checkout is behind its remote
-(`enterprise_behind`): a reference to something only the remote holds reads as broken until the
-checkout is brought up to date.
+stands, so a reference to something only the remote holds would read as broken. While the checkout is
+behind its remote, as last fetched, the cleanup refuses and asks you to update the enterprise copy
+first; its dry run refuses the same way. Over REST the refusal is a 409, and the command line exits
+with status 1. An answer that is not refused says how many commits the checkout is behind
+(`enterprise_behind`: 0, or null where the checkout tracks no remote).
 
 A notice that names nothing but the promotions taken back is dismissed with the act, and the answer
 says so (`notice_dismissed`). A notice that also names a rejected change, or a promotion that could

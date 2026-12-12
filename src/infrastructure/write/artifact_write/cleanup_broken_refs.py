@@ -76,6 +76,20 @@ class CleanupReport:
     enterprise_behind: int | None = None
 
 
+class EnterpriseCheckoutBehind(ValueError):
+    """A cleanup refused because the enterprise checkout it reads is behind its remote: a reference to what only
+    the remote holds reads as broken there, and the cleanup would delete it."""
+
+    def __init__(self, behind: int) -> None:
+        self.behind = behind
+        commits = "commit" if behind == 1 else "commits"
+        super().__init__(
+            f"The enterprise checkout is {behind} {commits} behind its remote, so a reference to what only the "
+            "remote holds reads as broken here and would be deleted. Cleanup refuses: update the enterprise copy "
+            "first."
+        )
+
+
 def find_broken_grfs(
     engagement_repo: ArtifactRepository,
     engagement_root: Path,
@@ -226,14 +240,19 @@ def cleanup_broken_refs(
     """Top-level entry — plan or execute broken-GRF cleanup.
 
     `awaiting_take_back` is every reference a rejected promotion can still be taken back from, with the notice
-    that offers it: stated by the caller, never assumed empty, because leaving one out deletes it. The answer
-    says how far the enterprise checkout is behind its remote (`enterprise_behind`): a reference to what only
-    the remote holds reads as broken until the checkout is brought up to it."""
+    that offers it: stated by the caller, never assumed empty, because leaving one out deletes it.
+
+    Refused while the enterprise checkout is behind its remote (`EnterpriseCheckoutBehind`), its dry run as well:
+    a reference to what only the remote holds reads as broken until the checkout is brought up to it. Read as the
+    last fetch left the remote; the answer says how far behind that was (`enterprise_behind`, None where the
+    checkout tracks no remote)."""
+    standing = standing_against_upstream(enterprise_root)
+    if standing is not None and standing.behind > 0:
+        raise EnterpriseCheckoutBehind(standing.behind)
     index = combined_artifact_index(engagement_root, enterprise_root)
     index.refresh()
     registry = ArtifactRegistry(index)
     report = (plan_cleanup if dry_run else execute_cleanup)(engagement_root, registry, awaiting_take_back)
-    standing = standing_against_upstream(enterprise_root)
     report.enterprise_behind = standing.behind if standing is not None else None
     return report
 
@@ -246,6 +265,7 @@ def cleanup_broken_refs(
 def main(argv: list[str] | None = None) -> None:
     import argparse
     import json
+    import sys
 
     parser = argparse.ArgumentParser(
         prog="arch-cleanup-broken-refs",
@@ -291,9 +311,14 @@ def main(argv: list[str] | None = None) -> None:
     # put together, not by the cleanup itself.
     from src.infrastructure.enterprise_review.change_notice_store import awaiting_take_back_in  # noqa: PLC0415
 
-    report = cleanup_broken_refs(
-        eng_root, ent_root, dry_run=not args.execute, awaiting_take_back=awaiting_take_back_in(eng_root, ent_root),
-    )
+    try:
+        report = cleanup_broken_refs(
+            eng_root, ent_root, dry_run=not args.execute,
+            awaiting_take_back=awaiting_take_back_in(eng_root, ent_root),
+        )
+    except EnterpriseCheckoutBehind as refused:
+        print(str(refused), file=sys.stderr)
+        raise SystemExit(1) from refused
 
     if args.json:
         import dataclasses
@@ -303,9 +328,6 @@ def main(argv: list[str] | None = None) -> None:
 
     mode = "DRY RUN" if not args.execute else "EXECUTED"
     print(f"\n=== Broken-reference cleanup [{mode}] ===\n")
-    if report.enterprise_behind:
-        print(f"The enterprise checkout is {report.enterprise_behind} commit(s) behind its remote: a reference to "
-              "what only the remote holds reads as broken here. Bring the checkout up to date first.\n")
     if report.awaiting_take_back:
         print(f"Left alone, a rejected promotion can be taken back from each ({len(report.awaiting_take_back)}):")
         for one in report.awaiting_take_back:

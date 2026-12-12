@@ -11,7 +11,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.infrastructure.write.artifact_write.cleanup_broken_refs import cleanup_broken_refs
+import pytest
+
+from src.infrastructure.write.artifact_write.cleanup_broken_refs import (
+    EnterpriseCheckoutBehind,
+    cleanup_broken_refs,
+    main,
+)
 from tests.support.git_workflow_fixtures import build_workflow_pair, git, write_entity
 from tests.support.typed_table_documents import adr_in
 
@@ -41,7 +47,9 @@ def test_a_reference_to_an_enterprise_document_is_not_broken(tmp_path: Path) -> 
     assert report.broken_grfs == []
 
 
-def test_the_answer_says_when_the_enterprise_checkout_is_behind_its_remote(tmp_path: Path) -> None:
+def _behind_its_remote(tmp_path: Path) -> tuple[Path, Path]:
+    """An engagement whose enterprise checkout is one commit behind its remote, and a reference to what only the
+    remote holds — which reads as broken here."""
     engagement, enterprise = build_workflow_pair(tmp_path)
     elsewhere = tmp_path / "elsewhere"
     git(tmp_path, "clone", "-q", git(enterprise, "remote", "get-url", "origin").strip(), str(elsewhere))
@@ -52,7 +60,59 @@ def test_the_answer_says_when_the_enterprise_checkout_is_behind_its_remote(tmp_p
     git(elsewhere, "commit", "-q", "-m", "on the remote")
     git(elsewhere, "push", "-q", "origin", "HEAD:main")
     git(enterprise, "fetch", "-q", "origin")
+    _reference(engagement, "GAR@1000000953.Remote.held-there", "REQ@1000000952.Else.held-on-the-remote", "entity")
+    return engagement, enterprise
 
-    report = cleanup_broken_refs(engagement, enterprise, dry_run=True, awaiting_take_back={})
 
-    assert report.enterprise_behind == 1
+@pytest.mark.parametrize("dry_run", [False, True], ids=["real-run", "dry-run"])
+def test_cleanup_refuses_while_the_enterprise_checkout_is_behind_its_remote(tmp_path: Path, dry_run: bool) -> None:
+    """A reference to what only the remote holds reads as broken until the checkout is brought up to it, so a
+    cleanup run then would delete it. The real run refuses, and its dry run refuses for the same reason."""
+    engagement, enterprise = _behind_its_remote(tmp_path)
+    reference = engagement / _REFERENCES / "GAR@1000000953.Remote.held-there.md"
+
+    with pytest.raises(EnterpriseCheckoutBehind, match="update the enterprise copy first") as refused:
+        cleanup_broken_refs(engagement, enterprise, dry_run=dry_run, awaiting_take_back={})
+
+    assert refused.value.behind == 1
+    assert "1 commit behind its remote" in str(refused.value)
+    assert reference.is_file()
+
+
+def test_an_up_to_date_checkout_is_cleaned_and_answers_it_stands_level(tmp_path: Path) -> None:
+    engagement, enterprise = build_workflow_pair(tmp_path)
+    _reference(engagement, "GAR@1000000954.Gone.held-there", "REQ@1000000955.Gone.nowhere", "entity")
+
+    report = cleanup_broken_refs(engagement, enterprise, dry_run=False, awaiting_take_back={})
+
+    assert report.broken_grfs == ["GAR@1000000954.Gone.held-there"]
+    assert report.enterprise_behind == 0
+
+
+def test_the_route_refuses_as_a_conflict(tmp_path: Path) -> None:
+    from fastapi.testclient import TestClient
+
+    from src.application.artifacts.repository import ArtifactRepository
+    from src.application.artifacts.visibility import UNRESTRICTED
+    from src.infrastructure.artifact_index import shared_artifact_index
+    from src.infrastructure.rest.routers import state
+    from src.infrastructure.rest.routers.connections.router import router
+    from tests.support.api_app import build_api_app
+
+    engagement, enterprise = _behind_its_remote(tmp_path)
+    state.init_state(ArtifactRepository(shared_artifact_index(engagement), scope=UNRESTRICTED), engagement, enterprise)
+
+    answer = TestClient(build_api_app(router)).post("/api/connections/cleanup-broken-refs", json={"dry_run": True})
+
+    assert answer.status_code == 409, answer.text
+    assert "update the enterprise copy first" in answer.text
+
+
+def test_the_command_refuses_and_says_why(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    engagement, enterprise = _behind_its_remote(tmp_path)
+
+    with pytest.raises(SystemExit) as stopped:
+        main(["--repo-root", str(engagement), "--enterprise-root", str(enterprise), "--execute"])
+
+    assert stopped.value.code == 1
+    assert "update the enterprise copy first" in capsys.readouterr().err

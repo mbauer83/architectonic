@@ -104,5 +104,6 @@ class BrokenReferenceCleanupResponse(Closed):
     errors: list[str]
     enterprise_behind: int | None = Field(
         description="Commits the enterprise checkout is behind its remote, as last fetched; null where it tracks "
-        "none. A reference to what only the remote holds reads as broken until the checkout is brought up to it.",
+        "none. A cleanup is refused (409), its dry run too, while the checkout is behind: a reference to what "
+        "only the remote holds reads as broken until the checkout is brought up to it.",
     )

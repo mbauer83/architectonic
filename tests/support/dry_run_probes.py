@@ -232,5 +232,8 @@ NOT_PROBED_YET_REST: dict[str, str] = {
     "admin_delete_diagram": _NEEDS_ADMIN_MODE,
     "matrices_create_matrix": _REFUSES_NOTHING_FOUND,
     "matrices_replace_matrix": _REFUSES_NOTHING_FOUND,
-    "connections_cleanup_broken_references": "takes nothing but the flag, so there is no input for it to refuse",
+    "connections_cleanup_broken_references": (
+        "refuses only while the enterprise checkout is behind its remote, which the scene's has none of; "
+        "both runs are held to it in test_cleanup_reads_what_the_enterprise_holds"
+    ),
 }

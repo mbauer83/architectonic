@@ -369,11 +369,13 @@ def cleanup_broken_refs(body: CleanupBrokenRefsBody) -> dict[str, Any]:
     """Find and optionally remove broken global-entity-reference proxies.
 
     A GRF is broken when the enterprise entity, document or diagram it points to does not exist, read as the
-    verifier reads it. The answer says how far the enterprise checkout is behind its remote.
+    verifier reads it. Refused (409), its dry run too, while the enterprise checkout is behind its remote: a
+    reference to what only the remote holds reads as broken there. Update the enterprise copy first.
     dry_run=true (default) returns the plan without modifying files. A reference a rejected promotion can
     still be taken back from is not broken: it is named in `awaiting_take_back` and left as it is.
     """
     from src.infrastructure.enterprise_review.change_notice_store import awaiting_take_back_in
+    from src.infrastructure.write.artifact_write.cleanup_broken_refs import EnterpriseCheckoutBehind
     from src.infrastructure.write.artifact_write.cleanup_broken_refs import cleanup_broken_refs as _cleanup
 
     eng_root = s.maybe_engagement_root()
@@ -383,10 +385,13 @@ def cleanup_broken_refs(body: CleanupBrokenRefsBody) -> dict[str, Any]:
     if ent_root is None:
         raise HTTPException(500, "Enterprise repository not configured")
     served = _served.current()
-    report = _cleanup(
-        eng_root, ent_root, dry_run=body.dry_run,
-        awaiting_take_back=awaiting_take_back_in(eng_root, ent_root, served.name if served is not None else None),
-    )
+    try:
+        report = _cleanup(
+            eng_root, ent_root, dry_run=body.dry_run,
+            awaiting_take_back=awaiting_take_back_in(eng_root, ent_root, served.name if served is not None else None),
+        )
+    except EnterpriseCheckoutBehind as refused:
+        raise HTTPException(409, str(refused)) from refused
     return {
         "dry_run": body.dry_run,
         "broken_grfs": report.broken_grfs,
