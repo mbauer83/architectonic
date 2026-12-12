@@ -98,6 +98,15 @@ def _build_pre_plan_drift_fixture(root: Path) -> None:
         "---\n@startuml\n@enduml\n",
     )
 
+    # d22-archimate-type-boxes-stated: an ArchiMate diagram drawn with computed type boxes, stating no switch.
+    _write(
+        root,
+        "diagram-catalog/diagrams/uncategorized/ARC@1700000000.iiiiii.a3.puml",
+        "---\nartifact-id: ARC@1700000000.iiiiii.a3\nartifact-type: diagram\nname: A3\n"
+        "diagram-type: archimate-layered\n"
+        "---\n@startuml\n@enduml\n",
+    )
+
     # viewpoint-application-scan: malformed viewpoint: value (missing slug).
     _write(
         root,
@@ -173,6 +182,7 @@ def test_default_registry_reports_every_applicable_finding(tmp_path: Path) -> No
         "d18-unstated-property-rows",
         "d18-c4-direction-rendering-option",
         "d21-archimate-box-switches",
+        "d22-archimate-type-boxes-stated",
         "d19-source-evidence-declarations",
         "d20-assurance-clearance-declaration",
         "viewpoint-application-scan",

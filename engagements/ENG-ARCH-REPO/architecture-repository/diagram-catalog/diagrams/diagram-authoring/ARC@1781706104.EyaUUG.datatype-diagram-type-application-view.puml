@@ -11,6 +11,8 @@ keywords:
 - verifier
 - consistency
 diagram-type: archimate-application
+rendering-options:
+  type_boxes: automatic
 entity-ids-used:
 - APP@1712870400.ca3vm7.model-verifier
 - APP@1781705596.n8Pikk.datatype-diagram-type-module

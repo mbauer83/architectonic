@@ -10,6 +10,8 @@ keywords:
 - volumes
 - profiles
 diagram-type: archimate-technology
+rendering-options:
+  type_boxes: automatic
 entity-ids-used:
 - NOD@1782080479.7xNYBF.team-serving-deployment
 - NOD@1786915205.Yx71j_C.app-container

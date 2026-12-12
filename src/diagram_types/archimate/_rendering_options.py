@@ -73,11 +73,16 @@ def archimate_rendering_options(type_markers_default: str = ICONS) -> tuple[Rend
             "the picture as it is. From then on an element joins the box of its type, and no type box is added.",
             "Own type boxes are the ones drawn now, handed over to the diagram: you can rename, delete and "
             "nest them.",
+            # A new diagram draws no type box until its author asks for them (owner, 2026-12-12); one drawn
+            # with them before states so (`d22-archimate-type-boxes-stated`).
+            default=OWN,
         ),
     )
 
 
-def _box_switch(name: str, computes: RuleKind, label: str, description: str, hint: str) -> RenderingOption:
+def _box_switch(
+    name: str, computes: RuleKind, label: str, description: str, hint: str, default: str = AUTOMATIC,
+) -> RenderingOption:
     """A kind of box as a choice between two states, worded as states: `automatic` or `own`. The words every
     surface shows for the choice are these — its name, the two states, what own means."""
     return RenderingOption(
@@ -85,6 +90,6 @@ def _box_switch(name: str, computes: RuleKind, label: str, description: str, hin
         label=label,
         description=description,
         values=(OptionValue(AUTOMATIC, "automatic"), OptionValue(OWN, "own")),
-        default=AUTOMATIC,
+        default=default,
         switch=OptionSwitch(on=AUTOMATIC, off=OWN, hint=hint, computes=computes),
     )

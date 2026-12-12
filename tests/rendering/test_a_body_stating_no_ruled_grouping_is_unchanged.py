@@ -7,6 +7,10 @@ lay out differently, and every stored diagram would then move on its next sync.
 
 A scene added later has no kept body and fails here until one is written — by the generator as it
 then stands, which is what "unchanged" will mean from that point on.
+
+Each scene states `type_boxes: automatic`, as the repository upgrade has every diagram drawn before 0.14.0 state
+(`d22-archimate-type-boxes-stated`): type boxes are the author's choice from then on, and the kept bodies were
+drawn with them.
 """
 
 from __future__ import annotations
@@ -29,7 +33,7 @@ def body_of(scene: Scene) -> str:
         warnings.simplefilter("ignore", UserWarning)
         return generate_puml_body(
             scene.name, list(scene.entities), list(scene.connections), diagram_type=DIAGRAM_TYPE,
-            **scene.statements,  # type: ignore[arg-type]
+            **{"rendering_options": {"type_boxes": "automatic"}, **scene.statements},  # type: ignore[arg-type]
         )
 
 

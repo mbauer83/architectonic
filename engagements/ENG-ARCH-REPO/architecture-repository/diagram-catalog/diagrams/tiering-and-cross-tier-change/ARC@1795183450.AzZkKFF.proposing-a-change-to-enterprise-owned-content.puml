@@ -10,6 +10,8 @@ keywords:
 - tiering
 - review
 diagram-type: archimate-business
+rendering-options:
+  type_boxes: automatic
 entity-ids-used:
 - FNC@1795183439.jffoRU1.record-a-proposed-change
 - PRC@1788599603.i3hnRI7.submit-proposed-changes-for-review

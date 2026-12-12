@@ -11,6 +11,8 @@ keywords:
 - forces
 - double-bind
 diagram-type: archimate-motivation
+rendering-options:
+  type_boxes: automatic
 entity-ids-used:
 - ASS@1776628142.9YWsDh.implicit-system-interdependencies-are-unmaintainable-without-explicit-models
 - ASS@1780220699.CK90bp.autonomy-at-agentic-velocity-threatens-unity-of-effort

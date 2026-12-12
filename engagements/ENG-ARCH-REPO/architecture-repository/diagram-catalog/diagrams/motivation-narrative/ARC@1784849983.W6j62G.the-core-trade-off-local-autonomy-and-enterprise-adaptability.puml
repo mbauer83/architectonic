@@ -13,6 +13,8 @@ keywords:
 - unity-of-effort
 - viability
 diagram-type: archimate-motivation
+rendering-options:
+  type_boxes: automatic
 entity-ids-used:
 - VAL@1784845185.2xkN4J.enterprise-efficiency-solution-fitness
 - VAL@1784845186.56mLXu.local-efficiency

@@ -11,6 +11,8 @@ keywords:
 - processes
 - analysis
 diagram-type: archimate-layered
+rendering-options:
+  type_boxes: automatic
 manual-layout: true
 entity-ids-used:
 - BOB@1780656241.B33tSQ.assurance-analysis

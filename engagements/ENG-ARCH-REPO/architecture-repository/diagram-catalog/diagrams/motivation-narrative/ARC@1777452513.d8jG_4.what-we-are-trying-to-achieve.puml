@@ -12,6 +12,8 @@ keywords:
 - why
 - unity-of-effort
 diagram-type: archimate-motivation
+rendering-options:
+  type_boxes: automatic
 entity-ids-used:
 - GOL@1784845186.7RZp1S.enable-coherent-traceable-enterprise-action
 - GOL@1780655839.AoatzG.provide-first-class-assurance-integrated-with-the-architecture-model

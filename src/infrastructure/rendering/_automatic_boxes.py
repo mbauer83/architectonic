@@ -1,7 +1,8 @@
 """Which boxes an ArchiMate body computes: the diagram's two box switches, read once.
 
-A diagram states per kind of box whether the renderer computes it (`automatic`, the default) or whether
-the boxes of that kind are the diagram's own groupings (`own`):
+A diagram states per kind of box whether the renderer computes it (`automatic`) or whether the boxes of that
+kind are the diagram's own groupings (`own`). Layer boxes are computed unless the diagram says otherwise; type
+boxes are not, unless it says so:
 
 * **layer boxes** — one box per layer of what is drawn. Own, no layer box is computed: what no grouping
   holds stands on the canvas, outside any box.

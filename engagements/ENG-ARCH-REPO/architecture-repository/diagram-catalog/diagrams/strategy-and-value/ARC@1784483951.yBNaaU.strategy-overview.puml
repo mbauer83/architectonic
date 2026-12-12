@@ -5,6 +5,8 @@ name: Strategy Overview
 version: 0.1.0
 status: active
 diagram-type: archimate-layered
+rendering-options:
+  type_boxes: automatic
 viewpoint:
   slug: strategy
   version: 2

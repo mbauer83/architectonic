@@ -9,6 +9,8 @@ keywords:
 - motivation
 - barrier to entry
 diagram-type: archimate-motivation
+rendering-options:
+  type_boxes: automatic
 stakeholders:
 - Architecture modellers
 - ref: STK@1712870400.aB3dE1

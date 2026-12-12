@@ -9,6 +9,8 @@ keywords:
 - layered view
 - traceability
 diagram-type: archimate-layered
+rendering-options:
+  type_boxes: automatic
 entity-ids-used:
 - APP@1786225304.HgIA072.scratchpad-canvas
 - APP@1786225304.SpexYvB.scratchpad-service

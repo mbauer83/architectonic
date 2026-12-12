@@ -1,6 +1,7 @@
 """A diagram's two box switches decide which boxes its body computes, and nothing else does (B200, 4.1).
 
-`layer_boxes` and `type_boxes` default to `automatic`, which is the picture every diagram has always had.
+`layer_boxes` defaults to `automatic` and `type_boxes` to `own`: a new diagram draws no type box until its author
+switches them on, and a diagram drawn with them before states so after the repository upgrade.
 Stated `own`, no box of that kind is computed — whether or not the diagram states a grouping, so deleting
 its last own box brings no computed one back (finding F2).
 """
@@ -34,21 +35,25 @@ def _computed(body: str, kind: BoxKind) -> list[str]:
     return [alias for alias in re.findall(r" as (\w+) \{", body) if box_kind(alias, element_aliases=()) is kind]
 
 
+#: Both kinds of box computed: what every diagram drew before type boxes became the author's choice.
+_BOTH = {"layer_boxes": "automatic", "type_boxes": "automatic"}
+
+
 @pytest.mark.parametrize("scene", SCENES, ids=lambda scene: scene.slug)
-def test_both_switches_stated_automatic_draw_the_picture_no_statement_draws(scene: Scene) -> None:
-    assert _body(scene, {"layer_boxes": "automatic", "type_boxes": "automatic"}) == _body(scene, None)
+def test_no_statement_draws_layer_boxes_and_no_type_box(scene: Scene) -> None:
+    assert _body(scene, {"layer_boxes": "automatic", "type_boxes": "own"}) == _body(scene, None)
 
 
-def test_the_scenes_compute_both_kinds_of_box_by_default() -> None:
+def test_the_scenes_compute_both_kinds_of_box_when_both_are_switched_on() -> None:
     """The cases below would prove nothing over scenes that compute no box."""
-    bodies = [_body(scene, None) for scene in _UNSTATED]
+    bodies = [_body(scene, _BOTH) for scene in _UNSTATED]
     assert any(_computed(body, BoxKind.DOMAIN) for body in bodies)
     assert any(_computed(body, BoxKind.TYPE) for body in bodies)
 
 
 @pytest.mark.parametrize("scene", _UNSTATED, ids=lambda scene: scene.slug)
 def test_layer_boxes_own_compute_no_layer_box_and_keep_the_type_boxes(scene: Scene) -> None:
-    automatic, own = _body(scene, None), _body(scene, {"layer_boxes": "own"})
+    automatic, own = _body(scene, _BOTH), _body(scene, {**_BOTH, "layer_boxes": "own"})
 
     assert _computed(own, BoxKind.DOMAIN) == []
     assert len(_computed(own, BoxKind.TYPE)) == len(_computed(automatic, BoxKind.TYPE))
@@ -56,7 +61,7 @@ def test_layer_boxes_own_compute_no_layer_box_and_keep_the_type_boxes(scene: Sce
 
 @pytest.mark.parametrize("scene", _UNSTATED, ids=lambda scene: scene.slug)
 def test_type_boxes_own_compute_no_type_box_and_keep_the_layer_boxes(scene: Scene) -> None:
-    automatic, own = _body(scene, None), _body(scene, {"type_boxes": "own"})
+    automatic, own = _body(scene, _BOTH), _body(scene, {**_BOTH, "type_boxes": "own"})
 
     assert _computed(own, BoxKind.TYPE) == []
     assert _computed(own, BoxKind.DOMAIN) == _computed(automatic, BoxKind.DOMAIN)

@@ -12,6 +12,8 @@ keywords:
 - process
 - idempotency
 diagram-type: archimate-application
+rendering-options:
+  type_boxes: automatic
 entity-ids-used:
 - APP@1777399925.HOOYAQ.staged-write-transaction-manager
 - DOB@1777399930.hExrX3.operation-record

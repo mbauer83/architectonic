@@ -12,6 +12,8 @@ keywords:
 - pipeline
 - events
 diagram-type: archimate-application
+rendering-options:
+  type_boxes: automatic
 entity-ids-used:
 - APP@1776149382.lmO0mp.gui-authoring-tool
 - EVT@1777399929.BKj6NZ.staged-repository-committed

@@ -11,6 +11,8 @@ keywords:
 - onboarding
 - process
 diagram-type: archimate-layered
+rendering-options:
+  type_boxes: automatic
 entity-ids-used:
 - ACT@1712870400.OLWiNc.devops-engineer
 - ACT@1712870400.Pp8Qq8.developer

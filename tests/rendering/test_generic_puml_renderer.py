@@ -108,6 +108,7 @@ def test_render_body_boxes_only_connectionless_elements_by_type(tmp_path: Path) 
         [_conn(driver.artifact_id, assessment.artifact_id, "archimate-influence")],
         "archimate-motivation",
         tmp_path,
+        rendering_options={"type_boxes": "automatic"},
     )
 
     # The connectionless BAG gets the type-box fallback; the connected pair does not.
@@ -818,6 +819,7 @@ def test_a_lone_element_sits_in_the_type_layer_its_type_already_has(tmp_path: Pa
         ],
         "archimate-strategy",
         tmp_path,
+        rendering_options={"type_boxes": "automatic"},
     )
 
     box_start = puml.index('rectangle "Capabilities"')

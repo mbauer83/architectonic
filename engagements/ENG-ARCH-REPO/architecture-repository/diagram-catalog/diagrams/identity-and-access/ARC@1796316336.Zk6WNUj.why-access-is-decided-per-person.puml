@@ -5,6 +5,8 @@ name: Why Access Is Decided per Person
 version: 0.1.0
 status: active
 diagram-type: archimate-motivation
+rendering-options:
+  type_boxes: automatic
 stakeholders:
 - Reviewers of the security constraints
 concerns:

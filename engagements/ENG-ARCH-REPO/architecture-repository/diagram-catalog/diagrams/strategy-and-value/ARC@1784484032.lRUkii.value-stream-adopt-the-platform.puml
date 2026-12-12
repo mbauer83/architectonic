@@ -5,6 +5,8 @@ name: 'Value Stream: Adopt the Platform'
 version: 0.1.0
 status: active
 diagram-type: archimate-layered
+rendering-options:
+  type_boxes: automatic
 viewpoint:
   slug: value-stream
   version: 2

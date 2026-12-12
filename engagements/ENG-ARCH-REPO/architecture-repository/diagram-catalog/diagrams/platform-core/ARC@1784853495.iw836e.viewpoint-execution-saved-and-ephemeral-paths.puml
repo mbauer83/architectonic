@@ -5,6 +5,8 @@ name: "Viewpoint Execution \u2014 Saved and Ephemeral Paths"
 version: 0.1.0
 status: draft
 diagram-type: archimate-layered
+rendering-options:
+  type_boxes: automatic
 entity-ids-used:
 - APP@1776149382.lmO0mp.gui-authoring-tool
 - APP@1712870400.v9LvfK.query-engine

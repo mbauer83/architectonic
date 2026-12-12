@@ -11,6 +11,8 @@ keywords:
 - operations
 - process
 diagram-type: archimate-layered
+rendering-options:
+  type_boxes: automatic
 entity-ids-used:
 - REQ@1789640735.7Qke86l.verified-software-update
 - PRC@1789640738.siHhysu.update-installed-software

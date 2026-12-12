@@ -10,6 +10,8 @@ keywords:
 - workstation
 - local
 diagram-type: archimate-technology
+rendering-options:
+  type_boxes: automatic
 entity-ids-used:
 - NOD@1712870400.4EFX7z.developer-workstation
 - ART@1787483097.xKVU0M3.architectonic-source-distribution

@@ -243,7 +243,10 @@ def build_rendered_model(root: Path) -> RenderedModel:
     }
     # Several unrelated elements of one type are what the renderer boxes by type.
     services = [_entity(repo, "service", f"Service {letter}") for letter in "ABC"]
-    scenes["type-boxes"] = _scene(repo, "Services and components", [*services, ids["orders"], ids["billing"]])
+    scenes["type-boxes"] = _scene(
+        repo, "Services and components", [*services, ids["orders"], ids["billing"]],
+        rendering_options={"type_boxes": "automatic"},
+    )
     scenes["reading-lens"] =_read_through_a_lens(
         repo, top_to_bottom, {alias_of(ids["check"]): 1, alias_of(ids["ship"]): 5, alias_of(ids["bill"]): 9}
     )

@@ -11,6 +11,8 @@ keywords:
 - functions
 - architecture
 diagram-type: archimate-layered
+rendering-options:
+  type_boxes: automatic
 entity-ids-used:
 - APP@1780656431.E0fzqZ.confidential-assurance-store
 - APP@1780656431.GnsLC8.assurance-archive

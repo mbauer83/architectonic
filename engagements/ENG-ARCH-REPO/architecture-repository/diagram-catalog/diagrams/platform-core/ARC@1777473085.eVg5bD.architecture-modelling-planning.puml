@@ -5,6 +5,8 @@ name: Architecture Modelling & Planning
 version: 0.1.0
 status: draft
 diagram-type: archimate-layered
+rendering-options:
+  type_boxes: automatic
 entity-ids-used:
 - FNC@1777409722.ErTqVT.scope-formulate-modelling-task
 - FNC@1777472861.HgWMdN.decide-changes-to-plan-or-implement

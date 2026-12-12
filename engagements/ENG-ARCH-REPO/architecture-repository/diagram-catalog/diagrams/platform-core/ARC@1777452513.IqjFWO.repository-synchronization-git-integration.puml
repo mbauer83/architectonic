@@ -12,6 +12,8 @@ keywords:
 - conflict
 - filesystem-watch
 diagram-type: archimate-application
+rendering-options:
+  type_boxes: automatic
 entity-ids-used:
 - EVT@1777390507.UCrh3V.architecture-repository-change-detected
 - FNC@1777409516.91ddSi.check-repository-workspace-status

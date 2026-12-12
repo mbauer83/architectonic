@@ -13,6 +13,7 @@ from collections.abc import Mapping
 
 from src.application.repository_upgrade.ports import UpgradeStep
 from src.application.repository_upgrade.steps.archimate_box_switches import ArchimateBoxSwitchesStep
+from src.application.repository_upgrade.steps.archimate_type_boxes_stated import ArchimateTypeBoxesStatedStep
 from src.application.repository_upgrade.steps.assurance_clearance_declaration import (
     AssuranceClearanceDeclarationStep,
 )
@@ -89,7 +90,9 @@ from src.domain.repository.repository_upgrade import StepIdentity
 # TLP 2.0 levels: a copy that predates it leaves the attribute free text and the editor without its levels.
 # "15" states both box switches (`layer_boxes`, `type_boxes`) `own` on an ArchiMate diagram that states a ruled
 # grouping: the renderer reads the switches alone, and the grouping no longer turns computed boxes off by itself.
-FORMAT_CONTRACT_VERSION = "15"
+# "16" states `type_boxes: automatic` on every other ArchiMate diagram that states no type box switch: a new
+# diagram computes no type box unless its author switches them on, and one drawn with them keeps them.
+FORMAT_CONTRACT_VERSION = "16"
 
 
 def stamped_by_a_newer_product(recorded: str) -> bool:
@@ -127,6 +130,7 @@ def build_registry(selection_resolutions: Mapping[str, SelectionMode] | None = N
     registry.register(UnstatedPropertyRowsStep())
     registry.register(C4DirectionRenderingOptionStep())
     registry.register(ArchimateBoxSwitchesStep())
+    registry.register(ArchimateTypeBoxesStatedStep())
     registry.register(GroupMetaOntologyRenameStep())
     registry.register(DiagramIdentityKeysStep())
     registry.register(EntityListNamesElementsStep())

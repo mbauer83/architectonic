@@ -699,7 +699,9 @@ inside the element that composes it stays there.
 
 An ArchiMate diagram has two rendering options for the boxes the editor computes from what it draws:
 `layer_boxes` (a box round each layer's elements) and `type_boxes` (a box round two or more elements of one
-type). Each is `automatic` (the default) or `own`:
+type). Each is `automatic` or `own`. Layer boxes are `automatic` unless the diagram says otherwise. Type boxes
+are `own` unless it says otherwise, so a new diagram draws no type box until you switch them on; a diagram
+created before 0.14.0 states `type_boxes: automatic` after the repository upgrade and keeps the boxes it had:
 
 ```yaml
 rendering-options:

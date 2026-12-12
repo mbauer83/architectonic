@@ -9,6 +9,8 @@ keywords:
 - components
 - application view
 diagram-type: archimate-application
+rendering-options:
+  type_boxes: automatic
 entity-ids-used:
 - APP@1786225304.7RbfkON.scratchpad-repository
 - APP@1786225304.HgIA072.scratchpad-canvas

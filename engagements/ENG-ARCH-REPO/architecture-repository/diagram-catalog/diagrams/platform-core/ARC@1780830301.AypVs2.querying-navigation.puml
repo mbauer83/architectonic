@@ -5,6 +5,8 @@ name: Querying & Navigation
 version: 0.1.0
 status: draft
 diagram-type: archimate-layered
+rendering-options:
+  type_boxes: automatic
 entity-ids-used:
 - FNC@1776633706.3jpc7O.metadata-filter
 - FNC@1777390452.3seqIw.retrieve-architectural-context
