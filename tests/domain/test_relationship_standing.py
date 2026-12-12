@@ -194,6 +194,13 @@ def test_a_component_serving_a_component_is_derived_and_may_be_stored(shipped: R
     assert standing.derived and standing.storable
 
 
+def test_a_component_flowing_to_a_component_is_derived_and_may_be_stored(shipped: RelationshipClassifier) -> None:
+    """Owner, 2026-12-12: the specification's table lists the flow as derived; a model may store it."""
+    standing = shipped.standing("application-component", "application-component", "archimate-flow")
+
+    assert standing.derived and standing.storable and standing.routes
+
+
 def test_every_route_is_made_of_direct_relationships_that_join_end_to_end(shipped: RelationshipClassifier) -> None:
     """Whatever the engine derives between two element types, it derives from the catalogue's direct
     relationships: a route that named a derived or an unknown relationship would send a modeller to

@@ -124,6 +124,19 @@ def test_a_listed_derived_relationship_is_stored_and_earns_advice_not_a_finding(
     assert "The model holds none of these between the two elements" in advice.message
 
 
+def test_a_component_flowing_to_a_component_is_stored_and_earns_advice(repo: Path) -> None:
+    one = _entity(repo, "application-component", "Billing Engine", status="active")
+    other = _entity(repo, "application-component", "Ledger", status="active")
+
+    assert _relate(repo, one, "archimate-flow", other)["wrote"]
+    result = _verified(repo, one)
+
+    assert result.valid and not result.errors and not result.warnings
+    (advice,) = result.advice
+    assert advice.code == _ADVICE
+    assert "'Billing Engine' to 'Ledger' is a derived relationship" in advice.message
+
+
 def test_the_advice_says_when_the_route_is_modelled_too(repo: Path) -> None:
     """The component is assigned to a role, the role to a function: the stored component-to-function
     assignment then repeats what the two say."""

@@ -123,6 +123,12 @@ def test_a_list_of_relationships_is_checked_in_one_call_as_the_write_judges_each
             assert "permitted" not in one
 
 
+def test_a_component_flowing_to_a_component_is_checked_as_derived_and_storable(repo: Path) -> None:
+    (checked,) = _checked((_COMPONENT, "archimate-flow", _COMPONENT))
+
+    assert checked["standing"] == "derived-storable" and checked["routes"]
+
+
 def test_a_name_that_is_no_type_is_said_to_be_unknown(repo: Path) -> None:
     (checked,) = _checked(("aplication-component", "archimate-serving", _COMPONENT))
 
