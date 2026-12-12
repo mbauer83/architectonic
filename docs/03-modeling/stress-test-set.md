@@ -64,7 +64,9 @@ A repository can offer perspectives of its own. Write them to `.arch-repo/stress
 
 A framework with its own id is offered after the shipped ones. A framework with a shipped
 framework's id (`pestle`, `five-forces`, `business-model-canvas`, `organisation`, `inward`) takes that
-framework's place. The coverage hints count the perspectives the repository offers. A file that
+framework's place. A perspective's id is its framework's id and its name, lower-cased, with each
+space a hyphen and any apostrophe left out: `regulation.data-residency`. The coverage hints count the
+perspectives the repository offers. A file that
 cannot be read in this shape is reported when the perspectives are read, naming the framework at
 fault.
 

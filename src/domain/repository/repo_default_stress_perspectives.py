@@ -66,10 +66,18 @@ class PerspectiveFramework:
 
 def declared_framework(key: str, name: str, *perspectives: tuple[str, str]) -> PerspectiveFramework:
     """A framework from its id, its name and each perspective's (name, guiding question); a perspective's
-    id is the framework's id and its own name, so a shipped and a repository's framework are spelled alike."""
+    id is the framework's id and its own name, so a shipped and a repository's framework are spelled alike.
+
+    The name is lower-cased, an apostrophe dropped and each space made a hyphen: an id travels in URLs, query
+    parameters and tool arguments, where an apostrophe has to be escaped. Ids are computed on read, never
+    stored."""
     return PerspectiveFramework(key, name, tuple(
-        Perspective(f"{key}.{label.lower().replace(' ', '-')}", label, question) for label, question in perspectives
+        Perspective(f"{key}.{_spelled(label)}", label, question) for label, question in perspectives
     ))
+
+
+def _spelled(label: str) -> str:
+    return label.lower().replace("'", "").replace("\u2019", "").replace(" ", "-")
 
 
 STRESS_PERSPECTIVES: tuple[PerspectiveFramework, ...] = (
