@@ -1,5 +1,5 @@
-import { apiUrl } from '../../adapters/http/apiAddress'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useArtifactWritten } from './useArtifactWritten'
+import { computed, onMounted, ref, watch } from 'vue'
 import { Effect } from 'effect'
 import { useRoute, useRouter } from 'vue-router'
 import type { DiagramList, DiagramSummary, DiagramTypeSummary, GroupList } from '../../domain'
@@ -109,7 +109,6 @@ export function useDiagramsListState(svc: ModelService) {
     load()
   }
 
-  let refreshEventSource: EventSource | null = null
   onMounted(() => {
     const saved = savedGroupToMerge(activeGroup.value, tier.value, localStorage.getItem(STORAGE_KEY))
     if (saved) {
@@ -118,14 +117,10 @@ export function useDiagramsListState(svc: ModelService) {
     loadDiagramTypes()
     load()
     loadGroups()
-    refreshEventSource = new EventSource(apiUrl('/api/events'))
-    refreshEventSource.addEventListener('artifact_write_completed', () => {
-      load()
-      loadGroups()
-    })
   })
-  onUnmounted(() => {
-    refreshEventSource?.close()
+  useArtifactWritten(() => {
+    load()
+    loadGroups()
   })
   watch(
     () => route.query.type,

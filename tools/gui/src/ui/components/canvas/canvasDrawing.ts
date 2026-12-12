@@ -37,6 +37,14 @@ export const handlesOf = (extent: Extent): { handle: Handle; at: Point }[] => {
   }))
 }
 
+/**
+ * The handles of a box, which is moved by the band along its top edge (`dragRegionOf`): the one in the
+ * middle of that edge stands above it, *handleSide* across, so the band stays the box's to be pressed.
+ * On the edge it covered the middle of the band, and a press there resized a selected box.
+ */
+export const handlesOfBox = (extent: Extent, handleSide: number): { handle: Handle; at: Point }[] =>
+  handlesOf(extent).map((one) => (one.handle === 'n' ? { ...one, at: { ...one.at, y: one.at.y - handleSide / 2 } } : one))
+
 export const pointsAttribute = (course: readonly Point[]): string =>
   course.map((point) => `${point.x},${point.y}`).join(' ')
 

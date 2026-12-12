@@ -232,7 +232,13 @@ const count = usePulse(
         Discard
       </button>
     </EditBarQuestion>
-    <template v-else>
+    <!-- One group, so a narrow bar wraps it whole: how the last save ended stays beside the count and Save. -->
+    <span
+      v-else
+      class="ending"
+      role="group"
+      aria-label="Changes"
+    >
       <span
         v-if="changes.length === 0 && savedAt && !saving"
         class="saved"
@@ -284,7 +290,7 @@ const count = usePulse(
       >
         {{ saving ? 'Saving…' : 'Save' }}
       </button>
-    </template>
+    </span>
     <span class="vr" />
     <!-- The panel beside the canvas, open or closed (owner, Q22): the panel icon, its right pane
          filled while the panel is open. -->

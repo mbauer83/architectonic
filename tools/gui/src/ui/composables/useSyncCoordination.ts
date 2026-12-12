@@ -1,4 +1,3 @@
-import { apiUrl } from '../../adapters/http/apiAddress'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { Effect } from 'effect'
 import type { ModelService } from '../../application/ModelService'
@@ -6,6 +5,7 @@ import type { SyncStatus } from '../../domain'
 import { permissionOf } from '../../domain/permissions'
 import type { Can } from '../keys'
 import { readErrorMessage } from '../lib/errors'
+import { onServerEvent, type ServerEventListener } from '../lib/serverEvents'
 import {
   isSyncBlockedEvent,
   isSyncPullCompletedEvent,
@@ -49,7 +49,8 @@ export function useSyncCoordination(svc: ModelService, addToast: Toast) {
   let syncLeaderLeaseTimer: ReturnType<typeof setInterval> | null = null
   let syncLeaderPollTimer: ReturnType<typeof setInterval> | null = null
   const syncLeaderTabId = `tab-${Date.now()}-${Math.random().toString(36).slice(2)}`
-  let eventSource: EventSource | null = null
+  const following: Array<() => void> = []
+  const follow = (name: string, heard: ServerEventListener): void => { following.push(onServerEvent(name, heard)) }
 
   const authorityKnown = computed(() => authorityFresh.value && serverInfoKnown.value)
   const authority = computed(() => (authorityFresh.value ? (syncStatus.value?.authority ?? null) : null))
@@ -193,9 +194,7 @@ export function useSyncCoordination(svc: ModelService, addToast: Toast) {
     window.addEventListener('storage', onStorageChanged)
 
     try {
-      eventSource = new EventSource(apiUrl('/api/events'))
-
-      eventSource.addEventListener('write_block_changed', (e: MessageEvent<string>) => {
+      follow('write_block_changed', (e: MessageEvent<string>) => {
         const data = parseEventData(e.data, isWriteBlockChangedEvent)
         if (!data) {
           addToast('Received malformed write-block event', 'error')
@@ -208,8 +207,8 @@ export function useSyncCoordination(svc: ModelService, addToast: Toast) {
         )
         scheduleSyncStatusRefresh()
       })
-      eventSource.addEventListener('sync_pull_started', () => { addToast('Pulling updates…', 'info') })
-      eventSource.addEventListener('sync_pull_completed', (e: MessageEvent<string>) => {
+      follow('sync_pull_started', () => { addToast('Pulling updates…', 'info') })
+      follow('sync_pull_completed', (e: MessageEvent<string>) => {
         const data = parseEventData(e.data, isSyncPullCompletedEvent)
         if (!data) {
           addToast('Received malformed sync-complete event', 'error')
@@ -218,7 +217,7 @@ export function useSyncCoordination(svc: ModelService, addToast: Toast) {
         addToast(`Pulled ${data.commits_pulled} commit(s)`, 'info')
         scheduleSyncStatusRefresh()
       })
-      eventSource.addEventListener('sync_pull_failed', (e: MessageEvent<string>) => {
+      follow('sync_pull_failed', (e: MessageEvent<string>) => {
         const data = parseEventData(e.data, isSyncPullFailedEvent)
         if (!data) {
           addToast('Received malformed sync-failure event', 'error')
@@ -226,7 +225,7 @@ export function useSyncCoordination(svc: ModelService, addToast: Toast) {
         }
         addToast(`Sync failed: ${data.error}. Writes resume in ${data.auto_unblock_in_seconds}s`, 'error', 7000)
       })
-      eventSource.addEventListener('sync_blocked', (e: MessageEvent<string>) => {
+      follow('sync_blocked', (e: MessageEvent<string>) => {
         const data = parseEventData(e.data, isSyncBlockedEvent)
         if (!data) {
           addToast('Received malformed sync-blocked event', 'error')
@@ -237,20 +236,20 @@ export function useSyncCoordination(svc: ModelService, addToast: Toast) {
       })
 
       const onSyncEvent = (label: string) => () => { addToast(label, 'info'); scheduleSyncStatusRefresh() }
-      eventSource.addEventListener('sync_engagement_saved', onSyncEvent('Engagement changes saved'))
-      eventSource.addEventListener('sync_enterprise_saved', onSyncEvent('Enterprise changes saved'))
-      eventSource.addEventListener('sync_enterprise_submitted', onSyncEvent('Enterprise submission ready'))
-      eventSource.addEventListener('sync_enterprise_withdrawn', onSyncEvent('Enterprise submission withdrawn'))
-      eventSource.addEventListener('sync_status_changed', () => { scheduleSyncStatusRefresh() })
-      eventSource.addEventListener('sync_repository_updated', () => { scheduleSyncStatusRefresh() })
-      eventSource.addEventListener('artifact_write_completed', () => { scheduleSyncStatusRefresh() })
+      follow('sync_engagement_saved', onSyncEvent('Engagement changes saved'))
+      follow('sync_enterprise_saved', onSyncEvent('Enterprise changes saved'))
+      follow('sync_enterprise_submitted', onSyncEvent('Enterprise submission ready'))
+      follow('sync_enterprise_withdrawn', onSyncEvent('Enterprise submission withdrawn'))
+      follow('sync_status_changed', () => { scheduleSyncStatusRefresh() })
+      follow('sync_repository_updated', () => { scheduleSyncStatusRefresh() })
+      follow('artifact_write_completed', () => { scheduleSyncStatusRefresh() })
     } catch (err) {
       console.error('Failed to connect to event stream:', err)
     }
   })
 
   onUnmounted(() => {
-    if (eventSource) eventSource.close()
+    for (const stop of following) stop()
     if (syncStatusDebounceTimer !== null) clearTimeout(syncStatusDebounceTimer)
     if (syncLeaderLeaseTimer !== null) clearInterval(syncLeaderLeaseTimer)
     stopSyncLeaderPoll()

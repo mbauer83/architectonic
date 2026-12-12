@@ -13,6 +13,7 @@ import { connectionId, stableConnectionId, stableEntityId } from '../../domain/a
 import { isRecord } from '../../domain/records'
 import { relationsDrawn } from '../../domain/layout/canvasComposition'
 import { connectionTypeLabel } from '../../domain/connectionTypeLabel'
+import { relationshipTypeChoices, type RelationshipTypeChoice } from '../../domain/relationshipTypeChoices'
 import type { CanvasCommand } from '../../ports/diagramWriteBodies'
 import type { DiagramEditing } from './useDiagramEditing'
 
@@ -25,9 +26,10 @@ export function useCanvasRelation(
   apply: (command: CanvasCommand, overlay: Record<string, unknown>) => void,
   draw: (id: string, overlay: Record<string, unknown>) => void,
 ) {
-  const options = ref<readonly string[]>([])
+  /** The types that may be created between the two, each said to be derived where the ontology derives it. */
+  const options = ref<readonly RelationshipTypeChoice[]>([])
   /** The relations the model holds from the source to the target that this diagram does not draw. */
-  const inModel = ref<readonly { readonly id: string; readonly type: string }[]>([])
+  const inModel = ref<readonly { readonly id: string; readonly type: string; readonly derived: boolean }[]>([])
   /** The one of those chosen to be drawn; empty while a type to create is chosen instead. */
   const drawing = ref('')
   const kind = ref('')
@@ -62,12 +64,13 @@ export function useCanvasRelation(
       const same = (one: string, other: string) => stableEntityId(one) === stableEntityId(other)
       const drawn = relationsDrawn(context(), editing.session.state.value)
       inModel.value = held.filter((one) => same(one.source, from.id) && same(one.target, to.id)
-        && !drawn.has(stableConnectionId(one.artifact_id))).map((one) => ({ id: one.artifact_id, type: one.conn_type }))
+        && !drawn.has(stableConnectionId(one.artifact_id)))
+        .map((one) => ({ id: one.artifact_id, type: one.conn_type, derived: one.relationship_standing === 'derived' }))
       const types = [...new Set([...permitted.connection_types, ...permitted.symmetric])]
-      options.value = types.filter((type) => !held.some((one) => same(one.source, from.id) && same(one.target, to.id)
-        && one.conn_type === type))
+      options.value = relationshipTypeChoices({ ...permitted, connection_types: types }, (type) => !held.some(
+        (one) => same(one.source, from.id) && same(one.target, to.id) && one.conn_type === type)).offered
       drawing.value = inModel.value[0]?.id ?? ''
-      kind.value = drawing.value ? '' : options.value[0] ?? ''
+      kind.value = drawing.value ? '' : options.value[0]?.type ?? ''
     } catch (e) {
       failed(String(e))
     }
@@ -105,7 +108,9 @@ export function useCanvasRelation(
     ends.source.value = line.row.source
     ends.target.value = line.row.target
     currentLine.value = line.record.artifact_id
-    options.value = [line.record.conn_type]
+    options.value = [{
+      type: line.record.conn_type, derived: line.record.relationship_standing === 'derived', follows: '',
+    }]
     kind.value = line.record.conn_type
     drawing.value = ''
     inModel.value = []

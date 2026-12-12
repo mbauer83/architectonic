@@ -87,6 +87,28 @@ test('a layout save shows it is under way, takes no step meanwhile, and says it 
   await expect(page.getByTestId('save-outcome')).toHaveCount(0)
 })
 
+// The bar wraps where its window is narrow. What it says of the last save belongs with the count of changes and
+// Save, and stayed behind on the first row when they went to the second.
+test('on a 1280 px window the bar says it was saved on the row of the count and Save', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await edit(page)
+  await move(page, 'FNC@1777399927.6PI0kV')
+
+  await page.getByTestId('edit-save').click()
+  await expect(page.getByTestId('save-outcome')).toContainText('Saved', { timeout: 30_000 })
+
+  const middles = await page.getByTestId('diagram-edit-bar').evaluate((bar) =>
+    ['save-outcome', 'change-count', 'edit-discard', 'edit-save'].map((name) => {
+      const box = bar.querySelector(`[data-testid="${name}"]`)!.getBoundingClientRect()
+      return { middle: box.top + box.height / 2, height: box.height }
+    }))
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/saved-at-1280.png` })
+  const [outcome, ...others] = middles
+  // One line of text, level with each of the others.
+  expect(outcome.height).toBeLessThan(30)
+  for (const other of others) expect(Math.abs(other.middle - outcome.middle)).toBeLessThan(outcome.height / 2)
+})
+
 test('a refused save says it was not saved and why, and keeps the changes', async ({ page }) => {
   await edit(page)
   await move(page, 'FNC@1777399927.g3H3mK')

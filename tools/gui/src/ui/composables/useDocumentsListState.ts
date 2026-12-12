@@ -1,5 +1,5 @@
-import { apiUrl } from '../../adapters/http/apiAddress'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useArtifactWritten } from './useArtifactWritten'
+import { computed, onMounted, ref, watch } from 'vue'
 import { Effect } from 'effect'
 import { useRoute, useRouter } from 'vue-router'
 import type { DocumentList, DocumentType, GroupList } from '../../domain'
@@ -95,7 +95,6 @@ export function useDocumentsListState(svc: ModelService) {
   // The facet writes the URL; the derived tier updates reactively, then we refetch.
   watch([tier, docTypeFilter], () => { load() })
 
-  let refreshEventSource: EventSource | null = null
   onMounted(() => {
     const saved = savedGroupToMerge(activeGroup.value, tier.value, localStorage.getItem(STORAGE_KEY))
     if (saved) {
@@ -103,14 +102,10 @@ export function useDocumentsListState(svc: ModelService) {
     }
     load()
     loadGroups()
-    refreshEventSource = new EventSource(apiUrl('/api/events'))
-    refreshEventSource.addEventListener('artifact_write_completed', () => {
-      load()
-      loadGroups()
-    })
   })
-  onUnmounted(() => {
-    refreshEventSource?.close()
+  useArtifactWritten(() => {
+    load()
+    loadGroups()
   })
 
   const activeGroupTypeFilter = computed(

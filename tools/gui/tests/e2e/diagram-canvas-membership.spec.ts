@@ -64,6 +64,7 @@ test('creating and connecting a model element requires confirmation and can be d
   const relation = page.getByRole('dialog', {name:'relation'})
   // A draft has no relation in the model yet: the first type the ontology permits is chosen to create.
   await expect(relation.getByRole('radio', {checked: true})).toBeAttached()
+  if (process.env.CANVAS_SHOTS) await page.screenshot({ path: `${process.env.CANVAS_SHOTS}/relation-dialog.png` })
   await relation.getByText('Description and attributes').click()
   await relation.getByLabel('Source cardinality').fill('1')
   await relation.getByLabel('Label', {exact: true}).fill('supports')

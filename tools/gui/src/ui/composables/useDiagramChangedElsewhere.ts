@@ -14,9 +14,9 @@
  * was refused for what the stale layout named, never for being stale.
  */
 import { Effect } from 'effect'
-import { nextTick, onBeforeUnmount, onMounted, watch, type Ref } from 'vue'
-import { apiUrl } from '../../adapters/http/apiAddress'
+import { nextTick, watch, type Ref } from 'vue'
 import { placingLayout } from '../../domain/layout/arrangementLayout'
+import { useArtifactWritten } from './useArtifactWritten'
 import type { DiagramEditing } from './useDiagramEditing'
 import type { PictureSource } from './pictureSource'
 
@@ -45,7 +45,6 @@ export function useDiagramChangedElsewhere(parts: {
   readonly pageLoading: Readonly<Ref<boolean>>
 }) {
   const { editing } = parts
-  let events: EventSource | null = null
   let asking = false
 
   const pageRead = async (): Promise<void> => {
@@ -83,11 +82,7 @@ export function useDiagramChangedElsewhere(parts: {
     }
   }
 
-  onMounted(() => {
-    events = new EventSource(apiUrl('/api/events'))
-    events.addEventListener('artifact_write_completed', () => { void written() })
-  })
-  onBeforeUnmount(() => events?.close())
+  useArtifactWritten(() => { void written() })
 
   return { readAgain, written }
 }

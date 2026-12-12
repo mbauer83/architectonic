@@ -9,15 +9,17 @@
  */
 import { nextTick, onMounted, ref, watch } from 'vue'
 import { connectionTypeLabel } from '../../domain/connectionTypeLabel'
+import type { RelationshipTypeChoice } from '../../domain/relationshipTypeChoices'
+import DerivedMark from './DerivedMark.vue'
 
 const props = defineProps<{
   /** The two ends' names. */
   source: string
   target: string
-  /** The types that may be created between them. */
-  options: readonly string[]
+  /** The types that may be created between them, each said to be derived where the ontology derives it. */
+  options: readonly RelationshipTypeChoice[]
   /** The relations the model holds between them that this diagram does not draw. */
-  inModel: readonly { readonly id: string; readonly type: string }[]
+  inModel: readonly { readonly id: string; readonly type: string; readonly derived: boolean }[]
   /** Whether the relation is in the model and drawn already, so keeping it edits it. */
   editing: boolean
 }>()
@@ -42,6 +44,9 @@ watch(() => props.inModel.length + props.options.length, focusChoice)
 const sentence = (type: string) => `${props.source} — ${connectionTypeLabel(type)} → ${props.target}`
 const toDraw = (id: string) => { drawing.value = id; kind.value = '' }
 const toCreate = (type: string) => { kind.value = type; drawing.value = '' }
+/** What the mark of a derived type says: the chain it stands for, where the ontology names one. */
+const stands = (choice: RelationshipTypeChoice) =>
+  choice.follows ? `A derived relationship: it stands for ${choice.follows}` : undefined
 </script>
 
 <template>
@@ -62,7 +67,9 @@ const toCreate = (type: string) => { kind.value = type; drawing.value = '' }
         tabindex="-1"
         data-first
       >
-        <b>{{ connectionTypeLabel(kind) }}</b> — {{ sentence(kind) }}.
+        <b>{{ connectionTypeLabel(kind) }}</b>
+        <DerivedMark v-if="options.find((choice) => choice.type === kind)?.derived" />
+        — {{ sentence(kind) }}.
         To change the type, remove the relation and draw another.
       </p>
     </template>
@@ -87,6 +94,7 @@ const toCreate = (type: string) => { kind.value = type; drawing.value = '' }
           @change="toDraw(one.id)"
         >
         <span><b>{{ connectionTypeLabel(one.type) }}</b><small>{{ sentence(one.type) }}</small></span>
+        <DerivedMark v-if="one.derived" />
       </label>
       <p
         v-if="!inModel.length"
@@ -98,17 +106,21 @@ const toCreate = (type: string) => { kind.value = type; drawing.value = '' }
         Not in the model: create it
       </p>
       <label
-        v-for="type in options"
-        :key="type"
+        v-for="choice in options"
+        :key="choice.type"
         class="rel-choice"
       >
         <input
           type="radio"
           name="relation"
-          :checked="!drawing && kind === type"
-          @change="toCreate(type)"
+          :checked="!drawing && kind === choice.type"
+          @change="toCreate(choice.type)"
         >
-        <span><b>{{ connectionTypeLabel(type) }}</b><small>{{ sentence(type) }}</small></span>
+        <span><b>{{ connectionTypeLabel(choice.type) }}</b><small>{{ sentence(choice.type) }}</small></span>
+        <DerivedMark
+          v-if="choice.derived"
+          :title="stands(choice)"
+        />
       </label>
       <p
         v-if="!options.length"

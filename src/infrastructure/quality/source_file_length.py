@@ -55,7 +55,8 @@ _FRONTEND_GENERATED_SUFFIX = ".generated.ts"
 # `EntitiesView` holds `const STORAGE_KEY = 'arch_group_model-project'` and its group/domain/tier query
 # handling inline instead. Extracting that composable is the change that lowers this entry, and it is a
 # focused pass on the most-used view rather than a tail-end tidy — recorded here so the next reader gets
-# the seam rather than the search for it.
+# the seam rather than the search for it. It went 445 → 439 when its own event stream for a completed
+# write became the one the page shares (`useArtifactWritten`).
 #
 # `DocumentDetailView.vue` went 432 → 387 when its styles moved to `DocumentDetailView.css`, as the
 # diagram page's already had, to take the stress-analysis document's entry to its workspace.
@@ -86,7 +87,7 @@ SOURCE_FILE_BASELINE_LIMITS: dict[str, int] = {
     "tools/gui/src/ui/views/CreateDiagramView.vue": 442,
     "tools/gui/src/ui/views/DocumentCreateView.vue": 594,
     "tools/gui/src/ui/views/DocumentDetailView.vue": 387,
-    "tools/gui/src/ui/views/EntitiesView.vue": 445,
+    "tools/gui/src/ui/views/EntitiesView.vue": 439,
     "tools/gui/src/ui/views/EntityCreateView.vue": 490,
     "tools/gui/src/ui/views/GroupManagementView.vue": 618,
 }

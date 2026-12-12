@@ -94,6 +94,27 @@ test('a box made wider by hand can be made narrower again, down to what it holds
   await expect.poll(() => widthOfBox(page)).toBeCloseTo(fitted, -1)
 })
 
+// The handle in the middle of a selected box's top edge stood half inside its header, so a second press there
+// resized the box. It stands above the edge, and the header is the box's along its whole width.
+test('a selected box is moved by a press on the middle of its header', async ({ page }) => {
+  await edit(page)
+  await selectBox(page)
+  const before = (await ownBox(page).locator('.lab-body').boundingBox())!
+  const header = (await ownBox(page).locator('> .lab-grip').boundingBox())!
+  const [x, y] = [header.x + header.width / 2, header.y + 3]
+
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 60, y, { steps: 8 })
+  await page.mouse.up()
+
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/box-moved-by-its-header.png` })
+  await expect.poll(async () => (await ownBox(page).locator('.lab-body').boundingBox())!.x).toBeGreaterThan(before.x + 30)
+  const after = (await ownBox(page).locator('.lab-body').boundingBox())!
+  expect(Math.abs(after.width - before.width)).toBeLessThan(2)
+  expect(Math.abs(after.height - before.height)).toBeLessThan(2)
+})
+
 test('a box that holds something is not deleted by the Delete key', async ({ page }) => {
   await edit(page)
   await selectBox(page)

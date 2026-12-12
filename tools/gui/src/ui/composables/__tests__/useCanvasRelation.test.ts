@@ -15,11 +15,16 @@ const A = 'FNC@1.a.record'
 const B = 'BOB@2.b.repository'
 const held = (type: string) => ({ artifact_id: `${A}---${B}@@${type}`, source: A, target: B, conn_type: type })
 
-const dialog = (drawnOnDiagram: readonly string[], nested: readonly string[] = []) => {
+type Derived = { connection_type: string; storable: boolean; routes: string[] }
+
+const dialog = (
+  drawnOnDiagram: readonly string[], nested: readonly string[] = [], derived: readonly Derived[] = [],
+) => {
   const svc = {
     getOntologyPair: () => Effect.succeed({
-      connection_types: ['archimate-access', 'archimate-association'], symmetric: [], relationship_kind_map: {},
-      derivation: { direct: ['archimate-access', 'archimate-association'], derived: [] },
+      connection_types: ['archimate-access', 'archimate-association', ...derived.map((one) => one.connection_type)],
+      symmetric: [], relationship_kind_map: {},
+      derivation: { direct: ['archimate-access', 'archimate-association'], derived },
     }),
     getConnectionsAmong: () => Effect.succeed([held('archimate-access'), held('archimate-serving')]),
   } as unknown as ModelService
@@ -41,7 +46,7 @@ describe('the relation dialog between two drawn elements', () => {
     const { relation } = dialog([held('archimate-serving').artifact_id])
     await relation.pair('b')
     expect(relation.inModel.value.map((one) => one.type)).toEqual(['archimate-access'])
-    expect(relation.options.value).toEqual(['archimate-association'])
+    expect(relation.options.value.map((one) => one.type)).toEqual(['archimate-association'])
     expect(relation.drawing.value).toBe(held('archimate-access').artifact_id)
   })
 
@@ -49,6 +54,17 @@ describe('the relation dialog between two drawn elements', () => {
     const { relation } = dialog([held('archimate-serving').artifact_id], [held('archimate-access').artifact_id])
     await relation.pair('b')
     expect(relation.inModel.value).toEqual([])
+  })
+
+  it('says which of the types to create the ontology derives, and from what', async () => {
+    const { relation } = dialog([], [], [{
+      connection_type: 'archimate-flow', storable: true, routes: ['function archimate-serving business-object'],
+    }])
+    await relation.pair('b')
+    expect(relation.options.value).toEqual([
+      { type: 'archimate-association', derived: false, follows: '' },
+      { type: 'archimate-flow', derived: true, follows: 'function serving business-object' },
+    ])
   })
 
   it('draws a model relation chosen, and creates a type chosen instead', async () => {

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { apiUrl } from '../../adapters/http/apiAddress'
-import { computed, inject, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import type { EntityList, EntityTaxonomy, GroupList, ModuleSummary } from '../../domain'
 import type { RepoScope, RepoError } from '../../ports/ModelRepository'
 import { modelServiceKey } from '../keys'
+import { useArtifactWritten } from '../composables/useArtifactWritten'
 import { useQuery } from '../composables/useQuery'
 import { usePagination } from '../composables/usePagination'
 import { useTierFacet } from '../composables/useTierFacet'
@@ -152,12 +152,7 @@ watch(activeGroup, () => { loadTaxonomy(); load() })
 watch(activeDomain, () => { typeFilter.value = '' })
 watch([activeDomain, typeFilter], () => { if (!isGroupView.value) load() })
 
-let refreshEventSource: EventSource | null = null
-onMounted(() => {
-  refreshEventSource = new EventSource(apiUrl('/api/events'))
-  refreshEventSource.addEventListener('artifact_write_completed', () => { load(); loadGroups(); loadTaxonomy() })
-})
-onUnmounted(() => { refreshEventSource?.close() })
+useArtifactWritten(() => { load(); loadGroups(); loadTaxonomy() })
 
 const groupOptions = computed(() => {
   // Counts come from the registry's whole-catalog member_count — deriving them from the loaded

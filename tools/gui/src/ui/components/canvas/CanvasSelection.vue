@@ -12,7 +12,7 @@ import { heightOf, widthOf } from '../../../domain/layout/geometry'
 import type { Handle } from '../../../domain/layout/canvasArrangement'
 import type { Placement } from '../../../domain/layout/canvasRouting'
 import type { RectangleRule } from '../../../domain/layout/canvasSelection'
-import { handlesOf } from './canvasDrawing'
+import { handlesOf, handlesOfBox } from './canvasDrawing'
 
 const props = defineProps<{
   placement: Placement | null
@@ -53,6 +53,11 @@ const ringed = computed((): Extent | null => {
 
 const resizable = computed((): Extent | null =>
   (!props.readonly && selected.value.length === 1 ? selected.value[0].extent : null))
+/** The handles of the one shape selected; a box's leave its header free to be pressed. */
+const handles = computed(() => {
+  if (!resizable.value) return []
+  return selected.value[0].box ? handlesOfBox(resizable.value, props.handleSide) : handlesOf(resizable.value)
+})
 
 /** How far right of a selected element its relation dot stands, and how large it is, in screen pixels. */
 const DOT_OFFSET = 14
@@ -83,7 +88,7 @@ const dot = computed(() => {
     />
     <template v-if="resizable">
       <rect
-        v-for="{ handle, at } in handlesOf(resizable)"
+        v-for="{ handle, at } in handles"
         :key="handle"
         :x="at.x - handleSide / 2"
         :y="at.y - handleSide / 2"

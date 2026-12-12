@@ -19,6 +19,7 @@ kbd {
   font: 10px ui-monospace, monospace; padding: 0 4px; margin-left: 4px; border: 1px solid var(--border-strong);
   border-bottom-width: 2px; border-radius: 3px; background: var(--surface);
 }
+.ending { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
 .none { color: var(--accent-strong); padding: 3px 8px; }
 .changes { position: relative; }
 .summary {
