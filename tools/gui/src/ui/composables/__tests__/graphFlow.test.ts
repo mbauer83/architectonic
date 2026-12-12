@@ -8,6 +8,7 @@ import { Effect } from 'effect'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, defineComponent, ref } from 'vue'
 import type { GraphEdge } from '../useForceGraph'
+import { STORAGE_KEYS } from '../../lib/applicationStorage'
 import { useGraphFlow } from '../useGraphFlow'
 import { useRelationDirections } from '../useRelationDirections'
 
@@ -42,10 +43,22 @@ describe('a graph explorer\'s flow', () => {
   it('shows nothing until the toggle is on, and offers its controls only with a selection', () => {
     const graph = surface('root')
     expect(graph.flowOf()).toEqual([null, null, null, null])
-    expect(graph.controls.value).toEqual({ reach: { incoming: 1, outgoing: 1 }, flowOn: false, reducedMotion: false })
+    expect(graph.controls.value).toEqual({ reach: { incoming: 1, outgoing: 1 }, flowOn: false })
 
     graph.selectedId.value = null
     expect(graph.controls.value).toBeNull()
+  })
+
+  it('offers no controls and draws no flow under reduced motion, whatever was remembered', () => {
+    localStorage.setItem(STORAGE_KEYS.readingFlow, '1')
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('prefers-reduced-motion: reduce'),
+      media: query, addEventListener: () => {}, removeEventListener: () => {},
+    }))
+    const graph = surface('root')
+
+    expect(graph.controls.value).toBeNull()
+    expect(graph.flowOf()).toEqual([null, null, null, null])
   })
 
   it('travels along the directed edges the selection reaches and pulses along an undirected one', () => {

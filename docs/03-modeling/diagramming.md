@@ -440,13 +440,16 @@ one step away that this diagram does not draw, and **Derived** counts the relati
 from the drawn ones, certain and potential (see [Impact analysis](impact-analysis.md)).
 
 **Animate** runs the direction of flow along the lit lines and stays on until it is switched off.
-With reduced motion enabled, a previously enabled flow is shown with still emphasis, and the arrowheads show its direction.
 
 **Show flow on the whole diagram**, in the Reading note shown while nothing is selected, runs the flow along
 every relation the diagram draws. It is off until you switch it on, is offered where the diagram type offers a
 flow, and is remembered in this browser. A chip on the canvas says the flow is on and **Stop** switches it off.
 Selecting an element narrows the flow to what the selection reaches; clearing the selection returns to the
-whole diagram. With reduced motion enabled, the flow is drawn still.
+whole diagram.
+
+With reduced motion enabled in the browser or the operating system, neither **Animate** nor **Show flow on the
+whole diagram** is offered, and no flow is drawn, even one switched on earlier. Nothing is drawn in its place;
+the arrowheads show the direction. A portable diagram file's reader behaves the same way.
 
 What a reach follows depends on the diagram's type, and the panel says it under the reach controls.
 

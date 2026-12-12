@@ -11,7 +11,7 @@ import type { Reach } from '../../domain/diagramReading'
 import ReadingFlowToggle from './ReadingFlowToggle.vue'
 import ReadingReachControl from './ReadingReachControl.vue'
 
-defineProps<{ reach: Reach; flowOn: boolean; reducedMotion: boolean }>()
+defineProps<{ reach: Reach; flowOn: boolean }>()
 defineEmits<{ 'update:reach': [reach: Reach]; 'toggle-flow': [] }>()
 </script>
 
@@ -23,7 +23,6 @@ defineEmits<{ 'update:reach': [reach: Reach]; 'toggle-flow': [] }>()
   >
     <ReadingFlowToggle
       :flow-on="flowOn"
-      :reduced-motion="reducedMotion"
       @toggle-flow="$emit('toggle-flow')"
     />
     <ReadingReachControl

@@ -2,7 +2,7 @@
 //
 // What the Reading panel shows and what it asks for. The reading itself is computed elsewhere and
 // handed in; this holds the template to the decisions of sketch 05: controls named Incoming and
-// Outgoing with four steps each, a latching flow toggle that is unavailable under reduced motion, and
+// Outgoing with four steps each, a latching flow toggle offered only where a flow is (never under reduced motion), and
 // three honestly split lists whose rows outline their end on the diagram.
 
 import { describe, expect, it } from 'vitest'
@@ -14,7 +14,6 @@ const props = (over: Record<string, unknown> = {}) => ({
   title: 'Enterprise Repository',
   reach: { incoming: 1, outgoing: 1 } as Reach,
   flowOn: false,
-  reducedMotion: false,
   follows: 'Reach follows the relations this diagram draws.',
   flowOffered: true,
   drawn: {
@@ -73,19 +72,12 @@ describe('the Reading panel', () => {
     expect(withoutFlow.host.querySelector('[data-testid="reader-flow"]')).toBeNull()
   })
 
-  it('latches flow with a pressed state, and under reduced motion is unavailable and says why', () => {
+  it('latches flow with a pressed state', () => {
     const on = mount({ flowOn: true })
     expect(on.button('[data-testid="reader-flow"]').getAttribute('aria-pressed')).toBe('true')
     expect(on.button('[data-testid="reader-flow"]').textContent).toContain('Animating')
     on.button('[data-testid="reader-flow"]').click()
     expect(on.events).toContainEqual(['flow', undefined])
-
-    const reduced = mount({ flowOn: true, reducedMotion: true })
-    const toggle = reduced.button('[data-testid="reader-flow"]')
-    expect(toggle.getAttribute('aria-disabled')).toBe('true')
-    expect(toggle.getAttribute('aria-pressed')).toBe('true')
-    expect(toggle.textContent?.trim()).toBe('Flow on (still)')
-    expect(reduced.host.textContent).toContain('still emphasis')
   })
 
   it('splits the lists honestly, and a row outlines its end on the diagram while hovered or focused', async () => {

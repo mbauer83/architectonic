@@ -42,9 +42,10 @@ export function useGraphFlow(options: {
   return {
     /** What the canvas asks per edge. */
     edgeFlow: (edge: GraphEdge): EdgeFlow | null => flowing.value?.get(edge) ?? null,
-    /** Everything `GraphFlowControls` takes; null while nothing is selected, when there is nothing to read. */
-    controls: computed(() => (reading.reading.value
-      ? { reach: reading.reach.value, flowOn: reading.flowOn.value, reducedMotion: reading.reducedMotion.value }
+    /** Everything `GraphFlowControls` takes; null while nothing is selected, when there is nothing to read, and
+     * where no flow is offered (under reduced motion), since the flow is all a graph shows of a reach. */
+    controls: computed(() => (reading.reading.value && reading.flowOffered.value
+      ? { reach: reading.reach.value, flowOn: reading.flowOn.value }
       : null)),
     setReach: (reach: Reach): void => { reading.reach.value = reach },
     toggleFlow: reading.toggleFlow,

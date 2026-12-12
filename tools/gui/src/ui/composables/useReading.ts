@@ -30,19 +30,22 @@ export function useReading(options: {
   wholeOffered?: Readonly<Ref<boolean>>
 }) {
   const { focus, relations } = options
-  const flowOffered = computed(() => options.flowOffered?.value ?? true)
   const reach = ref<Reach>(DEFAULT_REACH)
   const flowOn = ref(rememberedFlag(FLOW_KEY) ?? false)
   // Off unless the reader turned it on: a picture that moves everywhere is not what a diagram opens as.
   const wholeOn = ref(rememberedFlag(WHOLE_KEY) ?? false)
   const reducedMotion = ref(readerPrefersReducedMotion())
   onUnmounted(onReducedMotionChange((reduced) => { reducedMotion.value = reduced }))
+  // A reader who asked for less motion is offered no flow at all, and nothing is drawn in its place: the
+  // arrowheads carry the direction (owner, 2026-12-12). What the toggles remember is kept for another browser.
+  const flowOffered = computed(() => (options.flowOffered?.value ?? true) && !reducedMotion.value)
+  const wholeFlowOffered = computed(() => flowOffered.value && (options.wholeOffered?.value ?? false))
 
   const reading = computed(() => focus.value.length > 0)
   const reached = computed(() => reachOf(focus.value, relations.value, reach.value, options.ends?.value))
 
   const flowShown = computed(() => flowOn.value && flowOffered.value)
-  const wholeShown = computed(() => wholeOn.value && flowOffered.value && (options.wholeOffered?.value ?? false))
+  const wholeShown = computed(() => wholeOn.value && wholeFlowOffered.value)
   /** Whether the flow is shown on every relation the picture draws: switched on, and nothing selected. */
   const whole = computed(() => wholeShown.value && !reading.value)
   /**
@@ -62,18 +65,20 @@ export function useReading(options: {
 
   return {
     reach, reading, reached, flow, whole,
+    /** Whether a flow toggle is offered: the picture can show one, and the reader has not asked for less motion. */
+    flowOffered,
+    /** Whether the switch for the flow on every relation is offered: as `flowOffered`, where the surface has one. */
+    wholeFlowOffered,
     flowOn: flowShown,
     wholeFlowOn: wholeShown,
-    reducedMotion: computed(() => reducedMotion.value),
-    /** Switch the flow on every relation on or off. Under reduced motion it is drawn still, the arrowheads
-     * giving the direction. */
+    /** Switch the flow on every relation on or off. */
     toggleWholeFlow: () => {
       wholeOn.value = !wholeOn.value
       rememberFlag(WHOLE_KEY, wholeOn.value)
     },
-    /** Latch the flow on or off. Unavailable under reduced motion, where the arrowheads carry direction. */
+    /** Latch the flow on or off. Unavailable where no flow is offered, as under reduced motion. */
     toggleFlow: () => {
-      if (reducedMotion.value) return
+      if (!flowOffered.value) return
       flowOn.value = !flowOn.value
       rememberFlag(FLOW_KEY, flowOn.value)
     },

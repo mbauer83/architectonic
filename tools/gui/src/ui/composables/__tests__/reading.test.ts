@@ -87,10 +87,20 @@ describe('a reading', () => {
   it('leaves the toggle where it is under reduced motion', () => {
     prefersReducedMotion(true)
     const reading = readingOf(['A'])
-    expect(reading.reducedMotion.value).toBe(true)
+    expect(reading.flowOffered.value).toBe(false)
     reading.toggleFlow()
     expect(reading.flowOn.value).toBe(false)
     expect(localStorage.getItem(STORAGE_KEYS.readingFlow)).toBeNull()
+  })
+
+  it('offers no flow under reduced motion and draws none, whatever was remembered', () => {
+    localStorage.setItem(STORAGE_KEYS.readingFlow, '1')
+    prefersReducedMotion(true)
+    const reading = readingOf(['A'])
+
+    expect(reading.flowOffered.value).toBe(false)
+    expect(reading.flowOn.value).toBe(false)
+    expect(reading.flow.value).toBeNull()
   })
 })
 
@@ -137,13 +147,16 @@ describe('the flow on the whole diagram', () => {
     expect(wholeOf([]).whole.value).toBe(true)
   })
 
-  it('is shown still under reduced motion rather than refused', () => {
+  it('is not offered under reduced motion, and nothing is drawn in its place, whatever was remembered', () => {
+    localStorage.setItem(STORAGE_KEYS.readingWholeFlow, '1')
     prefersReducedMotion(true)
     const reading = wholeOf([])
-    reading.toggleWholeFlow()
 
-    expect(reading.reducedMotion.value).toBe(true)
-    expect(reading.whole.value).toBe(true)
+    expect(reading.wholeFlowOffered.value).toBe(false)
+    expect(reading.whole.value).toBe(false)
+    expect(reading.flow.value).toBeNull()
+    reading.focus.value = ['A']
+    expect(reading.flow.value).toBeNull()
   })
 
   it('is not shown where the surface does not offer it, whatever was remembered', () => {

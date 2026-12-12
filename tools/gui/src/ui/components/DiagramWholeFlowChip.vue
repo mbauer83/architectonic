@@ -4,10 +4,6 @@
  * whole-diagram reading). Drawn while the switch in the Reading note is on and nothing is selected: a picture
  * that moves everywhere says why, where the reader is looking.
  */
-defineProps<{
-  /** Drawn still rather than moving: the reader prefers reduced motion. */
-  still: boolean
-}>()
 defineEmits<{ stop: [] }>()
 </script>
 
@@ -19,7 +15,7 @@ defineEmits<{ stop: [] }>()
     @mousedown.stop
     @pointerdown.stop
   >
-    <span>Flow: all relations{{ still ? ' (still)' : '' }}</span>
+    <span>Flow: all relations</span>
     <button
       type="button"
       data-testid="whole-flow-stop"

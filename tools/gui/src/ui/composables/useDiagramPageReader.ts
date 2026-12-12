@@ -100,8 +100,8 @@ export function useDiagramPageReader(options: {
     const focus = reader.focus.value
     return {
       title: focus.length === 1 ? (entityById.value.get(focus[0])?.name ?? focus[0]) : `${focus.length} elements`,
-      reach: reader.reach.value, flowOn: reader.flowOn.value, reducedMotion: reader.reducedMotion.value,
-      follows: offer.value?.reach ?? '', flowOffered: offer.value?.flow === true,
+      reach: reader.reach.value, flowOn: reader.flowOn.value,
+      follows: offer.value?.reach ?? '', flowOffered: reader.flowOffered.value,
       drawn: {
         incoming: reader.reached.value.incoming.flatMap(rowOf), outgoing: reader.reached.value.outgoing.flatMap(rowOf),
       },
@@ -135,14 +135,12 @@ export function useDiagramPageReader(options: {
 
   return {
     reading: reader.reading, offer, panel, hostAttributes, onKeydown: keyboard.onKeydown, find, marks, boxes,
-    /** The flow on every relation while nothing is selected: whether it is switched on, whether it is shown
-     * now, and the switch. */
+    /** The flow on every relation while nothing is selected: whether its switch is offered, whether it is
+     * switched on, and the switch. Not offered under reduced motion. */
     wholeFlow: {
-      on: reader.wholeFlowOn, toggle: reader.toggleWholeFlow,
-      /** What the canvas says while it is shown, and how it stops it; null while it is not. */
-      chip: computed(() => (reader.whole.value
-        ? { still: reader.reducedMotion.value, stop: reader.toggleWholeFlow }
-        : null)),
+      offered: reader.wholeFlowOffered, on: reader.wholeFlowOn, toggle: reader.toggleWholeFlow,
+      /** How the canvas stops it while it is shown; null while it is not. */
+      chip: computed(() => (reader.whole.value ? { stop: reader.toggleWholeFlow } : null)),
     },
     /** What the Reading panel asks for, by its event names. */
     panelEvents: {

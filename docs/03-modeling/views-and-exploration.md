@@ -124,8 +124,8 @@ selected node: none, 1 step, 2 steps, or all. The flow follows what is drawn, so
 The flow stays on across selections until it is switched off, and the choice is remembered in the
 browser together with the one on a diagram's **Reading** panel
 ([Reading a diagram](diagramming.md#reading-a-diagram)). In a browser that asks for reduced motion
-the button is unavailable, and a flow that was already on is drawn as a still emphasis on the
-reached relationships. The graph does not fade what the selection does not reach, as a diagram does.
+the flow is not offered and none is drawn, even one switched on earlier; the arrowheads show the
+direction. The graph does not fade what the selection does not reach, as a diagram does.
 
 ### Filtering
 

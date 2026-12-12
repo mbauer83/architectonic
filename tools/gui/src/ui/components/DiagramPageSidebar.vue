@@ -95,10 +95,10 @@ const choose = (id: string) => {
           data-testid="reader-hint"
         >
           <strong>Reading</strong> Click an element to read the diagram from it: what it reaches and how
-          far{{ reader.offer.value.flow ? ', with the flow along what it follows' : '' }}.
+          far{{ reader.wholeFlow.offered.value ? ', with the flow along what it follows' : '' }}.
           {{ reader.offer.value.reach }}
           <label
-            v-if="reader.offer.value.flow"
+            v-if="reader.wholeFlow.offered.value"
             class="reader-whole-flow"
           >
             <input

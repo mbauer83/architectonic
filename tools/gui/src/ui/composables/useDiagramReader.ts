@@ -58,7 +58,10 @@ export function useDiagramReader(options: {
     diagramEntities: context.value?.diagram.diagram_entities ?? undefined, undirected: undirected.value,
   }, offer.value))
   const relations = computed((): readonly ReadingRelation[] => read.value.relations)
-  const { reach, reading, reached, flow, whole, flowOn, wholeFlowOn, reducedMotion, toggleFlow, toggleWholeFlow } =
+  const {
+    reach, reading, reached, flow, whole, flowOn, flowOffered, wholeFlowOn, wholeFlowOffered, toggleFlow,
+    toggleWholeFlow,
+  } =
     useReading({
       focus, relations, ends: computed(() => read.value.ends), flowOffered: computed(() => offer.value?.flow === true),
       wholeOffered: computed(() => viewing.value && Boolean(offer.value)),
@@ -121,7 +124,7 @@ export function useDiagramReader(options: {
   }, { flush: 'post' })
 
   return {
-    reach, reading, focus, reached, notDrawn, derived, flowOn, reducedMotion, toggleFlow,
-    whole, wholeFlowOn, toggleWholeFlow,
+    reach, reading, focus, reached, notDrawn, derived, flowOn, flowOffered, toggleFlow,
+    whole, wholeFlowOn, wholeFlowOffered, toggleWholeFlow,
   }
 }

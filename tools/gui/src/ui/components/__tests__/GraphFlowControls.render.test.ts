@@ -8,13 +8,13 @@ import { createApp, h } from 'vue'
 import GraphFlowControls from '../GraphFlowControls.vue'
 import type { Reach } from '../../../domain/diagramReading'
 
-const mount = (over: { flowOn?: boolean; reducedMotion?: boolean } = {}) => {
+const mount = (over: { flowOn?: boolean } = {}) => {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const events: [string, unknown][] = []
   createApp({
     render: () => h(GraphFlowControls, {
-      reach: { incoming: 1, outgoing: 1 }, flowOn: false, reducedMotion: false, ...over,
+      reach: { incoming: 1, outgoing: 1 }, flowOn: false, ...over,
       'onUpdate:reach': (reach: Reach) => { events.push(['reach', reach]) },
       onToggleFlow: () => { events.push(['flow', undefined]) },
     }),
@@ -39,20 +39,5 @@ describe('a graph explorer\'s reading controls', () => {
       .toEqual(['Incoming reach', 'Outgoing reach'])
     host.querySelector<HTMLElement>('[data-reach="outgoing:all"]')?.click()
     expect(events).toEqual([['reach', { incoming: 1, outgoing: 'all' }]])
-  })
-
-  it('say why the toggle is unavailable under reduced motion', () => {
-    const { host, flow } = mount({ reducedMotion: true })
-    expect(flow.getAttribute('aria-disabled')).toBe('true')
-    expect(flow.textContent?.trim()).toBe('Flow off')
-    expect(host.textContent).toContain('Reduced motion')
-  })
-
-  it('reflects the active still emphasis when flow is on under reduced motion', () => {
-    const { host, flow } = mount({ flowOn: true, reducedMotion: true })
-    expect(flow.getAttribute('aria-pressed')).toBe('true')
-    expect(flow.textContent?.trim()).toBe('Flow on (still)')
-    expect(host.textContent).toContain('still emphasis')
-    expect(host.querySelectorAll('[data-reach]').length).toBeGreaterThan(0)
   })
 })

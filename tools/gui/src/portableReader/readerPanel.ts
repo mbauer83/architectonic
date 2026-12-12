@@ -83,16 +83,16 @@ export const renderPanel = (panel: HTMLElement, state: PanelState, actions: Pane
       + 'Shift adds to the selection; Esc clears it.'), el('p', 'pr-terms', state.terms))
     return
   }
+  // Not offered under reduced motion: no flow is drawn there, still or moving.
   const flow = el('button', 'pr-flow', state.flowOn ? 'Hide flow' : 'Show flow')
   flow.type = 'button'
-  flow.disabled = !state.flowOffered
   flow.addEventListener('click', actions.toggleFlow)
   panel.replaceChildren(
     ...state.selected.map(described),
     el('div', 'pr-reach',
       stepsControl('Leads here', state.reach.incoming, (incoming) => actions.reach({ ...state.reach, incoming })),
       stepsControl('Leads on', state.reach.outgoing, (outgoing) => actions.reach({ ...state.reach, outgoing })),
-      flow),
+      ...(state.flowOffered ? [flow] : [])),
     reachedList('Leads here', state.incoming, actions),
     reachedList('Leads on', state.outgoing, actions),
     el('p', 'pr-terms', state.terms),

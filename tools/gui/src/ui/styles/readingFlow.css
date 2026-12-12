@@ -1,7 +1,8 @@
 /* A reading's flow, drawn over a relation's line on any picture that shows one: a rendered diagram
    (`diagramReadingPaint` lays a copy of the stroke) and a graph canvas (`GraphCanvasFlows` draws a path).
    Dots travel in the model direction; a relation without one pulses evenly along its whole line. Under
-   reduced motion, a still emphasis.
+   reduced motion no flow is offered (`useReading`), and none is drawn, still or moving: the arrowheads carry
+   the direction (owner, 2026-12-12). The rule below holds that for a preference changed while one is shown.
 
    `--reading-flow-start` is where a line's dots are counted from. Lines that share a run set it so the
    dots on that run coincide (`useGraphEdgePaths.dashOffsetOf`); unset, they are counted from the start. */
@@ -19,5 +20,5 @@
 }
 @keyframes reading-pulse { 0%, 100% { stroke-opacity: 0.12; } 50% { stroke-opacity: 0.6; } }
 @media (prefers-reduced-motion: reduce) {
-  .reading-flow { animation: none; stroke-dasharray: none; stroke-width: 4px; stroke-opacity: 0.45; }
+  .reading-flow { display: none; }
 }

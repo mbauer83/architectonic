@@ -30,8 +30,8 @@ withDefaults(defineProps<{
   isFullscreen?: boolean
   canFullscreen?: boolean
   hint: string
-  /** The flow shown on every relation: whether it is drawn still, and how to stop it; absent while it is not. */
-  wholeFlow?: { still: boolean; stop: () => void } | null
+  /** The flow shown on every relation: how to stop it; absent while it is not. */
+  wholeFlow?: { stop: () => void } | null
 }>(), {
   marks: () => [], reading: () => [], boxes: () => [], edit: null, isFullscreen: false, canFullscreen: false,
   wholeFlow: null,
@@ -57,7 +57,6 @@ defineEmits<{ 'toggle-fullscreen': [] }>()
   />
   <DiagramWholeFlowChip
     v-if="wholeFlow"
-    :still="wholeFlow.still"
     @stop="wholeFlow.stop()"
   />
   <DiagramViewportControls
