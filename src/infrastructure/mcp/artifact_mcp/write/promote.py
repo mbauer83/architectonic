@@ -29,6 +29,8 @@ def artifact_promote_to_enterprise(
     viewpoint_resolutions: dict[str, str] | None = None,
     group_mapping_resolutions: dict[str, str] | None = None,
     relation_outcomes: dict[str, str] | None = None,
+    plan_digest: str | None = None,
+    accept_current_plan: bool = False,
     repo_root: str | None = None,
     enterprise_root: str | None = None,
 ) -> dict[str, object]:
@@ -40,6 +42,7 @@ def artifact_promote_to_enterprise(
     dry_run=true returns the plan without modifying any files.
     viewpoint_resolutions maps a viewpoint slug to 'promote_alongside' or 'repin'.
     relation_outcomes maps a connection_id from the plan's leaving_relations to 'downgrade' or 'leave_behind'.
+    plan_digest is the digest of the plan read; executing over a plan that changed since is refused.
     """
     from typing import cast
 
@@ -110,8 +113,11 @@ def artifact_promote_to_enterprise(
 
     if not dry_run:
         from src.infrastructure.git.enterprise_branch_lifecycle import ensure_working_branch
+        from src.infrastructure.write.artifact_write.promote_plan_digest import hold_to_the_plan_read
         from src.infrastructure.write.artifact_write.promote_transaction import GitWorktreeTransaction
 
+        if (uncompared := hold_to_the_plan_read(plan, read=plan_digest, accept_current=accept_current_plan)):
+            plan.warnings.append(uncompared)
         ensure_working_branch(ent_root)
 
         resolutions = [
@@ -167,7 +173,10 @@ def register(mcp: MCPServer) -> None:
             "{connection_id: 'downgrade' | 'leave_behind'} — 'downgrade' writes the association named in "
             "stand_in from the engagement entity, 'leave_behind' keeps no live relation. A relation "
             "with choices and no stated outcome refuses the plan (schema_errors names it); adding its "
-            "target to the selection carries the relation along instead. The reference records each original."
+            "target to the selection carries the relation along instead. The reference records each original. "
+            "Execution plans again: pass the plan_digest the dry run answered, and an execution whose plan "
+            "differs is refused naming what changed (nothing is written); accept_current_plan=true carries out "
+            "the plan as it then stands. Without either, the answer warns that nothing was compared."
         ),
         annotations=DESTRUCTIVE_LOCAL_WRITE,
         structured_output=True,

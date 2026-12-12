@@ -4783,7 +4783,8 @@ export interface paths {
         put?: never;
         /**
          * Promotion Execute
-         * @description Execute a promotion plan built from an explicit selection of artifacts.
+         * @description Execute a promotion plan built from an explicit selection of artifacts. Execution plans again; with
+         *     `plan_digest` it is refused (409) where that plan is not the one read, naming what changed.
          */
         post: operations["promotion_execute_promotion"];
         delete?: never;
@@ -18577,6 +18578,12 @@ export interface components {
         /** PromotionExecuteBody */
         PromotionExecuteBody: {
             /**
+             * Accept Current Plan
+             * @description Carry out the plan as it stands at execution, whatever was read.
+             * @default false
+             */
+            accept_current_plan: boolean;
+            /**
              * Conflict Resolutions
              * @default []
              */
@@ -18615,6 +18622,11 @@ export interface components {
             group_mapping_resolutions: {
                 [key: string]: string;
             };
+            /**
+             * Plan Digest
+             * @description The `plan_digest` of the plan read. Execution plans again, and is refused (409) where that plan's digest differs, naming what changed. Without it, or with `accept_current_plan`, nothing is compared; without either, the answer warns of that.
+             */
+            plan_digest?: string | null;
             /**
              * Relation Outcomes
              * @description What becomes of each directed relation a promoted entity owns whose target stays in the engagement, by the `connection_id` the plan's `leaving_relations` lists it under: `downgrade` (an association the engagement entity owns, where the plan offers it) or `leave_behind`. A relation listed with choices and no stated outcome refuses the plan with a schema error naming it.
@@ -18787,6 +18799,8 @@ export interface components {
             missing_dependencies: components["schemas"]["PromotionMissingDependency"][];
             /** Originals To Replace */
             originals_to_replace: string[];
+            /** Plan Digest */
+            plan_digest: string;
             /** Schema Errors */
             schema_errors: string[];
             /** Structural Closure */
@@ -18820,6 +18834,8 @@ export interface components {
             dry_run: boolean;
             /** Executed */
             executed: boolean;
+            /** Plan Digest */
+            plan_digest: string;
             /** Replacements */
             replacements: components["schemas"]["ReferenceReplacementRow"][];
             /** Rolled Back */
@@ -40346,8 +40362,53 @@ export interface operations {
                     "application/json": components["schemas"]["PromotionResultResponse"];
                 };
             };
+            /** @description Validation error (bad or ambiguous write) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Write forbidden (e.g. admin mode not enabled, or mutation denied) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Write conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request body larger than the operation accepts; the details carry the limit */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
             /** @description Request validation failed */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Write temporarily rejected by the workspace gate (retryable) */
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };

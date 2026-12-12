@@ -13,6 +13,7 @@ from typing import Any
 
 from src.application.verification._issue_serialization import as_issue_dict, diagnostic_texts
 from src.infrastructure.write.artifact_write.promote_leaving_relations import leaving_relation_rows
+from src.infrastructure.write.artifact_write.promote_plan_digest import plan_digest
 from src.infrastructure.write.artifact_write.promote_to_enterprise import PromotionPlan, PromotionResult
 
 
@@ -109,6 +110,7 @@ def promotion_plan_row(plan: PromotionPlan, roots: tuple[Path, Path]) -> dict[st
         ],
         "leaving_relations": leaving_relation_rows(plan.leaving_relations),
         "originals_to_replace": plan.originals_to_replace,
+        "plan_digest": plan_digest(plan),
     }
 
 
@@ -123,5 +125,6 @@ def promotion_result_row(result: PromotionResult, roots: tuple[Path, Path]) -> d
         "replacements": [asdict(one) for one in result.replacements],
         "verification_errors": diagnostic_texts(result.verification_errors, roots),
         "rolled_back": result.rolled_back,
+        "plan_digest": plan_digest(result.plan),
         "warnings": diagnostic_texts(result.plan.warnings, roots),
     }

@@ -317,6 +317,8 @@ export interface ModelRepository
     }>;
     group_mapping_resolutions?: Record<string, string>;
     relation_outcomes?: Record<string, RelationChoice>;
+    /** The digest of the plan read: an execution whose own plan differs is refused, naming what changed. */
+    plan_digest?: string;
     dry_run?: boolean;
   }) => Effect.Effect<PromotionResult, RepoError>
   // ── Sync / save workflow ──────────────────────────────────────────────────

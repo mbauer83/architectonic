@@ -15,7 +15,8 @@ from src.infrastructure.rest.contracts.promotion import (
 )
 from src.infrastructure.rest.dependencies import runtime_catalogs_dependency
 from src.infrastructure.rest.routers import state as s
-from src.infrastructure.rest.routers._openapi import TAG_PROMOTION
+from src.infrastructure.rest.routers._openapi import TAG_PROMOTION, WRITE_RESPONSES
+from src.infrastructure.write.artifact_write.promote_plan_digest import plan_digest
 from src.infrastructure.write.artifact_write.promote_plan_row import promotion_plan_row, promotion_result_row
 
 router = APIRouter(tags=[TAG_PROMOTION])
@@ -57,6 +58,14 @@ class PromotionExecuteBody(BaseModel):
     group_mapping_resolutions: dict[str, str] = {}
     viewpoint_resolutions: dict[str, Literal["promote_alongside", "repin"]] = {}
     relation_outcomes: dict[str, RelationChoice] = RELATION_OUTCOMES
+    plan_digest: str | None = Field(default=None, description=(
+        "The `plan_digest` of the plan read. Execution plans again, and is refused (409) where that plan's "
+        "digest differs, naming what changed. Without it, or with `accept_current_plan`, nothing is compared; "
+        "without either, the answer warns of that."
+    ))
+    accept_current_plan: bool = Field(default=False, description=(
+        "Carry out the plan as it stands at execution, whatever was read."
+    ))
     dry_run: bool = True
 
 
@@ -97,12 +106,13 @@ def promotion_plan(
     }
 
 
-@router.post("/api/promote/execute", response_model=PromotionResultResponse)
+@router.post("/api/promote/execute", response_model=PromotionResultResponse, responses=WRITE_RESPONSES)
 def promotion_execute(
     body: PromotionExecuteBody,
     catalogs: RuntimeCatalogs = Depends(runtime_catalogs_dependency),
 ) -> dict[str, Any]:
-    """Execute a promotion plan built from an explicit selection of artifacts."""
+    """Execute a promotion plan built from an explicit selection of artifacts. Execution plans again; with
+    `plan_digest` it is refused (409) where that plan is not the one read, naming what changed."""
     from src.application.verification.artifact_verifier_registry import ArtifactRegistry
     from src.infrastructure.artifact_index import combined_artifact_index
     from src.infrastructure.write.artifact_write.promote_execute import execute_promotion
@@ -139,10 +149,19 @@ def promotion_execute(
             "replacements": [],
             "verification_errors": [],
             "rolled_back": False,
+            "plan_digest": plan_digest(plan),
         }
 
     from src.infrastructure.git.enterprise_branch_lifecycle import ensure_working_branch
+    from src.infrastructure.write.artifact_write.promote_plan_digest import PromotionPlanChanged, hold_to_the_plan_read
     from src.infrastructure.write.artifact_write.promote_transaction import GitWorktreeTransaction
+
+    try:
+        uncompared = hold_to_the_plan_read(plan, read=body.plan_digest, accept_current=body.accept_current_plan)
+    except PromotionPlanChanged as changed:
+        raise HTTPException(409, str(changed)) from changed
+    if uncompared is not None:
+        plan.warnings.append(uncompared)
 
     resolutions = [
         ConflictResolution(

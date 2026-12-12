@@ -142,6 +142,9 @@ export const PromotionPlanSchema = Schema.Struct({
   // Selected artifacts the enterprise already holds while the engagement still holds the original: an
   // earlier promotion that did not complete. Executing replaces each with a reference.
   originals_to_replace: Schema.Array(Schema.String),
+  // The digest of what this plan would do: sent back with the execution, which is refused where its own
+  // plan differs.
+  plan_digest: Schema.String,
 })
 export type PromotionPlan = typeof PromotionPlanSchema.Type
 
@@ -167,6 +170,8 @@ export const PromotionResultSchema = Schema.Struct({
   // The one to read after a failure: the promotion runs in a git worktree transaction, so saying the
   // enterprise repository was restored is what stops an operator cleaning up by hand.
   rolled_back: Schema.Boolean,
+  // The digest of the plan the execution carried out.
+  plan_digest: Schema.String,
   warnings: Schema.Array(Schema.String),
 })
 export type PromotionResult = typeof PromotionResultSchema.Type

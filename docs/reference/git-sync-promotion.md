@@ -87,6 +87,19 @@ relations follow the rule above:
 Where the engagement already held a reference to the enterprise entity, that reference is used and
 is not rewritten. A warning names each relation whose original could therefore not be recorded.
 
+### When the plan changes before it is carried out
+
+Execution plans again from the selection, so the enterprise repository can have changed since the
+plan was read: an entity of the same name may have arrived and turned an addition into a conflict.
+Every plan answers `plan_digest`, a digest of what it would do: the artifacts added, the relations
+that go along, the relations that leave and their outcomes, the conflicts with the enterprise
+artifact each is held as and what it holds, and the originals to replace. Send it back with the
+execution (`plan_digest` over REST and MCP), and an execution whose own plan differs is refused with
+nothing written, naming the parts that changed: `409` over REST, an error over MCP. To carry out the
+plan as it then stands, state `accept_current_plan`. An execution that sends neither is carried out
+and its answer warns that nothing was compared. The `↑ Promote` view sends the digest of the plan it
+shows, and reads the plan again after a refusal.
+
 ### When the engagement side does not complete
 
 The enterprise side of a promotion is verified and committed first. Each promoted engagement

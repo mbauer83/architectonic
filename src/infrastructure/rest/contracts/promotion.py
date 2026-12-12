@@ -182,6 +182,8 @@ class PromotionPlanResponse(Closed):
     #: Selected artifacts the enterprise already holds under the same id while the engagement still holds the
     #: original — an earlier promotion that did not complete. Executing replaces each with a reference.
     originals_to_replace: list[str]
+    #: The digest of what this plan would do; an execution stating it is refused if its own plan differs.
+    plan_digest: str
 
 
 class ReferenceReplacementRow(Closed):
@@ -222,4 +224,6 @@ class PromotionResultResponse(Closed):
     replacements: list[ReferenceReplacementRow]
     verification_errors: list[str]
     rolled_back: bool
+    #: The digest of the plan this execution carried out (or, in a dry run, would).
+    plan_digest: str
     warnings: list[str] = []

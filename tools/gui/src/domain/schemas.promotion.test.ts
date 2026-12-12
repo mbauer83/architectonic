@@ -26,6 +26,7 @@ const basePlan = {
   missing_dependencies: [],
   leaving_relations: [],
   originals_to_replace: [],
+  plan_digest: 'a-b-c-d-e-f',
   advice: [],
 }
 

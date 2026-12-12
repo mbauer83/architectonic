@@ -205,11 +205,13 @@ export const usePromotionWorkflow = (
         conflict_resolutions: conflictResolutions,
         group_mapping_resolutions: { ...groupMappingResolutions.value },
         relation_outcomes: { ...relationOutcomes.value },
+        plan_digest: planQuery.data.value?.plan_digest,
         dry_run: false,
       }))
       Exit.match(exit, {
         onSuccess: (result) => { step.value = result.executed ? 'done' : 'review' },
-        onFailure: () => { step.value = 'review' },
+        // A refusal — a plan that changed since it was read among them — leaves the plan to read again.
+        onFailure: () => { step.value = 'review'; refreshPlan() },
       })
     }
     void run()
