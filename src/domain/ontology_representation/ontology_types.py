@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
@@ -231,3 +231,18 @@ class ConnectionTypeInfo:
     ownership: RelationOwnership = "source"
     derivation_role: Literal["structural", "dependency", "dynamic", "specialization"] | None = None
     derivation_strength: int | None = None
+    #: The `(source type, target type)` pairs between which this relation is drawn by nesting though it is
+    #: not of the `nesting` class: ArchiMate permits nesting to show assignment, and a node's assignment of an
+    #: artifact is how deployment is drawn. Declared by the ontology (`nested_relationships`); read through
+    #: `drawn_nested`, never by hand.
+    nested_between: frozenset[tuple[str, str]] = frozenset()
+
+    def drawn_nested(
+        self, source_type: str | None, target_type: str | None, nesting_classes: Iterable[str] = ("nesting",),
+    ) -> bool:
+        """Whether a relation of this type between the two types is drawn by nesting its target inside its
+        source — the one answer every renderer, reconcile and reader of a picture asks. *nesting_classes* are
+        the classes a diagram type nests by (`layout.nesting_connection_classes`)."""
+        if any(cls in self.classes for cls in nesting_classes):
+            return True
+        return (str(source_type or ""), str(target_type or "")) in self.nested_between

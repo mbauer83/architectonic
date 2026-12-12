@@ -6,6 +6,7 @@ All symbols here are consumed by diagram_sync.py and diagram_model_reconcile.py 
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from typing import Protocol
 
 from src.application.artifacts.parsing import extract_declared_puml_aliases
@@ -222,6 +223,7 @@ def resolve_untyped_relation(
     tgt_id: str,
     arrow: str,
     connections: list[ConnectionRecord],
+    nests: Callable[[ConnectionRecord], bool],
 ) -> ConnectionRecord | None:
     """The model connection a bare arrow between two entities denotes, or None if undecidable.
 
@@ -245,7 +247,7 @@ def resolve_untyped_relation(
     if not arrow:
         # Stated by nesting rather than by an arrow: PlantUML draws containment that way, so among
         # several connections between the pair the containment one is what the nesting asserts.
-        nesting = [c for c in candidates if _is_nesting(c.conn_type)]
+        nesting = [c for c in candidates if nests(c)]
         return nesting[0] if len(nesting) == 1 else None
     by_arrow = [c for c in candidates if _declared_arrow(c.conn_type) == arrow]
     return by_arrow[0] if len(by_arrow) == 1 else None
@@ -263,10 +265,12 @@ def _is_bidirectional(conn_type: str) -> bool:
     return bool(info is not None and info.bidirectional_sync)
 
 
-def _is_nesting(conn_type: str) -> bool:
-    """True for the containment relations PlantUML renders as nesting (composition, aggregation)."""
-    info = _connection_type_info(conn_type)
-    return bool(info is not None and "nesting" in tuple(getattr(info, "classes", ()) or ()))
+def nesting_among(store: LookupStore) -> Callable[[ConnectionRecord], bool]:
+    """The nesting answer (`rendering.nesting_rule`) for connections among *store*'s entities."""
+    from src.infrastructure.app_bootstrap import get_module_registry  # noqa: PLC0415, process_runtime_catalogs
+    from src.infrastructure.rendering.nesting_rule import nesting_of  # noqa: PLC0415
+
+    return nesting_of(get_module_registry().find_connection_type, store.list_entities())
 
 
 def _declared_arrow(conn_type: str) -> str:
@@ -306,6 +310,7 @@ def infer_connections_from_puml(
     alias_map = alias_entity_lookup(store)
     all_connections = store.list_connections()
     stereo_map = stereotype_to_connection_type()
+    nests = nesting_among(store)
     inferred: list[ConnectionRecord] = []
     removed: list[str] = []
     seen: set[str] = set()
@@ -318,7 +323,7 @@ def infer_connections_from_puml(
         record = (
             resolve_relation_connection(src.artifact_id, tgt.artifact_id, relation.connection_type, all_connections)
             if relation.connection_type is not None
-            else resolve_untyped_relation(src.artifact_id, tgt.artifact_id, relation.arrow, all_connections)
+            else resolve_untyped_relation(src.artifact_id, tgt.artifact_id, relation.arrow, all_connections, nests)
         )
         if record is None:
             removed.append(

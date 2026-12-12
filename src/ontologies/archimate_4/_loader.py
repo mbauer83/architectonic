@@ -41,6 +41,7 @@ from src.ontologies.archimate_4._yaml_data import (
     load_entity_types,
     load_module_profiles,
     load_module_specializations,
+    with_nested_relationships,
 )
 
 _PACKAGE_DIR = Path(__file__).parent
@@ -274,7 +275,10 @@ def load_archimate_4_module(
         conn_data = parse_yaml(fh)
 
     entity_types = load_entity_types(entity_data, guidance)
-    connection_types = load_connection_types(conn_data, guidance)
+    connection_types = with_nested_relationships(
+        load_connection_types(conn_data, guidance),
+        build_permitted_relationships(conn_data, entity_types, section="nested_relationships"),
+    )
     derivation_rules, derivation_restrictions = load_derivation(package_dir)
     direct = build_permitted_relationships(conn_data, entity_types)
     storable_derived = (

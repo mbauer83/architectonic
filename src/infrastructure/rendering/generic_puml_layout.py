@@ -9,6 +9,7 @@ from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.infrastructure.rendering._diagram_nesting import build_visual_nesting
 from src.infrastructure.rendering._diagram_text import pluralize_label
+from src.infrastructure.rendering.nesting_rule import Nests
 
 
 def ordered_type_groups(
@@ -41,7 +42,7 @@ def build_generic_visual_nesting(
     connections: Sequence[ConnectionRecord],
     alias_by_id: Mapping[str, str],
     entity_by_alias: Mapping[str, EntityRecord],
-    nesting_connection_types: frozenset[str],
+    nests: Nests,
     junction_entity_types: frozenset[str],
     flow_through_entity_types: frozenset[str] = frozenset(),
 ) -> tuple[dict[str, list[EntityRecord]], set[str]]:
@@ -57,7 +58,7 @@ def build_generic_visual_nesting(
         tgt_alias = alias_by_id.get(conn.target)
         if not src_alias or not tgt_alias:
             continue
-        if conn.conn_type in nesting_connection_types and tgt_alias in entity_by_alias:
+        if nests(conn) and tgt_alias in entity_by_alias:
             structural_edges.append((src_alias, tgt_alias))
             continue
         neighbor_edges.append((src_alias, tgt_alias))

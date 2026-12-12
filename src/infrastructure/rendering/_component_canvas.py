@@ -24,6 +24,7 @@ from src.infrastructure.rendering._component_grouping import (
 from src.infrastructure.rendering._diagram_layout import wrapped_grid_lines
 from src.infrastructure.rendering._type_boxing import OwnTypeBoxes, TypeBoxing, boxed_when_several
 from src.infrastructure.rendering.archimate_entity_declarations import ordered_entity_type_groups
+from src.infrastructure.rendering.nesting_rule import Nests
 
 
 class _CanvasEmitter:
@@ -202,7 +203,7 @@ def render_component_canvas(
     render_entity: RenderEntity,
     group_index_by_alias: dict[str, int],
     grouping: str,
-    nesting_conn_types: frozenset[str],
+    nests: Nests,
     registry: Any,
     indent: str = "",
     alias_namespace: str = "",
@@ -237,7 +238,7 @@ def render_component_canvas(
         if not src or not tgt:
             continue
         all_pairs.append((src, tgt))
-        if conn.conn_type not in nesting_conn_types:
+        if not nests(conn):
             # Constitution-style relations (realization, assignment — ontology
             # derivation role "structural") read UPWARD: the realizer belongs
             # below what it realizes. Invert them for ORDERING only; the drawn

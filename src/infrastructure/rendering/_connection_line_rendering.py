@@ -19,6 +19,7 @@ from src.infrastructure.rendering.archimate_relation_rendering import (
     format_specializations_guillemet,
 )
 from src.infrastructure.rendering.diagram_connection_overlay import EndpointRouter
+from src.infrastructure.rendering.nesting_rule import Nests
 
 
 def rank_direction(src: str, tgt: str, *rank_maps: Mapping[str, int]) -> str | None:
@@ -47,7 +48,7 @@ def render_connection_lines(
     domain_rank_by_alias: Mapping[str, int],
     specialization_catalog: SpecializationCatalog,
     edge_labels: Mapping[str, str] | None,
-    nesting_conn_types: frozenset[str],
+    nests: Nests,
     connection_info: Callable[[str], ConnectionTypeInfo | None],
     visible_label: Callable[[ConnectionRecord], str],
     endpoint_aliases: EndpointRouter,
@@ -55,7 +56,7 @@ def render_connection_lines(
     conn_lines: list[str] = []
     for conn in connections:
         conn_info = connection_info(conn.conn_type)
-        if conn_info and conn.conn_type in nesting_conn_types:
+        if conn_info and nests(conn):
             parent_alias = alias_by_id.get(conn.source, "")
             child_alias = alias_by_id.get(conn.target, "")
             drawn_as_nesting = any(

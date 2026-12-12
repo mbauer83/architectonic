@@ -176,7 +176,7 @@ def _infer_reference_ids_from_puml(
         indirect_nesting_relations,
     )
 
-    from ._sync_helpers import resolve_untyped_relation  # noqa: PLC0415
+    from ._sync_helpers import nesting_among, resolve_untyped_relation  # noqa: PLC0415
 
     repo = repository_apart_from_this_write(repo_root)
     alias_map = _alias_entity_lookup(repo_root)
@@ -189,6 +189,7 @@ def _infer_reference_ids_from_puml(
             entity_ids.append(artifact_id)
 
     all_connections = repo.list_connections()
+    nests = nesting_among(repo)
     conn_index: dict[tuple[str, str, str], str] = {}
     reverse_conn_index: dict[tuple[str, str, str], str] = {}
     symmetric_types = _symmetric_conn_types()
@@ -213,7 +214,7 @@ def _infer_reference_ids_from_puml(
             if artifact_id is None and relation.connection_type in symmetric_types:
                 artifact_id = reverse_conn_index.get((src_id, tgt_id, relation.connection_type))
         else:
-            record = resolve_untyped_relation(src_id, tgt_id, relation.arrow, all_connections)
+            record = resolve_untyped_relation(src_id, tgt_id, relation.arrow, all_connections, nests)
             artifact_id = record.artifact_id if record is not None else None
         if artifact_id is None:
             undecided.add(frozenset((stable_id(src_id), stable_id(tgt_id))))

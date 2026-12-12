@@ -14,6 +14,7 @@ already look for it.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Literal, cast
 
@@ -248,3 +249,20 @@ def load_element_classes(data: dict[str, Any]) -> dict[str, ElementClassInfo]:
             description=str(raw.get("description") or ""),
         )
     return out
+
+
+def with_nested_relationships(
+    connection_types: dict[ConnectionTypeName, ConnectionTypeInfo], nested: PermittedRelationshipSet,
+) -> dict[ConnectionTypeName, ConnectionTypeInfo]:
+    """*connection_types*, each carrying the type pairs `nested_relationships` says it is drawn nested between.
+
+    A rule naming a relation the ontology does not define is refused, as a permitted relationship's is."""
+    pairs: dict[ConnectionTypeName, set[tuple[str, str]]] = {}
+    for rule in nested.rules():
+        if rule.connection_type not in connection_types:
+            raise ValueError(f"nested_relationships names {rule.connection_type!r}, which is not defined")
+        pairs.setdefault(rule.connection_type, set()).add((str(rule.source_type), str(rule.target_type)))
+    return {
+        name: replace(info, nested_between=frozenset(pairs[name])) if name in pairs else info
+        for name, info in connection_types.items()
+    }

@@ -58,6 +58,7 @@ from src.infrastructure.rendering.diagram_connection_overlay import (
 )
 from src.infrastructure.rendering.generated_header import completed_header, refreshed_header, stated_skinparams
 from src.infrastructure.rendering.generic_puml_layout import build_generic_visual_nesting
+from src.infrastructure.rendering.nesting_rule import Nests, nesting_classes_of, nesting_of
 from src.infrastructure.rendering.puml_safety import (
     configured_puml_size_warning_threshold,
     warn_when_puml_exceeds_threshold,
@@ -148,11 +149,9 @@ class GenericPumlRenderer:
         }
         layout_direction_hints: dict[tuple[str, str], str] = {}
 
+        nests = self._nests(entities)
         children_map, nested_aliases = self._build_visual_nesting(
-            entities,
-            connections,
-            alias_by_id,
-            entity_by_alias,
+            entities, connections, alias_by_id, entity_by_alias, nests,
         )
         if authored_groupings:
             nested_aliases = release_authored_members(authored_groupings, render_entities, children_map, nested_aliases)
@@ -235,7 +234,7 @@ class GenericPumlRenderer:
             render_component_canvas,
             connections=connections, alias_by_id=alias_by_id, children_map=children_map, flow_edges=flow_edges,
             render_entity=render_entity, group_index_by_alias=group_index_by_alias,
-            nesting_conn_types=self._nesting_conn_types(), registry=_registry(), orders_upward=self._orders_upward,
+            nests=nests, registry=_registry(), orders_upward=self._orders_upward,
             type_boxing=computed_boxes.type_boxing,
         )
         # In layer order, which is the order a ruled grouping takes its members in and a canvas reads a flow in.
@@ -291,7 +290,7 @@ class GenericPumlRenderer:
             domain_rank_by_alias=domain_rank_by_alias,
             specialization_catalog=specialization_catalog,
             edge_labels=edge_labels,
-            nesting_conn_types=self._nesting_conn_types(),
+            nests=nests,
             connection_info=self._connection_info,
             visible_label=lambda conn: self.visible_connection_label(conn, diagram_connections),
             endpoint_aliases=endpoint_router(
@@ -372,8 +371,8 @@ class GenericPumlRenderer:
             result.update(_registry().connection_types_with_class(str(value)))
         return frozenset(result)
 
-    def _nesting_conn_types(self) -> frozenset[str]:
-        return self._classified_conn_types("nesting_connection_classes", "nesting")
+    def _nests(self, entities: Sequence[EntityRecord]) -> Nests:
+        return nesting_of(_registry().find_connection_type, entities, nesting_classes_of(self._config))
 
     def _flow_conn_types(self) -> frozenset[str]:
         return self._classified_conn_types("flow_connection_classes", "dynamic")
@@ -393,13 +392,14 @@ class GenericPumlRenderer:
         connections: Sequence[ConnectionRecord],
         alias_by_id: Mapping[str, str],
         entity_by_alias: Mapping[str, EntityRecord],
+        nests: Nests,
     ) -> tuple[dict[str, list[EntityRecord]], set[str]]:
         return build_generic_visual_nesting(
             entities=entities,
             connections=connections,
             alias_by_id=alias_by_id,
             entity_by_alias=entity_by_alias,
-            nesting_connection_types=self._nesting_conn_types(),
+            nests=nests,
             junction_entity_types=self._junction_types(),
             flow_through_entity_types=self._flow_through_entity_types(),
         )

@@ -79,6 +79,13 @@ PNG and lensed display alike, so a rendered diagram and the graph explorer draw 
 same way. A PNG of an ArchiMate view is drawn from the corrected SVG. ArchiMate itself assigns no formal meaning to colour and defines no
 palette; the values here are this product's declaration.
 
+**Some relationships are drawn by nesting.** An ArchiMate view draws a composition or an aggregation by
+placing the part inside the whole, and does the same for an artifact assigned to the node, device, system
+software, equipment or facility it is deployed on: the artifact appears inside its host, with no arrow.
+Where nesting is not possible (a second parent, or an authored group that claims the element), the
+relationship is drawn as its arrow. The repository upgrade retypes a node's aggregation of an artifact,
+which releases before 0.14.0 accepted, to assignment, together with every diagram that records it.
+
 A diagram connection's frontmatter entry can opt in to an inline **multiplicity** annotation
 (`include_multiplicity`) rendering its source/target cardinality on the arrow — the ArchiMate
 4.0 term for what earlier releases of this project called "cardinality" (the annotation key

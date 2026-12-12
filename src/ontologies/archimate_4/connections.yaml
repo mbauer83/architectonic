@@ -13,7 +13,8 @@
 # classifications: semantic tags used by registry queries:
 #   containment   — source is the owning container, target is the child (composition, aggregation)
 #   generalization — source specialises/extends target, so target is the parent (specialization)
-#   nesting       — children are rendered visually nested inside the parent boundary (composition, aggregation)
+#   nesting       — children are rendered visually nested inside the parent boundary (composition, aggregation);
+#                   `nested_relationships` below names the pairs a relation of another type is nested between
 #   dynamic       — runtime / dynamic relationships; layout engine treats these left→right (triggering, flow)
 #
 # notation: how the relationship is DRAWN, per the ArchiMate specification's relationship table.
@@ -437,3 +438,10 @@ storable_derived_relationships:
 target_state_relations:
   trace: association
   holds: aggregation
+
+# ── Relationships drawn by nesting beyond the `nesting` class ─────────────
+# ArchiMate permits nesting to show assignment. A host's assignment of an artifact is how deployment is drawn:
+# the artifact inside the node, the device or the system software it is deployed on. Same rule format as
+# permitted_relationships; read through ConnectionTypeInfo.drawn_nested.
+nested_relationships:
+  - ["@technology-internal-active-structure-element", artifact, [assignment]]
