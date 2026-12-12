@@ -285,3 +285,42 @@ test('layered exploration is reachable from the viewpoints page', async ({ page 
   await expect(page).toHaveURL(/\/graph\/layered$/)
   await expect(page.getByRole('heading', { name: 'Build a layered view' })).toBeVisible()
 })
+
+// A failed execution says so: the page used to stay blank, the error held by the execution and never shown.
+test.describe('layered view: a failed execution', () => {
+  test('shows the execution error in place of a result', async ({ page }) => {
+    await page.route('**/api/entity-display-search*', (route) =>
+      route.fulfill({ json: { items: [{
+        artifact_id: ROOT_ID, name: 'Root Process', artifact_type: 'process', domain: 'business',
+        subdomain: '', status: 'active', display_alias: 'Root Process', element_type: 'process', element_label: 'Process',
+      }], next_cursor: null } }))
+    await page.route('**/api/entities/*/display-item*', (route) =>
+      route.fulfill({ json: {
+        artifact_id: ROOT_ID, name: 'Root Process', artifact_type: 'process', domain: 'business',
+        subdomain: '', status: 'active', display_alias: 'Root Process', element_type: 'process', element_label: 'Process',
+      } }))
+    const detail = {
+      code: 'traversal_time_budget_exceeded', message: 'The traversal exceeded its time budget.', details: null,
+      request_id: '00000000000000000000000000000000',
+    }
+    await page.route('**/api/viewpoints/execute', (route) =>
+      route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ detail }) }))
+
+    await page.goto('/graph/layered')
+    await page.getByPlaceholder('Search entities to add as roots…').fill('Root')
+    await page.locator('[data-result]').first().click()
+    await expect(page.locator('.root-chip')).toContainText('Root Process')
+    await page.getByRole('heading', { name: 'Build a layered view' }).click()
+    await page.getByRole('button', { name: 'Render' }).click()
+
+    await expect(page.getByText('The traversal exceeded its budget')).toBeVisible()
+    await expect(page.locator('.rendered-entities')).toHaveCount(0)
+
+    // A retry runs the same render again, and its result replaces the error.
+    await page.unroute('**/api/viewpoints/execute')
+    await page.route('**/api/viewpoints/execute', (route) => route.fulfill({ json: executionResult() }))
+    await page.getByRole('button', { name: /Retry/ }).click()
+    await expect(page.locator('.rendered-entities')).toContainText('Tech Node')
+    await expect(page.getByText('The traversal exceeded its budget')).toHaveCount(0)
+  })
+})

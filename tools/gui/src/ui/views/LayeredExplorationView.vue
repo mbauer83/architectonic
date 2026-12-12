@@ -25,6 +25,7 @@ import LayeredViewBuilderPanel from '../components/LayeredViewBuilderPanel.vue'
 import CandidateReviewPanel from '../components/CandidateReviewPanel.vue'
 import WitnessChainPopover from '../components/WitnessChainPopover.vue'
 import MaterializeConnectionDialog from '../components/MaterializeConnectionDialog.vue'
+import ViewpointExecutionError from '../components/ViewpointExecutionError.vue'
 
 const svc = inject(modelServiceKey)!
 const execution = useViewpointExecution(svc)
@@ -67,7 +68,9 @@ interface RenderParams {
   maxHops: number
 }
 
+let lastRender: RenderParams | null = null
 const runRender = async (params: RenderParams): Promise<void> => {
+  lastRender = params
   const previousConnections = execution.result.value?.connections ?? []
   const previousEntities = execution.result.value?.entities ?? []
   const previousReview = review.value
@@ -85,6 +88,8 @@ const runRender = async (params: RenderParams): Promise<void> => {
   hasRendered.value = true
   rebuildGraph()
 }
+
+const retryRender = (): void => { if (lastRender) void runRender(lastRender) }
 
 const toggleDecision = (connection: ConnectionItemSummary): void => {
   const key = candidateKeyFor(connection)
@@ -156,7 +161,15 @@ const materializeTarget = computed(() => {
       </ul>
     </div>
 
-    <template v-if="hasRendered">
+    <!-- A failed execution says so, in place of a result: the error the execution holds, as every execution view
+         shows it. Kept from the last run it would be a result this query did not return. -->
+    <ViewpointExecutionError
+      v-if="execution.errorMessage.value"
+      :typed-error="execution.typedError.value"
+      :fallback-message="execution.errorMessage.value"
+      @retry="retryRender"
+    />
+    <template v-else-if="hasRendered">
       <div class="legend">
         <span class="legend-entry"><span class="legend-swatch legend-swatch--certain" />{{ CERTAINTY_LABELS.certain }}</span>
         <span class="legend-entry"><span class="legend-swatch legend-swatch--potential" />{{ CERTAINTY_LABELS.potential }}</span>
