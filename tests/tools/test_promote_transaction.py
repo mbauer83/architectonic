@@ -1,6 +1,5 @@
-"""Promotion failure path on the enterprise working branch: an abort is a git reset
-to a pre-promotion checkpoint (accumulated unsaved work protected by the checkpoint
-commit), never a file-restore loop — and engagement-side GAR replacement failing can
+"""Promotion failure path on the enterprise working branch: an abort undoes the act's own journal, with
+accumulated unsaved work protected by the checkpoint commit — and engagement-side GAR replacement failing can
 no longer roll back a verified enterprise write, which previously could lose the
 artifact on BOTH sides (enterprise copies reverted while engagement originals were
 already unlinked)."""
@@ -50,6 +49,9 @@ class TestGitWorktreeTransaction:
         junk = enterprise / "model" / "motivation" / "requirement" / "half-copied-promotion-file.md"
         junk.write_text("partial promotion residue", encoding="utf-8")
         (enterprise / "docs" / "standard").mkdir(parents=True)
+        document = enterprise / "docs" / "standard" / "half-copied-document.md"
+        document.write_text("partial promotion residue", encoding="utf-8")
+        tx.copied.extend([junk, document])
         tx.abort()
 
         assert prior.exists()

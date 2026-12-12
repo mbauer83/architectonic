@@ -212,7 +212,7 @@ class TestUpdateEnterpriseGroups:
             enterprise_slug="new-proj",
             enterprise_group_id=None,
         )
-        update_enterprise_groups(enterprise_root, engagement_root, [entry], {})
+        update_enterprise_groups(enterprise_root, engagement_root, [entry], {}, [])
         from src.application.group_registry import load_group_registry  # noqa: PLC0415
 
         ent_reg = load_group_registry(enterprise_root)
@@ -233,7 +233,7 @@ class TestUpdateEnterpriseGroups:
             enterprise_slug="existing",
             enterprise_group_id="GRP@1.ex",
         )
-        update_enterprise_groups(enterprise_root, engagement_root, [entry], {})
+        update_enterprise_groups(enterprise_root, engagement_root, [entry], {}, [])
         from src.application.group_registry import load_group_registry  # noqa: PLC0415
 
         ent_reg = load_group_registry(enterprise_root)
@@ -253,7 +253,7 @@ class TestUpdateEnterpriseGroups:
             enterprise_slug="already-there",
             enterprise_group_id="GRP@99.at",
         )
-        update_enterprise_groups(enterprise_root, engagement_root, [entry], {})
+        update_enterprise_groups(enterprise_root, engagement_root, [entry], {}, [])
         from src.application.group_registry import load_group_registry  # noqa: PLC0415
 
         ent_reg = load_group_registry(enterprise_root)
@@ -273,7 +273,7 @@ class TestUpdateEnterpriseGroups:
             enterprise_slug="eng-slug",
             enterprise_group_id=None,
         )
-        update_enterprise_groups(enterprise_root, engagement_root, [entry], {"eng-slug": "ent-slug"})
+        update_enterprise_groups(enterprise_root, engagement_root, [entry], {"eng-slug": "ent-slug"}, [])
         from src.application.group_registry import load_group_registry  # noqa: PLC0415
 
         ent_reg = load_group_registry(enterprise_root)
@@ -283,7 +283,7 @@ class TestUpdateEnterpriseGroups:
     def test_empty_mapping_is_noop(
         self, engagement_root: Path, enterprise_root: Path
     ) -> None:
-        update_enterprise_groups(enterprise_root, engagement_root, [], {})
+        update_enterprise_groups(enterprise_root, engagement_root, [], {}, [])
         from src.application.group_registry import load_group_registry  # noqa: PLC0415
 
         ent_reg = load_group_registry(enterprise_root)

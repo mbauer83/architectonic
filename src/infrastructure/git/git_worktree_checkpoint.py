@@ -160,6 +160,25 @@ def _reattach(repo: Path, branch: str | None) -> None:
         raise RuntimeError(f"Failed to return the enterprise worktree to branch '{branch}': {stderr}")
 
 
+def release_unless_moved(repo: Path, checkpoint: WorktreeCheckpoint) -> str | None:
+    """An aborted act's HEAD: released as on success where it is still at the checkpoint, on the branch it was
+    taken on; left where it is otherwise, because another writer moved it, and said so.
+
+    The act's own files are put back by its journal; this decides only HEAD. A reset to the checkpoint would
+    take away a commit another writer made inside the act's bracket — the defect this replaces."""
+    if current_commit(repo) == checkpoint.checkpoint and current_branch(repo) == checkpoint.branch:
+        release_worktree_checkpoint(repo, checkpoint)
+        return None
+    kept = (
+        f" The checkpoint commit {checkpoint.checkpoint[:12]} that holds the work unsaved before the act stays in "
+        "its history." if checkpoint.checkpoint != checkpoint.head else ""
+    )
+    return (
+        f"Another writer moved the enterprise checkout's HEAD while the act ran (from {checkpoint.checkpoint[:12]} "
+        f"to {(current_commit(repo) or 'nothing')[:12]}); HEAD was left where it is.{kept}"
+    )
+
+
 def release_worktree_checkpoint(repo: Path, checkpoint: WorktreeCheckpoint) -> None:
     """Success path: un-commit the transient checkpoint, keeping the tree as is,
     so prior work AND the promotion's writes are unsaved changes again — the

@@ -52,11 +52,12 @@ from src.infrastructure.git.submission_saga import (
     record_submitted,
 )
 from src.infrastructure.write.artifact_write.enterprise_replay import apply_to_enterprise
-from src.infrastructure.write.artifact_write.promote_transaction import GitWorktreeTransaction
+from src.infrastructure.write.artifact_write.promote_transaction import GitWorktreeTransaction, hold
 from src.infrastructure.write.artifact_write.proposal_lifecycle import (
     mark_proposal_state,
     restamp_base_revision,
 )
+from src.infrastructure.write.artifact_write.relation_ownership import OUTGOING_SUFFIX
 from src.infrastructure.write.artifact_write.types import WriteResult
 from src.infrastructure.write.artifact_write.upstream_artifacts import (
     UpstreamUnavailable,
@@ -163,11 +164,16 @@ def _replay_onto_enterprise(
     verifier: "ArtifactVerifier",
     clear_repo_caches: "Callable[[Path], None]",
 ) -> None:
-    """Re-apply each recorded edit in order, restoring the checkout if any of them is refused."""
+    """Re-apply each recorded edit in order, restoring the checkout if any of them is refused: the files of
+    each edited artifact are journalled before it is written, and an abort puts back those and nothing else."""
     transaction = GitWorktreeTransaction(enterprise_root)
     transaction.begin()
     try:
         for proposal in composed:
+            held = registry.find_file_by_id(proposal.edit.artifact_id)
+            if held is not None:
+                hold(transaction, held)
+                hold(transaction, held.with_suffix(OUTGOING_SUFFIX))
             result = apply_to_enterprise(
                 proposal.edit, enterprise_root=enterprise_root, registry=registry,
                 verifier=verifier, clear_repo_caches=clear_repo_caches,
@@ -180,7 +186,8 @@ def _replay_onto_enterprise(
                     "stands."
                 )
     except BaseException:
-        transaction.abort()
+        for left in transaction.abort():
+            logger.warning("Replaying the submission was undone, with this left as it is: %s", left)
         raise
     transaction.commit()
 

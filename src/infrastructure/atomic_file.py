@@ -47,3 +47,17 @@ def sweep_stale_tmp_files(repo_root: Path) -> list[str]:
             tmp_path.unlink()
             removed.append(str(tmp_path.relative_to(repo_root)))
     return removed
+
+
+def prune_empty_parents(directory: Path, *, stop_at: Path) -> None:
+    """Remove *directory* and its parents up to (not including) *stop_at* while they are empty.
+
+    What empties a directory takes the directory with it: an upgrade's move that empties a collection's
+    directory, an aborted act removing the files it created. The repository reads "which collections exist"
+    off the filesystem in places, and an empty directory named by a slug nothing is filed under any more is
+    a disagreement between the registry and the tree.
+    """
+    current = directory
+    while current != stop_at and stop_at in current.parents and not any(current.iterdir()):
+        current.rmdir()
+        current = current.parent

@@ -100,6 +100,15 @@ plan as it then stands, state `accept_current_plan`. An execution that sends nei
 and its answer warns that nothing was compared. The `↑ Promote` view sends the digest of the plan it
 shows, and reads the plan again after a refusal.
 
+### When the enterprise side fails
+
+A promotion whose enterprise side fails verification, or stops partway, is undone in the
+enterprise checkout: each file it copied in is removed and each file it changed is put back.
+Nothing else in the checkout is touched, so a file another writer saved there meanwhile stays.
+Work left unsaved before the promotion is unsaved again afterwards. If another writer committed
+in the checkout while the promotion ran, the commit stays where it is, and a warning in the
+answer says so.
+
 ### When the engagement side does not complete
 
 The enterprise side of a promotion is verified and committed first. Each promoted engagement

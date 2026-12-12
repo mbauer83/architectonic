@@ -151,8 +151,10 @@ def update_enterprise_groups(
     engagement_root: Path,
     group_mapping: list[GroupMappingEntry],
     group_mapping_resolutions: dict[str, str],
+    backups: list[tuple[Path, bytes | None]],
 ) -> None:
-    """Ensure resolved enterprise model-project groups exist in enterprise groups.yaml.
+    """Ensure resolved enterprise model-project groups exist in enterprise groups.yaml, journalling the file in
+    `backups` before it is written.
 
     Only adds missing entries — never modifies or removes existing ones.
     """
@@ -192,4 +194,6 @@ def update_enterprise_groups(
         updated = replace(ent_reg, model_projects=tuple(new_entries))
         arch_dir = enterprise_root / ARCH_REPO
         arch_dir.mkdir(parents=True, exist_ok=True)
-        (arch_dir / "groups.yaml").write_text(registry_to_yaml(updated), encoding="utf-8")
+        registry_file = arch_dir / "groups.yaml"
+        backups.append((registry_file, registry_file.read_bytes() if registry_file.is_file() else None))
+        registry_file.write_text(registry_to_yaml(updated), encoding="utf-8")

@@ -144,9 +144,10 @@ def execute_promotion(
 ) -> PromotionResult:
     """Execute a plan: enterprise writes inside *transaction*, then engagement cleanup.
 
-    The transaction brackets every enterprise-side write; callers that promote on
-    the enterprise working branch pass a ``GitWorktreeTransaction`` so an abort is
-    a branch reset. Engagement-side GAR replacement runs strictly AFTER the
+    The transaction brackets every enterprise-side write and journals each one; callers that promote on
+    the enterprise working branch pass a ``GitWorktreeTransaction``, whose abort also protects the work
+    left unsaved before the act. An abort undoes the journal and nothing else, and what it could not put
+    back is said among the plan's warnings. Engagement-side GAR replacement runs strictly AFTER the
     transaction commits: a failure there must never take the (verified) enterprise
     state down with it — that would unlink engagement originals while rolling back
     the enterprise copies, losing the artifact on both sides.
@@ -161,6 +162,7 @@ def execute_promotion(
     eng_repo = ArtifactRepository(shared_artifact_index(engagement_root), scope=UNRESTRICTED)
     held_as = {c.engagement_id: c.enterprise_id for c in plan.conflicts}
     slug_remap = group_mapping_resolutions or {}
+    tx = transaction if transaction is not None else FileBackupTransaction()
     ctx = _ExecCtx(
         plan=plan,
         engagement_root=engagement_root,
@@ -173,8 +175,9 @@ def execute_promotion(
         ),
         resolutions={r.engagement_id: r for r in (conflict_resolutions or [])},
         slug_remap=slug_remap,
+        ent_copied=tx.copied,
+        ent_backups=tx.backups,
     )
-    tx = transaction if transaction is not None else FileBackupTransaction(ctx.ent_copied, ctx.ent_backups)
 
     try:
         tx.begin()
@@ -199,7 +202,7 @@ def execute_promotion(
 
         result.verification_errors = collect_verification_errors(enterprise_root, include_diagrams=True)
         if result.verification_errors:
-            tx.abort()
+            result.plan.warnings.extend(tx.abort())
             notify_paths_changed([enterprise_root])
             result.rolled_back = True
             return result
@@ -209,12 +212,12 @@ def execute_promotion(
                 update_enterprise_groups,
             )
 
-            update_enterprise_groups(enterprise_root, engagement_root, plan.group_mapping, slug_remap)
+            update_enterprise_groups(enterprise_root, engagement_root, plan.group_mapping, slug_remap, tx.backups)
 
         tx.commit()
         result.executed = True
     except Exception as exc:  # noqa: BLE001
-        tx.abort()
+        result.plan.warnings.extend(tx.abort())
         notify_paths_changed([enterprise_root])
         result.rolled_back = True
         result.executed = False

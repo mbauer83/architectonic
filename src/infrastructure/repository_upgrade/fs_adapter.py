@@ -9,7 +9,7 @@ from pathlib import Path
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.application.verification.artifact_verifier_registry import ArtifactRegistry
 from src.infrastructure.app_bootstrap import shipped_runtime_catalogs
-from src.infrastructure.atomic_file import write_atomic
+from src.infrastructure.atomic_file import prune_empty_parents, write_atomic
 from src.infrastructure.repository_upgrade.config_store import (
     read_applied_steps,
     read_format_contract_version,
@@ -70,20 +70,6 @@ class FilesystemRepoUpgradeView:
         return registry
 
 
-def _prune_empty_parents(directory: Path, *, stop_at: Path) -> None:
-    """Remove *directory* and its parents up to (not including) *stop_at* while they are empty.
-
-    A move that empties a collection's directory should not leave the directory behind: the
-    repository reads "which collections exist" off the filesystem in places, and an empty one
-    named by a slug nothing is filed under any more is exactly the disagreement between the
-    registry and the tree that these steps exist to settle.
-    """
-    current = directory
-    while current != stop_at and stop_at in current.parents and not any(current.iterdir()):
-        current.rmdir()
-        current = current.parent
-
-
 @dataclass(frozen=True)
 class FilesystemRepoUpgradeWriter:
     root: Path
@@ -96,7 +82,7 @@ class FilesystemRepoUpgradeWriter:
         destination = self.root / relative_to
         destination.parent.mkdir(parents=True, exist_ok=True)
         source.replace(destination)
-        _prune_empty_parents(source.parent, stop_at=self.root)
+        prune_empty_parents(source.parent, stop_at=self.root)
 
     def rebuild_index(self) -> None:
         from src.infrastructure.artifact_index.service import ArtifactIndex  # noqa: PLC0415

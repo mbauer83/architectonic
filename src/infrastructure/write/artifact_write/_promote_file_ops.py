@@ -19,6 +19,7 @@ from src.domain.repository.frontmatter import (
     replace_frontmatter_text,
 )
 from src.domain.yaml_documents import parse_yaml
+from src.infrastructure.atomic_file import prune_empty_parents
 
 TargetResolver = Callable[[str], str | None]
 
@@ -252,14 +253,25 @@ def rewrite_promoted_frontmatter(path: Path, change: Callable[[dict[str, Any]], 
     path.write_text(replace_frontmatter_text(text, dumped.strip()), encoding="utf-8")
 
 
-def rollback(copied: list[Path], backups: list[tuple[Path, bytes | None]]) -> None:
+def rollback(
+    copied: list[Path], backups: list[tuple[Path, bytes | None]], *, within: Path | None = None,
+) -> None:
+    """Put back what an act wrote: each backed-up file as it was, each copied file removed. With `within`, a
+    directory a removal leaves empty goes too, up to `within` — what the act created, it takes away."""
+    removed: list[Path] = []
     for path, original in reversed(backups):
         if original is None:
             if path.exists():
                 path.unlink()
+                removed.append(path)
         else:
             path.write_bytes(original)
     backed_up = {p for p, _ in backups}
     for f in reversed(copied):
         if f.exists() and f not in backed_up:
             f.unlink()
+            removed.append(f)
+    if within is not None:
+        for path in removed:
+            if path.parent.is_dir():
+                prune_empty_parents(path.parent, stop_at=within)
