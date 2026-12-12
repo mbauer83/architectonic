@@ -1,12 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { Schema } from 'effect'
-import {
-  ErrorEnvelopeSchema,
-  isRetryable,
-  spaceMemberPlacedDetails,
-  viewpointReferencedDetails,
-  type ErrorBody,
-} from './errors'
+import { ErrorEnvelopeSchema, type ErrorBody } from './errors'
+import { isRetryable, spaceMemberPlacedDetails, viewpointReferencedDetails } from './errorDetails'
 
 /**
  * The error envelope's decoder and its two narrowing helpers.

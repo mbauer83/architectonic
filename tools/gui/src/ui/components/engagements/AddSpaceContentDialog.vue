@@ -9,7 +9,7 @@ import { AccessRefused, refusalMessage } from '../../../adapters/http/accessClie
 import { contentGroupsOf, replaceSpaceMembers, type ContentGroup } from '../../../adapters/http/spacesClient'
 import type { Space, SpaceMember } from '../../../domain/schemas/engagements'
 import { kindName } from '../../../domain/accessGrid'
-import { spaceMemberPlacedDetails, type SpaceMemberPlacedDetails } from '../../../domain/schemas/errors'
+import { spaceMemberPlacedDetails, type SpaceMemberPlacedDetails } from '../../../domain/schemas/errorDetails'
 import ConfirmDialog from '../ConfirmDialog.vue'
 
 const props = defineProps<{ space: Space, engagements: readonly string[] }>()

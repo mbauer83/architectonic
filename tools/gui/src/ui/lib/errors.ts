@@ -1,5 +1,6 @@
 import { Cause, Either, Runtime, Schema } from 'effect'
-import { type ErrorBody, ErrorBodySchema, drawnByHandDetails } from '../../domain/schemas/errors'
+import { type ErrorBody, ErrorBodySchema } from '../../domain/schemas/errors'
+import { drawnByHandDetails } from '../../domain/schemas/errorDetails'
 import { type RefusedAttempt, drawnByHandSentence } from '../../domain/handDrawnRefusal'
 import type { VerificationSeverity, WriteVerification } from '../../domain/schemas/write-results'
 import { isRecord } from '../../domain/records'

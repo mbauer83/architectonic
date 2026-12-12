@@ -17,7 +17,7 @@ import { useTierFacet } from '../composables/useTierFacet'
 import { useCan } from '../composables/usePermissions'
 import { VIEWPOINT_TIERS } from '../lib/tierUrlState'
 import { readApiErrorBody, readErrorMessage } from '../lib/errors'
-import { viewpointReferencedDetails } from '../../domain/schemas/errors'
+import { viewpointReferencedDetails } from '../../domain/schemas/errorDetails'
 import type { ViewpointDefinitionEnvelope, ViewpointReferencer } from '../../domain'
 import { executionRouteFor } from '../views/ViewpointsManagementView.helpers'
 import {

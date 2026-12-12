@@ -5,7 +5,7 @@
  * reader of the editor cannot act on. The editor words the refusal from its code and from what the hand
  * drew, and names the two ways on it offers: keep the picture, or let the editor draw it.
  */
-import type { DrawnByHandDetails } from './schemas/errors'
+import type { DrawnByHandDetails } from './schemas/errorDetails'
 
 /** What was tried: a save of the session, or one change to it that the editor draws before it is saved. */
 export type RefusedAttempt = 'save' | 'change'

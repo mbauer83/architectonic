@@ -1,6 +1,6 @@
 import { Effect } from 'effect'
 import type { RepoError } from '../../ports/repositoryErrors'
-import { gitCredentialsRequiredDetails } from '../../domain/schemas/errors'
+import { gitCredentialsRequiredDetails } from '../../domain/schemas/errorDetails'
 import { readApiErrorBody } from './errors'
 
 /** What a refused git operation asks for: the protocol, the remote, and why it is asking. */

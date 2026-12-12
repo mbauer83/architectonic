@@ -1,5 +1,6 @@
 import type { OpenReviewSummary, Review, ReviewDecision, ReviewedChange } from '../../domain/schemas/reviews'
-import { type ErrorCode, type ReviewRefusalDetails, reviewRefusalDetails } from '../../domain/schemas/errors'
+import type { ErrorCode } from '../../domain/schemas/errors'
+import { type ReviewRefusalDetails, reviewRefusalDetails } from '../../domain/schemas/errorDetails'
 import { counted } from '../../domain/countedNoun'
 import { failureOf, readApiErrorBody } from '../lib/errors'
 
