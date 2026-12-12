@@ -20,7 +20,9 @@ let own = ''
 test.beforeAll(async ({ request }) => {
   const made = await request.post('/api/diagrams', { data: {
     diagram_type: 'archimate-layered', name: 'Automatic boxes', entity_ids: MEMBERS, connection_ids: [],
-    authored_groupings: [{ label: 'Review', 'entity-ids': [BOXED] }], dry_run: false,
+    authored_groupings: [{ label: 'Review', 'entity-ids': [BOXED] }],
+    // Type boxes are the diagram's own unless switched on; this diagram is about the computed ones.
+    rendering_options: { type_boxes: 'automatic' }, dry_run: false,
   } })
   expect(made.ok(), await made.text()).toBe(true)
   own = (await made.json()).artifact_id
