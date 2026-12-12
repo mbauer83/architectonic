@@ -13,8 +13,6 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, patch
 
-import pytest
-
 from src.diagram_types.c4._c4_types import _ResolvedItem, _ResolvedState
 from src.diagram_types.c4._navigation import build_c4_navigation
 from src.diagram_types.c4._projection import project_c4_landscape, project_c4_scope
@@ -130,7 +128,7 @@ def _deployed() -> FakeQuery:
             _connection("c-b-api", "BILLING", "API", "archimate-composition"),
             _connection("c-b-und", "BILLING", "UNDEPLOYED", "archimate-composition"),
             _connection("c-img-api", "API_IMAGE", "API", "archimate-realization"),
-            _connection("c-cluster-img", "CLUSTER", "API_IMAGE", "archimate-aggregation"),
+            _connection("c-cluster-img", "CLUSTER", "API_IMAGE", "archimate-assignment"),
         ],
     )
 
@@ -145,9 +143,7 @@ def _deployment_projection() -> Any:
 
 def test_the_host_is_reached_through_the_artifact_that_realizes_the_container() -> None:
     """ArchiMate has no host→application-component relation and `connections.yaml` permits none;
-    the deployment fact is `host -assignment-> artifact -realization-> component`. Aggregation from
-    a technology node is read on the first hop as well, because it was the only path the table
-    offered before 0.7.1 — which is what this fixture draws."""
+    the deployment fact is `host -assignment-> artifact -realization-> component`."""
     projection = _deployment_projection()
 
     assert _roles(projection)["CLUSTER"] == "internal"
@@ -180,12 +176,9 @@ def _deployed_on_system_software(hosting: str) -> FakeQuery:
     )
 
 
-@pytest.mark.parametrize("hosting", ["archimate-assignment", "archimate-aggregation"])
-def test_a_host_that_is_not_a_node_still_holds_its_container(hosting: str) -> None:
-    """Both relations: assignment is what a deployment should now say, aggregation is what models
-    authored against the only previously permitted path already say."""
+def test_a_host_that_is_not_a_node_still_holds_its_container() -> None:
     projection = project_c4_deployment(
-        "BILLING", _deployed_on_system_software(hosting),
+        "BILLING", _deployed_on_system_software("archimate-assignment"),
         internal_c4_type="container", scope_entity_type="software-system",
         person_archimate_types=_PERSON_TYPES,
     )
@@ -194,10 +187,22 @@ def test_a_host_that_is_not_a_node_still_holds_its_container(hosting: str) -> No
     assert dict(projection.contained_by)["API"] == "RUNTIME"
 
 
+def test_an_aggregation_into_an_artifact_is_not_read_as_hosting() -> None:
+    """The specification lists no aggregation between a host and an artifact, and the catalogue no
+    longer permits one; the projection read it once, for models written while it was permitted."""
+    projection = project_c4_deployment(
+        "BILLING", _deployed_on_system_software("archimate-aggregation"),
+        internal_c4_type="container", scope_entity_type="software-system",
+        person_archimate_types=_PERSON_TYPES,
+    )
+
+    assert "API" not in dict(projection.contained_by)
+
+
 def test_a_host_inside_a_node_keeps_its_enclosing_node() -> None:
     """The shape of the shipped self-model, and the regression that pins two sets rather than one.
 
-    `node --composition--> host --aggregation--> artifact --realization--> component`. Composition
+    `node --composition--> host --assignment--> artifact --realization--> component`. Composition
     between hosts is permitted and the self-model states six of them; composition into an *artifact*
     is permitted from no host at all. A single shrunken set of hosting types — which was the first
     answer to this defect — would read the containment away and draw the whole deployment as one
@@ -214,7 +219,7 @@ def test_a_host_inside_a_node_keeps_its_enclosing_node() -> None:
         connections=[
             _connection("c-b-api", "BILLING", "API", "archimate-composition"),
             _connection("c-img-api", "API_IMAGE", "API", "archimate-realization"),
-            _connection("c-rt-img", "RUNTIME", "API_IMAGE", "archimate-aggregation"),
+            _connection("c-rt-img", "RUNTIME", "API_IMAGE", "archimate-assignment"),
             _connection("c-m-rt", "MACHINE", "RUNTIME", "archimate-composition"),
         ],
     )

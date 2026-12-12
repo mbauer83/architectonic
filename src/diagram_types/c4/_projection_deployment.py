@@ -45,13 +45,11 @@ def _deployment_host_types() -> frozenset[str]:
     )
 
 
-#: Which relation puts an artifact on a host. Assignment is ArchiMate's deployment relation and the
-#: one to write, from any host. Aggregation is read as well, for the models authored while it was the
-#: only path the table offered — which the table permits from `technology-node` only, and that is
-#: where it stays: widening it would break the composition-mirrors-aggregation invariant in four new
-#: places. Composition is deliberately absent: the table permits it from no host to an artifact, and
-#: containing an artifact is not what running one means.
-_ARTIFACT_HOSTING_TYPES: frozenset[str] = frozenset({"archimate-assignment", "archimate-aggregation"})
+#: Which relation puts an artifact on a host. Assignment is ArchiMate's deployment relation, and the
+#: only one: the specification lists no aggregation between a node and an artifact, and the catalogue
+#: no longer permits one. Composition is absent too: the table permits it from no host to an artifact,
+#: and containing an artifact is not what running one means.
+_ARTIFACT_HOSTING_TYPES: frozenset[str] = frozenset({"archimate-assignment"})
 
 #: Which relation puts one host inside another. A different question with a different answer, which
 #: is why it is a different set: composition *is* permitted here, via `@all -> @same`, and the
@@ -63,10 +61,9 @@ _NODE_CONTAINMENT_TYPES: frozenset[str] = frozenset({"archimate-composition", "a
 def _hosts_of(container_id: str, query: ModelQuery) -> set[str]:
     """Which technology elements a container runs on, along ArchiMate's own deployment path.
 
-    `host -assignment-> artifact -realization-> component` is the chain ArchiMate defines, and
-    aggregation is read on the first hop as well because it was the only path the table offered
-    before 0.7.1. A container with no artifact is simply undeployed, and saying so by drawing
-    nothing is more honest than inventing a host.
+    `host -assignment-> artifact -realization-> component` is the chain ArchiMate defines. A
+    container with no artifact is simply undeployed, and saying so by drawing nothing is more
+    honest than inventing a host.
     """
     hosts: set[str] = set()
     for realization in query.find_connections_for(container_id, direction="inbound"):

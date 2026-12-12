@@ -8,12 +8,6 @@ import pytest
 from src.domain.modules.module_types import ConnectionTypeName, EntityTypeName
 from src.ontologies.archimate_4._loader import _PACKAGE_DIR, load_archimate_4_module
 
-# technology-node -> artifact is a pre-existing aggregation rule that Appendix B's Technology
-# domain table does not support in either direction (no "G" cell for that pair or its
-# reverse); flagged for the WU-C2 systematic Appendix B recheck rather than fixed here, so it
-# is the one documented exception to the composition-mirrors-aggregation invariant below.
-_KNOWN_AGGREGATION_ONLY_EXCEPTIONS = frozenset({("technology-node", "artifact")})
-
 
 @pytest.mark.verifies("REQ@1712870400.KeGCZE")
 def test_composition_permitted_wherever_aggregation_is() -> None:
@@ -29,19 +23,19 @@ def test_composition_permitted_wherever_aggregation_is() -> None:
             elif conn == "archimate-composition":
                 composition_pairs.add((str(src), str(tgt)))
 
-    missing_composition = aggregation_pairs - composition_pairs - _KNOWN_AGGREGATION_ONLY_EXCEPTIONS
+    missing_composition = aggregation_pairs - composition_pairs
     assert missing_composition == set(), (
         f"composition must be permitted wherever aggregation is (spec §5.1.2): {sorted(missing_composition)}"
     )
 
 
-def test_known_exception_is_still_aggregation_only() -> None:
-    """Guards the documented exception itself: if a future spec-aligned fix adds composition
-    here, this test should start failing so the exception set gets deliberately trimmed."""
+def test_a_node_does_not_aggregate_an_artifact() -> None:
+    """The specification lists no aggregation between a node and an artifact, directly or derived;
+    assignment is its deployment relation. The catalogue once kept the pair as a direct rule, the
+    one exception to the invariant above, for models written while it was the only path offered."""
     module = load_archimate_4_module(_PACKAGE_DIR)
     rules = module.permitted_relationships
+    node, artifact = EntityTypeName("technology-node"), EntityTypeName("artifact")
 
-    for source, target in _KNOWN_AGGREGATION_ONLY_EXCEPTIONS:
-        src, tgt = EntityTypeName(source), EntityTypeName(target)
-        assert rules.permits(src, tgt, ConnectionTypeName("archimate-aggregation"))
-        assert not rules.permits(src, tgt, ConnectionTypeName("archimate-composition"))
+    assert not rules.permits(node, artifact, ConnectionTypeName("archimate-aggregation"))
+    assert rules.permits(node, artifact, ConnectionTypeName("archimate-assignment"))

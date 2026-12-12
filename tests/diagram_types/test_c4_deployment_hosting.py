@@ -10,10 +10,9 @@ Assignment is ArchiMate's deployment relation — a node is assigned to an artif
 is deployed on it — so permitting it is standard-conformant, and it only loosens the table, so no
 model that verified before stops verifying.
 
-Aggregation stays scoped to the one pair that was already permitted, rather than widening with
-assignment: the models it exists for can only have used that pair, and widening it would break the
-composition-mirrors-aggregation invariant (spec §5.1.2) in four new places, whose one documented
-exception is exactly that pair.
+Aggregation is not a hosting relation: the specification lists none between a node and an artifact,
+and the catalogue, which once kept it for the one pair `technology-node -> artifact`, no longer
+permits it.
 
 **Three assertions, one per pair, deliberately not one combined.** A single gate over "the hosting
 types" would have made one pair's requirement drive the other pair's fix, and it would have driven
@@ -88,11 +87,8 @@ class TestWhatTheProjectionReadsIsWhatTheTablePermits:
         the table permits from no host to an artifact at all, so no valid model could ever have one
         and the reader was looking for something that could not exist.
 
-        Stated over the class rather than per host, because the two members are scoped differently on
-        purpose. Assignment is permitted from every host — that is the fix. Aggregation is permitted
-        from `technology-node` alone and is deliberately not widened with it: it is read only for the
-        models authored while it was the only path the table offered, which can only be that pair,
-        and widening it would break the composition-mirrors-aggregation invariant in four new places.
+        Assignment, the one hosting relation, is permitted from every host; aggregation is not read,
+        because the specification lists none between a node and an artifact.
         """
         reachable = {
             str(conn)
