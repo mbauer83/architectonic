@@ -206,9 +206,13 @@ class PlantUmlRunner:
         return tuple(pid for process in processes if (pid := process.pid) is not None)
 
     def stop(self) -> None:
-        """Stop every JVM. A later draw starts its own again."""
+        """Stop every JVM. A later draw starts its own again.
+
+        The processes stay registered: one forgotten here could still be held by a draw that had
+        already looked it up, which would then start a JVM no later stop can find.
+        """
         with self._lock:
-            processes, self._processes = tuple(self._processes.values()), {}
+            processes = tuple(self._processes.values())
         for process in processes:
             process.stop()
 

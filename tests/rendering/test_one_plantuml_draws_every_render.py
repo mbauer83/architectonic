@@ -8,6 +8,7 @@ process ids asked about are this test's and no other test's.
 from __future__ import annotations
 
 import os
+import threading
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -20,6 +21,7 @@ from src.application.verification.artifact_verifier_syntax import (
     find_plantuml_jar,
 )
 from src.config.settings import plantuml_limit_size, render_dpi
+from src.infrastructure.rendering import plantuml_runner
 from src.infrastructure.rendering.plantuml_runner import MAX_HEAP_ENV, PlantUmlLaunch, PlantUmlRunner, heap_ceiling
 
 pytestmark = pytest.mark.skipif(find_plantuml_jar() is None, reason="plantuml.jar not found")
@@ -163,3 +165,41 @@ def test_stopping_leaves_no_jvm(runner: PlantUmlRunner) -> None:
     assert runner.process_ids() == ()
     with pytest.raises(ProcessLookupError):  # stopped and reaped: the id names no process
         os.kill(pid, 0)
+
+
+def test_a_draw_that_was_under_way_when_everything_was_stopped_is_stopped_by_the_next_stop(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A draw that had its process in hand when `stop` ran starts a JVM afterwards. The runner still
+    knows that process, so the stop that follows — the backend's teardown, or `atexit` — reaches it."""
+    looked_up, go_on = threading.Event(), threading.Event()
+    running: list[object] = []
+
+    class _Process:
+        def __init__(self, *_: object, **__: object) -> None:
+            self.pid: int | None = None
+
+        def draw(self, _block: str, *, timeout: float) -> Drawn:
+            looked_up.set()
+            assert go_on.wait(timeout)
+            running.append(self)
+            return Drawn((b"<svg/>",), "")
+
+        def stop(self) -> None:
+            if self in running:
+                running.remove(self)
+
+    monkeypatch.setattr(plantuml_runner, "PlantUmlProcess", _Process)
+    runner = PlantUmlRunner()
+    drawing = threading.Thread(target=lambda: runner.draw(_BODY, "svg", timeout=30))
+    drawing.start()
+    assert looked_up.wait(30)
+
+    runner.stop()
+    go_on.set()
+    drawing.join(30)
+    assert len(running) == 1, "the draw went on to start its JVM after the stop"
+
+    runner.stop()
+
+    assert running == []

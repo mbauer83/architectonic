@@ -11,16 +11,18 @@ import os
 import sys
 import threading
 import time
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import pytest
 
 from src.application.plantuml_drawing import Drawn, NotDrawn, WhyNotDrawn
+from src.infrastructure.rendering import plantuml_process
 from src.infrastructure.rendering.plantuml_process import PlantUmlProcess
 from src.infrastructure.rendering.plantuml_runner import single_block
 
 _STAND_IN = """
-import os, sys, time
+import os, subprocess, sys, time
 delimiter = sys.argv[sys.argv.index("-pipedelimitor") + 1]
 marker = sys.argv[1]
 answered = 0
@@ -41,6 +43,12 @@ for line in sys.stdin:
         sys.stderr.write("ERROR\\n1\\nSyntax Error? (stand-in)\\n")
         sys.stderr.flush()
     answered += 1
+    if "descendant" in text:
+        # Inherits this process's stdout and holds it for a while after this process is gone.
+        held = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(2.5)"], stdin=subprocess.DEVNULL)
+        sys.stdout.write(f"<svg>{held.pid}</svg>{delimiter}\\n")
+        sys.stdout.flush()
+        continue
     sys.stdout.write(f"<svg>{os.getpid()}:{answered}</svg>{delimiter}\\n")
     sys.stdout.flush()
 """
@@ -193,6 +201,105 @@ class TestStopping:
         assert not drawing.is_alive()
         assert [type(drawn) for drawn in outcome] == [NotDrawn], "a render a stop cut short is not retried"
         assert stand_in.pid is None
+
+
+def _open_descriptors() -> set[str]:
+    return set(os.listdir("/proc/self/fd"))
+
+
+def _none_left_open_since(before: set[str]) -> bool:
+    """Whether every descriptor opened since *before* is closed again, asked until it is or ten seconds pass."""
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        if not _open_descriptors() - before:
+            return True
+        time.sleep(0.05)
+    return False
+
+
+class TestItsPipes:
+    """Every pipe of a JVM is closed by the process that held it — none is left for the garbage collector,
+    whose `ResourceWarning` lands in whichever test happens to be running."""
+
+    def test_are_closed_once_it_is_stopped(self, stand_in: PlantUmlProcess) -> None:
+        before = _open_descriptors()
+        _picture(stand_in.draw(_block("one"), timeout=10))
+
+        stand_in.stop()
+
+        assert _none_left_open_since(before)
+
+    def test_are_closed_once_it_is_replaced(self, stand_in: PlantUmlProcess) -> None:
+        before = _open_descriptors()
+        _picture(stand_in.draw(_block("one"), timeout=10))
+        _picture(stand_in.draw(_block("die-once"), timeout=10))
+        replacement = stand_in.pid
+
+        stand_in.stop()
+
+        assert replacement is not None and _gone(replacement)
+        assert _none_left_open_since(before)
+
+    def test_are_closed_once_it_has_sat_idle(self, tmp_path: Path) -> None:
+        script = tmp_path / "stand_in.py"
+        script.write_text(_STAND_IN, encoding="utf-8")
+        before = _open_descriptors()
+        process = PlantUmlProcess([sys.executable, str(script), str(tmp_path / "x")], idle_seconds=0.5)
+        try:
+            _picture(process.draw(_block("one"), timeout=10))
+            idle = process.pid
+
+            assert idle is not None and _gone(idle)
+            assert _none_left_open_since(before)
+        finally:
+            process.stop()
+
+    def test_are_closed_when_something_it_started_holds_its_output_past_the_stop(
+        self, stand_in: PlantUmlProcess,
+    ) -> None:
+        """The stop cannot wait for an output a descendant still holds open, and does not: whoever is
+        reading it closes it when it ends."""
+        before = _open_descriptors()
+        picture = _picture(stand_in.draw(_block("descendant"), timeout=10))
+        holder = int(picture.removeprefix("<svg>").removesuffix("</svg>"))
+
+        started = time.monotonic()
+        stand_in.stop()
+
+        assert time.monotonic() - started < 5  # noqa: PLR2004 - a stop inside the teardown reserve
+        assert _gone(holder)
+        assert _none_left_open_since(before)
+
+
+class TestAStopWhileAProcessIsStarting:
+    def test_leaves_no_process_behind(self, stand_in: PlantUmlProcess, monkeypatch: pytest.MonkeyPatch) -> None:
+        """A JVM being started when `stop` is asked is stopped by it, not made current after it."""
+        starting, go_on = threading.Event(), threading.Event()
+        started: list[int] = []
+
+        class _SlowToStart(plantuml_process._Running):
+            def __init__(self, command: Sequence[str], env: Mapping[str, str] | None, delimiter: bytes) -> None:
+                starting.set()
+                assert go_on.wait(30)
+                super().__init__(command, env, delimiter)
+                started.append(self.process.pid)
+
+        monkeypatch.setattr(plantuml_process, "_Running", _SlowToStart)
+        outcome: list[Drawn | NotDrawn] = []
+        drawing = threading.Thread(target=lambda: outcome.append(stand_in.draw(_block("one"), timeout=10)))
+        drawing.start()
+        assert starting.wait(30)
+        stopping = threading.Thread(target=stand_in.stop)
+        stopping.start()
+        time.sleep(0.3)
+
+        go_on.set()
+        stopping.join(30)
+        drawing.join(30)
+
+        assert stand_in.pid is None
+        assert all(_gone(pid) for pid in started)
+        assert [type(drawn) for drawn in outcome] == [NotDrawn], "a render a stop cut short is not retried"
 
 
 class TestAnIdleProcess:

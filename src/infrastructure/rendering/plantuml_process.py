@@ -65,12 +65,20 @@ class _Lost:
     detail: str
 
 
-def _read_into(descriptor: int, chunks: queue.Queue[bytes]) -> None:
-    """Move everything read from *descriptor* into *chunks*; an empty chunk says the stream ended."""
-    with contextlib.suppress(OSError):
-        while chunk := os.read(descriptor, 1 << 16):
-            chunks.put(chunk)
-    chunks.put(b"")
+def _read_into(stream: IO[bytes], chunks: queue.Queue[bytes]) -> None:
+    """Move everything read from *stream* into *chunks*, then close it; an empty chunk says it ended.
+
+    The reader closes the stream because it is the only party that knows when nothing is blocked in
+    it any more. Closed by anyone else under a read still in flight, the descriptor's number could be
+    reused and read from; left to whoever stops the process, it stays open whenever the read outlasts
+    the stop — a descendant still holding the other end, a machine too busy to run this thread.
+    """
+    with stream:
+        with contextlib.suppress(OSError, ValueError):
+            descriptor = stream.fileno()
+            while chunk := os.read(descriptor, 1 << 16):
+                chunks.put(chunk)
+        chunks.put(b"")
 
 
 class _Running:
@@ -93,11 +101,11 @@ class _Running:
         if stdin is None or stdout is None or stderr is None:  # pragma: no cover - all three are PIPE
             raise OSError("PlantUML was started without its pipes")
         self._stdin: IO[bytes] = stdin
-        self._streams: tuple[IO[bytes], ...] = (stdin, stdout, stderr)
-        self._stderr = stderr.fileno()
-        os.set_blocking(self._stderr, False)
+        self._stderr: IO[bytes] = stderr
+        os.set_blocking(stderr.fileno(), False)
         self._chunks: queue.Queue[bytes] = queue.Queue()
-        self._reader = threading.Thread(target=_read_into, args=(stdout.fileno(), self._chunks), daemon=True)
+        #: Owns stdout from here on, and closes it when PlantUML's end of it has (`_read_into`).
+        self._reader = threading.Thread(target=_read_into, args=(stdout, self._chunks), daemon=True)
         self._reader.start()
 
     def exchange(self, block: str, deadline: float) -> _Answer | _Lost:
@@ -136,7 +144,7 @@ class _Running:
     def _drain_stderr(self) -> bytes:
         drained = bytearray()
         with contextlib.suppress(BlockingIOError, OSError, ValueError):
-            while chunk := os.read(self._stderr, 1 << 16):
+            while chunk := os.read(self._stderr.fileno(), 1 << 16):
                 drained += chunk
         return bytes(drained)
 
@@ -157,13 +165,11 @@ class _Running:
         except subprocess.TimeoutExpired:
             self.process.kill()
             self.process.wait()
-        # The reader sees end-of-file once the JVM is gone. Its descriptor is closed only after it has:
-        # closed under a reader still blocked in it, the number could be reused and read from.
+        # The reader sees end-of-file once the JVM is gone, and closes stdout itself. The wait only
+        # keeps a stop from returning ahead of it in the ordinary case; nothing below depends on it.
         self._reader.join(timeout=_STOP_GRACE_SECONDS)
-        stdin, stdout, stderr = self._streams
-        for stream in (stdin, stderr) if self._reader.is_alive() else (stdin, stdout, stderr):
-            with contextlib.suppress(OSError, ValueError):
-                stream.close()
+        with contextlib.suppress(OSError, ValueError):
+            self._stderr.close()
         self._scratch.cleanup()
 
 
@@ -206,9 +212,9 @@ class PlantUmlProcess:
         """
         with self._drawing:
             stops = self._stops
-            outcome = self._exchange(block, timeout)
+            outcome = self._exchange(block, timeout, stops)
             if isinstance(outcome, _Lost) and outcome.why is WhyNotDrawn.STOPPED and self._stops == stops:
-                outcome = self._exchange(block, timeout)
+                outcome = self._exchange(block, timeout, stops)
         self._stop_when_idle()
         match outcome:
             case _Answer(picture=picture, diagnostics=diagnostics):
@@ -255,8 +261,8 @@ class PlantUmlProcess:
         finally:
             self._drawing.release()
 
-    def _exchange(self, block: str, timeout: float) -> _Answer | _Lost:
-        running = self._started()
+    def _exchange(self, block: str, timeout: float, stops: int) -> _Answer | _Lost:
+        running = self._started(stops)
         if isinstance(running, _Lost):
             return running
         outcome = running.exchange(block, time.monotonic() + timeout)
@@ -264,18 +270,26 @@ class PlantUmlProcess:
             self._discard(running)
         return outcome
 
-    def _started(self) -> _Running | _Lost:
+    def _started(self, stops: int) -> _Running | _Lost:
+        """The current JVM, or a new one — unless `stop` was asked since the draw read *stops*.
+
+        Started and made current under one hold of the lock `stop` takes, so a stop either finds the
+        new JVM or keeps it from starting: one started in between would be current after the stop
+        that was meant to leave none.
+        """
         current = self._running
         if current is not None and current.alive():
             return current
         if current is not None:
             self._discard(current)
-        try:
-            running = _Running(self._command, self._env, f"ARCH-PLANTUML-{secrets.token_hex(16)}".encode("ascii"))
-        except OSError as exc:
-            return _Lost(WhyNotDrawn.NO_JAVA, str(exc))
+        delimiter = f"ARCH-PLANTUML-{secrets.token_hex(16)}".encode("ascii")
         with self._swapping:
-            self._running = running
+            if self._stops != stops:
+                return _Lost(WhyNotDrawn.STOPPED, "PlantUML was stopped before this render started")
+            try:
+                running = self._running = _Running(self._command, self._env, delimiter)
+            except OSError as exc:
+                return _Lost(WhyNotDrawn.NO_JAVA, str(exc))
         match running.exchange(_WARM_UP, time.monotonic() + self._start_seconds):
             case _Answer():
                 return running
