@@ -191,7 +191,49 @@ def test_a_verdict_names_the_integration_it_was_judged_on_and_a_second_integrati
     read = client.get(f"/api/stress-analyses/{document}/test-set").json()
     judged = next(line for line in read["architectures"] if line["architecture"] == first_id)
     assert (judged["integrates"], judged["judged"], judged["residuality"]) == ([one, two], 1, 1.0)
-    # The verdict stays with the integration it was judged on; the one that took its place has none.
+    # The verdict stays with the integration it was judged on; the one that took its place is the integration
+    # now, shown and judged on nothing yet.
     assert second["supersedes"] == [first_id]
-    assert second["integration"]["record"]["id"] not in {line["architecture"] for line in read["architectures"]}
+    now = next(line for line in read["architectures"] if line["architecture"] == second["integration"]["record"]["id"])
+    assert (now["judged"], read["stage"]["integration_judged"]) == (0, False)
     assert read == mcp.analysis_test_set(document, str(client.root))  # type: ignore[attr-defined]
+
+
+def test_the_word_integration_is_read_as_the_stored_integration_and_its_members_are_found(
+    client: TestClient,
+) -> None:
+    """Verdicts written under the word `integration` are the stored integration's, and a candidate the
+    adaptations table marks `integrated` is read as integrated and names the integration that holds it."""
+    document, naive = _start(client, 0)
+    one, two = (
+        client.post("/api/candidates", json={"record": {"name": name, "parent": naive}}).json()["record"]["id"]
+        for name in ("Queue", "Gate")
+    )
+    stored = client.post(
+        "/api/candidate-integrations", json={"candidates": [one, two], "dry_run": False, "name": "Integration"},
+    ).json()["integration"]["record"]["id"]
+    (end_state,) = _rows(client, document, "end-states", [{"op": "add", "cells": {"end_state": "Orders still flow"}}])
+    _rows(client, document, "adaptations", [
+        {"op": "add", "cells": {"end_states": [end_state], "candidate_architecture": who, "integration": "integrated",
+                                "reasoning": "adopted"}}
+        for who in (one, two)
+    ])
+    (held,) = _rows(client, document, "stressors", [{"op": "add", "cells": {"stressor": "Held", "set": "test"}}])
+    _rows(client, document, "survival", [
+        {"op": "add", "cells": {"stressor": held, "architecture": who, "verdict": verdict, "usable": True,
+                                "reasoning": "walked"}}
+        for who, verdict in (("naive", "fails"), ("integration", "survives"))
+    ])
+
+    read = client.get(f"/api/stress-analyses/{document}/test-set").json()
+    lines = {line["architecture"]: line for line in read["architectures"]}
+    assert "integration" not in lines
+    assert (lines[stored]["judged"], lines[stored]["residuality"], lines[stored]["integrates"]) == (1, 1.0, [one, two])
+    assert read["stage"]["integration_judged"] is True
+    assert {(lines[who]["integrated"], lines[who]["integrated_in"]) for who in (one, two)} == {(True, stored)}
+
+    by_integration = client.get(f"/api/candidates/{stored}/residuality").json()
+    assert [(line["document"], line["residuality"]) for line in by_integration["analyses"]] == [(document, 1.0)]
+    by_member = client.get(f"/api/candidates/{one}/residuality").json()
+    assert [(line["document"], line["integrated_in"]) for line in by_member["analyses"]] == [(document, stored)]
+    assert by_member == mcp.analysis_residuality(one, repo_root=str(client.root))  # type: ignore[attr-defined]

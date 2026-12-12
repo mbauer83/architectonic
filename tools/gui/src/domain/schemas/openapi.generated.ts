@@ -6621,7 +6621,7 @@ export interface components {
         AnalysisStanding: {
             /**
              * Architecture
-             * @description `naive`, a candidate's id, or `integration`: the candidates integrated apart, judged together.
+             * @description `naive`, a candidate's id, or `integration`: the candidates integrated apart, judged together. A verdict naming `integration` is read as the stored integration's, or the integrated candidate's that holds the others, where there is one.
              */
             architecture: string;
             /** Degrades */
@@ -6632,9 +6632,14 @@ export interface components {
             fails: number;
             /**
              * Integrated
-             * @description Whether this candidate has been integrated into the model.
+             * @description Whether this candidate is integrated: in the model, or marked `integrated` in the analysis's adaptations.
              */
             integrated: boolean;
+            /**
+             * Integrated In
+             * @description The stored integration holding this candidate, whose standing is the figure for it. Absent where no stored integration holds it.
+             */
+            integrated_in?: string;
             /**
              * Integrates
              * @description The candidates this architecture was integrated from, where it is a stored integration: what its verdicts were judged on. Absent for any other architecture.
@@ -6756,7 +6761,7 @@ export interface components {
         ArchitectureStanding: {
             /**
              * Architecture
-             * @description `naive`, a candidate's id, or `integration`: the candidates integrated apart, judged together.
+             * @description `naive`, a candidate's id, or `integration`: the candidates integrated apart, judged together. A verdict naming `integration` is read as the stored integration's, or the integrated candidate's that holds the others, where there is one.
              */
             architecture: string;
             /** Degrades */
@@ -6765,9 +6770,14 @@ export interface components {
             fails: number;
             /**
              * Integrated
-             * @description Whether this candidate has been integrated into the model.
+             * @description Whether this candidate is integrated: in the model, or marked `integrated` in the analysis's adaptations.
              */
             integrated: boolean;
+            /**
+             * Integrated In
+             * @description The stored integration holding this candidate, whose standing is the figure for it. Absent where no stored integration holds it.
+             */
+            integrated_in?: string;
             /**
              * Integrates
              * @description The candidates this architecture was integrated from, where it is a stored integration: what its verdicts were judged on. Absent for any other architecture.

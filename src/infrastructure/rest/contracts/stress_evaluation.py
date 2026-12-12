@@ -34,9 +34,14 @@ class JudgedStressor(HeldApartStressor):
 
 class ArchitectureStanding(NullsOmitted):
     architecture: str = Field(
-        description="`naive`, a candidate's id, or `integration`: the candidates integrated apart, judged together.",
+        description="`naive`, a candidate's id, or `integration`: the candidates integrated apart, judged together. "
+        "A verdict naming `integration` is read as the stored integration's, or the integrated candidate's that "
+        "holds the others, where there is one.",
     )
-    integrated: bool = Field(description="Whether this candidate has been integrated into the model.")
+    integrated: bool = Field(
+        description="Whether this candidate is integrated: in the model, or marked `integrated` in the "
+        "analysis's adaptations.",
+    )
     usable: int = Field(description="How many test stressors are usable: the denominator n.")
     judged: int
     survives: int
@@ -51,6 +56,10 @@ class ArchitectureStanding(NullsOmitted):
     integrates: list[str] | None = Field(
         None, description="The candidates this architecture was integrated from, where it is a stored "
         "integration: what its verdicts were judged on. Absent for any other architecture.",
+    )
+    integrated_in: str | None = Field(
+        None, description="The stored integration holding this candidate, whose standing is the figure for it. "
+        "Absent where no stored integration holds it.",
     )
 
 

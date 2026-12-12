@@ -47,6 +47,8 @@ export const ArchitectureStandingSchema = Schema.Struct({
   residuality: Schema.optional(Schema.Number),
   strict: Schema.optional(Schema.Number),
   integrates: Schema.optional(Schema.Array(Schema.String)),
+  /** The stored integration holding this candidate, whose standing is the figure for it. */
+  integrated_in: Schema.optional(Schema.String),
 })
 export type ArchitectureStanding = typeof ArchitectureStandingSchema.Type
 

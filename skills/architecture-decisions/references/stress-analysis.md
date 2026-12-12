@@ -17,7 +17,7 @@ it caused and those about the table it wrote, and counts the others as `other_wa
 | `stressors` | `stressor`, `kind`, `origin`, `plausible`, `set`, `end_state`, `subject`, `consequence` | one stressor; `set` is `design` or `test`; `kind` is the `kind` of the perspective it was written from, as `analysis_perspectives` answers it, not the perspective's id; `origin` is how it was found: `drawn`, `elicited` or `model-prompted`; `end_state` names a row of `end-states`; `consequence` says what the stressor does to the design |
 | `end-states` | `end_state`, `required_behaviour`, `affects`, `no_change_reason` | one condition the design ends up in; `required_behaviour` is a reference to a requirement of the model, by its id, or `no_change_reason` says why none is needed; `affects` references drivers, goals or stakeholders |
 | `incidence` | `stressor`, `component`, `note` | one element a stressor hits, with what happens to it |
-| `adaptations` | `end_states`, `candidate_architecture`, `integration`, `reasoning` | one adaptation: the candidate and the end states it answers; `integration` records what became of it: `candidate`, `integrated`, `decided-out` or `superseded`, and no figure reads it |
+| `adaptations` | `end_states`, `candidate_architecture`, `integration`, `reasoning` | one adaptation: the candidate and the end states it answers; `integration` records what became of it: `candidate`, `integrated`, `decided-out` or `superseded`; a candidate marked `integrated` is read as integrated |
 | `survival` | `stressor`, `architecture`, `verdict`, `usable`, `reasoning` | one verdict on a test stressor; `architecture` is `naive`, `integration` or a candidate's id; `verdict` is `survives`, `degrades` or `fails`; `usable` = false says the stressor cannot be judged, not how the architecture fares |
 
 ## The moves
@@ -79,8 +79,10 @@ unfinished at any point.
 9. **Judge.** For each test stressor, a verdict with its reasoning, first on the naive and then on
    the integration, and on any single candidate the person wants measured. A stressor that cannot
    be walked is marked `usable` = false and leaves the count for every architecture. A verdict on
-   a stored integration names it by its id, so the verdicts stay with that integration and a later
-   one is judged apart; `integration` stands for candidates integrated into the model one by one.
+   a stored integration may name it by its id, so the verdicts stay with that integration and a
+   later one is judged apart. The word `integration` names the analysis's stored integration where
+   there is one, else the integrated candidate that holds the others; only where candidates were
+   integrated into the model apart does it stand for an architecture of its own.
    `analysis_test_set(artifact_id=…)` reads the test set a page of stressors at a time
    (`limit`, and `cursor` from `next_cursor` until it is null), each stressor with its verdicts;
    every page states each architecture's figure over the whole test set and the stage reached.
@@ -94,9 +96,10 @@ a wide gap between the two means much of the gain is degraded service.
 
 The figure exists once both A and the naive have a verdict on every usable test stressor; before
 that, report how many are judged. `analysis_residuality(artifact_id=…)` takes a candidate's id and
-answers its figure in every analysis that judged it by that id or integrated it into the model. A
-candidate judged only under the word `integration`, or marked `integrated` only in the
-`adaptations` table, is answered with no analyses.
+answers its figure in every analysis that judged it, under its id or under the word `integration`
+where it is the integration, or that integrated it: in the model, or marked `integrated` in the
+`adaptations` table. A candidate a stored integration holds names it (`integrated_in`), and the
+integration's line is the figure for it.
 
 Always report R with n and the verdict counts, for example "R = +0.33 over 6 test stressors:
 survives 3, degrades 2, fails 1; the naive survives 2". A figure over a handful of stressors is an

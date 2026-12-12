@@ -75,10 +75,12 @@ fault.
 ## Judge an architecture
 
 Each architecture judged so far has a line in the test-set section. The naive architecture always has
-one, and so does every candidate that has been integrated into the model.
+one, and so does every candidate that has been integrated into the model or that the Adaptations
+table marks `integrated`.
 
-The integration also always has a line. Where one integrated candidate stacks on all the others, its
-own line is the integration's. Where candidates were integrated separately, the section adds a line
+The integration also always has a line. Where the adaptations were combined into a stored
+integration, that integration's line is the integration's. Otherwise, where one integrated candidate
+stacks on all the others, its own line is the integration's. Where candidates were integrated separately, the section adds a line
 for **The integration of** those candidates, judged as one architecture: the model as they left it.
 
 1. Open the test-set section and select **Judge** beside an architecture. To judge a candidate that
@@ -97,9 +99,11 @@ architecture (`naive`, the candidate's id, or `integration` for candidates integ
 verdict, whether the stressor is usable, and the
 reasoning. A later verdict on the same stressor and architecture replaces the earlier one.
 
-An integration made with `candidate_integrate` is a candidate, and a verdict names it by its id. Its
-line among the architectures lists the candidates it integrates. A later integration of the same
-candidates is another architecture with its own verdicts.
+An integration made with `candidate_integrate` is a candidate, and a verdict names it by its id or by
+the word `integration`, which is read as the analysis's stored integration. Its line among the
+architectures lists the candidates it integrates, and each of those candidates names it
+(`integrated_in`). A later integration of the same candidates is another architecture with its own
+verdicts; it is the integration from then on, and the earlier one keeps its verdicts.
 
 &nbsp;
 

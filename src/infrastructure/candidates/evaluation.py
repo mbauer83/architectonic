@@ -11,11 +11,13 @@ every row is.
 """
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any, TypeAlias
 
 from src.application.artifacts.document_part_edits import RowChange, TableRowEdits
 from src.application.artifacts.document_table_edits import row_values
+from src.application.change_sets.candidate_architecture import CandidateArchitecture
+from src.application.change_sets.integration import SUPERSEDED
 from src.application.change_sets.stacking import descendants, stack_of
 from src.application.response_shaping import page_body
 from src.application.stress_analysis.evaluation import evaluate, held_out, integration_of, seed_for
@@ -29,19 +31,35 @@ from src.infrastructure.candidates.repository import CandidateConflict
 from src.infrastructure.candidates.service import CandidateService
 from src.infrastructure.write.artifact_write.types import WriteResult
 
+#: The value of the adaptations' `integration` column that marks a candidate integrated, and the candidate state.
+INTEGRATED = "integrated"
+
 #: A document's table rows written, bound by the transport to its verifier: document id, the edits, dry run.
 TableWriter: TypeAlias = Callable[[str, TableRowEdits, bool], WriteResult]
 
 
 def evaluation(service: CandidateService, ref: str) -> dict[str, Any]:
     """The analysis's test set, its verdicts, the standing of every judged or integrated architecture and of
-    the integration, and the stage."""
+    the integration, and the stage.
+
+    A candidate is integrated where it is in the model as integrated, or where the analysis's adaptations mark
+    it `integrated`. The integration is the stored integration of the analysis's candidates where there is one
+    (`stored_integration`), which the word `integration` then names."""
     document, naive, tables = analysis_tables(service, ref)
     candidates = service.store.list()
     stacked = descendants(naive, candidates)
-    integrated = [one.id for one in candidates if one.id in stacked and one.state == "integrated"]
+    marked = {
+        canonical_entity_key(str(row["candidate_architecture"])) for row in rows_of(tables, "adaptations")
+        if row.get("integration") == INTEGRATED and row.get("candidate_architecture")
+    }
+    integrated = [
+        one.id for one in candidates
+        if one.id in stacked and not one.integrates
+        and (one.state == INTEGRATED or canonical_entity_key(one.id) in marked)
+    ]
     design = [row for row in rows_of(tables, "stressors") if not in_test_set(row)]
-    integration = integration_of(
+    stored = stored_integration(candidates, stacked)
+    integration = stored.id if stored is not None else integration_of(
         integrated, lambda ref: [one.id for one in stack_of(service.store.require(ref), service.store.find)],
     )
     read = evaluate(tables, integrated=integrated, integration=integration, adapted=bool(stacked),
@@ -49,14 +67,29 @@ def evaluation(service: CandidateService, ref: str) -> dict[str, Any]:
     # An architecture that is a stored integration says which candidates it holds, so its verdicts are tied
     # to them: a later integration of the same candidates is another architecture, judged apart.
     holds = {canonical_entity_key(one.id): list(one.integrates) for one in candidates if one.integrates}
+    held_in = {canonical_entity_key(member): stored.id for member in stored.integrates} if stored else {}
     architectures = [
-        line | ({"integrates": held} if (held := holds.get(canonical_entity_key(line["architecture"]))) else {})
+        line
+        | ({"integrates": held} if (held := holds.get(canonical_entity_key(line["architecture"]))) else {})
+        | ({"integrated_in": into} if (into := held_in.get(canonical_entity_key(line["architecture"]))) else {})
         for line in read["architectures"]
     ]
     return {
         "document": document, "naive_candidate": naive, "design_stressors": len(design),
         **read, "architectures": architectures,
     }
+
+
+def stored_integration(
+    candidates: Sequence[CandidateArchitecture], stacked: frozenset[str],
+) -> CandidateArchitecture | None:
+    """The stored integration of an analysis's candidates (*stacked*): the one not superseded that holds the most
+    of them, the latest where two hold as many; None where none was stored."""
+    standing = [
+        one for one in candidates
+        if one.id in stacked and one.integrates and one.state != SUPERSEDED and set(one.integrates) <= stacked
+    ]
+    return max(reversed(standing), key=lambda one: len(one.integrates), default=None)
 
 
 def test_set_page(service: CandidateService, ref: str, request: PageRequest) -> dict[str, Any]:

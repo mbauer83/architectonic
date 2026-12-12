@@ -69,7 +69,8 @@ CANDIDATE_COMPARE = (
 ANALYSIS_RESIDUALITY = (
     "A candidate's residuality in every stress analysis that judged it or integrated it: per analysis, its "
     "verdict counts beside the naive's, and R = (Y − X) / n once both are judged on every usable test "
-    "stressor."
+    "stressor. A candidate is integrated in the model or where the analysis's adaptations mark it "
+    "`integrated`; one a stored integration holds names it (integrated_in), whose line is its figure."
 )
 
 CANDIDATE_CHECK = (
@@ -210,8 +211,9 @@ ANALYSIS_INCIDENCE = (
 ANALYSIS_TEST_SET = (
     "A stress analysis's test set, a page of stressors at a time: each row is a test stressor with the "
     "verdicts on it. Every page states each judged or integrated architecture's residuality (Y − X) / n beside "
-    "the naive, over the whole test set, and the procedure's stage. Candidates integrated apart are judged "
-    "together as the architecture `integration`. "
+    "the naive, over the whole test set, and the procedure's stage. A verdict under the word `integration` "
+    "is read as the analysis's stored integration where there is one; candidates integrated apart are "
+    "judged together as the architecture `integration`. "
     f"limit counts stressors (default {TEST_SET_PAGE_SIZE}, at most {MAX_LIMIT}); total counts the test set's "
     "stressors, and next_cursor, when not null, is passed back as cursor for the next page. "
     + FIELDS_HINT

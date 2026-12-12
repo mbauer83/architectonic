@@ -195,10 +195,14 @@ many are judged instead of a figure. The coefficient is computed whenever it is 
 stored. A candidate's page, and each candidate on a comparison page, shows the same line for every
 analysis that judged it.
 
-**The integration's figure.** Where one integrated candidate stacks on all the others, its own line
-is the integration's. Where adaptations were integrated into the model separately, the test-set
-section adds a line *The integration of* those candidates, judged as one architecture: the model as
-they left it. That is the figure the analysis ends on.
+**The integration's figure.** Where the adaptations were combined into a stored integration on the
+**Integration** tab, that integration's line is the integration's, and a verdict written under the
+word `integration` is read as its verdict. Otherwise, where one integrated candidate stacks on all the
+others, its own line is the integration's. Where adaptations were integrated into the model
+separately, the test-set section adds a line *The integration of* those candidates, judged as one
+architecture: the model as they left it. That is the figure the analysis ends on. An adaptation
+whose row on the **Adaptations** tab says `integrated` counts as integrated, and each candidate a
+stored integration holds names it, so the candidate's own page shows the analysis too.
 
 &nbsp;
 

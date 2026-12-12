@@ -13,9 +13,11 @@ A stressor a judge finds unusable (it cannot be walked, or contradicts itself) i
 reason, and leaves the denominator for every architecture. Nothing here is stored: it is read from
 the verdict rows each time.
 
-The coefficient is always shown for the integration. Where one integrated candidate holds every
-other one integrated (they stack), it is the integration; where candidates were integrated apart,
-none of them is, and the integration is judged as an architecture of its own, `integration`.
+The coefficient is always shown for the integration. Where the candidates were integrated into a stored
+integration, that candidate is the integration; else, where one integrated candidate holds every other
+one integrated (they stack), it is; where candidates were integrated apart, none of them is, and the
+integration is judged as an architecture of its own, `integration`. A verdict naming the word
+`integration` is read as naming whatever stands for the integration.
 """
 from __future__ import annotations
 
@@ -159,6 +161,9 @@ def evaluate(
     stressors = [row for row in rows_of(tables, "stressors") if in_test_set(row)]
     held = {row["id"] for row in stressors}
     spelled = {canonical_entity_key(name): name for name in (*known, *integrated)}
+    if integration is not None:
+        # The word names whatever stands for the integration, so its verdicts are that architecture's.
+        spelled[canonical_entity_key(INTEGRATION_ARCHITECTURE)] = integration
     verdicts = [
         replace(one, architecture=spelled.get(canonical_entity_key(one.architecture), one.architecture))
         for one in verdicts_of(rows_of(tables, "survival")) if one.stressor in held
@@ -183,7 +188,7 @@ def evaluate(
         "architectures": [standing_as_read(standing, naive, integrated=name in integrated)
                           for name, standing in standings.items()],
         "stage": {
-            "naive_judged": naive.complete, "adapted": adapted, "integrated": bool(integrated),
+            "naive_judged": naive.complete, "adapted": adapted, "integrated": bool(integrated) or together is not None,
             "integration_judged": together is not None and standings[together].complete,
         },
     }
