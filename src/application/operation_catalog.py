@@ -185,6 +185,10 @@ _ARTIFACT_WRITES: Mapping[str, tuple[str, frozenset[str]]] = {
     "diagrams_delete_diagram": (
         "Delete a diagram", frozenset({"diagrams_delete_diagram", "artifact_delete_diagram"}),
     ),
+    "connections_cleanup_broken_references": (
+        "Remove references to what the enterprise no longer holds, and the relations naming them",
+        frozenset({"connections_cleanup_broken_references", "artifact_cleanup_broken_references"}),
+    ),
     "admin_update_entity": ("Change an enterprise entity in place", frozenset({"admin_update_entity"})),
     "admin_delete_entity": ("Delete an enterprise entity", frozenset({"admin_delete_entity"})),
     "admin_create_connection": ("Create an enterprise relation", frozenset({"admin_create_connection"})),
