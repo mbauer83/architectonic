@@ -89,18 +89,26 @@ def _hand_laid(diagram: Any) -> bool:
 
 
 def _deletable_drawn(store: Any, *, avoiding: str, by_hand_laid: bool) -> Any:
-    """An element several diagrams draw that a batch may delete — nothing relates to it but what it owns —
-    drawn by a hand-laid diagram or by none, as *by_hand_laid* asks."""
+    """An element several diagrams draw, drawn by a hand-laid diagram or by none, as *by_hand_laid* asks.
+
+    Incoming relations do not disqualify it, they only rank it lower: the batch that deletes it deletes
+    them too (`_batch_delete`), as an author's would. Requiring an element nothing relates to made the
+    flow depend on the model happening to hold an unrelated one, and relating it is ordinary authoring."""
     candidates = [
         entity for entity in store.list_entities()
         if entity.artifact_id != avoiding
         and len(drawn := _diagrams_drawing(store, entity.artifact_id)) >= 2
         and any(_hand_laid(d) for d in drawn) == by_hand_laid
-        and not store.find_connections_for(entity.artifact_id, direction="inbound")
     ]
     if not candidates:
         pytest.fail(f"the self-model has no element as this flow needs (hand-laid: {by_hand_laid})")
-    return max(candidates, key=lambda e: (len(_diagrams_drawing(store, e.artifact_id)), e.artifact_id))
+    # The fewest incoming relations first — an element that is a scope or a hub is not what this asks
+    # about — then the most diagrams, which is what makes the deletion worth watching.
+    return min(candidates, key=lambda e: (
+        len(store.find_connections_for(e.artifact_id, direction="inbound")),
+        -len(_diagrams_drawing(store, e.artifact_id)),
+        e.artifact_id,
+    ))
 
 
 def _move_relations(flow: Flow, merged: Any, survivor: Any) -> None:
@@ -237,9 +245,15 @@ def test_merging_two_elements_and_deleting_a_drawn_one_keeps_the_model_whole(flo
 
 
 def _batch_delete(flow: Flow, artifact_id: str) -> dict[str, object]:
+    """The element and every relation that reaches it, deleted in one batch that re-syncs their diagrams."""
+    incoming = [
+        {"op": "delete_connection", "source_entity": rec.source, "connection_type": rec.conn_type,
+         "target_entity": artifact_id}
+        for rec in flow.store().find_connections_for(artifact_id, direction="inbound")
+    ]
     return mcp.artifact_bulk_delete(
-        items=[{"op": "delete_entity", "artifact_id": artifact_id}], auto_sync_diagrams=True, dry_run=False,
-        repo_root=flow.root,
+        items=[*incoming, {"op": "delete_entity", "artifact_id": artifact_id}], auto_sync_diagrams=True,
+        dry_run=False, repo_root=flow.root,
     )
 
 
