@@ -279,8 +279,8 @@ class FixtureWorkspace:
         return diagram, classifier, attribute
 
 
-def _roots(root: Path) -> tuple[Path, Path]:
-    engagement = root / "engagements" / ENGAGEMENT / "architecture-repository"
+def _roots(root: Path, engagement_name: str = ENGAGEMENT) -> tuple[Path, Path]:
+    engagement = root / "engagements" / engagement_name / "architecture-repository"
     enterprise = root / "enterprise-repository"
     return engagement, enterprise
 
@@ -402,8 +402,11 @@ def fixture_child_env(root: Path, engagement: Path, enterprise: Path) -> dict[st
     })
 
 
-def _python_child(root: Path, *args: str, what: str) -> str:
+def _python_child(root: Path, *args: str, what: str, engagement_name: str = ENGAGEMENT) -> str:
     """One `python -m …` child inside the fixture, loud on failure, stdout returned.
+
+    *engagement_name* is the engagement the workspace under *root* holds, where it is not the fixture's own
+    (`self_model_backend`, which serves a copy of the self-model from the same layout).
 
     Invoked as a module rather than by console-script name: `arch-assurance` is only on `PATH` inside
     `uv run`, and a walk started any other way would fail on a missing executable rather than on
@@ -411,7 +414,7 @@ def _python_child(root: Path, *args: str, what: str) -> str:
     """
     import subprocess
 
-    engagement, enterprise = _roots(root)
+    engagement, enterprise = _roots(root, engagement_name)
     result = subprocess.run(  # noqa: S603 - fixed argv, no shell
         [sys.executable, "-m", *args],
         capture_output=True,
@@ -426,7 +429,7 @@ def _python_child(root: Path, *args: str, what: str) -> str:
     return result.stdout
 
 
-def _arch_assurance(root: Path, *args: str) -> str:
+def _arch_assurance(root: Path, *args: str, engagement_name: str = ENGAGEMENT) -> str:
     """One `arch-assurance` command against the fixture, in a child process, loud on failure.
 
     **A child, not this process.** `init_store` writes a key, and `tests/conftest.py` forbids
@@ -446,11 +449,11 @@ def _arch_assurance(root: Path, *args: str) -> str:
     """
     return _python_child(
         root, "src.infrastructure.cli.arch_assurance", *args,
-        what=f"arch-assurance {' '.join(args)}",
+        what=f"arch-assurance {' '.join(args)}", engagement_name=engagement_name,
     )
 
 
-def _build_assurance_store(root: Path) -> None:
+def _build_assurance_store(root: Path, engagement_name: str = ENGAGEMENT) -> None:
     """Create the fixture's confidential assurance store and activate it for an unattended process.
 
     Four steps, in this order, each of which the next one needs:
@@ -483,9 +486,11 @@ def _build_assurance_store(root: Path) -> None:
 
     db_path = assurance_db_path(root)
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    _arch_assurance(root, "--db-path", str(db_path), "init")
-    _arch_assurance(root, "use-backend", "sqlcipher", "--activation-policy", "persistent")
-    _arch_assurance(root, "--db-path", str(db_path), "unlock")
+    _arch_assurance(root, "--db-path", str(db_path), "init", engagement_name=engagement_name)
+    _arch_assurance(
+        root, "use-backend", "sqlcipher", "--activation-policy", "persistent", engagement_name=engagement_name,
+    )
+    _arch_assurance(root, "--db-path", str(db_path), "unlock", engagement_name=engagement_name)
 
 
 def _author_assurance_content(root: Path, *, anchor: str) -> dict[str, list[str]]:
