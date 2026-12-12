@@ -258,6 +258,8 @@ def test_architecture_write_mount_annotations_match_expected_intent() -> None:
         "artifact_clear_change_notice": (False, False, True, False),
         # Removes the reference and the enterprise checkout's copy of each artifact it restores.
         "artifact_take_back_promotions": (False, True, False, False),
+        # Removes broken references and the relations that name them in the engagement; plans by default.
+        "artifact_cleanup_broken_references": (False, True, False, False),
         "artifact_authoring_guidance": (True, False, True, False),
         "artifact_help": (True, False, True, False),
         "artifact_get_operation": (True, False, True, False),
