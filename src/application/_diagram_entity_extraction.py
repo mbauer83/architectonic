@@ -22,10 +22,14 @@ class HeldRecordScope:
     else there is a statement about the diagram's instances and is never extracted as a record — an
     ArchiMate `occurrence` was indexed as an entity of type "occurrence" until this existed (B111).
     ``workspace_types`` are the held types whose ids are workspace-wide rather than diagram-local.
+    ``named_by`` pairs a held type with the field whose words name its records, where the type draws
+    other words on them than a label — an activity decision showed as "d1" in every list beside a
+    picture that calls it "Known?".
     """
 
     keys: frozenset[str] = frozenset()
     workspace_types: frozenset[str] = frozenset()
+    named_by: tuple[tuple[str, str], ...] = ()
 
 
 #: A diagram whose type is unknown holds no records.
@@ -40,6 +44,9 @@ def held_record_scopes(diagram_types: Iterable[tuple[str, DiagramTypeModule]]) -
             workspace_types=frozenset(
                 owned.entity_type for owned in module.ui_config.diagram_only_types
                 if owned.identity_scope == "workspace"
+            ),
+            named_by=tuple(
+                (owned.entity_type, owned.named_by) for owned in module.ui_config.diagram_only_types if owned.named_by
             ),
         )
         for name, module in diagram_types
@@ -157,10 +164,12 @@ def extract_diagram_entities(diag: DiagramRecord, scope: HeldRecordScope) -> lis
     if not isinstance(diagram_entities, dict):
         return []
     result: list[EntityRecord] = []
+    named_by = dict(scope.named_by)
     for entity_type, items in diagram_entities.items():
         if entity_type not in scope.keys or not isinstance(items, list):
             continue
         is_workspace = entity_type in scope.workspace_types
+        naming_field = named_by.get(entity_type, "label")
         for item in items:
             if not isinstance(item, dict):
                 continue
@@ -170,7 +179,9 @@ def extract_diagram_entities(diag: DiagramRecord, scope: HeldRecordScope) -> lis
             if not local_id:
                 continue
             artifact_id = local_id if is_workspace else held_record_id(diag.artifact_id, entity_type, local_id)
-            name = str(item.get("label") or item.get("text") or item.get("name") or local_id)
+            name = str(
+                item.get(naming_field) or item.get("label") or item.get("text") or item.get("name") or local_id
+            )
             content_text = _diagram_entity_content_text(item)
             result.append(
                 EntityRecord(

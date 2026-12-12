@@ -82,10 +82,12 @@ ui:
     - entity_type: decision
       label: Decision
       plural: Decisions
+      named_by: condition
 
     - entity_type: switch
       label: Switch
       plural: Switches
+      named_by: expression
 
     - entity_type: fork
       label: Fork

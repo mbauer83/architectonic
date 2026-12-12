@@ -101,6 +101,9 @@ class DiagramOwnEntityTypeUiConfig:
     id_prefix: str | None = None
     include_in_global_search: bool = False
     editable_metadata: EditableMetadataSpec = field(default_factory=EditableMetadataSpec)
+    #: The field whose words the type draws on an element and so names it by — a decision's `condition`.
+    #: Empty where an element is named as every record is: by its label, text or name.
+    named_by: str = ""
 
 
 @dataclass(frozen=True)
@@ -186,6 +189,7 @@ def _own_entity_ui_config_from_mapping(config: Mapping[str, Any]) -> DiagramOwnE
         id_prefix=(str(config["id_prefix"]) if config.get("id_prefix") else None),
         include_in_global_search=bool(config.get("include_in_global_search", False)),
         editable_metadata=_editable_metadata_from_config(config.get("editable_metadata")),
+        named_by=str(config.get("named_by") or ""),
     )
 
 

@@ -102,6 +102,8 @@ test('an activity is read along the flow from a step, never to its lane, with no
   for (const step of ['Pack parcel', 'Refuse order', 'Send invoice']) {
     await expect(reached(page, 'Outgoing')).toContainText(step)
   }
+  // The decision is named by what the picture asks in it, not by its id.
+  await expect(reached(page, 'Outgoing')).toContainText('In stock?')
   await expect(drawn(page)).not.toContainText('Shop')
   // The arrows the reach crossed stay at full strength; nothing else it left out is hidden.
   await expect(page.locator('.svg-wrap svg .reading-lit')).not.toHaveCount(0)
