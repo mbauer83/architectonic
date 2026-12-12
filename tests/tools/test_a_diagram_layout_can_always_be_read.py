@@ -124,7 +124,8 @@ def _arrangement(root: Path, diagram: str) -> dict[str, Any]:
     record = store.get_diagram(diagram)
     assert record is not None
     parsed = parse_diagram_file(Path(record.path))
-    return arrangement_of(stored_geometry(parsed, diagram, root, process_runtime_catalogs().ontology))
+    ontology = process_runtime_catalogs().ontology
+    return arrangement_of(stored_geometry(parsed, diagram, root, ontology, as_arranged=True))
 
 
 def _page(diagram: str, **arguments: object) -> dict[str, Any]:

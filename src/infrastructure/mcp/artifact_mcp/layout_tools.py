@@ -48,7 +48,13 @@ RepoRoot = Annotated[str | None, Field(description="The engagement repository; t
 ARRANGE_DIAGRAM_DESCRIPTION = """Change a diagram's layout or groupings: exactly one of `patch` or `intents`.
 
 `patch`: entries by section (`elements`, `boxes`, `relations`, `z`) and layout key; each entry is null to
-remove it, or {value, based_on?} — what it becomes and what you read it as (null for absent). A based_on
+remove it, or {value, based_on?} — what it becomes and what you read it as (null for absent). Values, in the
+picture's units from its top-left: an element {x, y, w?, h?} (w and h only to resize; an element holding its
+parts is under `elements`, by the row's `section`); a box {x, y, w, h}; a relation's route, every part
+optional — from/to {side: top|right|bottom|left, at: fraction along the side}, via [[x, y], …] (bends, source
+to target), label {at: fraction along the route, dx, dy}, from_text/to_text {dx, dy}; z an integer. A part
+is drawn inside a whole only through a composition, aggregation or a host's assignment of an artifact drawn
+between them; the whole is then fitted round its parts and never drawn smaller than they need. A based_on
 that no longer holds is refused and nothing is written; an entry without one is written whatever it holds.
 `base_revision`, with a patch: the diagram's `revision` as read. A patch naming what the diagram does not hold
 is then refused as stale, naming what changed, where the diagram is no longer at that revision; a patch that
@@ -73,7 +79,9 @@ QUERY_DIAGRAM_LAYOUT_DESCRIPTION = (
     "What arranging a diagram needs, as it is drawn now, one page at a time. Each row is one drawn part, by "
     "`part` and layout key: an element (label, extent, and `inside`, the box it sits in), a box (kind: domain, "
     "type, grouping, element; label, extent), or a relation (the element keys it joins as source and target); "
-    "elements first, then boxes, then relations. `layout` holds the stored layout entries of the keys on the "
+    "elements first, then boxes, then relations. An extent is where the picture draws the part now, under the "
+    "stored layout, in the units a layout patch states positions and bends in. "
+    "`layout` holds the stored layout entries of the keys on the "
     "page, by section (absent while PlantUML arranges the diagram): what a layout patch states as based_on. A "
     "stored entry naming nothing drawn is a last row of part `stored`. `counts` says how many of each part the "
     "diagram draws; the canvas is in the same units. `revision` is what artifact_replace_diagram takes as "
@@ -114,7 +122,8 @@ def artifact_query_diagram_layout(
     if record is None:
         raise ValueError(f"No diagram {artifact_id} is stored; artifact_query_list_artifacts lists them.")
     parsed = parse_diagram_file(Path(record.path))
-    drawn = stored_geometry(parsed, record.artifact_id, roots[0], process_runtime_catalogs().ontology)
+    ontology = process_runtime_catalogs().ontology
+    drawn = stored_geometry(parsed, record.artifact_id, roots[0], ontology, as_arranged=True)
     request = PageRequest(page_size("artifact_query_diagram_layout", limit), cursor)
     return {**arrangement_page(arrangement_of(drawn), request, fields), "revision": replaced_revision(parsed.raw_text)}
 

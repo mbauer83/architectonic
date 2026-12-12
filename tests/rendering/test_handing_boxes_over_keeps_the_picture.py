@@ -104,6 +104,20 @@ def _picture(read: Mapping[str, object]) -> dict[str, object]:
     }
 
 
+def _within_a_unit(now: object, was: object) -> bool:
+    """Whether two pictures `_picture` read are the same to under one unit at every coordinate.
+
+    The read answers the picture as its stored layout arranges it, and a layout states whole units: a box
+    fitted at 199.5 and handed over is stated at 199 or 200, and is drawn there. That is the picture as it was."""
+    if isinstance(now, dict) and isinstance(was, dict):
+        return now.keys() == was.keys() and all(_within_a_unit(now[key], was[key]) for key in now)
+    if isinstance(now, list | tuple) and isinstance(was, list | tuple):
+        return len(now) == len(was) and all(_within_a_unit(a, b) for a, b in zip(now, was, strict=True))
+    if isinstance(now, int | float) and isinstance(was, int | float):
+        return abs(now - was) < 1
+    return now == was
+
+
 def test_the_model_draws_automatic_boxes_to_hand_over() -> None:
     """The invariant below is held over something: were no diagram to qualify, it would pass by holding nothing."""
     assert _DIAGRAMS
@@ -175,7 +189,7 @@ def test_handing_boxes_over_leaves_the_picture_a_stored_layout_arranges_as_it_wa
     _edited(model_copy, artifact_id, _AUTOMATIC)
     before = _arranged_as_drawn(model_copy, artifact_id)
 
-    assert _edited(model_copy, artifact_id, _OFF["layer"]) == before, "the layer boxes handed over"
-    assert _edited(model_copy, artifact_id, _OFF["type"]) == before, "the type boxes handed over as well"
-    assert _edited(model_copy, artifact_id, _AUTOMATIC) == before, "both given back"
-    assert _edited(model_copy, artifact_id, _OFF["type"]) == before, "the type boxes handed over alone"
+    assert _within_a_unit(_edited(model_copy, artifact_id, _OFF["layer"]), before), "the layer boxes handed over"
+    assert _within_a_unit(_edited(model_copy, artifact_id, _OFF["type"]), before), "the type boxes handed over as well"
+    assert _within_a_unit(_edited(model_copy, artifact_id, _AUTOMATIC), before), "both given back"
+    assert _within_a_unit(_edited(model_copy, artifact_id, _OFF["type"]), before), "the type boxes handed over alone"

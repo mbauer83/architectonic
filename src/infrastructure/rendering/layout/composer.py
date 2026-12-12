@@ -79,7 +79,13 @@ def diagram_extent_drawn(drawing: RenderedDrawing) -> Extent:
     return occupied(shapes, (relation.course for relation in picture.relations), labels) or picture.canvas
 
 
-def _diagram_extent_now(drawing: RenderedDrawing, arrangement: Arrangement) -> Extent:
+def arrangement_for(drawing: RenderedDrawing, diagram: LaidOutDiagram) -> Arrangement:
+    """Where the composed picture puts every element, box and relation of *drawing* under *diagram*'s layout."""
+    return arrange(drawing.picture, cards_kept_whole(drawing.shapes, drawing.picture, diagram))
+
+
+def diagram_extent_now(drawing: RenderedDrawing, arrangement: Arrangement) -> Extent:
+    """What the shapes, relations and labels occupy as *arrangement* draws them, title and legend aside."""
     labels = []
     for relation, drawn in zip(arrangement.relations, drawing.picture.relations, strict=True):
         label = label_extent(drawn.words)
@@ -120,8 +126,8 @@ def _sized(root: Element, canvas: Extent) -> Element:
 
 def _composed(drawing: RenderedDrawing, diagram: LaidOutDiagram) -> tuple[Element, Arrangement]:
     picture = drawing.picture
-    arrangement = arrange(picture, cards_kept_whole(drawing.shapes, picture, diagram))
-    was, now = diagram_extent_drawn(drawing), _diagram_extent_now(drawing, arrangement)
+    arrangement = arrangement_for(drawing, diagram)
+    was, now = diagram_extent_drawn(drawing), diagram_extent_now(drawing, arrangement)
 
     chrome = [
         moved(part, Motion.shift(*carried_by(extent, was, now))) if (extent := drawn_extent(part)) is not None

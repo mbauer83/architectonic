@@ -42,7 +42,7 @@ from src.domain.ontology_representation.artifact_types import EntityRecord
 from src.infrastructure.rendering.layout._svg_drawing import Unreadable
 from src.infrastructure.rendering.layout._svg_relations import RelationMarkup
 from src.infrastructure.rendering.layout.box_identities import box_keys_by_alias, computed_box_rules
-from src.infrastructure.rendering.layout.composer import diagram_extent_drawn
+from src.infrastructure.rendering.layout.composer import arrangement_for, diagram_extent_drawn, diagram_extent_now
 from src.infrastructure.rendering.layout.diagram_picture import NotDrawn, measure_composition, plantuml_svg
 from src.infrastructure.rendering.layout.drawing_wire import node_of, relation_drawing
 from src.infrastructure.rendering.layout.membership_placement import with_new_members
@@ -175,10 +175,14 @@ def geometry_of(drawing: RenderedDrawing, diagram: LaidOutDiagram) -> Wire:
 def diagram_geometry(
     plantuml_svg: str, frontmatter: Mapping[str, object], ontology: DeclaresElementKinds, stated_alias: StatedAlias,
     *, arrangement: dict[str, Any] | None = None, previous: frozenset[str] = frozenset(),
-    repo_root: Path | None = None,
+    repo_root: Path | None = None, as_arranged: bool = False,
 ) -> Wire | NotReadable:
     """The canvas's geometry of the diagram *frontmatter* states, from PlantUML's own picture of it: each
-    element keyed under the alias its record states (*stated_alias*), which the picture declares it under."""
+    element keyed under the alias its record states (*stated_alias*), which the picture declares it under.
+
+    The canvas lays the stated layout over that picture itself. *as_arranged* answers each element and box,
+    and the canvas, where the composed picture draws them under the stated layout instead (`arrangement_for`): what
+    a reader without the canvas states positions and routes against."""
     try:
         layout = read_layout(arrangement) if arrangement else Layout()
         diagram = joined_to_its_picture(frontmatter, layout, ontology, stated_alias, repo_root=repo_root)
@@ -186,6 +190,9 @@ def diagram_geometry(
         if isinstance(drawing, NotReadable):
             return drawing
         result = geometry_of(drawing, diagram)
+        if as_arranged and (stated := stated_layout(frontmatter)) is not None:
+            laid = joined_to_its_picture(frontmatter, stated, ontology, stated_alias, repo_root=repo_root)
+            result = _where_arranged(result, drawing, laid)
         if arrangement:
             new = frozenset(diagram.instance_by_alias.values()) - previous
             result["layout"] = layout_as_written(with_new_members(drawing.picture, diagram, new))
@@ -194,17 +201,37 @@ def diagram_geometry(
         return NotReadable(met=unreadable.met)
 
 
+def _where_arranged(wire: Wire, drawing: RenderedDrawing, laid: LaidOutDiagram) -> Wire:
+    """*wire* with every element's and box's extent, and the canvas, as the composed picture draws them."""
+    now = arrangement_for(drawing, laid)
+    placed = {**now.boxes, **now.elements}
+
+    def moved(rows: object) -> list[Wire]:
+        return [
+            row | ({"extent": _extent(placed[row["alias"]])} if row.get("alias") in placed else {})
+            for row in (rows if isinstance(rows, list) else [])
+        ]
+
+    return wire | {
+        "canvas": _extent(diagram_extent_now(drawing, now)),
+        "elements": moved(wire["elements"]), "boxes": moved(wire["boxes"]),
+    }
+
+
 def stored_geometry(
-    parsed: ParsedDiagram, artifact_id: str, root: Path, ontology: DeclaresElementKinds,
+    parsed: ParsedDiagram, artifact_id: str, root: Path, ontology: DeclaresElementKinds, *, as_arranged: bool = False,
 ) -> Wire:
-    """The geometry of a stored diagram as it is drawn now."""
-    return geometry_response(parsed.puml_body, artifact_id, dict(parsed.frontmatter), root, ontology)
+    """The geometry of a stored diagram as it is drawn now; *as_arranged* as `diagram_geometry` says."""
+    return geometry_response(
+        parsed.puml_body, artifact_id, dict(parsed.frontmatter), root, ontology, as_arranged=as_arranged,
+    )
 
 
 def geometry_response(
     puml: str, artifact_id: str, frontmatter: Mapping[str, object], root: Path, ontology: DeclaresElementKinds,
     *, generated: bool = False, arrangement: dict[str, Any] | None = None, previous: frozenset[str] = frozenset(),
     restyle_prepared: Callable[[str], str] | None = None, proposed: Sequence[EntityRecord] = (),
+    as_arranged: bool = False,
 ) -> Wire:
     """The geometry of *puml*, stored or composed (*generated*); raises ValueError when it cannot be drawn.
 
@@ -226,6 +253,7 @@ def geometry_response(
     stated_alias = aliases_of(proposed, aliases_stated_at(root))
     geometry = diagram_geometry(
         svg, frontmatter, ontology, stated_alias, arrangement=arrangement, previous=previous, repo_root=root,
+        as_arranged=as_arranged,
     )
     if isinstance(geometry, NotReadable):
         raise ValueError(f"This diagram's picture cannot be arranged: {geometry.met}")
