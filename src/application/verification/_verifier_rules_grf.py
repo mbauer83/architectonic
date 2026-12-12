@@ -27,11 +27,16 @@ def enterprise_artifact_ids(registry: "ArtifactRegistry", kind: str) -> frozense
     """The stable ids of what the enterprise holds of `kind` — entity, document or diagram — as a reference to
     one is resolved; None for a kind no reference stands for. The one reading of whether a reference resolves,
     for the verifier and for the cleanup of broken references."""
-    read = {
-        "entity": registry.enterprise_entity_ids, "document": registry.enterprise_document_ids,
-        "diagram": registry.enterprise_diagram_ids,
-    }.get(kind)
-    return frozenset(stable_id(one) for one in read()) if read is not None else None
+    match kind:
+        case "entity":
+            held = registry.enterprise_entity_ids()
+        case "document":
+            held = registry.enterprise_document_ids()
+        case "diagram":
+            held = registry.enterprise_diagram_ids()
+        case _:
+            return None
+    return frozenset(stable_id(one) for one in held)
 
 
 def check_global_artifact_reference(
