@@ -23,8 +23,8 @@ const syncPanel = ref<InstanceType<typeof DiagramSyncPanel> | null>(null)
 const deletePanel = ref<InstanceType<typeof DiagramDeletePanel> | null>(null)
 
 defineExpose({
-  requestSync: () => syncPanel.value?.requestSync(),
-  requestDelete: () => deletePanel.value?.requestDelete(),
+  requestSync: (): void => { syncPanel.value?.requestSync() },
+  requestDelete: (): void => { deletePanel.value?.requestDelete() },
 })
 </script>
 
