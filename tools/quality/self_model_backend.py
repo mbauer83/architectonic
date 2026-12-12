@@ -93,9 +93,9 @@ def _child_env(root: Path, engagement: Path, enterprise: Path) -> dict[str, str]
 
 def committed_guidance_source() -> str:
     """The guidance source the committed settings name, which CI's browser job imports."""
-    import yaml
+    from src.domain.yaml_documents import parse_yaml
 
-    guidance = (yaml.safe_load(_COMMITTED_SETTINGS.read_text(encoding="utf-8")) or {}).get("guidance") or {}
+    guidance = (parse_yaml(_COMMITTED_SETTINGS.read_text(encoding="utf-8")) or {}).get("guidance") or {}
     source = guidance.get("default_source") if isinstance(guidance, dict) else None
     if not isinstance(source, str) or not source:
         raise SystemExit(f"{_COMMITTED_SETTINGS} names no guidance.default_source; pass --guidance-source")
@@ -111,8 +111,10 @@ def import_guidance(root: Path, env: dict[str, str], source: str) -> Path:
     """
     import yaml
 
+    from src.domain.yaml_documents import parse_yaml
+
     settings = fixture_workspace.assurance_settings_document(root)
-    document = yaml.safe_load(settings.read_text(encoding="utf-8")) or {}
+    document = parse_yaml(settings.read_text(encoding="utf-8")) or {}
     cache = root / GUIDANCE_CACHE
     document.setdefault("deployment", {})["guidance_cache_root"] = str(cache)
     settings.write_text(yaml.safe_dump(document, default_flow_style=False), encoding="utf-8")
