@@ -3,10 +3,13 @@ import type { Immutable, SchemaType } from './contractOracle'
 import type { components } from './openapi.generated'
 import type {
   AcceptOutcomeSchema,
+  BrokenReferenceActionSchema,
+  BrokenReferenceCleanupSchema,
   ChangeNoticeListSchema,
   RejectOutcomeSchema,
   ReviewListSchema,
   ReviewSchema,
+  ReferenceAwaitingTakeBackSchema,
   ReviewedFieldSchema,
   StandingCountsSchema,
   StandingSchema,
@@ -76,6 +79,22 @@ describe('the review of the enterprise repository', () => {
   it('decodes the notices of rejected work', () => {
     expectTypeOf<SchemaType<typeof ChangeNoticeListSchema>>().toEqualTypeOf<
       Immutable<components['schemas']['ChangeNoticeListResponse']>
+    >()
+  })
+})
+
+describe('the cleanup of broken references', () => {
+  // The panel lists what would be removed and what is kept for a take-back before it asks to remove anything,
+  // so a field the decoder misses is one the reader confirms without seeing.
+  it('decodes what a cleanup found and did', () => {
+    expectTypeOf<SchemaType<typeof BrokenReferenceCleanupSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['BrokenReferenceCleanupResponse']>
+    >()
+    expectTypeOf<SchemaType<typeof BrokenReferenceActionSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['BrokenReferenceAction']>
+    >()
+    expectTypeOf<SchemaType<typeof ReferenceAwaitingTakeBackSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['ReferenceAwaitingTakeBack']>
     >()
   })
 })
