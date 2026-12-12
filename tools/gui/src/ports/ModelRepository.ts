@@ -299,9 +299,7 @@ export interface ModelRepository
   readonly planPromotion: (body: {
     entity_id?: string;
     entity_ids?: string[];
-    connection_ids?: string[];
     exclude_entity_ids?: string[];
-    exclude_connection_ids?: string[];
     document_ids?: string[];
     diagram_ids?: string[];
     relation_outcomes?: Record<string, RelationChoice>;
@@ -309,9 +307,7 @@ export interface ModelRepository
   readonly executePromotion: (body: {
     entity_id?: string;
     entity_ids?: string[];
-    connection_ids?: string[];
     exclude_entity_ids?: string[];
-    exclude_connection_ids?: string[];
     document_ids?: string[];
     diagram_ids?: string[];
     conflict_resolutions?: Array<{

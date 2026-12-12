@@ -15,6 +15,7 @@ from src.domain.artifact_id import ConnectionKey, MalformedArtifactIdError, pars
 from src.domain.multiplicity import parse_multiplicity
 from src.infrastructure.rest.contracts.connections import BrokenReferenceCleanupResponse
 from src.infrastructure.rest.dependencies import runtime_catalogs_dependency
+from src.infrastructure.rest.routers import _served
 from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers._openapi import (
     READ_RESPONSES,
@@ -368,8 +369,10 @@ def cleanup_broken_refs(body: CleanupBrokenRefsBody) -> dict[str, Any]:
     """Find and optionally remove broken global-entity-reference proxies.
 
     A GRF is broken when the enterprise entity it points to no longer exists.
-    dry_run=true (default) returns the plan without modifying files.
+    dry_run=true (default) returns the plan without modifying files. A reference a rejected promotion can
+    still be taken back from is not broken: it is named in `awaiting_take_back` and left as it is.
     """
+    from src.infrastructure.enterprise_review.change_notice_store import awaiting_take_back_in
     from src.infrastructure.write.artifact_write.cleanup_broken_refs import cleanup_broken_refs as _cleanup
 
     eng_root = s.maybe_engagement_root()
@@ -378,10 +381,15 @@ def cleanup_broken_refs(body: CleanupBrokenRefsBody) -> dict[str, Any]:
         raise HTTPException(500, "Repository not initialized")
     if ent_root is None:
         raise HTTPException(500, "Enterprise repository not configured")
-    report = _cleanup(eng_root, ent_root, dry_run=body.dry_run)
+    served = _served.current()
+    report = _cleanup(
+        eng_root, ent_root, dry_run=body.dry_run,
+        awaiting_take_back=awaiting_take_back_in(eng_root, ent_root, served.name if served is not None else None),
+    )
     return {
         "dry_run": body.dry_run,
         "broken_grfs": report.broken_grfs,
+        "awaiting_take_back": report.awaiting_take_back,
         "actions": [{"action": a.kind, "path": a.path, "detail": a.detail} for a in report.actions],
         "executed": report.executed,
         "errors": report.errors,

@@ -13,16 +13,23 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.modeling.change_notices import ChangeNotice, notices
 from src.application.modeling.proposal_standing import proposal_target
 from src.application.modeling.proposed_change import PROPOSED_CHANGE_TYPE
 from src.application.modeling.review_units import DecisionRecord
 from src.config.reviews_settings import rejection_notice_days
 from src.domain.repository.repo_layout import RUNTIME_STATE_DIR
+from src.infrastructure.artifact_index import combined_artifact_index
 from src.infrastructure.enterprise_review.decision_records import recorded_decisions
 from src.infrastructure.git.enterprise_branch_lifecycle import WORKING_BRANCH_PREFIX
 from src.infrastructure.git.git_repository_state import local_ref_exists
-from src.infrastructure.write.artifact_write.promotion_take_back import TakeBackReport, take_back_promotions
+from src.infrastructure.write.artifact_write.boundary import engagement_id_from_repo_root
+from src.infrastructure.write.artifact_write.promotion_take_back import (
+    TakeBackReport,
+    references_awaiting_take_back,
+    take_back_promotions,
+)
 
 _DISMISSED = "dismissed-change-notices.json"
 
@@ -76,6 +83,25 @@ def take_back_shown_notice(
     if report.executed and report.notice_dismissed:
         clear_notice(repo, engagement, notice_id)
     return report
+
+
+def awaiting_take_back(repo: ArtifactRepository, engagement: str | None) -> dict[str, str]:
+    """Every reference a rejected promotion can still be taken back from, with the notice that offers it: what
+    a shown notice's take-back would remove. A reference to work that can come back is not a broken one."""
+    return {
+        reference: notice.notice_id
+        for notice in shown_notices(repo, engagement)
+        for reference in references_awaiting_take_back(repo, notice)
+    }
+
+
+def awaiting_take_back_in(
+    engagement_root: Path, enterprise_root: Path, engagement: str | None = None,
+) -> dict[str, str]:
+    """`awaiting_take_back` for the engagement checked out at `engagement_root`, named `engagement` where it
+    is served under a name and by its directory otherwise: for a command given two directories."""
+    repo = ArtifactRepository(combined_artifact_index(engagement_root, enterprise_root), scope=UNRESTRICTED)
+    return awaiting_take_back(repo, engagement or engagement_id_from_repo_root(engagement_root))
 
 
 def _engagement_root(repo: ArtifactRepository) -> Path | None:

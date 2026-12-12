@@ -31,7 +31,6 @@ from src.infrastructure.write.artifact_write._promote_icons import icons_a_promo
 from src.infrastructure.write.artifact_write._promote_planning import (
     _build_enterprise_id_suffix_index,
     _build_enterprise_name_index,
-    _collect_promotable_connections,
     _entity_frontmatter,
     _match_enterprise,
     _normalize_name,
@@ -218,9 +217,7 @@ def plan_promotion(
     repo: ArtifactRepository,
     *,
     entity_ids: list[str] | None = None,
-    connection_ids: set[str] | None = None,
     exclude_entity_ids: set[str] | None = None,
-    exclude_connection_ids: set[str] | None = None,
     document_ids: list[str] | None = None,
     diagram_ids: list[str] | None = None,
     engagement_root: Path | None = None,
@@ -257,21 +254,19 @@ def plan_promotion(
         suffix_index=ent_id_suffix_index,
         warnings=warnings,
     )
-    conn_ids = _collect_promotable_connections(
-        registry,
-        promotable=set(candidates),
-        selected_set=set(selected_ids),
-        explicit_connection_ids=set(connection_ids or ()),
-    )
-
     exc_ents = exclude_entity_ids or set()
-    exc_conns = exclude_connection_ids or set()
     if exc_ents:
         to_add = [e for e in to_add if e not in exc_ents]
         already = [e for e in already if e not in exc_ents]
         conflicts = [c for c in conflicts if c.engagement_id not in exc_ents]
-    if exc_conns:
-        conn_ids = [c for c in conn_ids if c not in exc_conns]
+    from src.infrastructure.write.artifact_write.promote_leaving_relations import (  # noqa: PLC0415
+        plan_leaving_relations,
+        relations_going_along,
+    )
+
+    conn_ids = relations_going_along(
+        to_add + [c.engagement_id for c in conflicts], registry=registry, reference_ids=gar_ids,
+    )
 
     from src.infrastructure.write.artifact_write._promote_plan_content import (  # noqa: PLC0415
         plan_diagrams,
@@ -361,10 +356,6 @@ def plan_promotion(
             admitted=resolved_catalogs.ontology.purpose_line_entity_types(),
         )
         schema_errors.extend(missing_dependency_errors(missing_dependencies))
-
-    from src.infrastructure.write.artifact_write.promote_leaving_relations import (  # noqa: PLC0415
-        plan_leaving_relations,
-    )
 
     leaving = plan_leaving_relations(
         to_add + [c.engagement_id for c in conflicts], registry=registry, repo=repo, reference_ids=gar_ids,

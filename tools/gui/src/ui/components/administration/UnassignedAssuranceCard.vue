@@ -15,6 +15,7 @@ import { listEngagements } from '../../../adapters/http/engagementsClient'
 import type { AssuranceAnalysisRecord, EngagementAssignment } from '../../../domain/schemas/assurance-analyses'
 import ConfirmDialog from '../ConfirmDialog.vue'
 import { canonicalTlp } from '../tlp'
+import { counted } from '../../../domain/countedNoun'
 
 const analyses = ref<readonly AssuranceAnalysisRecord[] | null>(null)
 const nodes = ref(0)
@@ -31,7 +32,6 @@ const done = ref<string | null>(null)
 const busy = ref(false)
 const confirming = ref(false)
 
-const counted = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`
 const nothing = computed(() => analyses.value !== null && analyses.value.length === 0
   && nodes.value + groups.value + snapshots.value + assessments.value === 0)
 /** `count` of `one`/`many`, or nothing where there are none. */

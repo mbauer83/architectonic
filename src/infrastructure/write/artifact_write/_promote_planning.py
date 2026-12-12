@@ -11,11 +11,7 @@ from typing import Any
 
 from src.application.artifacts.query import ArtifactRepository
 from src.application.verification.artifact_verifier import ArtifactRegistry
-from src.domain.artifact_id import (
-    ConnectionReference,
-    parse_connection_reference,
-    stable_id,
-)
+from src.domain.artifact_id import stable_id
 from src.infrastructure.write.artifact_write.parse_existing import parse_entity_file
 
 
@@ -50,17 +46,6 @@ def build_enterprise_classifier_indexes(
 def _extract_id_suffix(artifact_id: str) -> str | None:
     """Return the portion after '@' (epoch.random), or None if the ID has no '@'."""
     return artifact_id.split("@", 1)[1] if "@" in artifact_id else None
-
-
-def _parse_conn_full(cid: str) -> ConnectionReference | None:
-    """Both naming forms, through the domain grammar that owns them.
-
-    This was the third of three readings and the one that disagreed: it split on the *last* arrow
-    rather than the first, and it returned `(source, type, target)` where the other two returned
-    `(source, target, type)`. The shared reading answers a named record, so that transposition cannot
-    be reintroduced by moving a caller.
-    """
-    return parse_connection_reference(cid)
 
 
 def _normalize_name(name: str) -> str:
@@ -124,17 +109,3 @@ def _match_enterprise(
     if ent_rec is None and (suffix := _extract_id_suffix(eid)) is not None:
         ent_rec = suffix_index.get((rec.artifact_type, suffix))
     return ent_rec
-
-
-def _collect_promotable_connections(
-    registry: ArtifactRegistry, *, promotable: set[str], selected_set: set[str], explicit_connection_ids: set[str]
-) -> list[str]:
-    """Connections whose source is promotable and target is an explicitly selected, requested edge."""
-    conn_ids: list[str] = []
-    for cid in registry.connection_ids():
-        parsed = _parse_conn_full(cid)
-        if parsed is None:
-            continue
-        if parsed.source in promotable and parsed.target in selected_set and cid in explicit_connection_ids:
-            conn_ids.append(cid)
-    return conn_ids

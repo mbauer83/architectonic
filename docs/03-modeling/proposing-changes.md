@@ -143,9 +143,21 @@ the notice names in one act:
 
 The button first shows what would be restored and where, and writes only when you confirm. Both
 repositories are verified as a whole, and a finding the act would introduce stops it with nothing
-changed. A relation whose target the engagement no longer holds is named as not restored. A
-rejected change to an artifact the enterprise repository already held is not a promotion and stays
+changed. A relation whose target the engagement no longer holds is named as not restored.
+
+A promotion of an entity the enterprise repository already held one like is taken back as well.
+The engagement's own entity returns to the place it lay, as it was on the engagement commit it was
+promoted on, with every relation it stated then, and the reference to the enterprise entity is
+removed. The enterprise entity stays as it is. This needs the reference the promotion wrote: where
+the engagement had referred to the enterprise entity before the promotion, the reference stays. A
+rejected change the engagement recorded against an enterprise artifact is not a promotion and stays
 as it is.
+
+While a notice offers to take a promotion back, the cleanup of broken references
+(`POST /api/connections/cleanup-broken-refs`, and the same from the command line) leaves its reference and
+the relations that name it in place, and lists the reference under `awaiting_take_back` with the
+notice. Once the notice is dismissed or has expired, the reference is cleaned up like any other
+that resolves to nothing.
 
 A notice that names nothing but the promotions taken back is dismissed with the act, and the answer
 says so (`notice_dismissed`). A notice that also names a rejected change, or a promotion that could

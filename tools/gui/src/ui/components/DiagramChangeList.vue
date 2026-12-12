@@ -9,6 +9,7 @@
 import { computed } from 'vue'
 import type { PendingChange } from '../../domain/layout/sessionChanges'
 import { byWhatTheyChange } from '../../domain/layout/sessionSteps'
+import { counted } from '../../domain/countedNoun'
 
 const props = defineProps<{
   changes: readonly PendingChange[]
@@ -21,7 +22,10 @@ const props = defineProps<{
 const emit = defineEmits<{ confirm: [] }>()
 
 const groups = computed(() => byWhatTheyChange(props.changes))
-const plural = (count: number): string => `${count} change${count === 1 ? '' : 's'}`
+/** How many changes each long heading counts. */
+const said = computed(() => ({
+  model: counted(groups.value.model.length, 'change'), content: counted(groups.value.content.length, 'change'),
+}))
 </script>
 
 <template>
@@ -53,7 +57,7 @@ const plural = (count: number): string => `${count} change${count === 1 ? '' : '
         class="group"
         data-testid="change-group-model"
       >
-        <span class="tag tag--model">Model</span> {{ plural(groups.model.length) }} to the model — every diagram
+        <span class="tag tag--model">Model</span> {{ said.model }} to the model — every diagram
         that draws these sees them
       </p>
       <ul>
@@ -70,7 +74,7 @@ const plural = (count: number): string => `${count} change${count === 1 ? '' : '
         class="group"
         data-testid="change-group-content"
       >
-        <span class="tag">Diagram content</span> {{ plural(groups.content.length) }} to what this diagram holds
+        <span class="tag">Diagram content</span> {{ said.content }} to what this diagram holds
       </p>
       <ul>
         <li
@@ -86,7 +90,7 @@ const plural = (count: number): string => `${count} change${count === 1 ? '' : '
         class="group"
         data-testid="change-group-diagram"
       >
-        <span class="tag">Diagram</span> {{ plural(groups.diagram.length) }} to this diagram only
+        <span class="tag">Diagram</span> {{ counted(groups.diagram.length, 'change') }} to this diagram only
       </p>
       <ul>
         <li

@@ -10,6 +10,12 @@ This tool:
 3. For each broken GRF: removes connections that point to it or that it owns,
    then deletes the reference itself
 
+A reference to a promotion a reviewer rejected reads as broken — the enterprise will not hold the artifact —
+and is not: while the notice of the rejection is shown, the promotion can be taken back, and the reference
+and the relations that name it are what it is taken back from. Those references are named in the report
+(`awaiting_take_back`) and left as they are; the caller says which they are
+(`change_notice_store.references_awaiting_take_back`).
+
 dry_run=True (default) reports every removal without touching any files.
 
 Entry points:
@@ -20,6 +26,7 @@ Entry points:
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -50,6 +57,9 @@ class CleanupAction:
 @dataclass
 class CleanupReport:
     broken_grfs: list[str] = field(default_factory=list)
+    #: References left alone because a rejected promotion can still be taken back from them, each with the
+    #: notice its take-back is offered on.
+    awaiting_take_back: list[dict[str, str]] = field(default_factory=list)
     actions: list[CleanupAction] = field(default_factory=list)
     executed: bool = False
     errors: list[str] = field(default_factory=list)
@@ -120,11 +130,18 @@ def _plan_outgoing_edit(
 
 
 def _prepare_cleanup(
-    engagement_root: Path, enterprise_entity_ids: set[str],
+    engagement_root: Path, enterprise_entity_ids: set[str], awaiting_take_back: Mapping[str, str],
 ) -> tuple[CleanupReport, list[_OutgoingEdit], list[tuple[str, Path]]]:
     eng_repo = ArtifactRepository(shared_artifact_index(engagement_root), scope=UNRESTRICTED)
-    broken = find_broken_grfs(eng_repo, engagement_root, enterprise_entity_ids)
-    report = CleanupReport(broken_grfs=[grf_id for grf_id, _ in broken])
+    unresolved = find_broken_grfs(eng_repo, engagement_root, enterprise_entity_ids)
+    broken = [(grf_id, path) for grf_id, path in unresolved if grf_id not in awaiting_take_back]
+    report = CleanupReport(
+        broken_grfs=[grf_id for grf_id, _ in broken],
+        awaiting_take_back=[
+            {"reference_id": grf_id, "notice_id": awaiting_take_back[grf_id]}
+            for grf_id, _ in unresolved if grf_id in awaiting_take_back
+        ],
+    )
     edits: list[_OutgoingEdit] = []
     if not broken:
         return report, edits, broken
@@ -152,15 +169,19 @@ def _prepare_cleanup(
     return report, edits, broken
 
 
-def plan_cleanup(engagement_root: Path, enterprise_entity_ids: set[str]) -> CleanupReport:
+def plan_cleanup(
+    engagement_root: Path, enterprise_entity_ids: set[str], awaiting_take_back: Mapping[str, str],
+) -> CleanupReport:
     """Compute what a cleanup run would do."""
-    report, _, _ = _prepare_cleanup(engagement_root, enterprise_entity_ids)
+    report, _, _ = _prepare_cleanup(engagement_root, enterprise_entity_ids, awaiting_take_back)
     return report
 
 
-def execute_cleanup(engagement_root: Path, enterprise_entity_ids: set[str]) -> CleanupReport:
+def execute_cleanup(
+    engagement_root: Path, enterprise_entity_ids: set[str], awaiting_take_back: Mapping[str, str],
+) -> CleanupReport:
     """Apply the file changes and report the relations enumerated in the same plan."""
-    report, edits, broken = _prepare_cleanup(engagement_root, enterprise_entity_ids)
+    report, edits, broken = _prepare_cleanup(engagement_root, enterprise_entity_ids, awaiting_take_back)
     report.executed = True
     for edit in edits:
         try:
@@ -181,14 +202,18 @@ def cleanup_broken_refs(
     engagement_root: Path,
     enterprise_root: Path,
     *,
+    awaiting_take_back: Mapping[str, str],
     dry_run: bool = True,
 ) -> CleanupReport:
-    """Top-level entry — plan or execute broken-GRF cleanup."""
+    """Top-level entry — plan or execute broken-GRF cleanup.
+
+    `awaiting_take_back` is every reference a rejected promotion can still be taken back from, with the notice
+    that offers it: stated by the caller, never assumed empty, because leaving one out deletes it."""
     ent_repo = ArtifactRepository(shared_artifact_index(enterprise_root), scope=UNRESTRICTED)
     enterprise_ids = {rec.artifact_id for rec in ent_repo.list_entities()}
     if dry_run:
-        return plan_cleanup(engagement_root, enterprise_ids)
-    return execute_cleanup(engagement_root, enterprise_ids)
+        return plan_cleanup(engagement_root, enterprise_ids, awaiting_take_back)
+    return execute_cleanup(engagement_root, enterprise_ids, awaiting_take_back)
 
 
 # ---------------------------------------------------------------------------
@@ -240,7 +265,13 @@ def main(argv: list[str] | None = None) -> None:
     if eng_root is None or ent_root is None:
         parser.error("Could not resolve repo roots. Pass --repo-root and --enterprise-root or run arch-init.")
 
-    report = cleanup_broken_refs(eng_root, ent_root, dry_run=not args.execute)
+    # The notices are the review flow's, which is built on this package: asked for here, where the command is
+    # put together, not by the cleanup itself.
+    from src.infrastructure.enterprise_review.change_notice_store import awaiting_take_back_in  # noqa: PLC0415
+
+    report = cleanup_broken_refs(
+        eng_root, ent_root, dry_run=not args.execute, awaiting_take_back=awaiting_take_back_in(eng_root, ent_root),
+    )
 
     if args.json:
         import dataclasses
@@ -250,6 +281,11 @@ def main(argv: list[str] | None = None) -> None:
 
     mode = "DRY RUN" if not args.execute else "EXECUTED"
     print(f"\n=== Broken-reference cleanup [{mode}] ===\n")
+    if report.awaiting_take_back:
+        print(f"Left alone, a rejected promotion can be taken back from each ({len(report.awaiting_take_back)}):")
+        for one in report.awaiting_take_back:
+            print(f"  • {one['reference_id']} (notice {one['notice_id']})")
+        print()
     if not report.broken_grfs:
         print("No broken global-entity-references found.")
         return

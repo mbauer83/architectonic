@@ -74,6 +74,13 @@ class BrokenReferenceAction(Closed):
     detail: str | None = None
 
 
+class ReferenceAwaitingTakeBack(Closed):
+    """A reference the cleanup left alone: a rejected promotion can still be taken back from it."""
+
+    reference_id: str
+    notice_id: str = Field(description="The notice whose take-back restores the promoted artifact.")
+
+
 class BrokenReferenceCleanupResponse(Closed):
     """What the cleanup found, and what it did about it.
 
@@ -84,6 +91,10 @@ class BrokenReferenceCleanupResponse(Closed):
 
     dry_run: bool
     broken_grfs: list[str]
+    awaiting_take_back: list[ReferenceAwaitingTakeBack] = Field(
+        description="References that resolve to nothing the enterprise holds and are kept: each stands for a "
+        "rejected promotion its notice still offers to take back. None of them is in `broken_grfs`.",
+    )
     actions: list[BrokenReferenceAction]
     executed: bool
     errors: list[str]

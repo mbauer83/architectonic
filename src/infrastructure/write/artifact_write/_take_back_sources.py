@@ -10,24 +10,39 @@ Three sources, in the order they are trusted:
 * **the enterprise path**, where neither says: the artifact comes back where the enterprise repository
   held it, and the relations the promotion dropped are named as not restored.
 
-The artifact's content always comes from the tip of the rejected branch — what the reviewer decided on.
+The artifact's content comes from the tip of the rejected branch — what the reviewer decided on. One kind of
+promotion has no such content: an entity the enterprise already held one like (`MatchedPromotion`). There the
+branch holds the enterprise's entity, and the engagement's own is read from the engagement's history, on the
+commit the reference records.
+
+Which promotions a notice's take-back concerns is answered here too (`rejected_promotions`), once, for the
+act itself and for whoever must leave their references alone meanwhile.
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+from src.application.modeling.change_notices import ChangeNotice
+from src.application.modeling.enterprise_reference import enterprise_target
 from src.application.modeling.promotion_provenance import PromotionProvenance, promotion_provenance
 from src.application.modeling.review_units import DecidedChange
+from src.domain.artifact_id import parse_connection_id, stable_id
 from src.domain.ontology_representation.artifact_types import EntityRecord
+from src.domain.repository.artifact_location import artifact_kind
 from src.infrastructure.git.git_history_reads import commit_that_added, parent_of, paths_at, text_at
 from src.infrastructure.write.artifact_write.parse_existing import parse_outgoing_text
 from src.infrastructure.write.artifact_write.relation_ownership import OUTGOING_SUFFIX
 
 #: How the place an artifact is restored to was found.
 Origin = Literal["recorded", "history", "enterprise_path"]
+
+#: The kinds of artifact a promotion replaces with a reference, and a take-back restores.
+TAKEN_BACK_KINDS = ("entity", "document", "diagram")
+_ENTITY = artifact_kind("entity")
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,6 +66,88 @@ class RejectedPromotion:
     @property
     def provenance(self) -> PromotionProvenance | None:
         return promotion_provenance(self.reference.extra)
+
+
+@dataclass(frozen=True, slots=True)
+class MatchedPromotion:
+    """A rejected promotion of an entity the enterprise already held one like: the engagement's entity was
+    replaced by a reference to the enterprise's, and the relations it owned to what the enterprise holds
+    were given to that entity on the rejected branch."""
+
+    reference: EntityRecord
+    #: The engagement's own id of the entity, read from where it lay.
+    artifact_id: str
+    provenance: PromotionProvenance
+
+    @property
+    def enterprise_id(self) -> str:
+        return enterprise_target(self.reference.extra) or ""
+
+
+def _matched(reference: EntityRecord) -> MatchedPromotion | None:
+    """`reference` as the trace of a promotion that met an enterprise entity like the promoted one: it
+    records where an entity lay whose id is not the one it stands for."""
+    recorded, stands_for = promotion_provenance(reference.extra), enterprise_target(reference.extra)
+    if recorded is None or stands_for is None:
+        return None
+    own = _ENTITY.file_identity(Path(recorded.path))
+    return MatchedPromotion(reference, own, recorded) if stable_id(own) != stable_id(stands_for) else None
+
+
+@dataclass(frozen=True, slots=True)
+class RejectedPromotions:
+    """What a notice's take-back concerns: the promotions it restores, and those it does nothing for."""
+
+    added: tuple[RejectedPromotion, ...]
+    matched: tuple[MatchedPromotion, ...]
+    #: Rejected artifacts nothing is done for, each with the reason.
+    skipped: tuple[dict[str, str], ...]
+
+    @property
+    def references(self) -> tuple[EntityRecord, ...]:
+        """The references the take-back removes: what stands, until then, for work that can come back."""
+        return (*(one.reference for one in self.added), *(one.reference for one in self.matched))
+
+
+def rejected_promotions(notice: ChangeNotice, held: Mapping[str, EntityRecord]) -> RejectedPromotions:
+    """The rejected promotions of `notice` this engagement can take back, given the references it holds by
+    the enterprise artifact each stands for (`references_by_target`).
+
+    A promotion that added the artifact is taken back through its reference. A rejected change to an
+    artifact the enterprise already held — the artifact itself, or a relation it was given — is a promotion
+    to take back where the reference records an entity of the engagement's own that it replaced."""
+    by_short = {stable_id(target): record for target, record in held.items()}
+    promoted = [change for change, rejected_as in notice.rejected if rejected_as == "promotion"]
+    matched = {
+        subject: found for change in promoted
+        if (reference := by_short.get(subject := subject_of(change))) is not None
+        and (found := _matched(reference)) is not None
+    }
+    added: list[RejectedPromotion] = []
+    skipped: list[dict[str, str]] = []
+    for change in promoted:
+        subject = stable_id(change.key.artifact_id)
+        if change.key.kind not in TAKEN_BACK_KINDS or subject in matched:
+            continue
+        reference = by_short.get(subject)
+        reason = (
+            "the enterprise repository already held it: the rejection was of a change to it, and its "
+            "reference still stands for the artifact" if change.status != "added"
+            else "this engagement holds no reference to it: it was taken back already, or not promoted from here"
+            if reference is None else None
+        )
+        if reason is None and reference is not None:
+            added.append(RejectedPromotion(change, reference))
+        else:
+            skipped.append({"artifact_id": change.key.artifact_id, "reason": reason or ""})
+    return RejectedPromotions(tuple(added), tuple(matched.values()), tuple(skipped))
+
+
+def subject_of(change: DecidedChange) -> str:
+    """The artifact a rejected change is of: itself, or for a relation the entity that owns it."""
+    if change.key.kind == "relation":
+        return parse_connection_id(change.key.artifact_id).src_short
+    return stable_id(change.key.artifact_id)
 
 
 def relations_path(path: str) -> str:

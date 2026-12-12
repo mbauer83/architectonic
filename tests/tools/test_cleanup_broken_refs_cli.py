@@ -178,7 +178,7 @@ class TestCleanupBrokenRefs:
     def test_dry_run_with_no_grfs(self, tmp_path: Path) -> None:
         eng = _engagement_root(tmp_path, "CBR1")
         ent = _enterprise_root(tmp_path)
-        report = cleanup_broken_refs(eng, ent, dry_run=True)
+        report = cleanup_broken_refs(eng, ent, dry_run=True, awaiting_take_back={})
         assert report.broken_grfs == []
         assert report.executed is False
 
@@ -190,7 +190,7 @@ class TestCleanupBrokenRefs:
             eng / "model" / "motivation" / "global-artifact-reference" / f"{grf_id}.md",
             _grf_md(grf_id, "REQ@9.ZZZ.missing-enterprise-cbr"),
         )
-        report = cleanup_broken_refs(eng, ent, dry_run=True)
+        report = cleanup_broken_refs(eng, ent, dry_run=True, awaiting_take_back={})
         assert grf_id in report.broken_grfs
         assert report.executed is False
         # Dry run doesn't remove files

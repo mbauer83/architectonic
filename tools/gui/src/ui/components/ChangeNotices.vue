@@ -10,6 +10,7 @@ import { reviewRepositoryKey } from '../keys'
 import type { ChangeNotice } from '../../domain/schemas/reviews'
 import { useChangeAttention } from '../composables/useChangeAttention'
 import NoticeTakeBack from './NoticeTakeBack.vue'
+import { counted } from '../../domain/countedNoun'
 
 const repo = inject(reviewRepositoryKey)!
 const attention = useChangeAttention()
@@ -38,6 +39,9 @@ const takenBack = (notice: ChangeNotice, noticeDismissed: boolean): void => {
 const named = (notice: ChangeNotice, as: 'change' | 'promotion') =>
   notice.changes.filter((one) => one.rejected_as === as).map((one) => one.name).join(', ')
 
+/** How many changes a notice names, as its heading says it. */
+const rejected = (count: number): string => `${counted(count, 'change')} ${count === 1 ? 'was' : 'were'} rejected`
+
 onMounted(() => { void load() })
 </script>
 
@@ -47,11 +51,11 @@ onMounted(() => { void load() })
     :key="notice.notice_id"
     class="change-notice"
     role="region"
-    :aria-label="`${notice.changes.length} changes were rejected`"
+    :aria-label="rejected(notice.changes.length)"
     data-testid="change-notice"
   >
     <p class="change-notice__head">
-      <strong>{{ notice.changes.length }} changes were rejected</strong>
+      <strong>{{ rejected(notice.changes.length) }}</strong>
       · {{ notice.decided_by }} · {{ notice.decided_at.slice(0, 16).replace('T', ' ') }}
       <button
         v-if="!gone.has(notice.notice_id)"

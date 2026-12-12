@@ -35,6 +35,14 @@ engagement to enterprise.
 Run promotion through the `↑ Promote` GUI view, the `artifact_promote_to_enterprise` MCP tool,
 or REST.
 
+### Relations that go along
+
+A promoted entity takes every relation it owns along, to a target that is promoted with it or
+that the enterprise repository holds. The plan names them under `connection_ids`. They are not a
+selection: a request names entities, documents and diagrams, and the `↑ Promote` view offers no
+connections to tick. The specialization of every relation that goes along is checked against the
+enterprise repository, as an entity's is. REST and the MCP tool answer the same plan.
+
 ### Relations that cannot go along
 
 A promoted entity is replaced in the engagement by a reference to its enterprise copy, and a

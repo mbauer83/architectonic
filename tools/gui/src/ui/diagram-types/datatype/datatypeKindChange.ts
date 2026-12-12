@@ -17,6 +17,7 @@ import {
   type ClassifierKind, KIND_NAMES, editPart, linksOf, named, nameOf, rowCollection, rowsOf,
 } from './datatypeContent'
 import { relationWord } from './datatypeRelations'
+import { counted } from '../../../domain/countedNoun'
 
 /** What changing `card` to `kind` proposes, and the question it asks first where something goes. */
 export interface KindChange {
@@ -24,7 +25,6 @@ export interface KindChange {
   readonly asks: Confirmation | null
 }
 
-const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`
 
 const ids = (value: unknown): readonly string[] =>
   (Array.isArray(value) ? value.filter((one): one is string => typeof one === 'string') : [])
@@ -82,9 +82,9 @@ export const kindChange = (session: CanvasSession, card: StructureNode, kind: Cl
     commands,
     asks: {
       title: `Make ${nameOf(card)} ${noun}?`,
-      lead: rows.length && was ? `${holds(kind, was)} ${nameOf(card)} has ${plural(rows.length,
+      lead: rows.length && was ? `${holds(kind, was)} ${nameOf(card)} has ${counted(rows.length,
         was === 'literals' ? 'literal' : 'field')}:`
-        : `${capitalised(noun)} cannot keep ${plural(links.length, 'relation')} of ${nameOf(card)}:`,
+        : `${capitalised(noun)} cannot keep ${counted(links.length, 'relation')} of ${nameOf(card)}:`,
       items: rows.length ? rows : relations,
       remains: rows.length && also.length ? `${capitalised(also.join(' and '))} would also go.` : null,
       action: 'Change kind and remove them',

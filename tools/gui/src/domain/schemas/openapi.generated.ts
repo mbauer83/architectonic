@@ -3235,7 +3235,8 @@ export interface paths {
          * @description Find and optionally remove broken global-entity-reference proxies.
          *
          *     A GRF is broken when the enterprise entity it points to no longer exists.
-         *     dry_run=true (default) returns the plan without modifying files.
+         *     dry_run=true (default) returns the plan without modifying files. A reference a rejected promotion can
+         *     still be taken back from is not broken: it is named in `awaiting_take_back` and left as it is.
          */
         post: operations["connections_cleanup_broken_references"];
         delete?: never;
@@ -4780,7 +4781,7 @@ export interface paths {
         put?: never;
         /**
          * Promotion Execute
-         * @description Execute a promotion plan built from an explicit selection of entities and connections.
+         * @description Execute a promotion plan built from an explicit selection of artifacts.
          */
         post: operations["promotion_execute_promotion"];
         delete?: never;
@@ -4800,7 +4801,8 @@ export interface paths {
         put?: never;
         /**
          * Promotion Plan
-         * @description Compute the promotion plan for an explicit selection of entities and connections.
+         * @description Compute the promotion plan for an explicit selection of artifacts. A promoted entity takes every
+         *     relation it owns along; `connection_ids` in the answer names them, and `leaving_relations` those that cannot go.
          */
         post: operations["promotion_plan_promotion"];
         delete?: never;
@@ -8851,6 +8853,11 @@ export interface components {
         BrokenReferenceCleanupResponse: {
             /** Actions */
             actions: components["schemas"]["BrokenReferenceAction"][];
+            /**
+             * Awaiting Take Back
+             * @description References that resolve to nothing the enterprise holds and are kept: each stands for a rejected promotion its notice still offers to take back. None of them is in `broken_grfs`.
+             */
+            awaiting_take_back: components["schemas"]["ReferenceAwaitingTakeBack"][];
             /** Broken Grfs */
             broken_grfs: string[];
             /** Dry Run */
@@ -18568,11 +18575,6 @@ export interface components {
              */
             conflict_resolutions: components["schemas"]["ConflictResolutionBody"][];
             /**
-             * Connection Ids
-             * @default []
-             */
-            connection_ids: string[];
-            /**
              * Diagram Ids
              * @default []
              */
@@ -18594,11 +18596,6 @@ export interface components {
              * @default []
              */
             entity_ids: string[];
-            /**
-             * Exclude Connection Ids
-             * @default []
-             */
-            exclude_connection_ids: string[];
             /**
              * Exclude Entity Ids
              * @default []
@@ -18700,11 +18697,6 @@ export interface components {
         /** PromotionPlanBody */
         PromotionPlanBody: {
             /**
-             * Connection Ids
-             * @default []
-             */
-            connection_ids: string[];
-            /**
              * Diagram Ids
              * @default []
              */
@@ -18721,11 +18713,6 @@ export interface components {
              * @default []
              */
             entity_ids: string[];
-            /**
-             * Exclude Connection Ids
-             * @default []
-             */
-            exclude_connection_ids: string[];
             /**
              * Exclude Entity Ids
              * @default []
@@ -19184,6 +19171,19 @@ export interface components {
             artifact_id: string;
             /** Name */
             name: string;
+        };
+        /**
+         * ReferenceAwaitingTakeBack
+         * @description A reference the cleanup left alone: a rejected promotion can still be taken back from it.
+         */
+        ReferenceAwaitingTakeBack: {
+            /**
+             * Notice Id
+             * @description The notice whose take-back restores the promoted artifact.
+             */
+            notice_id: string;
+            /** Reference Id */
+            reference_id: string;
         };
         /**
          * ReferenceSearchHit

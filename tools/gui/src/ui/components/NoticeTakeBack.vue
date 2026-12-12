@@ -9,6 +9,7 @@ import { computed, inject, ref } from 'vue'
 import { Effect } from 'effect'
 import { reviewRepositoryKey } from '../keys'
 import type { TakeBackOutcome } from '../../domain/schemas/reviews'
+import { counted } from '../../domain/countedNoun'
 
 const props = defineProps<{ noticeId: string }>()
 const emit = defineEmits<{ takenBack: [noticeDismissed: boolean] }>()
@@ -65,7 +66,7 @@ const places: Record<string, string> = {
           :data-testid="`taken-back-${one.artifact_id}`"
         >
           <strong>{{ one.name }}</strong> to <code>{{ one.restored_to }}</code> ({{ places[one.origin] }})
-          · {{ one.relations_restored.length }} relations restored
+          · {{ counted(one.relations_restored.length, 'relation') }} restored
           <ul v-if="one.not_restored.length > 0">
             <li
               v-for="lost in one.not_restored"

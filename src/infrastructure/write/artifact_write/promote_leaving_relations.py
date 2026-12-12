@@ -242,6 +242,32 @@ def write_stand_ins(
     return written
 
 
+def _what_goes_along(
+    promoted_ids: Iterable[str], registry: ArtifactRegistry, reference_ids: Iterable[str],
+) -> frozenset[str]:
+    """The ends a promoted entity's relation may have and go along: what is promoted with it, what the
+    enterprise holds, and what the engagement refers to there."""
+    return frozenset(
+        stable_id(one) for one in (*promoted_ids, *registry.enterprise_entity_ids(), *reference_ids)
+    )
+
+
+def relations_going_along(
+    promoted_ids: list[str], *, registry: ArtifactRegistry, reference_ids: Iterable[str],
+) -> list[str]:
+    """Every relation the promoted entities own that is promoted with them, by its id in the engagement:
+    all of them but the leaving ones. Not a selection — a promoted entity is replaced by a reference, which
+    owns no directed relation, so none of its relations can be kept back."""
+    goes_along = _what_goes_along(promoted_ids, registry, reference_ids)
+    return [
+        connection_id(source, str(section["target_entity"]), str(section["connection_type"]))
+        for source in promoted_ids
+        if (source_file := registry.find_file_by_id(source)) is not None
+        for section in relations_of(source_file)
+        if stable_id(str(section["target_entity"])) in goes_along
+    ]
+
+
 def plan_leaving_relations(
     promoted_ids: list[str],
     *,
@@ -257,11 +283,7 @@ def plan_leaving_relations(
     relations nobody decided to `schema_errors`, and a warning for each stated outcome that names none."""
     from src.infrastructure.app_bootstrap import process_runtime_catalogs  # noqa: PLC0415
 
-    goes_along = (
-        {stable_id(one) for one in promoted_ids}
-        | {stable_id(one) for one in registry.enterprise_entity_ids()}
-        | {stable_id(one) for one in reference_ids}
-    )
+    goes_along = _what_goes_along(promoted_ids, registry, reference_ids)
 
     def name_of(entity_id: str) -> str:
         record = repo.get_entity(entity_id)

@@ -11,6 +11,7 @@ import type { CanvasMenu, CanvasSession } from '../../lib/structureCanvases'
 import { type Operand, editPart, messagesOf, operandsOf, removePart, textOf } from './sequenceContent'
 import { nameOf } from './sequencePicture'
 import { REFERENCE, refersToEntry } from './sequenceReferences'
+import { counted } from '../../../domain/countedNoun'
 
 /** Operators that take one operand or more (S11); every other takes exactly one. */
 const SEVERAL = ['alt', 'par', 'seq', 'strict']
@@ -19,7 +20,6 @@ const ALL = ['alt', 'opt', 'loop', 'par', 'break', 'critical', 'group', 'seq', '
 
 
 const quoted = (text: string): string => `‘${text.length > 24 ? `${text.slice(0, 23)}…` : text}’`
-const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`
 
 /** The messages from an operand's first to its last, in time order. */
 const covered = (session: CanvasSession, operand: Operand): readonly StructureNode[] => {
@@ -90,7 +90,7 @@ export const fragmentMenu = (session: CanvasSession, fragment: StructureNode): C
       ...operandEntries(session, fragment),
       operatorEntry(fragment),
       { kind: 'grouping', label: 'Ungroup', commands: [removePart(fragment.id)] },
-      { kind: 'grouping', label: `Delete fragment and its ${plural(inside.length, 'message')}`, key: 'Del',
+      { kind: 'grouping', label: `Delete fragment and its ${counted(inside.length, 'message')}`, key: 'Del',
         danger: true, commands: [removePart(fragment.id), ...inside.map((one) => removePart(one.id))] },
     ],
   }

@@ -7,6 +7,7 @@ import { Either, Schema } from 'effect'
 import { stableEntityId } from '../artifactId'
 import { type TargetStateIds, TargetStateIdsSchema } from '../schemas/candidates'
 import { operationLabel } from './candidateApply'
+import { counted } from '../countedNoun'
 
 /** The record's key for the target state, as the recorded form spells it. */
 const RECORDED_KEY = 'target-state'
@@ -22,17 +23,16 @@ export const targetStateOf = (record: Readonly<Record<string, unknown>>): Target
   return Either.isRight(decoded) ? decoded.right : null
 }
 
-const plural = (count: number, one: string, many = `${one}s`): string => `${count} ${count === 1 ? one : many}`
 
 /** What applying as a target state writes, in one sentence, from the ids a dry run answered. */
 export const targetSentence = (ids: TargetStateIds, operations: number): string => {
   const added = Object.keys(ids.added).length
   const copies = Object.keys(ids.copies).length
   return [
-    `Writes ${plural(operations, 'operation')} beside the baseline in one write:`,
+    `Writes ${counted(operations, 'operation')} beside the baseline in one write:`,
     [
-      added ? `${plural(added, 'added element')} as ${added === 1 ? 'a draft' : 'drafts'}` : '',
-      copies ? `${plural(copies, '"(target)" copy', '"(target)" copies')} of what it changes` : '',
+      added ? `${counted(added, 'added element')} as ${added === 1 ? 'a draft' : 'drafts'}` : '',
+      copies ? `${counted(copies, '"(target)" copy', '"(target)" copies')} of what it changes` : '',
       'a Baseline and a Target plateau with a gap between them',
     ].filter(Boolean).join(', ') + '.',
     'The elements it changes stay as they are until it is moved into the baseline.',
@@ -70,11 +70,11 @@ const ELEMENT = /[A-Z]{2,6}@[\w.-]+/g
 
 /** What moving into the baseline writes, in one sentence. */
 export const moveSentence = (operations: number): string =>
-  `Writes ${plural(operations, 'operation')} in one write: the candidate's changes onto the originals, then `
+  `Writes ${counted(operations, 'operation')} in one write: the candidate's changes onto the originals, then `
   + 'the "(target)" copies, the plateaus and the gap are removed.'
 
 /** What withdrawing a target state writes, in one sentence. */
 export const withdrawSentence = (operations: number): string =>
-  `Writes ${plural(operations, 'operation')} in one write: the "(target)" copies, the elements it added, the `
+  `Writes ${counted(operations, 'operation')} in one write: the "(target)" copies, the elements it added, the `
   + 'plateaus and the gap are removed with their relations. The baseline stays as it is, and the candidate '
   + 'becomes a draft again.'

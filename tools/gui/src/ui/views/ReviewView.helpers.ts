@@ -1,4 +1,5 @@
 import type { OpenReviewSummary, Review, ReviewDecision, ReviewedChange } from '../../domain/schemas/reviews'
+import { counted } from '../../domain/countedNoun'
 
 /** How a change is said on its row: its kind and what the branch does to it. */
 export const kindLabel = (change: Pick<ReviewedChange, 'kind' | 'status'>): string =>
@@ -13,10 +14,9 @@ export const STANDING_WORDS: Readonly<Record<ReviewedChange['standing'], string>
   rejected: 'rejected',
 }
 
-const plural = (count: number, one: string, many = `${one}s`): string => `${count} ${count === 1 ? one : many}`
 
 /** "1 change", "3 changes": how every button and line on the review pages counts changes. */
-export const changesCount = (count: number): string => plural(count, 'change')
+export const changesCount = (count: number): string => counted(count, 'change')
 
 /** A review's counts as the list and the page say them. */
 export const countsLine = (review: Pick<OpenReviewSummary, 'counts'>): string => {
@@ -38,8 +38,8 @@ const kindWords = (kind: string): [string, string] => {
 /** How many changes of which kinds a review carries. */
 export const kindsLine = (review: Pick<OpenReviewSummary, 'kinds'>): string => {
   const total = Object.values(review.kinds).reduce((sum, count) => sum + count, 0)
-  const parts = Object.entries(review.kinds).map(([kind, count]) => plural(count, ...kindWords(kind)))
-  return `${plural(total, 'change')}: ${parts.join(', ')}`
+  const parts = Object.entries(review.kinds).map(([kind, count]) => counted(count, ...kindWords(kind)))
+  return `${counted(total, 'change')}: ${parts.join(', ')}`
 }
 
 /** Who proposed a review and when, as its header and its row say it. */

@@ -17,6 +17,7 @@ import {
 import { changeSort, messageTargets, sortChooser } from './sequenceSorts'
 import { messageTo, outOfBox } from './sequenceOrder'
 import { messageDeletion } from './sequenceActivations'
+import { counted } from '../../../domain/countedNoun'
 
 const offers = (session: CanvasSession, kind: string): boolean => session.structure.kinds.includes(kind)
 
@@ -24,7 +25,6 @@ const offers = (session: CanvasSession, kind: string): boolean => session.struct
 const OPERATORS = ['alt', 'opt', 'loop', 'par', 'break', 'critical', 'group'] as const
 const MORE_OPERATORS = ['seq', 'strict', 'neg', 'assert', 'ignore', 'consider'] as const
 
-const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`
 
 /** Deleting a lifeline takes every message at either end of it: counted first (CC-B10, SQ-28). */
 const lifelineDeletion = (session: CanvasSession, lifeline: StructureNode): AddEntry => {
@@ -33,11 +33,11 @@ const lifelineDeletion = (session: CanvasSession, lifeline: StructureNode): AddE
   const commands = [removePart(lifeline.id)]
   const confirm: Confirmation = {
     title: `Delete ${name}`,
-    lead: `${plural(going.length, 'message')} go${going.length === 1 ? 'es' : ''} with it — a message cannot have `
+    lead: `${counted(going.length, 'message')} go${going.length === 1 ? 'es' : ''} with it — a message cannot have `
       + 'a missing end:',
     items: going.map((one) => `${messagesOf(session.content).indexOf(one) + 1}. ${messageWords(session.content, one)}`),
     remains: lifelinesOf(session.content).length > 1 ? 'Every other lifeline and its messages stay.' : null,
-    action: `Delete ${session.labelOf(LIFELINE).toLowerCase()} and ${plural(going.length, 'message')}`,
+    action: `Delete ${session.labelOf(LIFELINE).toLowerCase()} and ${counted(going.length, 'message')}`,
     commands,
   }
   return { kind: LIFELINE, label: `Delete ${name}…`, key: 'Del', danger: true, commands: going.length ? [] : commands,

@@ -20,9 +20,8 @@ export const usePromotionWorkflow = (
   const includedDocuments = ref<PromotionArtifact[]>([])
   const includedDiagrams = ref<PromotionArtifact[]>([])
   const newInclusionIds = ref<Set<string>>(new Set())
+  /** The relations around the included entities: what the entities offered beside each are read from. */
   const allModelConns = ref<Map<string, EntityContextConnection>>(new Map())
-  const includedConnIds = ref<Set<string>>(new Set())
-  const expandedConnectionEntityIds = ref<Set<string>>(new Set())
   const expandedRelatedEntityIds = ref<Set<string>>(new Set())
 
   const rootSearch = usePromotionSearch((query) => searchPromotionArtifacts(svc, query, new Set()))
@@ -130,7 +129,6 @@ export const usePromotionWorkflow = (
     planQuery.run(svc.planPromotion({
       entity_id: selectedRoot.value?.record_type === 'entity' ? selectedRoot.value.artifact_id : undefined,
       entity_ids: includedEntities.value.map((entity) => entity.artifact_id),
-      connection_ids: [...includedConnIds.value],
       document_ids: includedDocuments.value.map((document) => document.artifact_id),
       diagram_ids: includedDiagrams.value.map((diagram) => diagram.artifact_id),
       relation_outcomes: { ...relationOutcomes.value },
@@ -144,14 +142,6 @@ export const usePromotionWorkflow = (
     includedEntities.value.push(entity)
     if (markNew) newInclusionIds.value = new Set(newInclusionIds.value).add(artifactId)
     await refreshEntityDiscovery()
-    const nextConnIds = new Set(includedConnIds.value)
-    for (const conn of allModelConns.value.values()) {
-      const otherId = conn.source === artifactId ? conn.target : conn.source
-      if ((conn.source === artifactId || conn.target === artifactId) && includedEntityIds.value.has(otherId)) {
-        nextConnIds.add(conn.artifact_id)
-      }
-    }
-    includedConnIds.value = nextConnIds
   }
   const includeDocument = async (artifactId: string, fallbackName: string, markNew: boolean) => {
     if (includedDocuments.value.some((document) => document.artifact_id === artifactId)) return
@@ -190,12 +180,7 @@ export const usePromotionWorkflow = (
   const removeEntity = async (artifactId: string) => {
     includedEntities.value = includedEntities.value.filter((entity) => entity.artifact_id !== artifactId)
     newInclusionIds.value = new Set([...newInclusionIds.value].filter((id) => id !== artifactId))
-    expandedConnectionEntityIds.value = new Set([...expandedConnectionEntityIds.value].filter((id) => id !== artifactId))
     expandedRelatedEntityIds.value = new Set([...expandedRelatedEntityIds.value].filter((id) => id !== artifactId))
-    includedConnIds.value = new Set([...includedConnIds.value].filter((id) => {
-      const conn = allModelConns.value.get(id)
-      return !(conn && (conn.source === artifactId || conn.target === artifactId))
-    }))
     await refreshEntityDiscovery()
     refreshPlan()
   }
@@ -214,7 +199,6 @@ export const usePromotionWorkflow = (
       const exit = await executeMutation.run(svc.executePromotion({
         entity_id: selectedRoot.value?.record_type === 'entity' ? selectedRoot.value.artifact_id : undefined,
         entity_ids: includedEntities.value.map((entity) => entity.artifact_id),
-        connection_ids: [...includedConnIds.value],
         document_ids: includedDocuments.value.map((document) => document.artifact_id),
         diagram_ids: includedDiagrams.value.map((diagram) => diagram.artifact_id),
         conflict_resolutions: conflictResolutions,
@@ -242,8 +226,6 @@ export const usePromotionWorkflow = (
     includedDiagrams.value = []
     newInclusionIds.value = new Set()
     allModelConns.value = new Map()
-    includedConnIds.value = new Set()
-    expandedConnectionEntityIds.value = new Set()
     expandedRelatedEntityIds.value = new Set()
     executeMutation.reset()
     await addArtifact(selectedRoot.value, false)
@@ -269,8 +251,6 @@ export const usePromotionWorkflow = (
     includedDocuments,
     includedDiagrams,
     allModelConns,
-    includedConnIds,
-    expandedConnectionEntityIds,
     expandedRelatedEntityIds,
     rootQuery: rootSearch.query,
     rootResults: rootSearch.results,
@@ -293,15 +273,8 @@ export const usePromotionWorkflow = (
     scheduleAddSearch: addSearch.scheduleSearch,
     closeRootDropdown: rootSearch.closeDropdown,
     closeAddDropdown: addSearch.closeDropdown,
-    toggleConnections: (entityId: string) => {
-      expandedConnectionEntityIds.value = toggledSet(expandedConnectionEntityIds.value, entityId)
-    },
     toggleRelated: (entityId: string) => {
       expandedRelatedEntityIds.value = toggledSet(expandedRelatedEntityIds.value, entityId)
-    },
-    toggleConnection: (artifactId: string) => {
-      includedConnIds.value = toggledSet(includedConnIds.value, artifactId)
-      refreshPlan()
     },
     groupMappingResolutions,
     unresolvedGroupConflicts,
@@ -326,8 +299,6 @@ export const usePromotionWorkflow = (
       includedDiagrams.value = []
       newInclusionIds.value = new Set()
       allModelConns.value = new Map()
-      includedConnIds.value = new Set()
-      expandedConnectionEntityIds.value = new Set()
       expandedRelatedEntityIds.value = new Set()
       rootSearch.clear()
       addSearch.clear()

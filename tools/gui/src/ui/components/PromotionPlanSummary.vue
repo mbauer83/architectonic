@@ -160,7 +160,7 @@ const matchStatusLabel = (entry: PromotionGroupMappingEntry): string => {
             title: 'Icons the enterprise already has, by picture',
             items: Object.entries(props.plan.icons_held_by_picture).map(([own, held]) => `${own} → ${held}`),
           },
-          { title: 'Selected connections', items: props.plan.connection_ids },
+          { title: 'Relations that go along', items: props.plan.connection_ids },
         ]"
         v-show="entry.items.length"
         :key="entry.title"

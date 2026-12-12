@@ -4,6 +4,7 @@
  * the stored diagram already had never holds Save (Q3), and neither does a warning or an advice. Names no type.
  */
 import type { DiagramPartFinding } from './schemas/diagramParts'
+import { counted } from './countedNoun'
 
 export interface SaveHold {
   /** The line beside the disabled Save: "2 loose ends — reconnect them or undo". */
@@ -12,7 +13,6 @@ export interface SaveHold {
   readonly rows: readonly string[]
 }
 
-const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`
 
 export const saveHold = (
   looseEnds: readonly string[], findings: readonly DiagramPartFinding[], named: (node: string) => string,
@@ -24,7 +24,7 @@ export const saveHold = (
   ]
   if (!rows.length) return null
   const hint = looseEnds.length
-    ? `${plural(looseEnds.length, 'loose end')} — reconnect them or undo`
-    : `${plural(introduced.length, 'problem')} to fix before saving`
+    ? `${counted(looseEnds.length, 'loose end')} — reconnect them or undo`
+    : `${counted(introduced.length, 'problem')} to fix before saving`
   return { hint, rows }
 }

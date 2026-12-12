@@ -19,8 +19,8 @@ import { groupEntries } from './sequenceNodeMenus'
 import { nameOf } from './sequencePicture'
 import { sequenceMenuAt } from './sequenceMenus'
 import { REFERENCE, referenceEntry } from './sequenceReferences'
+import { counted } from '../../../domain/countedNoun'
 
-const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`
 const short = (text: string): string => (text.length > 18 ? `${text.slice(0, 17)}…` : text)
 
 /** The selected nodes of one kind, in that kind's order; null where the selection holds another kind too. */
@@ -37,7 +37,7 @@ const consecutive = (row: readonly StructureNode[], chosen: readonly StructureNo
 }
 
 const deleteAll = (chosen: readonly StructureNode[], noun: string): AddEntry => ({
-  kind: chosen[0]?.kind ?? MESSAGE, label: `Delete ${plural(chosen.length, noun)}`, key: 'Del', danger: true,
+  kind: chosen[0]?.kind ?? MESSAGE, label: `Delete ${counted(chosen.length, noun)}`, key: 'Del', danger: true,
   commands: chosen.map((node) => removePart(node.id)),
 })
 
@@ -49,7 +49,7 @@ const touched = (session: CanvasSession, messages: readonly StructureNode[]): st
 
 const overLifelines = (session: CanvasSession, lifelines: readonly string[], after: string | null): AddEntry[] => {
   if (!lifelines.length) return []
-  const words = lifelines.length === 1 ? named(session.content, lifelines[0]) : plural(lifelines.length, 'lifeline')
+  const words = lifelines.length === 1 ? named(session.content, lifelines[0]) : counted(lifelines.length, 'lifeline')
   const at = after ? { after } : null
   return [
     { kind: 'note', label: `Note over ${words}`, commands: [createAnchored(session, 'note',
@@ -62,7 +62,7 @@ const messagesMenu = (session: CanvasSession, chosen: readonly StructureNode[]):
   const row = messagesOf(session.content)
   const run = consecutive(row, chosen)
   return {
-    heading: `${plural(chosen.length, 'message')}: ${chosen.map((one) => short(nameOf(one))).join(' · ')}`,
+    heading: `${counted(chosen.length, 'message')}: ${chosen.map((one) => short(nameOf(one))).join(' · ')}`,
     entries: [
       ...(run ? groupEntries(session, { start: chosen[0].id, end: chosen[chosen.length - 1].id }, 'Group as ') : []),
       ...overLifelines(session, touched(session, chosen), chosen[chosen.length - 1].id).slice(0, 1),
@@ -84,17 +84,17 @@ const lifelinesMenu = (session: CanvasSession, chosen: readonly StructureNode[])
   const going = messagesOf(session.content).filter((one) => chosen.some((head) =>
     endOf(session.content, one.id, FROM) === head.id || endOf(session.content, one.id, TO) === head.id))
   return {
-    heading: plural(chosen.length, 'lifeline'),
+    heading: counted(chosen.length, 'lifeline'),
     entries: [
       ...(consecutive(row, chosen) && session.structure.kinds.includes('participant_box')
         ? [boxEntry(session, chosen)] : []),
       ...overLifelines(session, chosen.map((one) => one.id), messagesOf(session.content).at(-1)?.id ?? null),
-      { ...deleteAll(chosen, 'lifeline'), label: `Delete ${plural(chosen.length, 'lifeline')}…`, commands: [],
+      { ...deleteAll(chosen, 'lifeline'), label: `Delete ${counted(chosen.length, 'lifeline')}…`, commands: [],
         follow: { confirm: {
-          title: `Delete ${plural(chosen.length, 'lifeline')}`,
-          lead: `${plural(going.length, 'message')} go with them — a message cannot have a missing end:`,
+          title: `Delete ${counted(chosen.length, 'lifeline')}`,
+          lead: `${counted(going.length, 'message')} go with them — a message cannot have a missing end:`,
           items: going.map((one) => `${messagesOf(session.content).indexOf(one) + 1}. ${nameOf(one)}`),
-          remains: null, action: `Delete ${plural(chosen.length, 'lifeline')} and ${plural(going.length, 'message')}`,
+          remains: null, action: `Delete ${counted(chosen.length, 'lifeline')} and ${counted(going.length, 'message')}`,
           commands: chosen.map((one) => removePart(one.id)),
         } } },
     ],
@@ -109,7 +109,7 @@ export const sequenceSelectionMenu = (ids: readonly string[], session: CanvasSes
   const heads = allOf(session, ids, LIFELINE)
   if (heads) return lifelinesMenu(session, heads)
   const chosen = session.content.nodes.filter((node) => ids.includes(node.id))
-  return { heading: plural(chosen.length, 'part'), entries: [deleteAll(chosen, 'part')] }
+  return { heading: counted(chosen.length, 'part'), entries: [deleteAll(chosen, 'part')] }
 }
 
 /** `N` at a node: on a message what may be added after it on its sender's stem; on a head, at the end of its stem. */

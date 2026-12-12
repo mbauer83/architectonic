@@ -160,7 +160,7 @@ class TestExecuteFailurePaths:
         engagement, enterprise = pair
         plan, registry = _plan_for_entity(engagement, enterprise)
         monkeypatch.setattr(
-            "src.infrastructure.write.artifact_write.promote_execute._replace_promoted_with_gars",
+            "src.infrastructure.write.artifact_write.promote_execute.replace_promoted_with_references",
             lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("forced GAR failure")),
         )
 

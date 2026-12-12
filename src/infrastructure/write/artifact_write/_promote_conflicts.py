@@ -23,6 +23,7 @@ from src.infrastructure.write.artifact_write.parse_existing import (
 from src.infrastructure.write.artifact_write.promote_to_enterprise import ConflictResolution
 from src.infrastructure.write.artifact_write.relation_carry import CarriedRelation, carry_relations
 from src.infrastructure.write.artifact_write.relation_ownership import OUTGOING_SUFFIX
+from src.infrastructure.write.artifact_write.repository_files import write_file
 
 
 class _ConflictHandler(Protocol):
@@ -173,3 +174,28 @@ def apply_merge(
     backups.append((ent_path, ent_path.read_bytes()))
     ent_path.write_text(content, encoding="utf-8")
     result.updated_files.append(str(ent_path.relative_to(ent_root)))
+
+
+def resolve_simple_conflict(
+    dc: Any,
+    kind: str,
+    eng_root: Path,
+    ent_root: Path,
+    registry: Any,
+    result: Any,
+    backups: list[Any],
+    resolutions: dict[str, Any],
+) -> None:
+    res = resolutions.get(dc.engagement_id)
+    if res and res.strategy == "accept_engagement":
+        eng_path = registry.find_file_by_id(dc.engagement_id)
+        ent_path = registry.find_file_by_id(dc.enterprise_id)
+        if not eng_path or not ent_path:
+            result.plan.warnings.append(f"Could not find files for conflict {dc.engagement_id}")
+            return
+        content = eng_path.read_text(encoding="utf-8").replace(dc.engagement_id, dc.enterprise_id, 1)
+        backups.append((ent_path, ent_path.read_bytes()))
+        write_file(ent_path, content)
+        result.updated_files.append(str(ent_path.relative_to(ent_root)))
+    elif res and res.strategy not in ("accept_enterprise", None):
+        result.plan.warnings.append(f"Merge not supported for {kind}s; skipping {dc.engagement_id}")

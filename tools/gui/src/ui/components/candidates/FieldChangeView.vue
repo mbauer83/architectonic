@@ -10,6 +10,7 @@
  */
 import { computed, ref, watch } from 'vue'
 import { fieldChange, shownRuns } from '../../../domain/candidates/fieldChange'
+import { counted } from '../../../domain/countedNoun'
 
 const props = defineProps<{ before: unknown; after: unknown }>()
 
@@ -22,7 +23,6 @@ const open = (index: number) => { opened.value = new Set([...opened.value, index
 /** The space between a value replaced whole and its replacement, where there are both. */
 const separator = computed(() =>
   (change.value.kind === 'replaced' && change.value.before !== null && change.value.after !== null ? ' ' : ''))
-const plural = (count: number): string => `${count} word${count === 1 ? '' : 's'}`
 </script>
 
 <template>
@@ -43,9 +43,9 @@ const plural = (count: number): string => `${count} word${count === 1 ? '' : 's'
     v-else-if="run.kind === 'folded' && !opened.has(index)"
     type="button"
     class="fc-fold"
-    :aria-label="`Show ${plural(run.words.length)} unchanged`"
+    :aria-label="`Show ${counted(run.words.length, 'word')} unchanged`"
     @click.stop="open(index)"
-  >… {{ plural(run.words.length) }} unchanged … </button><span
+  >… {{ counted(run.words.length, 'word') }} unchanged … </button><span
     v-else
     class="fc-same"
   >{{ run.words.join('') }}</span></template></span>

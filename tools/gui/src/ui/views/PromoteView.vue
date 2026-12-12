@@ -177,15 +177,14 @@ onUnmounted(() => {
             <label class="section-title">Included Entities ({{ workflow.includedEntities.value.length }})</label>
             <EntitySelectionList
               :rows="workflow.selectionRows.value"
-              :candidate-connections="[...workflow.allModelConns.value.values()]"
+              :candidate-connections="[]"
               :included-entity-ids="[...workflow.includedEntityIds.value]"
-              :included-connection-ids="[...workflow.includedConnIds.value]"
+              :included-connection-ids="[]"
               :related-entities-by-id="workflow.relatedEntitiesById.value"
-              :expanded-connection-entity-ids="[...workflow.expandedConnectionEntityIds.value]"
+              :expanded-connection-entity-ids="[]"
               :expanded-related-entity-ids="[...workflow.expandedRelatedEntityIds.value]"
-              @toggle-connections="workflow.toggleConnections"
+              connections-follow
               @toggle-related="workflow.toggleRelated"
-              @toggle-connection="workflow.toggleConnection"
               @add-related-entity="workflow.addArtifact({ artifact_id: $event.artifact_id, name: $event.name, record_type: 'entity', status: $event.status })"
               @entity-action="workflow.removeEntity"
             />

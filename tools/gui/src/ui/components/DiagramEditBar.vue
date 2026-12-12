@@ -15,6 +15,7 @@ import DiagramChangeList from './DiagramChangeList.vue'
 import EditBarQuestion from './EditBarQuestion.vue'
 import DiagramAutomaticGroup from './DiagramAutomaticGroup.vue'
 import { redoTitle, undoTitle } from '../../domain/layout/sessionSteps'
+import { counted } from '../../domain/countedNoun'
 
 const props = defineProps<{ edit: DiagramEditMode }>()
 
@@ -69,9 +70,9 @@ defineExpose({
   },
 })
 
-const plural = (count: number): string => `${count} change${count === 1 ? '' : 's'}`
 /** How many of the changes go to the model, which the count beside Save names. */
 const toTheModel = computed(() => changes.value.filter((change) => change.model).length)
+const changeCount = computed(() => counted(changes.value.length, 'change'))
 /** Undo's and Redo's tooltips name the step each would take (sketch 01·6). */
 const undoTitleNow = computed(() => undoTitle(editing.value.undoStep.value))
 const redoTitleNow = computed(() => redoTitle(editing.value.redoStep.value))
@@ -213,7 +214,7 @@ const count = usePulse(
       data-testid="discard-choice"
     >
       <!-- Cancel takes the focus, so Enter on arrival throws nothing away; Escape cancels too. -->
-      <strong>Discard {{ plural(changes.length) }}?</strong> The diagram goes back to its last save.
+      <strong>Discard {{ counted(changes.length, 'change') }}?</strong> The diagram goes back to its last save.
       <button
         type="button"
         class="btn btn-plain btn-sm"
@@ -262,7 +263,7 @@ const count = usePulse(
           data-testid="change-count"
           @click="listOpen = !listOpen"
           @animationend="count.settle()"
-        >{{ plural(changes.length) }}<template v-if="toTheModel"> · <b>{{ toTheModel }} to the model</b></template>
+        >{{ changeCount }}<template v-if="toTheModel"> · <b>{{ toTheModel }} to the model</b></template>
           ▾</button>
         <DiagramChangeList
           v-if="listOpen"

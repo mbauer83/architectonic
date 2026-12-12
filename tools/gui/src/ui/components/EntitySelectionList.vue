@@ -55,6 +55,8 @@ const props = defineProps<{
   labelsSupported?: boolean
   /** What the saved body calls each instance, by instance id — a hand-laid body may differ from the element. */
   drawnLabels?: Record<string, string>
+  /** Every connection follows its entity here: there is none to choose, and the rows do not open onto them. */
+  connectionsFollow?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -77,6 +79,8 @@ const entityNames = computed(() =>
 const includedEntityIdSet = computed(() => new Set(props.includedEntityIds))
 const includedConnectionIdSet = computed(() => new Set(props.includedConnectionIds))
 const expandedConnectionIdSet = computed(() => new Set(props.expandedConnectionEntityIds))
+const connectionsTitle = (row: Pick<EntityRow, 'entity' | 'occurrenceId'>): string =>
+  (expandedConnectionIdSet.value.has(rowKey(row)) ? 'Hide connections' : 'Show connections')
 const expandedRelatedIdSet = computed(() => new Set(props.expandedRelatedEntityIds))
 
 
@@ -142,9 +146,10 @@ const toggleIconPicker = (row: EntityRow): void => {
         }"
       >
         <button
+          v-if="!connectionsFollow"
           class="toggle-btn"
           :class="{ expanded: expandedConnectionIdSet.has(rowKey(row)) }"
-          :title="expandedConnectionIdSet.has(rowKey(row)) ? 'Hide connections' : 'Show connections'"
+          :title="connectionsTitle(row)"
           @click="emit('toggleConnections', rowKey(row))"
         >
           ▶
@@ -159,7 +164,8 @@ const toggleIconPicker = (row: EntityRow): void => {
         />
         <button
           class="row-main"
-          :title="expandedConnectionIdSet.has(rowKey(row)) ? 'Hide connections' : 'Show connections'"
+          :disabled="connectionsFollow"
+          :title="connectionsFollow ? undefined : connectionsTitle(row)"
           @click="emit('toggleConnections', rowKey(row))"
         >
           <span

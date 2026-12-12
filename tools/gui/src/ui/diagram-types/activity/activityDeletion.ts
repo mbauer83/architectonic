@@ -11,11 +11,11 @@ import type { StructureLink, StructureNode } from '../../../domain/structureOffe
 import type { PartCommand, PartResolution } from '../../../ports/diagramWriteBodies'
 import type { CanvasSession } from '../../lib/structureCanvases'
 import { ARMS, LANE, lanesOf, named, nameOf, quoted, removePart, stepsIn } from './activityContent'
+import { counted } from '../../../domain/countedNoun'
 
 const remove = (node: string, resolution?: PartResolution): readonly PartCommand[] =>
   [{ op: 'diagram.part.remove', node, ...(resolution ? { resolution } : {}) }]
 
-const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`
 
 /** An arm's words: its own label (an else-if, a case), else the decision's label for that arm. */
 export const armWords = (node: StructureNode, arm: StructureLink): string => {
@@ -35,7 +35,7 @@ const heldArms = (session: CanvasSession, node: StructureNode): readonly Structu
 
 const armChoice = (session: CanvasSession, node: StructureNode, arms: readonly StructureLink[]): ChoicePrompt => ({
   title: `Delete ${quoted(nameOf(node, session))}?`,
-  lead: `Its ${plural(arms.length, 'arm')} hold steps:`,
+  lead: `Its ${counted(arms.length, 'arm')} hold steps:`,
   items: arms.map((arm) => ({ name: armWords(node, arm),
     rest: ` — begins with ${quoted(named(session, arm.target))}` })),
   question: 'What happens to the steps in its arms?',
@@ -55,14 +55,14 @@ const laneChoice = (session: CanvasSession, lane: StructureNode, held: readonly 
     one !== undefined && one.id !== lane.id && all.indexOf(one) === at)
   return {
     title: `Delete ${quoted(nameOf(lane))}?`,
-    lead: `It holds ${plural(held.length, 'step')}:`,
+    lead: `It holds ${counted(held.length, 'step')}:`,
     items: held.map((step) => ({ name: nameOf(step, session),
       rest: ` · ${session.labelOf(step.kind).toLowerCase()}` })),
     question: lanes.length <= 2 ? `Only one ${session.labelOf(LANE).toLowerCase()} will remain (A2): an activity `
       + `usually has at least two. Where do its steps move?` : 'Where do its steps move?',
     options: [{ label: 'Move them to…', detail: 'each keeps its place in the flow', values: others.map((one) => ({
       label: nameOf(one), commands: remove(lane.id, { choice: 'move-held', to: one.id }) })) }],
-    action: `Move ${plural(held.length, 'step')} and delete`,
+    action: `Move ${counted(held.length, 'step')} and delete`,
   }
 }
 

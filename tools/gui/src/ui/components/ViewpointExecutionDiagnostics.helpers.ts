@@ -8,6 +8,7 @@
 import { REPRESENTATION_CAPABILITIES, type PresentationNode, type Representation } from '../../domain/viewpointPresentation'
 import type { ScaleLegendData, StyleRuleOutcome, ViewpointExecutionResult } from '../../domain'
 import { tokenColor } from '../lib/viewpointStyleTokens'
+import { counted } from '../../domain/countedNoun'
 
 export interface ExecutionDiagnostics {
   /** An execution is in flight. A result still on screen from a previous run is kept until it returns. */
@@ -29,7 +30,6 @@ export interface ExecutionDiagnostics {
   readonly warnings: readonly string[]
 }
 
-const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`
 
 /** The honest-empty sentence for a declared-but-absent target population. */
 export const absenceStatementFor = (result: ViewpointExecutionResult | null): string | null => {
@@ -38,7 +38,7 @@ export const absenceStatementFor = (result: ViewpointExecutionResult | null): st
   const incidental = Object.entries(population.incidental_type_counts)
   if (incidental.length === 0 && population.structural_count === 0) return null
   const shown = [
-    ...incidental.map(([type, count]) => plural(count, type)),
+    ...incidental.map(([type, count]) => counted(count, type)),
     ...(population.structural_count > 0
       ? [`${population.structural_count} structural element${population.structural_count === 1 ? '' : 's'} (junctions/groupings)`]
       : []),

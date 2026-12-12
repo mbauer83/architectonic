@@ -68,7 +68,7 @@ describe('taking a rejected promotion back from its notice', () => {
     expect(said).toContain('Taking back would restore:')
     expect(said).toContain('Settle in a day')
     expect(said).toContain('model/motivation/requirement/REQ@1.a.settle-in-a-day.md')
-    expect(said).toContain('1 relations restored')
+    expect(said).toContain('1 relation restored')
     expect(said).toContain('its target is gone')
     expect(said).toContain('DIA@5.e stays as it is: this engagement holds no reference to it.')
     expect(takenBack).toBe(0)

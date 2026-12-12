@@ -331,7 +331,7 @@ class TestCleanupBrokenRefs:
 
         _, grf_id, _ = self._setup(engagement_root, enterprise_root)
 
-        report = cleanup_broken_refs(engagement_root, enterprise_root, dry_run=True)
+        report = cleanup_broken_refs(engagement_root, enterprise_root, dry_run=True, awaiting_take_back={})
 
         assert grf_id in report.broken_grfs
         assert not report.executed
@@ -347,7 +347,7 @@ class TestCleanupBrokenRefs:
         grf_path = engagement_root / "model" / "common" / "global-artifact-reference" / f"{grf_id}.md"
         outgoing_path = engagement_root / "model" / "motivation" / "requirement" / f"{eng_id}.outgoing.md"
 
-        cleanup_broken_refs(engagement_root, enterprise_root, dry_run=True)
+        cleanup_broken_refs(engagement_root, enterprise_root, dry_run=True, awaiting_take_back={})
 
         assert grf_path.exists(), "Dry run must not delete GRF"
         assert outgoing_path.exists(), "Dry run must not modify outgoing file"
@@ -359,7 +359,7 @@ class TestCleanupBrokenRefs:
         grf_path = engagement_root / "model" / "common" / "global-artifact-reference" / f"{grf_id}.md"
         outgoing_path = engagement_root / "model" / "motivation" / "requirement" / f"{eng_id}.outgoing.md"
 
-        report = cleanup_broken_refs(engagement_root, enterprise_root, dry_run=False)
+        report = cleanup_broken_refs(engagement_root, enterprise_root, dry_run=False, awaiting_take_back={})
 
         assert report.executed
         assert not report.errors
@@ -388,7 +388,7 @@ class TestCleanupBrokenRefs:
             _entity_md(glo_id, "requirement", "Real Global Req"),
         )
 
-        report = cleanup_broken_refs(engagement_root, enterprise_root, dry_run=False)
+        report = cleanup_broken_refs(engagement_root, enterprise_root, dry_run=False, awaiting_take_back={})
 
         assert grf_id not in report.broken_grfs
         grf_path = engagement_root / "model" / "common" / "global-artifact-reference" / f"{grf_id}.md"
@@ -397,7 +397,7 @@ class TestCleanupBrokenRefs:
     def test_no_broken_grfs_reports_empty(self, engagement_root: Path, enterprise_root: Path) -> None:
         from src.infrastructure.write.artifact_write.cleanup_broken_refs import cleanup_broken_refs
 
-        report = cleanup_broken_refs(engagement_root, enterprise_root, dry_run=True)
+        report = cleanup_broken_refs(engagement_root, enterprise_root, dry_run=True, awaiting_take_back={})
         assert report.broken_grfs == []
         assert report.actions == []
 
