@@ -78,10 +78,10 @@ PARAPHRASES: tuple[tuple[str, str], ...] = (
     ("DOB@1790305394.OQBkE5f", "a logo stored as a text file, with who owns the mark"),
     # business objects
     ("BOB@1712870400.6Uok0b", "the organisation-wide collection of reusable models shared by every project"),
-    ("BOB@1777237431.55sMuE", "a text with required sections and a frontmatter schema, such as a decision record"),
-    ("BOB@1777390173.lt7iFm", "settings saying where the project copy and the organisation copy are located"),
+    ("DOB@1777241098.oTbZxl", "a text with required sections and a frontmatter schema, such as a decision record"),
+    ("DOB@1776633700.I9qEoI", "settings saying where the project copy and the organisation copy are located"),
     ("BOB@1780656241.mY4fte", "a chain of hashes proving that no change to safety evidence was hidden"),
-    ("BOB@1783870959.LvpBTq", "a stored recipe for which elements to pick and how to present them"),
+    ("DOB@1783870961.y7M3wz", "a stored recipe for which elements to pick and how to present them"),
     ("BOB@1780656241.H-uAJl", "analysis of an accident after it happened, with its causes and fixes"),
     # value streams
     ("VS@1784483073.shr_q3", "moving checked project work up into the shared organisation baseline"),
@@ -101,7 +101,7 @@ PARAPHRASES: tuple[tuple[str, str], ...] = (
     # artifacts
     ("ART@1712870400.YsLpM8", "the version-controlled folder of markdown files holding the whole model"),
     ("ART@1780656477.tkNvK_", "the SQLCipher file behind the confidential safety knowledge base"),
-    ("ART@1780547760.NKi5Hz", "a folder whose path says which collection an item belongs to"),
+    ("BOB@1780547142.cyfMBB", "a folder whose path says which collection an item belongs to"),
     # goals
     ("GOL@1712870400.Lm2Bn2", "many teams drafting at once and publishing through explicit steps"),
     ("GOL@1776628205.kCcPph", "decisions and patterns from one project should be usable in others"),

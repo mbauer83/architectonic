@@ -20,7 +20,7 @@ const diagram = ownedDiagram({
     'PRC@1777399926.gtgYvQ.execute-staged-write-transaction', 'FNC@1777399926.DrKMhV.resolve-operation-idempotency',
     'FNC@1777399927.hbgFU3.create-staging-repository', 'FNC@1777399927.g3H3mK.apply-operations-to-staging',
     'FNC@1777399927.6PI0kV.verify-staged-repository', 'FNC@1777399928.tRAV0x.commit-staged-repository',
-    'EVT@1777399929.BKj6NZ.staged-repository-committed', 'DOB@1777399929.hhYsiw.staged-repository',
+    'EVT@1777399929.BKj6NZ.staged-repository-committed', 'DOB@1777399930.hExrX3.operation-record',
   ],
   connection_ids: [],
   authored_groupings: [{

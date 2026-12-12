@@ -11,7 +11,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { ownedDiagram } from './ownedDiagram'
 
-const REMOVED = 'DOB@1777399929.hhYsiw'
+const REMOVED = 'DOB@1777399930.hExrX3'
 const diagram = ownedDiagram({
   diagram_type: 'archimate-layered',
   name: 'Save says how it ended',
@@ -19,7 +19,7 @@ const diagram = ownedDiagram({
     'PRC@1777399926.gtgYvQ.execute-staged-write-transaction', 'FNC@1777399926.DrKMhV.resolve-operation-idempotency',
     'FNC@1777399927.hbgFU3.create-staging-repository', 'FNC@1777399927.g3H3mK.apply-operations-to-staging',
     'FNC@1777399927.6PI0kV.verify-staged-repository', 'FNC@1777399928.tRAV0x.commit-staged-repository',
-    'EVT@1777399929.BKj6NZ.staged-repository-committed', `${REMOVED}.staged-repository`,
+    'EVT@1777399929.BKj6NZ.staged-repository-committed', `${REMOVED}.operation-record`,
   ],
   connection_ids: [
     'FNC@1777399928.tRAV0x---EVT@1777399929.BKj6NZ@@archimate-triggering',

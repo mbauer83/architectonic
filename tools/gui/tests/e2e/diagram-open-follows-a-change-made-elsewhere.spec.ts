@@ -16,14 +16,14 @@ const ENTITIES = [
   'PRC@1777399926.gtgYvQ.execute-staged-write-transaction', 'FNC@1777399926.DrKMhV.resolve-operation-idempotency',
   'FNC@1777399927.hbgFU3.create-staging-repository', 'FNC@1777399927.g3H3mK.apply-operations-to-staging',
   'FNC@1777399927.6PI0kV.verify-staged-repository', 'FNC@1777399928.tRAV0x.commit-staged-repository',
-  'EVT@1777399929.BKj6NZ.staged-repository-committed', 'DOB@1777399929.hhYsiw.staged-repository',
+  'EVT@1777399929.BKj6NZ.staged-repository-committed', 'DOB@1777399930.hExrX3.operation-record',
 ]
 const CONNECTIONS = [
   'FNC@1777399926.DrKMhV---FNC@1777399927.hbgFU3@@archimate-triggering',
   'FNC@1777399927.hbgFU3---FNC@1777399927.g3H3mK@@archimate-triggering',
 ]
 /** The element the change elsewhere takes off the diagram, and one the session moves. */
-const TAKEN_OFF = 'DOB_hhYsiw'
+const TAKEN_OFF = 'DOB_hExrX3'
 const MOVED = 'EVT_BKj6NZ'
 const fixture = { diagram_type: 'archimate-layered', name: 'Changed elsewhere', entity_ids: ENTITIES, connection_ids: CONNECTIONS }
 const diagram = ownedDiagram(fixture)
@@ -54,7 +54,7 @@ test.beforeEach(async ({ request }) => { await written(request, ENTITIES) })
 
 test('a diagram being read follows a change made elsewhere', async ({ page }) => {
   await page.goto(`/diagrams/${encodeURIComponent(diagram.id())}`)
-  const drawn = page.locator('.svg-wrap [data-entity-id*="hhYsiw"]')
+  const drawn = page.locator('.svg-wrap [data-entity-id*="hExrX3"]')
   await expect(drawn.first()).toBeVisible({ timeout: 30_000 })
 
   await changeElsewhere(page)

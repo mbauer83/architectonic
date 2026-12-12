@@ -21,11 +21,10 @@ entity-ids-used:
 - FNC@1777390458.tFTeOT.assess-implementation-against-model
 - PRC@1777293168.CYgU64.reverse-architecture
 - PRC@1776635649.vlE-5j.review-architecture-conformance
-- SRV@1776694843.GsUtNL.model-authoring-service
 - SRV@1712870400.Ij6Kl6.validation-service
 - SRV@1712870400.Qr8St8.discovery-querying-stats-service
+- SRV@1712870400.Au1Th1.authoring-service
 connection-ids-used:
-- SRV@1776694843.GsUtNL---PRC@1777293168.CYgU64@@archimate-serving
 - SRV@1712870400.Qr8St8---PRC@1776635649.vlE-5j@@archimate-serving
 - FNC@1777390456.ns4pWw---FNC@1777390458.tFTeOT@@archimate-triggering
 - FNC@1777390458.tFTeOT---FNC@1777390459.omV6nu@@archimate-triggering
@@ -35,10 +34,12 @@ connection-ids-used:
 - PRC@1776635649.vlE-5j---FNC@1777390456.ns4pWw@@archimate-composition
 - PRC@1776635649.vlE-5j---FNC@1777390459.omV6nu@@archimate-composition
 - PRC@1776635649.vlE-5j---FNC@1777390458.tFTeOT@@archimate-composition
-last-updated: '2026-08-13T19:36:18Z'
+- SRV@1712870400.Au1Th1---PRC@1777293168.CYgU64@@archimate-serving
+- SRV@1712870400.Ij6Kl6---FNC@1777390458.tFTeOT@@archimate-serving
+- SRV@1712870400.Ij6Kl6---FNC@1777390459.omV6nu@@archimate-serving
+last-updated: '2026-12-12T23:17:49Z'
 ---
 @startuml reverse-architecture---architecture-conformance-review
-skinparam defaultTextAlignment center
 hide stereotype
 
 skinparam defaultFontName SansSerif
@@ -46,6 +47,7 @@ skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 4
 skinparam backgroundColor #FAFAFA
+skinparam defaultTextAlignment center
 
 skinparam linetype ortho
 skinparam nodesep 60
@@ -135,10 +137,12 @@ skinparam maxMessageSize 240
 title Reverse Architecture & Architecture Conformance Review
 
 rectangle "Services" <<CommonGrouping>> as GRPT_1 {
-  rectangle "<$archimate_service{scale=1.2}> Model Authoring Service\n«Application Service»" <<service>> as SRV_GsUtNL
+  rectangle "<$archimate_service{scale=1.2}> Authoring Service\n«Application Service»" <<service>> as SRV_Au1Th1
+  rectangle "<$archimate_service{scale=1.2}> Verification Service\n«Application Service»" <<service>> as SRV_Ij6Kl6
   rectangle "<$archimate_service{scale=1.2}> Discovery, Querying & Stats Service\n«Application Service»" <<service>> as SRV_Qr8St8
 }
-SRV_GsUtNL -[hidden]right- SRV_Qr8St8
+SRV_Au1Th1 -[hidden]right- SRV_Ij6Kl6
+SRV_Ij6Kl6 -[hidden]right- SRV_Qr8St8
 
 rectangle "Processes" <<CommonGrouping>> as GRPT_2 {
   rectangle "<$archimate_process{scale=1.2}> Reverse Architecture\n«Business Process»" <<process>> as PRC_CYgU64 {
@@ -152,19 +156,16 @@ rectangle "Processes" <<CommonGrouping>> as GRPT_2 {
     rectangle "<$archimate_function{scale=1.2}> Extract Architecture Baseline\n«Application Function»" <<function>> as FNC_ns4pWw
     rectangle "<$archimate_function{scale=1.2}> Report Architecture Deviations\n«Application Function»" <<function>> as FNC_omV6nu
     rectangle "<$archimate_function{scale=1.2}> Assess Implementation Against Model\n«Business Function»" <<function>> as FNC_tFTeOT
-    FNC_ns4pWw -[hidden]down- FNC_tFTeOT
-    FNC_tFTeOT -[hidden]down- FNC_omV6nu
   }
 }
 PRC_CYgU64 -[hidden]right- PRC_vlE_5j
 
-rectangle "<$archimate_service{scale=1.2}> Verification Service\n«Application Service»" <<service>> as SRV_Ij6Kl6
-GRPT_2 -[hidden]down- SRV_Ij6Kl6
-
 ' Connections
-SRV_GsUtNL -down-> PRC_CYgU64
 SRV_Qr8St8 -down-> PRC_vlE_5j
 FNC_ns4pWw --> FNC_tFTeOT
 FNC_tFTeOT --> FNC_omV6nu
+SRV_Au1Th1 -down-> PRC_CYgU64
+SRV_Ij6Kl6 --> FNC_tFTeOT
+SRV_Ij6Kl6 --> FNC_omV6nu
 
 @enduml

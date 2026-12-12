@@ -266,7 +266,7 @@ bindings:
   correspondence_kind: represents
   target:
     entity_id: DOB@1777239887.V-MgY1.yaml-artifact-frontmatter
-last-updated: '2026-08-17T18:19:23Z'
+last-updated: '2026-12-12T23:19:51Z'
 ---
 @startuml Artifact Persistence Model
 title Artifact Persistence Model

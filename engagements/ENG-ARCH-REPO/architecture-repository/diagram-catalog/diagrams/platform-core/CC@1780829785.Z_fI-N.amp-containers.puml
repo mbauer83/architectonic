@@ -107,7 +107,7 @@ bindings:
   correspondence_kind: scoped-by
   target:
     entity_id: APP@1780783671.hkrdtm.architecture-management-platform
-last-updated: '2026-12-08T07:56:46Z'
+last-updated: '2026-12-12T23:21:06Z'
 ---
 @startuml amp---containers
 !include <C4/C4_Component>
@@ -126,7 +126,7 @@ System_Boundary(APP_hkrdtm, "Architecture Management Platform") {
   Container(APP_OYEmP1, "Architecture Backend", "Python, FastAPI")
   Container(APP_Ne0utf, "MCP Stdio Bridge", "")
   Container(APP_Ir9SkCr, "Workspace Administration Toolkit", "")
-  ContainerDb(APP_R_K3YAQ, "Artifact Index Store", "SQLite Runtime")
+  ContainerDb(APP_R_K3YAQ, "Artifact Index Store", "")
   ContainerDb(APP_fvvCoDp, "Artifact File Store", "Git VCS, File System Service")
   ContainerDb(APP_lujRaQn, "Identity and Access Store", "")
   APP_kjC6ex -[hidden]right- APP_lmO0mp

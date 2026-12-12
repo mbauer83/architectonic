@@ -17,7 +17,6 @@ rendering-options:
 entity-ids-used:
 - APP@1777399925.HOOYAQ.staged-write-transaction-manager
 - DOB@1777399930.hExrX3.operation-record
-- DOB@1777399929.hhYsiw.staged-repository
 - EVT@1777399929.BKj6NZ.staged-repository-committed
 - FNC@1777399927.6PI0kV.verify-staged-repository
 - FNC@1777399926.DrKMhV.resolve-operation-idempotency
@@ -27,7 +26,6 @@ entity-ids-used:
 - PRC@1777399926.gtgYvQ.execute-staged-write-transaction
 connection-ids-used:
 - APP@1777399925.HOOYAQ---PRC@1777399926.gtgYvQ@@archimate-assignment
-- FNC@1777399927.hbgFU3---DOB@1777399929.hhYsiw@@archimate-access
 - FNC@1777399926.DrKMhV---DOB@1777399930.hExrX3@@archimate-access
 - FNC@1777399928.tRAV0x---EVT@1777399929.BKj6NZ@@archimate-triggering
 - PRC@1777399926.gtgYvQ---EVT@1777399929.BKj6NZ@@archimate-triggering
@@ -51,10 +49,11 @@ authored-groupings:
   stereotype: ''
   entity-ids:
   - DOB@1777399930.hExrX3.operation-record
-  - DOB@1777399929.hhYsiw.staged-repository
-last-updated: '2026-12-03T16:20:00Z'
+last-updated: '2026-12-12T23:20:15Z'
 ---
 @startuml execute-staged-write-transaction
+
+top to bottom direction
 hide stereotype
 
 skinparam defaultFontName SansSerif
@@ -169,9 +168,7 @@ rectangle "Performed By" <<ApplicationGrouping>> as GRPA_1 {
 
 rectangle "State" <<ApplicationGrouping>> as GRPA_2 {
   rectangle "<$archimate_data_object{scale=1.2}> Operation Record" <<data_object>> as DOB_hExrX3
-  rectangle "<$archimate_data_object{scale=1.2}> Staged Repository" <<data_object>> as DOB_hhYsiw
 }
-DOB_hExrX3 -[hidden]right- DOB_hhYsiw
 
 rectangle "Common" <<CommonGrouping>> as DOM_common {
   rectangle "<$archimate_process{scale=1.2}> Execute Staged Write Transaction\n«Application Process»" <<process>> as PRC_gtgYvQ {
@@ -180,20 +177,23 @@ rectangle "Common" <<CommonGrouping>> as DOM_common {
     rectangle "<$archimate_function{scale=1.2}> Apply Operations to Staging\n«Application Function»" <<function>> as FNC_g3H3mK
     rectangle "<$archimate_function{scale=1.2}> Create Staging Repository\n«Application Function»" <<function>> as FNC_hbgFU3
     rectangle "<$archimate_function{scale=1.2}> Commit Staged Repository\n«Application Function»" <<function>> as FNC_tRAV0x
-    FNC_DrKMhV -[hidden]down- FNC_hbgFU3
-    FNC_hbgFU3 -[hidden]down- FNC_g3H3mK
-    FNC_g3H3mK -[hidden]down- FNC_6PI0kV
-    FNC_6PI0kV -[hidden]down- FNC_tRAV0x
   }
 
   rectangle "<$archimate_event{scale=1.2}> Staged Repository Committed\n«Application Event»" <<event>> as EVT_BKj6NZ
 
 }
 
+' --- Auto-layout: spread elements within groupings ---
+FNC_DrKMhV -[hidden]right- FNC_hbgFU3
+FNC_hbgFU3 -[hidden]right- FNC_g3H3mK
+FNC_g3H3mK -[hidden]right- FNC_6PI0kV
+FNC_6PI0kV -[hidden]right- FNC_tRAV0x
+FNC_tRAV0x -[hidden]right- EVT_BKj6NZ
+
+
 ' Connections
 APP_HOOYAQ --> PRC_gtgYvQ
-FNC_hbgFU3 -[dotted]-> DOB_hhYsiw
-FNC_DrKMhV -[dotted]-> DOB_hExrX3
+FNC_DrKMhV -[dotted]up-> DOB_hExrX3
 FNC_tRAV0x --> EVT_BKj6NZ
 PRC_gtgYvQ --> EVT_BKj6NZ
 FNC_DrKMhV --> FNC_hbgFU3
