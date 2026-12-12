@@ -1,5 +1,8 @@
 """The rejections this engagement is shown, the ones it dismissed, and taking one's promotions back.
 
+Every rejection the decision records hold is the fact (`held_notices`); which of them is shown is display. Taking
+back and leaving a reference alone follow the fact: dismissing a notice, or its expiry, ends neither.
+
 Read from the decision records the enterprise checkout last fetched; a decision is this engagement's when it
 names the engagement, or when the review it decided is a branch this deployment published. Which notices were
 dismissed is the deployment's own runtime state for the engagement (`.arch/`), never repository content: a
@@ -9,12 +12,13 @@ dismissal is not a fact about the model, and it expires with the notice.
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
 from src.application.artifacts.query import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
-from src.application.modeling.change_notices import ChangeNotice, notices
+from src.application.modeling.change_notices import ChangeNotice, is_shown, rejections
 from src.application.modeling.proposal_standing import proposal_target
 from src.application.modeling.proposed_change import PROPOSED_CHANGE_TYPE
 from src.application.modeling.review_units import DecisionRecord
@@ -26,6 +30,7 @@ from src.infrastructure.git.enterprise_branch_lifecycle import WORKING_BRANCH_PR
 from src.infrastructure.git.git_repository_state import local_ref_exists
 from src.infrastructure.write.artifact_write.boundary import engagement_id_from_repo_root
 from src.infrastructure.write.artifact_write.promotion_take_back import (
+    AwaitingTakeBack,
     TakeBackReport,
     references_awaiting_take_back,
     take_back_promotions,
@@ -35,21 +40,39 @@ _DISMISSED = "dismissed-change-notices.json"
 
 
 class NoSuchNotice(LookupError):
-    """No notice shown to this engagement has the id asked for."""
+    """No rejection of this engagement's work the decision records hold has the id asked for."""
+
+
+def held_notices(repo: ArtifactRepository, engagement: str | None) -> tuple[ChangeNotice, ...]:
+    """Every rejection of this engagement's work the decision records still hold, shown or not."""
+    enterprise = repo.enterprise_root
+    if enterprise is None or _engagement_root(repo) is None:
+        return ()
+    targets = _targets_of_changes(repo)
+    return rejections(
+        recorded_decisions(enterprise), is_ours=lambda decision: _is_ours(enterprise, engagement, decision),
+        days=rejection_notice_days(), recorded_as_change=lambda artifact_id: artifact_id in targets,
+    )
 
 
 def shown_notices(
     repo: ArtifactRepository, engagement: str | None, *, now: datetime | None = None,
 ) -> tuple[ChangeNotice, ...]:
     """The rejections of this engagement's work it is still shown."""
-    enterprise, root = repo.enterprise_root, _engagement_root(repo)
-    if enterprise is None or root is None:
-        return ()
-    targets = _targets_of_changes(repo)
-    return notices(
-        recorded_decisions(enterprise), is_ours=lambda decision: _is_ours(enterprise, engagement, decision),
-        dismissed=_dismissed(root), now=now or datetime.now(UTC), days=rejection_notice_days(),
-        recorded_as_change=lambda artifact_id: artifact_id in targets,
+    shown = _is_shown_to(repo, now)
+    return tuple(notice for notice in held_notices(repo, engagement) if shown(notice))
+
+
+def listed_notices(
+    repo: ArtifactRepository, engagement: str | None, *, with_take_back_left: bool,
+) -> tuple[tuple[ChangeNotice, bool], ...]:
+    """The notices shown, each with `True`; and where `with_take_back_left`, also each rejection no longer shown
+    whose promotions can still be taken back, with `False`. In the order decided."""
+    shown = _is_shown_to(repo, None)
+    return tuple(
+        (notice, is_shown_now) for notice in held_notices(repo, engagement)
+        if (is_shown_now := shown(notice))
+        or (with_take_back_left and references_awaiting_take_back(repo, notice))
     )
 
 
@@ -61,43 +84,52 @@ def shown_notice(repo: ArtifactRepository, engagement: str | None, notice_id: st
     return shown
 
 
+def held_notice(repo: ArtifactRepository, engagement: str | None, notice_id: str) -> ChangeNotice:
+    """The rejection under `notice_id`, shown, dismissed or expired; `NoSuchNotice` where no record holds it."""
+    held = next((one for one in held_notices(repo, engagement) if one.notice_id == notice_id), None)
+    if held is None:
+        raise NoSuchNotice(f"No rejection '{notice_id}' of this engagement's work is held.")
+    return held
+
+
 def clear_notice(repo: ArtifactRepository, engagement: str | None, notice_id: str) -> ChangeNotice:
-    """Dismiss a notice for the engagement, answering it as it was; `NoSuchNotice` where none is shown."""
+    """Dismiss a notice for the engagement, answering it as it was; `NoSuchNotice` where none is shown.
+    Dismissing is display: a promotion the notice names can still be taken back (`take_back_notice`)."""
     shown = shown_notice(repo, engagement, notice_id)
-    root = _engagement_root(repo)
-    if root is None:
-        raise NoSuchNotice(f"No notice '{notice_id}' is shown to this engagement.")
-    path = root / RUNTIME_STATE_DIR / _DISMISSED
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(sorted(_dismissed(root) | {notice_id})), encoding="utf-8")
+    _dismiss(repo, notice_id)
     return shown
 
 
-def take_back_shown_notice(
+def take_back_notice(
     repo: ArtifactRepository, engagement: str | None, notice_id: str, *, dry_run: bool = True,
 ) -> TakeBackReport:
-    """Take the rejected promotions of the notice shown under `notice_id` back, and dismiss the notice where
-    that leaves nothing on it: a notice whose every artifact is the engagement's again has nothing to tell.
-    A notice that also names a rejected change, or a promotion that could not be taken back, stays."""
-    report = take_back_promotions(repo, shown_notice(repo, engagement, notice_id), dry_run=dry_run)
+    """Take the rejected promotions of the rejection under `notice_id` back — its notice shown, dismissed or
+    expired — and dismiss the notice where that leaves nothing on it: a notice whose every artifact is the
+    engagement's again has nothing to tell. A notice that also names a rejected change, or a promotion that
+    could not be taken back, stays."""
+    report = take_back_promotions(repo, held_notice(repo, engagement, notice_id), dry_run=dry_run)
     if report.executed and report.notice_dismissed:
-        clear_notice(repo, engagement, notice_id)
+        _dismiss(repo, notice_id)
     return report
 
 
-def awaiting_take_back(repo: ArtifactRepository, engagement: str | None) -> dict[str, str]:
-    """Every reference a rejected promotion can still be taken back from, with the notice that offers it: what
-    a shown notice's take-back would remove. A reference to work that can come back is not a broken one."""
+def awaiting_take_back(
+    repo: ArtifactRepository, engagement: str | None, *, now: datetime | None = None,
+) -> dict[str, AwaitingTakeBack]:
+    """Every reference a rejected promotion can still be taken back from, with the rejection that offers it:
+    what that rejection's take-back would remove, whether its notice is still shown or not. A reference to
+    work that can come back is not a broken one."""
+    shown = _is_shown_to(repo, now)
     return {
-        reference: notice.notice_id
-        for notice in shown_notices(repo, engagement)
+        reference: AwaitingTakeBack.of(notice, shown=shown(notice))
+        for notice in held_notices(repo, engagement)
         for reference in references_awaiting_take_back(repo, notice)
     }
 
 
 def awaiting_take_back_in(
     engagement_root: Path, enterprise_root: Path, engagement: str | None = None,
-) -> dict[str, str]:
+) -> dict[str, AwaitingTakeBack]:
     """`awaiting_take_back` for the engagement checked out at `engagement_root`, named `engagement` where it
     is served under a name and by its directory otherwise: for a command given two directories."""
     repo = ArtifactRepository(combined_artifact_index(engagement_root, enterprise_root), scope=UNRESTRICTED)
@@ -106,6 +138,22 @@ def awaiting_take_back_in(
 
 def _engagement_root(repo: ArtifactRepository) -> Path | None:
     return next((mount.root for mount in repo.repo_mounts if mount.scope == "engagement"), None)
+
+
+def _is_shown_to(repo: ArtifactRepository, now: datetime | None) -> Callable[[ChangeNotice], bool]:
+    root = _engagement_root(repo)
+    dismissed = _dismissed(root) if root is not None else frozenset()
+    moment = now or datetime.now(UTC)
+    return lambda notice: is_shown(notice, dismissed=dismissed, now=moment)
+
+
+def _dismiss(repo: ArtifactRepository, notice_id: str) -> None:
+    root = _engagement_root(repo)
+    if root is None:
+        raise NoSuchNotice(f"No notice '{notice_id}' is shown to this engagement.")
+    path = root / RUNTIME_STATE_DIR / _DISMISSED
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(sorted(_dismissed(root) | {notice_id})), encoding="utf-8")
 
 
 def _dismissed(root: Path) -> frozenset[str]:

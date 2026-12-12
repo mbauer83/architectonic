@@ -14,8 +14,8 @@ from src.domain.paging import PageRequest, page_after
 from src.infrastructure.enterprise_review.change_notice_store import (
     NoSuchNotice,
     clear_notice,
-    shown_notices,
-    take_back_shown_notice,
+    listed_notices,
+    take_back_notice,
 )
 from src.infrastructure.mcp.artifact_mcp.context import repo_cached, resolve_repo_roots, roots_key
 from src.infrastructure.mcp.artifact_mcp.mutation_registration import register_mutation_tool
@@ -28,17 +28,20 @@ _LIST_DESCRIPTION = (
     "reviewer of the enterprise repository made, with who decided, when, the reason, and each artifact named "
     "(rejected_as 'change' for a recorded change, 'promotion' for a promoted artifact). A notice goes when "
     "dismissed (artifact_clear_change_notice) or when it expires (expires_at); the rejected changes keep the "
-    "reason in their own records."
+    "reason in their own records. with_take_back_left=true also lists each dismissed or expired notice whose "
+    "promotions can still be taken back, with shown false."
 )
 
 _CLEAR_DESCRIPTION = (
     "Dismiss a notice of a rejection for this engagement (not only for the caller), answering it as it was. "
-    "The rejected changes keep their state and reason."
+    "The rejected changes keep their state and reason, and its promotions can still be taken back "
+    "(artifact_take_back_promotions) under the same notice_id."
 )
 
 
 _TAKE_BACK_DESCRIPTION = (
-    "Take the rejected promotions a notice names back into this engagement, all of them in one act. Each "
+    "Take the rejected promotions a notice names back into this engagement, all of them in one act; the notice "
+    "may be shown, dismissed or expired. Each "
     "artifact (rejected_as 'promotion' in artifact_list_change_notices) is restored from the rejected branch to "
     "where it lay before it was promoted, with the relations it had then: a relation that was stored with "
     "another engagement entity comes home, an association that stood for a downgraded relation is replaced by "
@@ -65,13 +68,15 @@ def _engagement() -> str | None:
 
 
 def artifact_list_change_notices(
-    *, limit: int | None = None, cursor: str | None = None, fields: list[str] | None = None,
-    repo_root: str | None = None,
+    *, with_take_back_left: bool = False, limit: int | None = None, cursor: str | None = None,
+    fields: list[str] | None = None, repo_root: str | None = None,
 ) -> dict[str, Any]:
     request = PageRequest(page_size("artifact_list_change_notices", limit), cursor)
-    cut = page_after(shown_notices(_repo(repo_root), _engagement()), key=notice_position, limit=request.limit,
-                     cursor=request.cursor)
-    return project_page({**page_body(cut), "items": [notice_row(notice) for notice in cut.items]}, fields)
+    listed = listed_notices(_repo(repo_root), _engagement(), with_take_back_left=with_take_back_left)
+    cut = page_after(listed, key=lambda one: notice_position(one[0]), limit=request.limit, cursor=request.cursor)
+    return project_page(
+        {**page_body(cut), "items": [notice_row(notice, shown=shown) for notice, shown in cut.items]}, fields,
+    )
 
 
 def artifact_clear_change_notice(notice_id: str, *, repo_root: str | None = None) -> dict[str, Any]:
@@ -86,7 +91,7 @@ def artifact_take_back_promotions(
 ) -> dict[str, Any]:
     del enterprise_root  # read by the mutation manifest, which names both repositories the act writes
     try:
-        return take_back_shown_notice(_repo(repo_root), _engagement(), notice_id, dry_run=dry_run).row()
+        return take_back_notice(_repo(repo_root), _engagement(), notice_id, dry_run=dry_run).row()
     except NoSuchNotice as missing:
         return failure("not_found", "notice_id", str(missing))
     except ValueError as refused:

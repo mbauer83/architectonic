@@ -26,7 +26,8 @@ export const makeHttpReviewRepository = (): ReviewRepository => ({
   rejectChanges: (reviewId, remainder, reason) => postJson(
     buildUrl(`/reviews/${encodeIdentitySegment(reviewId)}/reject`), { remainder, reason }, RejectOutcomeSchema,
   ),
-  listChangeNotices: () => fetchEveryPage('/change-notices', {}, ChangeNoticeListSchema),
+  listChangeNotices: () =>
+    fetchEveryPage('/change-notices', { with_take_back_left: true }, ChangeNoticeListSchema),
   countChangeNotices: () => totalOf('/change-notices'),
   clearChangeNotice: (noticeId) =>
     deleteReq(buildUrl(`/change-notices/${encodeIdentitySegment(noticeId)}`), ChangeNoticeSchema),

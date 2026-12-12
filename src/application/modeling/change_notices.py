@@ -4,7 +4,9 @@ A notice is read from the decision records each time it is asked for, never copi
 remote is the fact, and a notice is how long this engagement is shown it. It names the reviewer, the reason and
 the changes — those this engagement recorded as changes, and the promotions it made — and goes when the
 engagement dismisses it (for the engagement, not per person: the notice is about the engagement's work) or when
-`reviews.rejection_notice_days` have passed. The changes keep the reason in their own records after it goes.
+`reviews.rejection_notice_days` have passed. The changes keep the reason in their own records after it goes, and
+a promotion it names can be taken back for as long as the decision record is held (`rejections`): showing a
+notice is display, and what the rejection leaves to do does not end with it.
 """
 
 from __future__ import annotations
@@ -34,12 +36,14 @@ class ChangeNotice:
         return self.decision.decision_id
 
 
-def notices(
-    decisions: Iterable[DecisionRecord], *, is_ours: Callable[[DecisionRecord], bool], dismissed: frozenset[str],
-    now: datetime, days: int, recorded_as_change: Callable[[str], bool],
+def rejections(
+    decisions: Iterable[DecisionRecord], *, is_ours: Callable[[DecisionRecord], bool], days: int,
+    recorded_as_change: Callable[[str], bool],
 ) -> tuple[ChangeNotice, ...]:
-    """The rejections of this engagement's work still shown: not dismissed, not expired; in the order decided."""
-    shown = (
+    """Every rejection of this engagement's work the decision records still hold, shown or not; in the order
+    decided. What a rejection asks of the engagement — a promotion to take back — lasts as long as its record,
+    not as long as its notice is shown."""
+    held = (
         ChangeNotice(
             decision,
             tuple((change, "change" if recorded_as_change(change.key.artifact_id) else "promotion")
@@ -47,20 +51,26 @@ def notices(
             _decided_at(decision) + timedelta(days=days),
         )
         for decision in decisions
-        if decision.verdict == "reject" and is_ours(decision) and decision.decision_id not in dismissed
+        if decision.verdict == "reject" and is_ours(decision)
     )
-    return tuple(sorted((one for one in shown if one.expires_at > now), key=notice_position))
+    return tuple(sorted(held, key=notice_position))
+
+
+def is_shown(notice: ChangeNotice, *, dismissed: frozenset[str], now: datetime) -> bool:
+    """Whether the engagement is still shown `notice`: not dismissed, not expired."""
+    return notice.notice_id not in dismissed and notice.expires_at > now
 
 
 def _decided_at(decision: DecisionRecord) -> datetime:
     return datetime.fromisoformat(decision.decided_at.replace("Z", "+00:00"))
 
 
-def notice_row(notice: ChangeNotice) -> dict[str, object]:
-    """A notice as both surfaces answer it."""
+def notice_row(notice: ChangeNotice, *, shown: bool = True) -> dict[str, object]:
+    """A notice as both surfaces answer it, and whether it is still shown (not dismissed, not expired)."""
     decision = notice.decision
     return {
-        "notice_id": notice.notice_id, "review_id": decision.review_id, "decided_by": decision.decided_by,
+        "notice_id": notice.notice_id, "shown": shown, "review_id": decision.review_id,
+        "decided_by": decision.decided_by,
         "decided_at": decision.decided_at, "reason": decision.reason,
         "expires_at": notice.expires_at.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "changes": [{**key_row(change.key), "name": change.name, "rejected_as": rejected_as}

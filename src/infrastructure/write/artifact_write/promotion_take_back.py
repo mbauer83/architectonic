@@ -80,6 +80,25 @@ class TakeBackReport:
         return asdict(self)
 
 
+@dataclass(frozen=True, slots=True)
+class AwaitingTakeBack:
+    """What a reference that stands for a rejected promotion not yet taken back is kept for: the notice whose
+    take-back restores the artifact, whether that notice is still shown, and where the artifact is restored
+    from — said in full, because a notice no longer shown is not there to say it."""
+
+    notice_id: str
+    notice_shown: bool
+    restore_from: str
+
+    @classmethod
+    def of(cls, notice: ChangeNotice, *, shown: bool) -> AwaitingTakeBack:
+        decision = notice.decision
+        return cls(notice.notice_id, shown, (
+            f"the rejected branch of review {decision.review_id} at {decision.tip[:12]}, by taking back notice "
+            f"{notice.notice_id}"
+        ))
+
+
 def references_awaiting_take_back(repo: ArtifactRepository, notice: ChangeNotice) -> tuple[str, ...]:
     """The references `notice`'s take-back would remove: each stands for work that can still come back."""
     engagement_root = next((mount.root for mount in repo.repo_mounts if mount.scope == "engagement"), None)

@@ -2,7 +2,9 @@
 /**
  * What this engagement is told of the rejections of its proposed work: one notice per rejection, at the top
  * of the change list, until the engagement dismisses it (for everyone here) or it expires. The rejected
- * changes keep the reason in their own records after the notice goes.
+ * changes keep the reason in their own records after the notice goes. A dismissed or expired notice whose
+ * promotions can still be taken back stays listed, marked as no longer shown, until they are: dismissing is
+ * housekeeping and does not end taking back.
  */
 import { inject, onMounted, ref } from 'vue'
 import { Effect } from 'effect'
@@ -26,7 +28,7 @@ const dismiss = async (notice: ChangeNotice): Promise<void> => {
   dismissing.value = notice.notice_id
   try {
     await Effect.runPromise(repo.clearChangeNotice(notice.notice_id))
-    notices.value = notices.value.filter((one) => one.notice_id !== notice.notice_id)
+    await load()
     void attention.refresh()
   } finally {
     dismissing.value = null
@@ -38,6 +40,9 @@ const takenBack = (notice: ChangeNotice, noticeDismissed: boolean): void => {
 }
 const named = (notice: ChangeNotice, as: 'change' | 'promotion') =>
   notice.changes.filter((one) => one.rejected_as === as).map((one) => one.name).join(', ')
+
+/** Whether the notice is still to be dismissed: shown, and not dismissed by a take-back meanwhile. */
+const dismissable = (notice: ChangeNotice): boolean => notice.shown && !gone.value.has(notice.notice_id)
 
 /** How many changes a notice names, as its heading says it. */
 const rejected = (count: number): string => `${counted(count, 'change')} ${count === 1 ? 'was' : 'were'} rejected`
@@ -57,8 +62,12 @@ onMounted(() => { void load() })
     <p class="change-notice__head">
       <strong>{{ rejected(notice.changes.length) }}</strong>
       · {{ notice.decided_by }} · {{ notice.decided_at.slice(0, 16).replace('T', ' ') }}
+      <span
+        v-if="!notice.shown"
+        class="change-notice__hidden"
+      >· dismissed or expired</span>
       <button
-        v-if="!gone.has(notice.notice_id)"
+        v-if="dismissable(notice)"
         type="button"
         class="change-notice__dismiss"
         :disabled="dismissing === notice.notice_id"
@@ -88,7 +97,20 @@ onMounted(() => { void load() })
       @taken-back="takenBack(notice, $event)"
     />
     <p
-      v-if="!gone.has(notice.notice_id)"
+      v-if="dismissable(notice) && named(notice, 'promotion')"
+      class="change-notice__expiry"
+      data-testid="change-notice-take-back-stays"
+    >
+      Dismissing or expiry hides this notice; its promotions can still be taken back here until they are.
+    </p>
+    <p
+      v-if="!notice.shown && !gone.has(notice.notice_id)"
+      class="change-notice__expiry"
+    >
+      This notice is no longer shown; its promotions can still be taken back.
+    </p>
+    <p
+      v-if="dismissable(notice)"
       class="change-notice__expiry"
     >
       This notice goes on {{ notice.expires_at.slice(0, 10) }}.
@@ -105,4 +127,5 @@ onMounted(() => { void load() })
 .change-notice__reason { margin: 0; font-style: italic; }
 .change-notice__expiry { color: var(--muted); font-size: 0.8rem; }
 .change-notice__dismiss { margin-left: 0.5rem; }
+.change-notice__hidden { color: var(--muted); }
 </style>

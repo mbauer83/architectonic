@@ -22,6 +22,9 @@ class ChangeNoticeResponse(Closed):
     """One rejection of this engagement's work, shown until dismissed or until it expires."""
 
     notice_id: str
+    shown: bool = Field(
+        description="False for a dismissed or expired notice listed because its promotions can still be taken back.",
+    )
     review_id: str
     decided_by: str
     decided_at: str

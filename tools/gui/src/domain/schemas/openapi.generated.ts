@@ -3014,7 +3014,8 @@ export interface paths {
         post?: never;
         /**
          * Dismiss a notice of a rejection for this engagement
-         * @description Stop showing the notice to this engagement, answering it as it was. The rejected changes keep the reason.
+         * @description Stop showing the notice to this engagement, answering it as it was. The rejected changes keep the reason,
+         *     and the promotions it names can still be taken back under its id.
          */
         delete: operations["changes_clear_notice"];
         options?: never;
@@ -3033,8 +3034,9 @@ export interface paths {
         put?: never;
         /**
          * Take the rejected promotions of a notice back into this engagement
-         * @description Restore every artifact the notice names as a rejected promotion to where it lay in the engagement, with
-         *     the relations it had, name it again wherever its reference was named, and remove the reference. Both
+         * @description Restore every artifact the notice — shown, dismissed or expired — names as a rejected promotion to where
+         *     it lay in the engagement, with the relations it had, name it again wherever its reference was named, and
+         *     remove the reference. Both
          *     repositories are verified whole; a finding the act introduced undoes all of it. Where the act leaves
          *     nothing else on the notice, the notice is dismissed with it (`notice_dismissed`).
          */
@@ -8855,7 +8857,7 @@ export interface components {
             actions: components["schemas"]["BrokenReferenceAction"][];
             /**
              * Awaiting Take Back
-             * @description References that resolve to nothing the enterprise holds and are kept: each stands for a rejected promotion its notice still offers to take back. None of them is in `broken_grfs`.
+             * @description References that resolve to nothing the enterprise holds and are kept: each stands for a rejected promotion not taken back, its notice shown or not. None of them is in `broken_grfs`.
              */
             awaiting_take_back: components["schemas"]["ReferenceAwaitingTakeBack"][];
             /** Broken Grfs */
@@ -9590,6 +9592,11 @@ export interface components {
             reason: string;
             /** Review Id */
             review_id: string;
+            /**
+             * Shown
+             * @description False for a dismissed or expired notice listed because its promotions can still be taken back.
+             */
+            shown: boolean;
         };
         /**
          * ChangeRebasedResponse
@@ -19182,8 +19189,18 @@ export interface components {
              * @description The notice whose take-back restores the promoted artifact.
              */
             notice_id: string;
+            /**
+             * Notice Shown
+             * @description Whether the notice is still shown. A dismissed or expired notice is taken back the same way.
+             */
+            notice_shown: boolean;
             /** Reference Id */
             reference_id: string;
+            /**
+             * Restore From
+             * @description Where the take-back restores the artifact from, and by which notice.
+             */
+            restore_from: string;
         };
         /**
          * ReferenceSearchHit
@@ -32652,6 +32669,8 @@ export interface operations {
                 cursor?: string | null;
                 /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
                 limit?: number | null;
+                /** @description Also list the rejections whose notice was dismissed or has expired and whose promotions can still be taken back (`shown` false). */
+                with_take_back_left?: boolean;
             };
             header?: never;
             path?: never;

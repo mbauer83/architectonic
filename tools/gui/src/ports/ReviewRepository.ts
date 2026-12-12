@@ -24,6 +24,7 @@ export interface ReviewRepository {
   readonly rejectChanges: (
     reviewId: string, remainder: readonly ChangeChoice[], reason: string,
   ) => Effect.Effect<RejectOutcome, RepoError>
+  /** The notices shown, and those dismissed or expired whose promotions can still be taken back (`shown`). */
   readonly listChangeNotices: () => Effect.Effect<ChangeNoticeList, RepoError>
   /** How many rejections this engagement is still shown. */
   readonly countChangeNotices: () => Effect.Effect<number, RepoError>

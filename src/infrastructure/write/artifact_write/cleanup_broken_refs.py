@@ -11,10 +11,10 @@ This tool:
    then deletes the reference itself
 
 A reference to a promotion a reviewer rejected reads as broken — the enterprise will not hold the artifact —
-and is not: while the notice of the rejection is shown, the promotion can be taken back, and the reference
-and the relations that name it are what it is taken back from. Those references are named in the report
-(`awaiting_take_back`) and left as they are; the caller says which they are
-(`change_notice_store.references_awaiting_take_back`).
+and is not: while the decision record of the rejection is held, the promotion can be taken back — whether its
+notice is still shown, dismissed or expired — and the reference and the relations that name it are what it is
+taken back from. Those references are named in the report (`awaiting_take_back`), each with where the artifact
+is restored from, and left as they are; the caller says which they are (`change_notice_store.awaiting_take_back`).
 
 dry_run=True (default) reports every removal without touching any files.
 
@@ -27,7 +27,7 @@ Entry points:
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from src.application.artifacts.query import ArtifactRepository
@@ -42,6 +42,7 @@ from src.domain.repository.connection_declaration import connection_sections
 from src.domain.repository.frontmatter import Frontmatter, read_frontmatter
 from src.domain.repository.repo_layout import OUTGOING_SUFFIX
 from src.infrastructure.artifact_index import shared_artifact_index
+from src.infrastructure.write.artifact_write.promotion_take_back import AwaitingTakeBack
 from src.infrastructure.write.artifact_write.repository_files import remove_file, write_file_atomically
 
 _CONNECTION = artifact_kind("connection")
@@ -58,8 +59,8 @@ class CleanupAction:
 class CleanupReport:
     broken_grfs: list[str] = field(default_factory=list)
     #: References left alone because a rejected promotion can still be taken back from them, each with the
-    #: notice its take-back is offered on.
-    awaiting_take_back: list[dict[str, str]] = field(default_factory=list)
+    #: notice its take-back is offered on, whether that notice is still shown, and where it restores from.
+    awaiting_take_back: list[dict[str, object]] = field(default_factory=list)
     actions: list[CleanupAction] = field(default_factory=list)
     executed: bool = False
     errors: list[str] = field(default_factory=list)
@@ -130,7 +131,7 @@ def _plan_outgoing_edit(
 
 
 def _prepare_cleanup(
-    engagement_root: Path, enterprise_entity_ids: set[str], awaiting_take_back: Mapping[str, str],
+    engagement_root: Path, enterprise_entity_ids: set[str], awaiting_take_back: Mapping[str, AwaitingTakeBack],
 ) -> tuple[CleanupReport, list[_OutgoingEdit], list[tuple[str, Path]]]:
     eng_repo = ArtifactRepository(shared_artifact_index(engagement_root), scope=UNRESTRICTED)
     unresolved = find_broken_grfs(eng_repo, engagement_root, enterprise_entity_ids)
@@ -138,7 +139,7 @@ def _prepare_cleanup(
     report = CleanupReport(
         broken_grfs=[grf_id for grf_id, _ in broken],
         awaiting_take_back=[
-            {"reference_id": grf_id, "notice_id": awaiting_take_back[grf_id]}
+            {"reference_id": grf_id, **asdict(awaiting_take_back[grf_id])}
             for grf_id, _ in unresolved if grf_id in awaiting_take_back
         ],
     )
@@ -170,7 +171,7 @@ def _prepare_cleanup(
 
 
 def plan_cleanup(
-    engagement_root: Path, enterprise_entity_ids: set[str], awaiting_take_back: Mapping[str, str],
+    engagement_root: Path, enterprise_entity_ids: set[str], awaiting_take_back: Mapping[str, AwaitingTakeBack],
 ) -> CleanupReport:
     """Compute what a cleanup run would do."""
     report, _, _ = _prepare_cleanup(engagement_root, enterprise_entity_ids, awaiting_take_back)
@@ -178,7 +179,7 @@ def plan_cleanup(
 
 
 def execute_cleanup(
-    engagement_root: Path, enterprise_entity_ids: set[str], awaiting_take_back: Mapping[str, str],
+    engagement_root: Path, enterprise_entity_ids: set[str], awaiting_take_back: Mapping[str, AwaitingTakeBack],
 ) -> CleanupReport:
     """Apply the file changes and report the relations enumerated in the same plan."""
     report, edits, broken = _prepare_cleanup(engagement_root, enterprise_entity_ids, awaiting_take_back)
@@ -202,7 +203,7 @@ def cleanup_broken_refs(
     engagement_root: Path,
     enterprise_root: Path,
     *,
-    awaiting_take_back: Mapping[str, str],
+    awaiting_take_back: Mapping[str, AwaitingTakeBack],
     dry_run: bool = True,
 ) -> CleanupReport:
     """Top-level entry — plan or execute broken-GRF cleanup.
@@ -284,7 +285,7 @@ def main(argv: list[str] | None = None) -> None:
     if report.awaiting_take_back:
         print(f"Left alone, a rejected promotion can be taken back from each ({len(report.awaiting_take_back)}):")
         for one in report.awaiting_take_back:
-            print(f"  • {one['reference_id']} (notice {one['notice_id']})")
+            print(f"  • {one['reference_id']}: restored from {one['restore_from']}")
         print()
     if not report.broken_grfs:
         print("No broken global-entity-references found.")

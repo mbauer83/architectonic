@@ -150,7 +150,9 @@ def test_a_cleanup_of_broken_references_leaves_it_for_the_take_back(
         report = json.loads(capsys.readouterr().out)
 
     assert report["broken_grfs"] == [] and report["actions"] == []
-    assert report["awaiting_take_back"] == [{"reference_id": reference, "notice_id": notice.notice_id}]
+    assert [(one["reference_id"], one["notice_id"], one["notice_shown"]) for one in report["awaiting_take_back"]] == [
+        (reference, notice.notice_id, True),
+    ]
     assert reference_to(engagement, PROMOTED) is not None
 
     assert take_back_promotions(repo, notice, dry_run=False).executed

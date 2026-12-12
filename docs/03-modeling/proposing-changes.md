@@ -153,11 +153,18 @@ the engagement had referred to the enterprise entity before the promotion, the r
 rejected change the engagement recorded against an enterprise artifact is not a promotion and stays
 as it is.
 
-While a notice offers to take a promotion back, the cleanup of broken references
+Dismissing a notice, or its expiry, does not end taking back. A dismissed or expired notice whose
+promotions are not taken back stays at the top of **Proposed changes**, marked as no longer shown,
+with **Take back into this engagement**; it goes once they are taken back. Over REST and MCP the
+take-back accepts the notice's id whether the notice is shown or not, and the notice list names
+such notices when asked with `with_take_back_left` (each with `shown: false`). This lasts as long as
+the deployment holds the decision record (`reviews.decision_retention_days`).
+
+Until a rejected promotion is taken back, the cleanup of broken references
 (`POST /api/connections/cleanup-broken-refs`, and the same from the command line) leaves its reference and
 the relations that name it in place, and lists the reference under `awaiting_take_back` with the
-notice. Once the notice is dismissed or has expired, the reference is cleaned up like any other
-that resolves to nothing.
+notice, whether the notice is still shown (`notice_shown`), and where the artifact is restored from
+(`restore_from`).
 
 A notice that names nothing but the promotions taken back is dismissed with the act, and the answer
 says so (`notice_dismissed`). A notice that also names a rejected change, or a promotion that could

@@ -79,6 +79,10 @@ class ReferenceAwaitingTakeBack(Closed):
 
     reference_id: str
     notice_id: str = Field(description="The notice whose take-back restores the promoted artifact.")
+    notice_shown: bool = Field(
+        description="Whether the notice is still shown. A dismissed or expired notice is taken back the same way.",
+    )
+    restore_from: str = Field(description="Where the take-back restores the artifact from, and by which notice.")
 
 
 class BrokenReferenceCleanupResponse(Closed):
@@ -93,7 +97,7 @@ class BrokenReferenceCleanupResponse(Closed):
     broken_grfs: list[str]
     awaiting_take_back: list[ReferenceAwaitingTakeBack] = Field(
         description="References that resolve to nothing the enterprise holds and are kept: each stands for a "
-        "rejected promotion its notice still offers to take back. None of them is in `broken_grfs`.",
+        "rejected promotion not taken back, its notice shown or not. None of them is in `broken_grfs`.",
     )
     actions: list[BrokenReferenceAction]
     executed: bool

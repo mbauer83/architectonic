@@ -127,7 +127,9 @@ the git host. A rejected change closes as `rejected` and keeps who rejected it, 
 Each rejection also appears as a notice at the top of **Proposed changes**: the reviewer, the
 reason, and the changes and promotions it named. **Dismiss** removes the notice for the whole
 engagement. A notice that is not dismissed goes after `reviews.rejection_notice_days`. The header
-counts the notices still shown. The rejected changes keep the reason after the notice is gone.
+counts the notices still shown. The rejected changes keep the reason after the notice is gone, and
+a rejected promotion can still be taken back
+([Taking a rejected promotion back](proposing-changes.md#taking-a-rejected-promotion-back)).
 
 &nbsp;
 

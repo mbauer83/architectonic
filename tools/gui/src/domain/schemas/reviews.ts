@@ -141,6 +141,8 @@ export const RejectedChangeSchema = Schema.Struct({
 
 export const ChangeNoticeSchema = Schema.Struct({
   notice_id: Schema.String,
+  /** False for a dismissed or expired notice, listed because its promotions can still be taken back. */
+  shown: Schema.Boolean,
   review_id: Schema.String,
   decided_by: Schema.String,
   decided_at: Schema.String,

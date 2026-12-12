@@ -12,7 +12,7 @@ import type { ChangeNotice } from '../../../domain/schemas/reviews'
 import type { ReviewRepository } from '../../../ports/ReviewRepository'
 
 const NOTICE: ChangeNotice = {
-  notice_id: '20261208T112044Z-8c21', review_id: '20261208-091402', decided_by: 'r.hahn',
+  notice_id: '20261208T112044Z-8c21', shown: true, review_id: '20261208-091402', decided_by: 'r.hahn',
   decided_at: '2026-12-08T11:20:44.000Z', reason: 'The ledger is being remodelled.', expires_at: '2027-03-08T11:20:44Z',
   changes: [
     { kind: 'entity', artifact_id: 'APP@1.a', name: 'Settlement', rejected_as: 'change' },
@@ -25,6 +25,8 @@ let host: HTMLDivElement
 const cleared: string[] = []
 
 const taken = { notice_dismissed: true }
+/** What the list answers: the notices, and whether a dismissed one still has promotions to take back. */
+const listed: { items: readonly ChangeNotice[], takeBackLeft: boolean } = { items: [NOTICE], takeBackLeft: false }
 
 const repository = {
   takeBackPromotions: (id: string, { dryRun }: { dryRun: boolean }) => Effect.succeed({
@@ -36,11 +38,14 @@ const repository = {
       stand_ins_removed: [], not_restored: [], removed_from_enterprise_checkout: true,
     }],
   }),
-  listChangeNotices: () => Effect.succeed({ items: [NOTICE], next_cursor: null, total: 1 }),
+  listChangeNotices: () => Effect.sync(() => {
+    const items = listed.items.map((one) => (cleared.includes(one.notice_id) ? { ...one, shown: false } : one))
+    return { items: items.filter((one) => one.shown || listed.takeBackLeft), next_cursor: null, total: items.length }
+  }),
   clearChangeNotice: (id: string) => Effect.sync(() => { cleared.push(id); return NOTICE }),
 } as unknown as ReviewRepository
 
-const settle = async (): Promise<void> => { for (let i = 0; i < 4; i += 1) await nextTick() }
+const settle = async (): Promise<void> => { for (let i = 0; i < 8; i += 1) await nextTick() }
 
 const mounted = async (): Promise<HTMLElement> => {
   host = document.createElement('div')
@@ -52,7 +57,9 @@ const mounted = async (): Promise<HTMLElement> => {
   return host
 }
 
-afterEach(() => { app?.unmount(); app = null; host.remove(); cleared.length = 0; taken.notice_dismissed = true })
+afterEach(() => { app?.unmount(); app = null; host.remove(); cleared.length = 0; taken.notice_dismissed = true
+  listed.items = [NOTICE]; listed.takeBackLeft = false
+})
 
 describe('the notice of a rejection', () => {
   it('says who rejected what, why, and when the notice goes', async () => {
@@ -64,6 +71,28 @@ describe('the notice of a rejection', () => {
     expect(shown).toContain('Changes: Settlement')
     expect(shown).toContain('Promotions: Card flow')
     expect(shown).toContain('This notice goes on 2027-03-08.')
+  })
+
+  it('says that dismissing it leaves its promotions to be taken back', async () => {
+    const shown = await mounted()
+
+    expect(shown.querySelector('[data-testid="change-notice-take-back-stays"]')?.textContent)
+      .toContain('its promotions can still be taken back here')
+  })
+
+  it('stays listed once dismissed while its promotions can be taken back, with nothing left to dismiss', async () => {
+    listed.takeBackLeft = true
+    const shown = await mounted()
+
+    shown.querySelector<HTMLButtonElement>('.change-notice__dismiss')!.click()
+    await settle()
+
+    expect(cleared).toEqual([NOTICE.notice_id])
+    expect(shown.querySelector('[data-testid="change-notice"]')).not.toBeNull()
+    expect(shown.textContent).toContain('dismissed or expired')
+    expect(shown.textContent).toContain('This notice is no longer shown; its promotions can still be taken back.')
+    expect(shown.querySelector('.change-notice__dismiss')).toBeNull()
+    expect(shown.querySelector('[data-testid="take-back-ask"]')).not.toBeNull()
   })
 
   it('is dismissed for the engagement and leaves the page', async () => {
