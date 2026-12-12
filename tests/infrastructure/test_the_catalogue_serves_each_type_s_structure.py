@@ -57,7 +57,7 @@ def test_the_route_serves_a_declared_type_s_rules(client: TestClient) -> None:
 
 @pytest.mark.parametrize(("name", "offered"), [
     ("archimate-application", {
-        "direction": "top_to_bottom", "type_markers": "icons", "layer_boxes": "automatic", "type_boxes": "automatic",
+        "direction": "top_to_bottom", "type_markers": "icons", "layer_boxes": "automatic", "type_boxes": "own",
     }),
     ("c4-container", {"direction": "left_to_right", "node_descriptions": "hidden"}),
     ("activity", {}),
