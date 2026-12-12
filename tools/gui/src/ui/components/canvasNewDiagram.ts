@@ -38,14 +38,13 @@ export const useNewDiagram = (): OpenNewDiagram | null => inject(newDiagramKey, 
 
 /**
  * The entry on a structure canvas: *offered* is a menu with the entry after its own, where the host shows the
- * form — the menu a right-click opens, not the one a "+" or a key opens to add at a place, which lists only what
- * may be added there; *taken* answers whether an entry chosen was this one, and then opens the form on what
- * *seed* names.
+ * form — every menu an opener shows, whether a right-click, a key, a "+" or a click opened it (`useCanvasMenus`);
+ * *taken* answers whether an entry chosen was this one, and then opens the form on what *seed* names.
  */
 export function useMenuNewDiagram(seed: () => readonly string[], close: () => void) {
   const open = useNewDiagram()
-  const offered = <M extends { readonly entries: readonly AddEntry[] }>(menu: M | null): M | null =>
-    (menu && open ? { ...menu, entries: [...menu.entries, NEW_DIAGRAM_ENTRY] } : menu)
+  const offered = <M extends { readonly entries: readonly AddEntry[] }>(menu: M): M =>
+    (open ? { ...menu, entries: [...menu.entries, NEW_DIAGRAM_ENTRY] } : menu)
   const taken = (entry: AddEntry): boolean => {
     if (entry !== NEW_DIAGRAM_ENTRY) return false
     close()

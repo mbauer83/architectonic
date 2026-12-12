@@ -54,8 +54,9 @@ test('a "+" on a flow offers the step kinds and inserts in its own lane, named i
   await expect(plus).toBeVisible()
   await plus.click()
   await expect(menu(page)).toContainText(/In .*, after ‘Drag a link/i)
+  // The "+" opens the menu every opener shows: the kinds that fit there, then a new diagram (B212).
   await expect(menu(page).getByRole('menuitem')).toHaveText([/Action/, /Decision/, /Switch/, /Fork/, /Object node/,
-    /Note on/])
+    /Note on/, /New diagram…/])
   await page.screenshot({ path: 'test-results/ac-3-plus.png' })
 
   await menu(page).getByRole('menuitem', { name: /Action/ }).click()

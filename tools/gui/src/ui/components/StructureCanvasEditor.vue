@@ -79,9 +79,9 @@ const step = (commands: readonly PartCommand[], names: string | null, tells: str
   if (names) selection.name(names, commands.length > 0)
   if (tells) notice(tells, commands)
 }
-const menus = useCanvasMenus(step, session.newDiagram, session.judgeEntries)
 const beyond = useMenuNewDiagram(
   () => representedBy(session.content.value, selection.selected.value), () => menus.close())
+const menus = useCanvasMenus(step, session.newDiagram, session.judgeEntries, beyond.offered)
 const menuAt = (where: CanvasWhere) =>
   (canvas.value && context.value ? canvas.value.menuAt(where, context.value) : null)
 
@@ -98,11 +98,10 @@ const onContextMenu = (event: MouseEvent) => {
   const where = picture.whereAt(event.clientX, event.clientY)
   const pressed = [picture.partUnder(event.clientX, event.clientY)?.node, where.place?.node]
   if (opensSelectionMenu(selection.selected.value, pressed)) {
-    const together = beyond.offered(keys.selectionMenu())
+    const together = keys.selectionMenu()
     if (together) return menus.show(event.clientX, event.clientY, together)
   }
-  const here = beyond.offered(menuAt(where))
-  if (here) menus.show(event.clientX, event.clientY, here)
+  openMenuAt(event.clientX, event.clientY, where)
 }
 /** A click selects what is under it (`Shift`/`Ctrl` adds, a part inside a node such as a card's row, DT-16); on the
  * paper it clears; on an empty picture it opens the menu (SQ-1: "click to add one"). */

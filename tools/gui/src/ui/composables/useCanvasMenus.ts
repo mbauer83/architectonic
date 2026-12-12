@@ -48,7 +48,16 @@ export type ApplyStep = (commands: readonly PartCommand[], names: string | null,
 /** A new diagram of a type, named as typed, created at Save: the placeholder its parts name it by until then. */
 export type NewDiagram = (name: string, diagramType: string) => LinkedDiagram
 
-export function useCanvasMenus(apply: ApplyStep, newDiagram: NewDiagram, judge: JudgeEntries | null = null) {
+/** What every menu an opener shows carries beyond the place's own entries (`canvasNewDiagram.ts`). */
+export type MenuBeyond = (menu: OpenMenu) => OpenMenu
+
+/**
+ * *beyond* is applied to every menu an opener shows — a right-click, a key, a "+", a click on an empty picture — so
+ * no opener offers less than another; what an entry leads to (`follow`) is that entry's and is shown as it is.
+ */
+export function useCanvasMenus(
+  apply: ApplyStep, newDiagram: NewDiagram, judge: JudgeEntries | null = null, beyond: MenuBeyond = (menu) => menu,
+) {
   const open = shallowRef<OpenAtPointer | null>(null)
   const close = () => { open.value = null }
   const at = (): { x: number; y: number } => ({ x: open.value?.x ?? 0, y: open.value?.y ?? 0 })
@@ -63,14 +72,16 @@ export function useCanvasMenus(apply: ApplyStep, newDiagram: NewDiagram, judge: 
     })
     open.value = { x: opened.x, y: opened.y, menu: { ...menu, entries } }
   }
-  const show = (x: number, y: number, menu: OpenMenu) => {
+  const display = (x: number, y: number, menu: OpenMenu) => {
     const opened = { x, y, menu }
     open.value = opened
     if (menu.judgedBy?.length) void judging(opened, menu, menu.judgedBy)
   }
+  /** Open a menu where an opener asks for it. */
+  const show = (x: number, y: number, menu: OpenMenu) => display(x, y, beyond(menu))
   /** Open what an entry leads to, where the pointer is. */
   const follow = (x: number, y: number, next: MenuFollow) => {
-    if ('menu' in next) return show(x, y, next.menu)
+    if ('menu' in next) return display(x, y, next.menu)
     open.value = { x, y, ...next }
   }
 

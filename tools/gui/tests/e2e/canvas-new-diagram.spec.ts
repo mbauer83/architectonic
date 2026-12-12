@@ -118,3 +118,37 @@ test('a structure canvas offers it after its own entries, on the type it draws',
   await expect(dialog).toHaveCount(0)
   await expect(page.getByTestId('structure-changes')).toHaveText('No changes')
 })
+
+// The keyboard opens the same menus the pointer does, and they offer the same entries: one menu model, whatever
+// opened it.
+test('the menu the keyboard opens on the diagram canvas offers it as the right-click menu does', async ({ page }) => {
+  await page.goto(`/diagrams/${encodeURIComponent(drawn)}`)
+  await page.getByTestId('diagram-edit').click()
+  const canvas = page.getByTestId('layout-lab-canvas')
+  await expect(canvas.locator('g.lab-element').first()).toBeVisible({ timeout: 30_000 })
+
+  for (const key of ['Shift+F10', 'ContextMenu']) {
+    await grip(canvas, alpha).click()
+    await page.keyboard.press(key)
+    await expect(page.getByRole('menuitem', { name: /^New diagram…/ }), key).toBeVisible()
+    await page.keyboard.press('Escape')
+  }
+})
+
+test('the menus the keyboard opens on a structure canvas offer it after their own entries', async ({ page }) => {
+  await page.goto(`/diagrams/${encodeURIComponent(sequence.id())}`)
+  await expect(page.locator('.svg-wrap svg')).toBeVisible({ timeout: 30_000 })
+  await page.getByTestId('diagram-edit').click()
+  const editor = page.getByTestId('structure-canvas-editor')
+  await expect(editor).toHaveAttribute('data-ready', 'true', { timeout: 30_000 })
+
+  for (const key of ['Shift+F10', 'ContextMenu', 'n']) {
+    await editor.locator('g.participant-head[data-qualified-name="queue"]').first().click()
+    await page.keyboard.press(key)
+    const entries = page.getByRole('menuitem')
+    await expect(entries.last(), key).toHaveText(/New diagram…/)
+    await page.keyboard.press('Escape')
+    await expect(entries).toHaveCount(0)
+  }
+  await expect(page.getByTestId('structure-changes')).toHaveText('No changes')
+})
