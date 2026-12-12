@@ -19,8 +19,8 @@ kbd {
   font: 10px ui-monospace, monospace; padding: 0 4px; margin-left: 4px; border: 1px solid var(--border-strong);
   border-bottom-width: 2px; border-radius: 3px; background: var(--surface);
 }
-.ending { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
-.none { color: var(--accent-strong); padding: 3px 8px; }
+.ending { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; }
+.none { color: var(--accent-strong); padding: 3px 8px; white-space: nowrap; }
 .changes { position: relative; }
 .summary {
   background: none; border: none; cursor: pointer; padding: 3px 8px; border-radius: 5px; color: var(--accent-strong);
@@ -36,7 +36,7 @@ kbd {
 }
 @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
 .err { color: var(--danger-strong); }
-.saved { color: var(--text-2); }
+.saved { color: var(--text-2); white-space: nowrap; }
 .saving { display: inline-flex; align-items: center; gap: 6px; color: var(--accent-strong); }
 .spinner {
   width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--accent-ring);
