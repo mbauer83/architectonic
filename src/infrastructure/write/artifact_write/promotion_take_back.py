@@ -194,8 +194,8 @@ def take_back_promotions(
 
 def _errors(act: Act) -> list[str]:
     return [
-        *collect_verification_errors(act.engagement_root, include_diagrams=True),
-        *collect_verification_errors(act.enterprise_root, include_diagrams=True),
+        *collect_verification_errors(act.engagement_root, include_diagrams=True, within_the_repository=True),
+        *collect_verification_errors(act.enterprise_root, include_diagrams=True, within_the_repository=True),
     ]
 
 

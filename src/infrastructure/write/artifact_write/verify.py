@@ -183,8 +183,13 @@ def _repository_previewed(support_repo_root: Path | None) -> Path | None:
     return live_root_of_a_single_write(support_repo_root) or support_repo_root
 
 
-def collect_verification_errors(repo_root: Path, *, include_diagrams: bool = False) -> list[str]:
-    """Build a verifier for *repo_root* and return formatted ``CODE: message (location)`` error strings."""
+def collect_verification_errors(
+    repo_root: Path, *, include_diagrams: bool = False, within_the_repository: bool = False,
+) -> list[str]:
+    """Build a verifier for *repo_root* and return formatted ``CODE: message (location)`` error strings.
+
+    With `within_the_repository`, a location is spelled from the repository's root, for an answer that goes
+    to a caller who has no business knowing where the serving machine keeps it."""
     from src.application.candidate_repository import committed_repository  # noqa: PLC0415
     from src.application.verification.artifact_verifier_registry import ArtifactRegistry  # noqa: PLC0415
     from src.infrastructure.artifact_index import shared_artifact_index  # noqa: PLC0415
@@ -198,8 +203,17 @@ def collect_verification_errors(repo_root: Path, *, include_diagrams: bool = Fal
         committed_repo=committed_repo,
     )
     return [
-        f"{i.code}: {i.message} ({i.location})"
+        f"{i.code}: {_said(i.message, repo_root, within_the_repository)} "
+        f"({_said(str(i.location), repo_root, within_the_repository)})"
         for r in verifier.verify_all(repo_root, include_diagrams=include_diagrams)
         for i in r.issues
         if i.severity == "error"
     ]
+
+
+def _said(text: str, repo_root: Path, within_the_repository: bool) -> str:
+    if not within_the_repository:
+        return text
+    for root in dict.fromkeys((str(repo_root.resolve()), str(repo_root))):
+        text = text.replace(root + "/", "").replace(root, ".")
+    return text

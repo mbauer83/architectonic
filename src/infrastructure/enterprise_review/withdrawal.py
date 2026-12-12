@@ -112,7 +112,8 @@ def _take_back(repo: ArtifactRepository, withdrawn: WithdrawnBranch, answer: Wit
     except Exception as exc:  # noqa: BLE001 — the branch is gone whatever happens here; the answer says what is left
         logger.exception("Could not take back the promotions of withdrawn branch %s", withdrawn.branch)
         answer.not_taken_back.extend(
-            {"artifact_id": one["artifact_id"], "reason": f"taking it back failed: {exc}"}
+            {"artifact_id": one["artifact_id"], "reason": f"taking it back failed ({type(exc).__name__}); the "
+             "server's log has the detail, and the promotion can be taken back from its notice"}
             for one in answer.promotions_to_take_back
         )
         return
