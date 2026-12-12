@@ -45,6 +45,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from src.application.exchange.document import ExchangeModel  # noqa: E402
 from src.infrastructure.exchange.archimate_model_exchange import ArchimateModelExchangeWriter  # noqa: E402
+from tools.quality import local_paths_in_answers  # noqa: E402
 from tools.quality.fixture_backend import FixtureBackend, fixture_backend  # noqa: E402
 from tools.quality.fixture_workspace import REGISTER_TABLE  # noqa: E402
 
@@ -812,6 +813,7 @@ def walk(
     context = Context(backend=backend)
     answered: list[str] = []
     failures: list[str] = []
+    roots = local_paths_in_answers.serving_machine_roots(backend.workspace)
 
     for step in steps:
         try:
@@ -830,6 +832,8 @@ def walk(
         if status not in step.expect:
             failures.append(f"{step.operation_id}: {step.method} {path} -> {status}, body={payload!r}")
             continue
+        if (named := local_paths_in_answers.finding(step.operation_id, json.dumps(payload), roots)):
+            failures.append(named)
 
         if step.must_have_written and isinstance(payload, dict) and payload.get("wrote") is False:
             issues = (payload.get("verification") or {}).get("issues") or payload

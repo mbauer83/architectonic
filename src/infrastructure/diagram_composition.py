@@ -322,9 +322,10 @@ def render_composition(
 
 def source_and_layout_to_store(
     artifact_id: str, body: DiagramReplacement, composed: RenderedComposition,
-    repo_root: Path, ontology: DeclaresElementKinds, repo: Any,
+    repo_root: Path, ontology: DeclaresElementKinds, repo: Any, warnings: list[str],
 ) -> tuple[str, dict[str, object] | None]:
-    """*body*'s whole layout, or its patch applied to the stored one and pruned to the new membership."""
+    """*body*'s whole layout, or its patch applied to the stored one and pruned to the new membership, with
+    what the pruning took named in *warnings*."""
     if body.layout_patch is not None and body.layout is not None:
         raise ValueError("State either layout or layout_patch, not both.")
     if body.layout_patch is None and not body.layout_automatic and (body.layout is not None or not body.refit):
@@ -341,7 +342,7 @@ def source_and_layout_to_store(
         patch["boxes"] = {**patch["boxes"], **dict.fromkeys(refit)} if placed else dict.fromkeys(refit)
     return reconciled_source_and_layout(
         before, composed.statements(body), composed.puml, LayoutChange(patch, automatic=body.layout_automatic),
-        repo_root=repo_root, ontology=ontology,
+        repo_root=repo_root, ontology=ontology, warnings=warnings,
     )
 
 
@@ -377,7 +378,7 @@ def replace_diagram(
             identified, repo=repo, repo_root=repo_root, stored_options=stored_options, switches_from=stored_options,
         )
         source, layout = source_and_layout_to_store(
-            artifact_id, identified, composed, root, catalogs.ontology, live_repo,
+            artifact_id, identified, composed, root, catalogs.ontology, live_repo, left,
         )
         written = edit_diagram(
             assert_write_root=assert_engagement_write_root, repo_root=repo_root, verifier=verifier,

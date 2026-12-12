@@ -34,6 +34,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from tools.mcp._answers import decoded, error_text, refusal, rows_of, text_of  # noqa: E402
+from tools.quality import local_paths_in_answers  # noqa: E402
 from tools.quality.fixture_workspace import REGISTER_TABLE, FixtureWorkspace  # noqa: E402
 
 #: The repository write mount.
@@ -1042,6 +1043,7 @@ async def walk(
     """
     invoked: list[str] = []
     failures: list[str] = []
+    roots = local_paths_in_answers.serving_machine_roots(context.workspace)
 
     for call in calls:
         try:
@@ -1079,6 +1081,8 @@ async def walk(
         if not text.strip():
             failures.append(f"{call.tool}: TOOL empty answer")
             continue
+        if (named := local_paths_in_answers.finding(call.tool, text, roots)) is not None:
+            failures.append(named)
         try:
             payload = decoded(text)
         except Exception as exc:  # noqa: BLE001 - a YAML error is the answer being undecodable

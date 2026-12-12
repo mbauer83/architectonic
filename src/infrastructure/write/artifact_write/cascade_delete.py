@@ -10,6 +10,7 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 
 from src.application.repo_path_helpers import all_model_roots, diagram_source_root, docs_root
+from src.application.verification._issue_serialization import diagnostic_text
 from src.domain.diagrams.recorded_references import grouping_member_ids
 from src.domain.repository.artifact_location import model_file_kind
 from src.infrastructure.mutation_adapters import run_git
@@ -219,9 +220,17 @@ def _cascade_apply(repo_root: Path, project_slug: str, preflight: dict) -> dict:
         _git(["rm", "-f", rel])
         staged.append(rel)
 
+    def _told(said: list[str]) -> list[str]:
+        """What the cascade heard, as its answer tells it: this envelope is the answer of every surface, so
+        a place inside the repository is named relative to it here."""
+        return [diagnostic_text(one, (repo_root,)) for one in said]
+
     def _failure(errors: list[str]) -> dict:
         rollback_cascade(backups, repo_root)
-        return {"project": project_slug, "dry_run": False, "applied": False, "errors": errors, "warnings": warnings}
+        return {
+            "project": project_slug, "dry_run": False, "applied": False,
+            "errors": _told(errors), "warnings": _told(warnings),
+        }
 
     try:
         _stage_deletions(preflight, repo_root, _rm)
@@ -252,7 +261,7 @@ def _cascade_apply(repo_root: Path, project_slug: str, preflight: dict) -> dict:
 
     return {
         "project": project_slug, "dry_run": False, "applied": True,
-        "staged_paths": staged, "warnings": warnings,
+        "staged_paths": staged, "warnings": _told(warnings),
         "owned_deleted": len(preflight["owned"]["entities"]) + len(preflight["owned"]["connections"]),
         "foreign_connections_deleted": len(preflight["foreign"]["connections"]),
         "diagrams_updated": len(preflight["foreign"]["diagrams"]),

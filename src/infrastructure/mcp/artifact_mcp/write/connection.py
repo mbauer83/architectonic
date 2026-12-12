@@ -127,9 +127,9 @@ def _add_connection_impl(
     if gar_artifact_id:
         out["gar_artifact_id"] = gar_artifact_id
         out["original_target"] = target_entity
-    all_warnings = warnings + list(result.warnings or [])
-    if all_warnings:
-        out["warnings"] = all_warnings
+    said = out.get("warnings")
+    if warnings:
+        out["warnings"] = [*warnings, *(said if isinstance(said, list) else [])]
     return out
 
 

@@ -64,6 +64,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from tools.quality import local_paths_in_answers  # noqa: E402
 from tools.quality.fixture_backend import FixtureBackend, fixture_backend  # noqa: E402
 
 #: The diagram kind the palette steps ask about. A shipped kind rather than a discovered one: what these
@@ -332,6 +333,7 @@ def walk(backend: FixtureBackend) -> tuple[list[str], list[str]]:
     """Request every declared read. Returns (operations that answered 200, failures)."""
     answered: list[str] = []
     failures: list[str] = []
+    roots = local_paths_in_answers.serving_machine_roots(backend.workspace)
     for step in READ_STEPS:
         try:
             path = step.path(backend)
@@ -342,6 +344,8 @@ def walk(backend: FixtureBackend) -> tuple[list[str], list[str]]:
         if status != 200:
             failures.append(f"{step.operation_id}: GET {path} -> {status}, body={payload!r}")
             continue
+        if (named := local_paths_in_answers.finding(step.operation_id, json.dumps(payload), roots)):
+            failures.append(named)
         answered.append(step.operation_id)
     return answered, failures
 

@@ -111,8 +111,9 @@ def drawn_with_layout(
         svg, warnings = render_puml_svg(source, repo_root, diagram_type, finishing=unlaid)
         return SessionPicture(svg, warnings, None)
     ontology = catalogs.ontology
+    # A picture of a session stores nothing, so what its layout leaves out is the save's to say.
     source, layout = reconciled_source_and_layout(
-        stored, statements, source, change, repo_root=repo_root, ontology=ontology,
+        stored, statements, source, change, repo_root=repo_root, ontology=ontology, warnings=[],
     )
     stated = read_layout(layout)
     svg, warnings = render_puml_svg(

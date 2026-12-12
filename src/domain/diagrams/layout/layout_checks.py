@@ -56,6 +56,23 @@ class EntriesNamingNothing:
     def any(self) -> bool:
         return bool(self.elements or self.boxes or self.rules or self.relations or self.stacked)
 
+    def named(self) -> str:
+        """The keys a write takes out of the layout, by what each named. Without the rule keys: a rule
+        nothing satisfies keeps its entry (`pruned_to`)."""
+        return "; ".join(
+            f"{kind} {', '.join(keys)}"
+            for kind, keys in (
+                ("element", self.elements), ("box", self.boxes),
+                ("relation", self.relations), ("stacked entry", self.stacked),
+            )
+            if keys
+        )
+
+    def said_as_dropped(self) -> str | None:
+        """The one sentence a write answers for entries it took out of a stored layout, or None for none."""
+        named = self.named()
+        return f"Dropped from the layout, as the diagram no longer holds them: {named}." if named else None
+
 
 class NamesWhatIsNotHeld(ValueError):
     """A stated layout names what the diagram does not hold; nothing is written.

@@ -28,7 +28,7 @@ from src.domain.diagrams.authored_groupings import (
     with_grouping_ids,
 )
 from src.domain.diagrams.layout.layout_block import layout_as_written, read_layout
-from src.domain.diagrams.layout.layout_checks import EntriesNamingNothing, NamesWhatIsNotHeld, pruned_to
+from src.domain.diagrams.layout.layout_checks import NamesWhatIsNotHeld, pruned_to
 
 from .diagram_references import diagram_entities_are_authoritative
 from .types import SyncDiagramToModelResult
@@ -55,18 +55,6 @@ def identified_groupings(
     if problems := check_groupings(identified):
         raise ValueError(" ".join(problems))
     return identified
-
-
-def _named(dangling: EntriesNamingNothing) -> str:
-    parts = [
-        f"{kind} {', '.join(keys)}"
-        for kind, keys in (
-            ("element", dangling.elements), ("box", dangling.boxes),
-            ("relation", dangling.relations), ("stacked entry", dangling.stacked),
-        )
-        if keys
-    ]
-    return "; ".join(parts)
 
 
 def _arranged_on_canvas(verifier: ArtifactVerifier, diagram_type: str) -> bool:
@@ -127,11 +115,10 @@ def layout_for_write(
             authored_groupings=authored_groupings, bindings=bindings,
         ),
     )
-    dropped = EntriesNamingNothing(dangling.elements, dangling.boxes, (), dangling.relations, dangling.stacked)
-    if dropped.any() and stated is not None:
-        raise NamesWhatIsNotHeld(f"The layout names what this diagram does not hold: {_named(dropped)}.")
-    if dropped.any():
-        warnings.append(f"Dropped from the layout, as the diagram no longer holds them: {_named(dropped)}.")
+    if (dropped := dangling.said_as_dropped()) is not None and stated is not None:
+        raise NamesWhatIsNotHeld(f"The layout names what this diagram does not hold: {dangling.named()}.")
+    if dropped is not None:
+        warnings.append(dropped)
     return layout_as_written(kept) or None
 
 

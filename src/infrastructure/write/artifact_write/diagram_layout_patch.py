@@ -18,12 +18,13 @@ elsewhere: each entry carries what it was read as. Intents are compiled and writ
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 from src.application.modeling.diagram_layout_statement import DeclaresElementKinds, projected_geometry_of
 from src.application.modeling.diagram_revision import refuse_a_stale_write
+from src.application.verification._issue_serialization import diagnostic_text
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.domain.diagrams.diagram_type_field import diagram_type_of
 from src.domain.diagrams.layout.laid_out_diagram import ProjectedGeometry
@@ -54,12 +55,14 @@ class LayoutPatchResult:
     #: What the write's box switches did, where it turned any: an automatic box removed by its rule key.
     boxes: BoxSwitching | None = None
 
-    def as_answer(self, *, with_patch: bool) -> dict[str, object]:
-        """What REST and MCP answer for it; the patch only for a caller that did not state it."""
+    def as_answer(self, *, with_patch: bool, roots: Sequence[Path]) -> dict[str, object]:
+        """What REST and MCP answer for it; the patch only for a caller that did not state it. What the
+        write said is told as every write answer tells it: a place inside *roots* relative to them."""
         write = self.write
         return {
-            "artifact_id": write.artifact_id, "wrote": write.wrote, "warnings": list(write.warnings),
-            "errors": write.error_messages, "layout": self.layout,
+            "artifact_id": write.artifact_id, "wrote": write.wrote,
+            "warnings": [diagnostic_text(warning, roots) for warning in write.warnings],
+            "errors": [diagnostic_text(message, roots) for message in write.error_messages], "layout": self.layout,
             **({"patch": dict(self.patch)} if with_patch else {}),
             **({"authored_groupings": self.groupings} if self.groupings is not None else {}),
             **(self.boxes.answer() if self.boxes is not None else {}),
@@ -68,13 +71,14 @@ class LayoutPatchResult:
 
 def reconciled_layout(
     *, stored: object, patch: Mapping[str, object], identities: DiagramIdentities,
-    place_members: Callable[[Layout], Layout] | None = None, taken_over: Layout | None = None,
+    warnings: list[str], place_members: Callable[[Layout], Layout] | None = None, taken_over: Layout | None = None,
 ) -> dict[str, object]:
     """The layout a diagram write stores when what the diagram holds changes in the same write (D12).
 
     The stored layout with the editor's patch applied — each entry checked against what the editor read —
     less every entry naming what the diagram no longer holds: placed instances keep their places, removed
-    ones and their routes go. Unstated boxes are fitted round their members when the picture is composed.
+    ones and their routes go, each named in *warnings*. Unstated boxes are fitted round their members when the
+    picture is composed.
     Raises `LayoutConflict` or `MalformedLayout` (a ValueError) for a patch that cannot apply. *taken_over*,
     where given, is what the patch applies to instead — the picture written down whole — while each entry is
     still checked against what was read, *stored*.
@@ -82,15 +86,21 @@ def reconciled_layout(
     read = read_layout(stored) if isinstance(stored, Mapping) and stored else Layout()
     base = taken_over if taken_over is not None else read
     return layout_as_written(matched_to(patched(base, read_layout_patch(patch), stored=read), identities,
-                                        place_members))
+                                        place_members, warnings))
 
 
 def matched_to(
     layout: Layout, identities: DiagramIdentities, place_members: Callable[[Layout], Layout] | None,
+    warnings: list[str],
 ) -> Layout:
     """*layout* less every entry naming what the diagram no longer holds, then — where it still states
-    something — handed to *place_members* to place what appeared and fit the boxes it does not state."""
-    kept, _dropped = pruned_to(layout, identities)
+    something — handed to *place_members* to place what appeared and fit the boxes it does not state.
+
+    What went is named in *warnings*, in the sentence every write uses for it (`said_as_dropped`): the
+    write that follows is handed a layout already cut down, so it has nothing left to report."""
+    kept, dropped = pruned_to(layout, identities)
+    if (said := dropped.said_as_dropped()) is not None:
+        warnings.append(said)
     if place_members is not None and not kept.states_nothing():
         kept = place_members(kept)
     return kept

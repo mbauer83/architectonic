@@ -40,13 +40,14 @@ def _states_a_place(patch: Mapping[str, object]) -> bool:
 
 def reconciled_source_and_layout(
     stored: Mapping[str, object], statements: Mapping[str, object], source: str, change: LayoutChange, *,
-    repo_root: Path, ontology: DeclaresElementKinds,
+    repo_root: Path, ontology: DeclaresElementKinds, warnings: list[str],
 ) -> tuple[str, dict[str, object]]:
     """The source to store and the layout block the diagram *statements* describe is drawn from, after *change*.
 
     *stored* is the diagram's frontmatter as stored and *source* the body generated for *statements*. Raises
     `LayoutConflict` or `MalformedLayout` for a patch that cannot apply, and `NotDrawn` where a picture has to
-    be read and cannot be.
+    be read and cannot be. An entry of the stored layout that names what *statements* no longer hold is left
+    out and named in *warnings*.
     """
     base = {} if change.automatic else stored.get(LAYOUT_KEY) or {}
     taken_over = first_layout_of(source, statements, repo_root, ontology) if not base and _states_a_place(
@@ -74,6 +75,6 @@ def reconciled_source_and_layout(
 
     layout = reconciled_layout(
         stored=base, patch=change.patch, identities=identities, place_members=place if changed else None,
-        taken_over=taken_over,
+        taken_over=taken_over, warnings=warnings,
     )
     return placed_source, layout

@@ -173,10 +173,10 @@ def artifact_arrange_diagram(
         if patch is not None:
             return patch_diagram_layout(
                 patch=patch.stated(), base_revision=base_revision, **common,
-            ).as_answer(with_patch=True)
+            ).as_answer(with_patch=True, roots=roots)
         return arrange_diagram(
             stated=stated_intents(intents or []), store=repo_cached(key), **common,
-        ).as_answer(with_patch=True)
+        ).as_answer(with_patch=True, roots=roots)
     finally:
         mutation_context.finalize()
 

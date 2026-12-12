@@ -288,4 +288,4 @@ def _written_layout(
         raise drawn_by_hand(refused) from refused
     except (MalformedLayout, ValueError) as refusal:
         raise HTTPException(400, str(refusal)) from refusal
-    return result.as_answer(with_patch=with_patch)
+    return result.as_answer(with_patch=with_patch, roots=s.configured_roots())

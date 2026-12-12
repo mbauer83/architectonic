@@ -17,6 +17,7 @@ diagram's own in the same edit (`automatic_box_removal`) and deletes the one it 
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 from pathlib import Path
 
 from src.application.modeling.diagram_identities import diagram_identities, strings_of
@@ -80,6 +81,7 @@ def arrange_diagram(
         diagram_id=stable_id(str(frontmatter.get("artifact-id", artifact_id))), layout=base, drawn=drawn,
     )
     layout, membership, source = result.layout, None, None
+    left: list[str] = []
     if result.groupings is not None:
         membership = _regenerated(repo_root, store, verifier, artifact_id, frontmatter, result.groupings, own)
         source = membership.puml
@@ -96,7 +98,7 @@ def arrange_diagram(
             )
             return placed
 
-        layout = matched_to(layout, _identities(frontmatter, membership), place)
+        layout = matched_to(layout, _identities(frontmatter, membership), place, left)
     block = layout_as_written(layout)
     write = edit_diagram(
         assert_write_root=assert_write_root, repo_root=repo_root, verifier=verifier,
@@ -107,7 +109,8 @@ def arrange_diagram(
         rendering_options=own.options if own is not None else None,
     )
     return LayoutPatchResult(
-        write, block, patch_between(base, layout, stored=stored),
+        replace(write, warnings=[*write.warnings, *left]) if left else write, block,
+        patch_between(base, layout, stored=stored),
         membership.authored_groupings if membership else None, own.boxes if own is not None else None,
     )
 

@@ -140,6 +140,17 @@ def test_the_answer_names_what_went_from_the_drawings_the_boxes_and_the_layout(
     assert "ledger-again" not in said
 
 
+def test_the_answer_names_no_place_on_the_machine_that_serves_it(repo: Path, books: dict[str, str]) -> None:
+    """The cascade answers in an envelope of its own, which told what the reconcile said as it was said:
+    "Rendered PNG: " and the picture's absolute path on the server."""
+    import json
+
+    answer = _project_deleted(repo)
+
+    assert str(repo) not in json.dumps(answer) and str(repo.resolve()) not in json.dumps(answer), answer["warnings"]
+    assert any("Rendered PNG: diagram-catalog/rendered/" in said for said in answer["warnings"])
+
+
 def test_the_rewritten_diagram_states_no_drawing_of_an_entity_it_does_not_hold(
     repo: Path, books: dict[str, str],
 ) -> None:
