@@ -738,6 +738,13 @@ WRITE_CALLS: tuple[WriteCall, ...] = (
         "scratchpad_delete",
         lambda c: {"artifact_id": c.created["scratchpad"]},
     ),
+    WriteCall(
+        # A plan: the tool's default, which reports what a cleanup would remove and writes nothing. The
+        # fixture's enterprise holds every reference the walk made, so the plan is expected to be empty.
+        "artifact_cleanup_broken_references",
+        lambda _c: {"dry_run": True},
+        mutates=False,
+    ),
     # ── last, because it rebuilds the index everything above just changed ────────────────────────
     WriteCall("artifact_admin_reindex", mutates=False),
 )

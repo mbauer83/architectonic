@@ -15,11 +15,8 @@ from src.application.artifacts.query import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.verification.artifact_verifier_registry import ArtifactRegistry
 from src.infrastructure.artifact_index import shared_artifact_index
-from src.infrastructure.write.artifact_write.cleanup_broken_refs import (
-    cleanup_broken_refs,
-    find_broken_grfs,
-    main,
-)
+from src.infrastructure.write.artifact_write.cleanup_broken_refs import cleanup_broken_refs, find_broken_grfs
+from src.infrastructure.write.artifact_write.cleanup_broken_refs_command import main
 
 # ── helpers ───────────────────────────────────────────────────────────────────
 
