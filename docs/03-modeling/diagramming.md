@@ -293,9 +293,8 @@ them, so it sits beside the zoom rather than below it — the navigation offers 
 logical view, and the logical views as a lookup back. Hosting is derived along ArchiMate's own
 path, `host --assignment--> artifact --realization--> application-component`, where a host is any
 technology-internal active-structure element: a node, a device, system software, equipment or a
-facility. Assignment is the relation to write for a new deployment. Aggregation from a technology
-node is still read on the first hop, so views of models authored while that was the only permitted
-path keep working. There is no relation from a host directly to an application component, so a
+facility. Assignment is the only hosting relation: ArchiMate permits no aggregation from a node to
+an artifact, and neither does the catalogue. There is no relation from a host directly to an application component, so a
 container with no artifact is left out rather than given an invented host.
 
 C4 nodes render their name, and their technology where the element declares one. The description
