@@ -212,7 +212,7 @@ def sync_diagram_to_model(
         )
         return SyncDiagramToModelResult.of(
             write_result, removed_entity_ids=removed_entity_ids, removed_connection_ids=removed_conn_ids,
-            also_warned=[*leaving, *staleness_warnings, not_redrawn(why)],
+            also_warned=[*leaving, *staleness_warnings, not_redrawn(why)], body_kept=True,
         )
 
     puml = generated_body(

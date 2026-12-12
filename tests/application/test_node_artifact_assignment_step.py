@@ -131,3 +131,62 @@ def test_an_already_upgraded_repository_has_nothing_to_retype(tmp_path: Path) ->
 
 def test_the_step_is_registered_and_announced() -> None:
     assert _STEP in [step.id for step in build_registry().steps()]
+
+
+def _second_diagram(root: Path, node: str) -> str:
+    made = mcp.artifact_create_diagram(
+        diagram_type="archimate-technology", name="Hosts only", entity_ids=[node], dry_run=False, repo_root=str(root),
+    )
+    assert made["wrote"], made
+    return str(made["artifact_id"])
+
+
+def _deployment(root: Path) -> Path:
+    return next(d for d in (root / "diagram-catalog" / "diagrams").rglob("*.puml") if "deployment" in d.name)
+
+
+def _kept_as_drawn(diagram: Path) -> None:
+    """The body as an earlier renderer drew it, which the current one reads as written by hand."""
+    text = diagram.read_text(encoding="utf-8")
+    diagram.write_text(text.replace("\n---\n", "\nmanual-layout: true\n---\n", 1), encoding="utf-8")
+
+
+@pytest.mark.parametrize("by_hand", [False, True], ids=["drawn-by-the-product", "kept-as-drawn"])
+def test_the_report_names_each_diagram_showing_a_retyped_pair_and_how_to_draw_it_again(released, by_hand) -> None:
+    """Owner, 2026-12-12: the step retypes and lists, it does not redraw. One diagram shows the pair, one does not;
+    the one showing it is drawn again where the product draws its body, and kept as drawn where it does not."""
+    root, node, _artifact = released
+    elsewhere = _second_diagram(root, node)
+    showing = _deployment(root).name.removesuffix(".puml")
+    if by_hand:
+        _kept_as_drawn(_deployment(root))
+
+    [finding] = NodeArtifactAssignmentStep().detect(FilesystemRepoUpgradeView(root))
+    report = _upgrade(root)
+
+    assert f"Deployment ({showing})" in finding.description
+    assert "Hosts only" not in finding.description and elsewhere not in finding.description
+    [outcome] = [one for one in report.results if one.finding.step_id == _STEP]
+    detail = outcome.detail or ""
+    assert f"Deployment ({showing})" in detail and elsewhere not in detail
+    redraw = ("manual_layout false", "artifact_edit_diagram", "PUT /api/diagrams/{id}", "Draw automatically")
+    assert all(part in detail for part in redraw) == by_hand, detail
+    if by_hand:
+        kept = parse_frontmatter(_deployment(root).read_text(encoding="utf-8"))
+        assert kept.get("manual-layout") is True, "the step lists a body kept as drawn; it does not redraw it"
+
+
+def test_a_diagram_kept_as_drawn_is_drawn_again_as_the_report_says(released) -> None:
+    """The report's MCP route, followed: the body is given up and drawn again for the assignment."""
+    root, _node, _artifact = released
+    _kept_as_drawn(_deployment(root))
+    _upgrade(root)
+    diagram = _deployment(root).name.removesuffix(".puml")
+
+    answer = mcp.artifact_edit_diagram(artifact_id=diagram, manual_layout=False, dry_run=False, repo_root=str(root))
+
+    assert answer["wrote"], answer
+    text = _deployment(root).read_text(encoding="utf-8")
+    assert parse_frontmatter(text).get("manual-layout") is not True
+    assert "archimate-aggregation" not in text and "Aggregation" not in text
+    assert verification_errors(root) == frozenset()

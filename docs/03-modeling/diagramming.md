@@ -842,6 +842,12 @@ the relation it labels. Where two relations fit one alias pair, or none does, it
 it is and names the candidates; set it again with `edge_labels`. See
 [CLI & backend](../reference/cli-and-backend.md) for running an upgrade.
 
+The same upgrade retypes a technology node's aggregation of an artifact, which earlier releases
+permitted, to assignment. An assignment nests the artifact in its node, so the picture of a diagram
+showing such a pair changes when it is drawn again. The upgrade's report names each of these diagrams.
+One whose body is drawn by hand keeps its picture until it is edited with `manual_layout: false`:
+*Draw automatically…* on its page, or `artifact_edit_diagram` over MCP.
+
 An ArchiMate body also stores a copy of the styling the renderer generates: the palette, the glyphs,
 each relationship's line style and the label width. Every edit restates that copy,
 so a diagram nobody has edited since an upgrade that changed any of them keeps drawing the old styling.

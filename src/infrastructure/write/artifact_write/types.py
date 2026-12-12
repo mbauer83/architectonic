@@ -42,11 +42,13 @@ class SyncDiagramToModelResult(WriteResult):
     removed_entity_ids: list[str] = field(default_factory=list)
     removed_connection_ids: list[str] = field(default_factory=list)
     deleted_diagram: bool = False
+    body_kept: bool = False
+    """The body was kept as drawn by hand, its references reconciled; ``wrote`` says only that the file changed."""
 
     @classmethod
     def of(
         cls, written: WriteResult, *, removed_entity_ids: list[str], removed_connection_ids: list[str],
-        also_warned: Sequence[str] = (),
+        also_warned: Sequence[str] = (), body_kept: bool = False,
     ) -> "SyncDiagramToModelResult":
         """The refresh that ended in the write *written*, with what it took off the diagram's record and
         anything it has to say beside the write's own warnings. No refresh deletes a diagram."""
@@ -54,4 +56,5 @@ class SyncDiagramToModelResult(WriteResult):
             wrote=written.wrote, path=written.path, artifact_id=written.artifact_id, content=written.content,
             warnings=[*written.warnings, *also_warned], verification=written.verification,
             removed_entity_ids=removed_entity_ids, removed_connection_ids=removed_connection_ids,
+            body_kept=body_kept,
         )

@@ -66,6 +66,7 @@ def reconcile_diagrams(
             {
                 "artifact_id": diagram_id,
                 "wrote": result.wrote,
+                "body_kept": result.body_kept,
                 "deleted_diagram": result.deleted_diagram,
                 "removed_entity_ids": result.removed_entity_ids,
                 "removed_connection_ids": result.removed_connection_ids,

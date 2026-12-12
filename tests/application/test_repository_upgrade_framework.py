@@ -7,7 +7,7 @@ from pathlib import Path
 
 from src.application.repository_upgrade.apply import apply_repository
 from src.application.repository_upgrade.evaluate import evaluate_repository
-from src.application.repository_upgrade.ports import RepoUpgradeView, RepoUpgradeWriter
+from src.application.repository_upgrade.ports import RepoUpgradeView, RepoUpgradeWriter, RetypedDiagrams
 from src.application.repository_upgrade.registry import FORMAT_CONTRACT_VERSION, StepRegistry
 from src.application.repository_upgrade.workspace import (
     RepoUpgradeTarget,
@@ -140,7 +140,7 @@ def test_apply_is_a_true_no_op_when_already_up_to_date(tmp_path: Path) -> None:
             calls.append("move_file")
             real_writer.move_file(relative_from, relative_to)
 
-        def retype_connection(self, source: str, target: str, from_type: str, to_type: str) -> tuple[str, ...]:
+        def retype_connection(self, source: str, target: str, from_type: str, to_type: str) -> RetypedDiagrams:
             calls.append("retype_connection")
             return real_writer.retype_connection(source, target, from_type, to_type)
 

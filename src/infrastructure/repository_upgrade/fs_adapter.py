@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+from src.application.repository_upgrade.ports import RetypedDiagrams
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.application.verification.artifact_verifier_registry import ArtifactRegistry
 from src.infrastructure.app_bootstrap import shipped_runtime_catalogs
@@ -84,7 +85,7 @@ class FilesystemRepoUpgradeWriter:
         source.replace(destination)
         prune_empty_parents(source.parent, stop_at=self.root)
 
-    def retype_connection(self, source: str, target: str, from_type: str, to_type: str) -> tuple[str, ...]:
+    def retype_connection(self, source: str, target: str, from_type: str, to_type: str) -> RetypedDiagrams:
         from src.domain.repository.repo_scope import infer_repo_scope  # noqa: PLC0415
         from src.infrastructure.artifact_index import shared_artifact_index  # noqa: PLC0415
         from src.infrastructure.artifact_index.bootstrap import notify_paths_changed  # noqa: PLC0415
@@ -109,7 +110,7 @@ class FilesystemRepoUpgradeWriter:
             assert_write_root=assert_enterprise_write_root if enterprise else assert_engagement_write_root,
             source_entity=source, target_entity=target, from_type=from_type, to_type=to_type,
         )
-        return retyped.drawn_by_hand
+        return RetypedDiagrams(recording=retyped.diagrams, kept_as_drawn=retyped.drawn_by_hand)
 
     def rebuild_index(self) -> None:
         from src.infrastructure.artifact_index.service import ArtifactIndex  # noqa: PLC0415

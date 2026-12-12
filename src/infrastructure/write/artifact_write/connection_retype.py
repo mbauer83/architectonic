@@ -74,7 +74,7 @@ def retype_connection(
         repo_root=repo_root, verifier=verifier, clear_repo_caches=clear_repo_caches, diagram_ids=drawing,
         dry_run=False, reconciled=set(), assert_write_root=assert_write_root,
     ) if drawing else []
-    kept = tuple(str(action["artifact_id"]) for action in actions if not action.get("wrote"))
+    kept = tuple(str(action["artifact_id"]) for action in actions if action.get("body_kept"))
     return Retyped(new, tuple(drawing), kept)
 
 

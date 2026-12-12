@@ -163,6 +163,7 @@ def refresh_diagram(
         )
         return SyncDiagramToModelResult.of(
             write_result, removed_entity_ids=dropped_entities, removed_connection_ids=dropped_connections,
+            body_kept=keeps_body,
         )
 
     return sync_diagram_to_model(

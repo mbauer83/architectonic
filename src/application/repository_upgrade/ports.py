@@ -7,6 +7,7 @@ surface goes through the same adapter (filesystem in production, in-memory in te
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
@@ -15,6 +16,15 @@ from src.domain.repository.repository_upgrade import AppliedFinding, ScannedSurf
 if TYPE_CHECKING:
     from src.application.runtime_catalogs import RuntimeCatalogs
     from src.application.verification.artifact_verifier_registry import ArtifactRegistry
+
+
+@dataclass(frozen=True)
+class RetypedDiagrams:
+    """The diagrams a retype respelled: each that records the relation, and those of them whose body the product
+    does not draw, which it kept as drawn — they show the old type until drawn again."""
+
+    recording: tuple[str, ...]
+    kept_as_drawn: tuple[str, ...]
 
 
 class RepoUpgradeView(Protocol):
@@ -84,13 +94,14 @@ class RepoUpgradeWriter(Protocol):
         """
         ...
 
-    def retype_connection(self, source: str, target: str, from_type: str, to_type: str) -> tuple[str, ...]:
+    def retype_connection(self, source: str, target: str, from_type: str, to_type: str) -> RetypedDiagrams:
         """Retype the stored relation `source —from_type→ target` to `to_type`, through the product's write
         path: its file re-composed and verified, every diagram recording it respelled and drawn again.
 
         Here because a retype is not text: the relation's id is derived from its type, so the diagrams that
         name it change with it, and only the write path knows every place that names it. Answers the diagrams
-        kept as drawn by hand, which may still draw the old type; raises ValueError where it is refused.
+        that record it and those kept as drawn by hand, which may still draw the old type; raises ValueError
+        where it is refused.
         """
         ...
 

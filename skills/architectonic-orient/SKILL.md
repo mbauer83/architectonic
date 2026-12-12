@@ -65,7 +65,9 @@ the GUI address (`<deployment>/entities/<id>`). A worked answer is in
 An answer that names `arch-repair upgrade --commit` means the repository is in an older format than
 the product reads. The upgrade is a command the operator runs on the deployment, with the backend
 stopped; no tool runs it. Tell the person, and after it ask them to read the upgrade's report: it
-names each step applied, and a diagram a step leaves to be redrawn.
+names each step applied, and a diagram a step leaves to be redrawn. Such a diagram is drawn again by
+editing it with `manual_layout` false (`artifact_edit_diagram`), which gives up its hand-written body:
+ask the person before doing it.
 
 ## Over REST
 
