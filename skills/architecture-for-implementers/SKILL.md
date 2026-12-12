@@ -87,11 +87,22 @@ found, read whatever bears on the change.
    `references/example-story-to-pack.md` starts from a story that names a decision and applies
    two guidelines.
 
+## While building
+
+For each safety requirement on a controller, one test in which two executions overlap: the first is
+given up at its timeout and is still running when the second starts. A requirement that has only
+single-execution tests is not verified.
+
 ## After the change: deviations
 
 Compare what you built with the pack at the model's granularity: components, interfaces, data, the
-relations between them and where they run, not functions or classes. Refactoring inside one
-element is not a deviation. A deviation changes something the model states:
+relations between them and where they run, not functions or classes. Then read once each diagram
+that draws the anchor, the activity and sequence diagrams included, against the build: every step,
+message, guard and note either holds in the code or is a finding. Where they disagree, the code may
+be wrong as well as the diagram. A diagram's sentence that claims a guarantee no element or
+decision of the model carries (one transaction across steps, at most once) is checked like any
+other. Refactoring inside one element is not a deviation. A deviation changes something the model
+states:
 
 - a dependency added, removed or rerouted between modelled elements (a direct call instead of
   through a queue);
