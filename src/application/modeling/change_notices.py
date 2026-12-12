@@ -14,13 +14,28 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Literal
+from typing import Literal, Protocol
 
 from src.application.modeling.review_read import key_row
 from src.application.modeling.review_units import DecidedChange, DecisionRecord
 
 #: How this engagement put a rejected artifact forward: as a recorded change, or by promoting it.
 RejectedAs = Literal["change", "promotion"]
+
+
+class TakeBackSubject(Protocol):
+    """What taking promotions back acts on: a branch tip the promoted artifacts are restored from, and the
+    changes on it that are not going to `main`, each with how this engagement put it forward. A rejection is
+    one (`ChangeNotice`); a working branch withdrawn before any review is the other."""
+
+    @property
+    def subject_id(self) -> str: ...
+
+    @property
+    def tip(self) -> str: ...
+
+    @property
+    def rejected(self) -> tuple[tuple[DecidedChange, RejectedAs], ...]: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,6 +49,15 @@ class ChangeNotice:
     @property
     def notice_id(self) -> str:
         return self.decision.decision_id
+
+    @property
+    def subject_id(self) -> str:
+        return self.notice_id
+
+    @property
+    def tip(self) -> str:
+        """The tip of the rejected branch: what the reviewer decided on."""
+        return self.decision.tip
 
 
 def rejections(

@@ -13,6 +13,7 @@ import type {
   TakeBackOutcomeSchema,
   TakenBackPromotionSchema,
 } from './reviews'
+import type { EnterpriseWithdrawalSchema } from './sync-status'
 
 /**
  * Type-level contract assertions for the review of the enterprise repository and the proposer's notices.
@@ -63,6 +64,12 @@ describe('the review of the enterprise repository', () => {
     >()
     expectTypeOf<SchemaType<typeof TakenBackPromotionSchema>>().toEqualTypeOf<
       Immutable<components['schemas']['TakenBackPromotion']>
+    >()
+  })
+
+  it('decodes a withdrawal and the promotions it takes back', () => {
+    expectTypeOf<SchemaType<typeof EnterpriseWithdrawalSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['EnterpriseWithdrawResponse']>
     >()
   })
 

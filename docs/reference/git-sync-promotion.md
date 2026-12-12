@@ -164,7 +164,12 @@ integration:
   is nothing to discard (never a silent success). A pending discard is an idempotent
   desired-state transition — remote ref deleted, checkout `main`, local branch deleted,
   state cleared — where every already-satisfied step counts as success, so a retry after a
-  partial failure converges.
+  partial failure converges. A promotion among the discarded changes is taken back in the
+  same act: the engagement's original is restored, with its relations, and its reference is
+  removed. The answer names each promotion taken back (`taken_back`) and anything that could
+  not be restored (`not_taken_back`). Called without `confirm`, it names the promotions a
+  discard would take back (`promotions_to_take_back`) and changes nothing; the GUI's Discard dialog lists them
+  before you confirm.
 
 The workflow controls live in the header's **Changes** menu next to the repository status
 chip; each action appears exactly when the sync lifecycle offers it AND the backend's

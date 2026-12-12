@@ -22,6 +22,7 @@ from __future__ import annotations
 
 from typing import Literal
 
+from src.infrastructure.rest.contracts.change_notices import TakenBackPromotion
 from src.infrastructure.rest.contracts.wire_nulls import NullsOmitted
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
@@ -82,15 +83,39 @@ class EnterpriseSubmitResponse(_SyncOutcome):
     review_url: str | None = None
 
 
+class WithdrawnPromotion(NullsOmitted):
+    """A promotion among the changes a withdrawal discards, which it takes back."""
+
+    artifact_id: str
+    kind: str
+    name: str
+
+
+class NotTakenBack(NullsOmitted):
+    """A promotion a withdrawal could not take back, or a relation of one it could not restore, and why."""
+
+    artifact_id: str
+    reason: str
+    relation: str | None = None
+
+
 class EnterpriseWithdrawResponse(_SyncOutcome):
     """The branch whose pending changes were discarded.
 
     Named ``discarded_branch`` rather than ``branch`` because the two carry opposite news — one says
     where the work now lives, the other says what no longer exists — and a caller logging either
     should not have to know which operation it came from to read it correctly.
+
+    A promotion among the discarded changes is taken back in the same act: the engagement's original is
+    restored and its reference removed. ``promotions_to_take_back`` names them — without ``confirm``
+    (answered with ``dry_run``), before anything is done; ``taken_back`` and ``not_taken_back`` say what became of each.
     """
 
     discarded_branch: str
+    dry_run: bool
+    promotions_to_take_back: list[WithdrawnPromotion]
+    taken_back: list[TakenBackPromotion]
+    not_taken_back: list[NotTakenBack]
 
 
 class SyncChangedArtifact(Closed):

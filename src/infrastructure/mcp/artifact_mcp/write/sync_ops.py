@@ -157,31 +157,33 @@ def artifact_submit_for_review(*, dry_run: bool = True) -> dict[str, object]:
 
 
 def artifact_withdraw_changes(*, confirm: bool = False) -> dict[str, object]:
-    """Permanently discard all pending enterprise changes that have not yet been merged.
+    """Permanently discard all pending enterprise changes that have not yet been merged, and take back the
+    promotions among them: each original is restored in the engagement and its reference removed.
 
-    This cannot be undone. Pass confirm=True to confirm. Only the enterprise
-    repository is affected; engagement repository changes are never discarded.
+    This cannot be undone. Without confirm=True the answer names the branch and the promotions a
+    withdrawal would take back, and nothing is done. Engagement repository changes are never discarded.
     """
-    from src.infrastructure.git import enterprise_branch_lifecycle
-    from src.infrastructure.rest.routers.state import maybe_enterprise_root
-
-    if not confirm:
-        return {
-            "ok": False,
-            "error": "Pass confirm=True to confirm discarding all pending enterprise changes.",
-        }
+    from src.infrastructure.enterprise_review.withdrawal import withdraw_enterprise_changes
+    from src.infrastructure.rest.routers.state import maybe_enterprise_root, maybe_get_repo
 
     ent_root = maybe_enterprise_root()
     if ent_root is None:
         return {"ok": False, "error": "Enterprise repository is not configured"}
 
     try:
-        branch = enterprise_branch_lifecycle.abandon_enterprise_branch(ent_root)
-        _settle_the_withdrawn_changes()
+        dry_run = not confirm
+        withdrawn = withdraw_enterprise_changes(maybe_get_repo(), ent_root, dry_run=dry_run)
+        taken_back = len(withdrawn.taken_back)
         return {
             "ok": True,
-            "discarded_branch": branch,
-            "message": "All pending enterprise changes have been discarded.",
+            **withdrawn.row(),
+            "message": (
+                f"Nothing was discarded: pass confirm=True to discard branch '{withdrawn.discarded_branch}'; "
+                f"withdrawing takes back {len(withdrawn.promotions_to_take_back)} promotion(s)."
+                if dry_run else
+                "All pending enterprise changes have been discarded"
+                + (f"; {taken_back} promotion(s) taken back." if taken_back else ".")
+            ),
         }
     except (ValueError, RuntimeError, GitCredentialsRequired) as exc:
         return _failed(exc)
@@ -230,16 +232,11 @@ def register(mcp: MCPServer) -> None:
         title="Withdraw Enterprise Changes",
         description=(
             "Permanently discard all pending enterprise changes (requires confirm=True). "
-            "Only affects the enterprise repository. Cannot be undone."
+            "Promotions among them are taken back: each original is restored in the engagement and its "
+            "reference removed; the answer names each one, and anything it could not restore. "
+            "Without confirm=True it names the promotions that would be taken back and does nothing. "
+            "Cannot be undone."
         ),
         annotations=DESTRUCTIVE_OPEN_WORLD_WRITE,  # deletes the REMOTE review branch
         structured_output=True,
     )
-
-
-def _settle_the_withdrawn_changes() -> None:
-    """The changes the discarded branch was carrying, reconciled where they now stand."""
-    from src.infrastructure.rest.routers.state import maybe_get_repo
-    from src.infrastructure.write.artifact_write.integration_cleanup import settle_after_a_withdrawal
-
-    settle_after_a_withdrawal(maybe_get_repo())

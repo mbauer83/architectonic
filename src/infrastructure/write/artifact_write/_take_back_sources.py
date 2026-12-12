@@ -15,8 +15,8 @@ promotion has no such content: an entity the enterprise already held one like (`
 branch holds the enterprise's entity, and the engagement's own is read from the engagement's history, on the
 commit the reference records.
 
-Which promotions a notice's take-back concerns is answered here too (`rejected_promotions`), once, for the
-act itself and for whoever must leave their references alone meanwhile.
+Which promotions a take-back concerns — a notice's, or a withdrawn branch's — is answered here too
+(`rejected_promotions`), once, for the act itself and for whoever must leave their references alone meanwhile.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from src.application.modeling.change_notices import ChangeNotice
+from src.application.modeling.change_notices import TakeBackSubject
 from src.application.modeling.enterprise_reference import enterprise_target
 from src.application.modeling.promotion_provenance import PromotionProvenance, promotion_provenance
 from src.application.modeling.review_units import DecidedChange
@@ -109,9 +109,9 @@ class RejectedPromotions:
         return (*(one.reference for one in self.added), *(one.reference for one in self.matched))
 
 
-def rejected_promotions(notice: ChangeNotice, held: Mapping[str, EntityRecord]) -> RejectedPromotions:
-    """The rejected promotions of `notice` this engagement can take back, given the references it holds by
-    the enterprise artifact each stands for (`references_by_target`).
+def rejected_promotions(notice: TakeBackSubject, held: Mapping[str, EntityRecord]) -> RejectedPromotions:
+    """The promotions of `notice` (a rejection, or a withdrawn branch) this engagement can take back, given the
+    references it holds by the enterprise artifact each stands for (`references_by_target`).
 
     A promotion that added the artifact is taken back through its reference. A rejected change to an
     artifact the enterprise already held — the artifact itself, or a relation it was given — is a promotion

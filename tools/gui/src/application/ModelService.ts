@@ -148,6 +148,7 @@ export const makeModelService = (repo: ModelRepository) =>
     saveEnterpriseChanges: (body: Parameters<ModelRepository['saveEnterpriseChanges']>[0]) => repo.saveEnterpriseChanges(body),
     submitEnterpriseChanges: () => repo.submitEnterpriseChanges(),
     withdrawEnterpriseChanges: () => repo.withdrawEnterpriseChanges(),
+    previewEnterpriseWithdrawal: () => repo.previewEnterpriseWithdrawal(),
     supplyGitCredential: (body: GitCredentialSupply) => repo.supplyGitCredential(body),
     getChanges: (scope: Parameters<ModelRepository['getChanges']>[0]) => repo.getChanges(scope),
     getMatrixConfig: (id: string) => repo.getMatrixConfig(id),

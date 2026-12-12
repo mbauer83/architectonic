@@ -1,6 +1,8 @@
 import { Schema } from 'effect'
 import type { ModelRepository } from '../../ports/ModelRepository'
-import { GroupListSchema, SyncSaveResultSchema, SyncStatusSchema } from '../../domain/schemas'
+import {
+  EnterpriseWithdrawalSchema, GroupListSchema, SyncSaveResultSchema, SyncStatusSchema,
+} from '../../domain/schemas'
 import { SyncChangesResultSchema } from '../../domain/schemas-changes'
 import { encodeIdentitySegment } from '../../domain/identitySegments'
 import { operatorRequestHeaders } from '../../domain/operatorRequest'
@@ -32,7 +34,7 @@ const groupUrl = (kind: string, slug: string, action = ''): string =>
 type WorkspaceMethods = Pick<
   ModelRepository,
   | 'getSyncStatus' | 'saveEngagementChanges' | 'saveEnterpriseChanges' | 'submitEnterpriseChanges'
-  | 'withdrawEnterpriseChanges' | 'supplyGitCredential' | 'getChanges'
+  | 'withdrawEnterpriseChanges' | 'previewEnterpriseWithdrawal' | 'supplyGitCredential' | 'getChanges'
   | 'listGroups' | 'createGroup' | 'renameGroup' | 'archiveGroup' | 'unarchiveGroup'
   | 'deleteGroup' | 'updateGroup'
 >
@@ -48,7 +50,9 @@ export const workspaceMethods = (): WorkspaceMethods => ({
   // The typed confirmation the route requires is supplied here rather than by the caller: it is a
   // property of *this address*, not a decision the application layer makes twice.
   withdrawEnterpriseChanges: () =>
-    postJson(buildUrl('/sync/enterprise/withdraw'), { confirm: true }, SyncSaveResultSchema),
+    postJson(buildUrl('/sync/enterprise/withdraw'), { confirm: true }, EnterpriseWithdrawalSchema),
+  previewEnterpriseWithdrawal: () =>
+    postJson(buildUrl('/sync/enterprise/withdraw'), {}, EnterpriseWithdrawalSchema),
   // A local operator request: the backend takes a credential only from the loopback with this header.
   supplyGitCredential: (body) =>
     putNoContent(buildUrl('/sync/credentials'), body, operatorRequestHeaders()),

@@ -5317,7 +5317,8 @@ export interface paths {
         put?: never;
         /**
          * Withdraw Enterprise
-         * @description Discard all pending enterprise changes and return the repo to main.
+         * @description Discard all pending enterprise changes and return the repo to main, taking back the promotions
+         *     among them; without `confirm`, name those promotions and do nothing.
          */
         post: operations["sync_withdraw_enterprise"];
         delete?: never;
@@ -14039,12 +14040,24 @@ export interface components {
          *     Named ``discarded_branch`` rather than ``branch`` because the two carry opposite news — one says
          *     where the work now lives, the other says what no longer exists — and a caller logging either
          *     should not have to know which operation it came from to read it correctly.
+         *
+         *     A promotion among the discarded changes is taken back in the same act: the engagement's original is
+         *     restored and its reference removed. ``promotions_to_take_back`` names them — without ``confirm``
+         *     (answered with ``dry_run``), before anything is done; ``taken_back`` and ``not_taken_back`` say what became of each.
          */
         EnterpriseWithdrawResponse: {
             /** Discarded Branch */
             discarded_branch: string;
+            /** Dry Run */
+            dry_run: boolean;
+            /** Not Taken Back */
+            not_taken_back: components["schemas"]["NotTakenBack"][];
             /** Ok */
             ok: boolean;
+            /** Promotions To Take Back */
+            promotions_to_take_back: components["schemas"]["WithdrawnPromotion"][];
+            /** Taken Back */
+            taken_back: components["schemas"]["TakenBackPromotion"][];
         };
         /**
          * EntityAdvice
@@ -17547,6 +17560,18 @@ export interface components {
             connection_id: string;
             /** Reason */
             reason: string;
+        };
+        /**
+         * NotTakenBack
+         * @description A promotion a withdrawal could not take back, or a relation of one it could not restore, and why.
+         */
+        NotTakenBack: {
+            /** Artifact Id */
+            artifact_id: string;
+            /** Reason */
+            reason: string;
+            /** Relation */
+            relation?: string;
         };
         /**
          * OAuthAnswerResponse
@@ -22635,6 +22660,18 @@ export interface components {
              * @default false
              */
             confirm: boolean;
+        };
+        /**
+         * WithdrawnPromotion
+         * @description A promotion among the changes a withdrawal discards, which it takes back.
+         */
+        WithdrawnPromotion: {
+            /** Artifact Id */
+            artifact_id: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
         };
         /**
          * WorkingSetNodeItem

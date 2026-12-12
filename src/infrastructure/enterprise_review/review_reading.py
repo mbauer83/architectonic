@@ -63,7 +63,7 @@ def review_units(
     enterprise_root: Path, branch: ReviewBranch, sides: ReviewSides, decisions: Decisions,
 ) -> tuple[ReviewUnit, ...]:
     """Every change `branch` makes since it forked, with its standing and its needs."""
-    changed = content_changed_since_fork(enterprise_root, branch.ref) or ()
+    changed = content_changed_since_fork(enterprise_root, branch.tip) or ()
     keys = _changed_keys(changed, sides)
     files = frozenset(key for key in keys if key.kind == "file")
     return tuple(sorted(

@@ -117,5 +117,6 @@ def test_a_real_response_from_each_handler_validates() -> None:
     )
     assert again.already_submitted is True
     assert EnterpriseWithdrawResponse.model_validate(
-        {"ok": True, "discarded_branch": "review/x"}
+        {"ok": True, "discarded_branch": "review/x", "dry_run": False, "promotions_to_take_back": [],
+         "taken_back": [], "not_taken_back": []}
     ).discarded_branch == "review/x"

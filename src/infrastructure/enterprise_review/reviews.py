@@ -15,7 +15,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from src.application.modeling.review_read import ReviewOrigin, ReviewRead, decided_units
-from src.application.modeling.review_units import DecisionRecord, verdicts_of
+from src.application.modeling.review_units import DecidedChange, DecisionRecord, decided_change, verdicts_of
 from src.infrastructure.enterprise_review.decision_records import recorded_decisions
 from src.infrastructure.enterprise_review.review_reading import review_sides, review_units
 from src.infrastructure.git._git_command import run_repo_git
@@ -72,6 +72,18 @@ def _read_decided(enterprise_root: Path, review_id: str, decisions: tuple[Decisi
         review_id=review_id, branch=f"{WORKING_BRANCH_PREFIX}{review_id}", tip=tip, main=upstream, base=base,
         origin=origin, units=decided_units(own), decisions=own,
     )
+
+
+def working_branch_changes(enterprise_root: Path, branch: str) -> tuple[DecidedChange, ...] | None:
+    """Every change this checkout's working branch `branch` makes since it forked, read as its review would
+    read it and named as a decision names a change — for a branch no review has seen; None where it cannot be
+    told (no such branch, or no `main` to compare with)."""
+    tip, upstream = commit_of(enterprise_root, branch), commit_of(enterprise_root, UPSTREAM_REF)
+    if tip is None or upstream is None:
+        return None
+    working = ReviewBranch(branch, tip, ())
+    with review_sides(enterprise_root, working, upstream) as sides:
+        return tuple(decided_change(unit) for unit in review_units(enterprise_root, working, sides, {}))
 
 
 def _read(enterprise_root: Path, branch: ReviewBranch, decisions: tuple[DecisionRecord, ...]) -> ReviewRead | None:

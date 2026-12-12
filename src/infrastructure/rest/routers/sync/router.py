@@ -56,6 +56,7 @@ class SaveBody(BaseModel):
 
 
 class WithdrawBody(BaseModel):
+    #: Without it, the answer names what a withdrawal would discard and take back, and nothing is done.
     confirm: bool = False
 
 
@@ -225,53 +226,44 @@ async def submit_enterprise() -> dict:
 @router.post("/api/sync/enterprise/withdraw", response_model=EnterpriseWithdrawResponse,
     response_model_exclude_none=True, responses=CREDENTIALS_RESPONSES)
 async def withdraw_enterprise(body: WithdrawBody) -> dict:
-    """Discard all pending enterprise changes and return the repo to main."""
-    from src.infrastructure.git import enterprise_branch_lifecycle
+    """Discard all pending enterprise changes and return the repo to main, taking back the promotions
+    among them; without `confirm`, name those promotions and do nothing."""
+    from src.infrastructure.enterprise_review.withdrawal import Withdrawal, withdraw_enterprise_changes
     from src.infrastructure.rest.routers import state as s
     from src.infrastructure.rest.routers.events import event_bus
-
-    if not body.confirm:
-        raise HTTPException(
-            400,
-            "Set confirm=true in the request body to confirm discarding enterprise changes",
-        )
 
     ent_root = s.maybe_enterprise_root()
     if ent_root is None:
         raise HTTPException(400, "Enterprise repository is not configured")
 
-    def _abandon_and_settle() -> str | None:
-        # One unit of work, inside the write queue. Abandoning the branch and settling the changes
-        # it carried are one transition — a withdrawal that ran the first and left the second to a
-        # request thread would put a file write outside the serialisation every other write uses,
-        # and would leave a window where the branch is gone and the changes still read `submitted`.
-        discarded = enterprise_branch_lifecycle.abandon_enterprise_branch(ent_root)
-        _settle_the_withdrawn_changes()
-        return discarded
+    def answered(withdrawn: Withdrawal) -> dict:
+        return {
+            "ok": True, "discarded_branch": withdrawn.discarded_branch, "dry_run": withdrawn.dry_run,
+            "promotions_to_take_back": withdrawn.promotions_to_take_back, "taken_back": withdrawn.taken_back,
+            "not_taken_back": withdrawn.not_taken_back,
+        }
 
     try:
-        branch = await s.authorized_write_async("sync_withdraw_enterprise", _abandon_and_settle)
+        if not body.confirm:
+            return answered(withdraw_enterprise_changes(s.maybe_get_repo(), ent_root, dry_run=True))
+        # One unit of work, inside the write queue: abandoning the branch, settling the changes it carried
+        # and taking back the promotions among them are one transition.
+        withdrawn = await s.authorized_write_async(
+            "sync_withdraw_enterprise", withdraw_enterprise_changes, s.maybe_get_repo(), ent_root, dry_run=False,
+        )
         sync_status_cache.invalidate_sync_status_cache(repo=ent_root)
         await event_bus.publish(
             {
                 "type": "sync_enterprise_withdrawn",
-                "discarded_branch": branch,
+                "discarded_branch": withdrawn.discarded_branch,
                 "label": "Pending enterprise changes have been discarded.",
             }
         )
-        return {"ok": True, "discarded_branch": branch}
+        return answered(withdrawn)
     except ValueError as exc:
         raise HTTPException(400, str(exc))
     except RuntimeError as exc:
         raise HTTPException(500, str(exc))
-
-
-def _settle_the_withdrawn_changes() -> None:
-    """The changes the discarded branch was carrying, reconciled where they now stand."""
-    from src.infrastructure.rest.routers import state as s
-    from src.infrastructure.write.artifact_write.integration_cleanup import settle_after_a_withdrawal
-
-    settle_after_a_withdrawal(s.maybe_get_repo())
 
 
 # ---------------------------------------------------------------------------

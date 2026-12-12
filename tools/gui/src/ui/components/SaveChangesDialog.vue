@@ -8,6 +8,8 @@ import type { RepoError } from '../../ports/ModelRepository'
 import { useQuery } from '../composables/useQuery'
 import { useMutation } from '../composables/useMutation'
 import { useGitCredentialRetry } from '../composables/useGitCredentialPrompt'
+import EnterpriseWithdrawConfirmation from './EnterpriseWithdrawConfirmation.vue'
+import { withdrawnMessage } from './withdrawnMessage'
 
 type DialogMode =
   | 'engagement-save'
@@ -122,12 +124,9 @@ const buildSaveEffect = (): Effect.Effect<string, RepoError, never> => {
         },
       )
     case 'enterprise-withdraw':
-      // A no-op withdraw is a 400 from the backend now (never a silent success),
-      // so a success here always names the discarded branch.
-      return Effect.map(
-        reachingTheRemote(() => svc.withdrawEnterpriseChanges()),
-        (res) => res.discarded_branch ? `Branch ${res.discarded_branch} discarded` : 'Submission withdrawn',
-      )
+      // A no-op withdraw is a 400 from the backend (never a silent success), so a success here always
+      // names the discarded branch.
+      return Effect.map(reachingTheRemote(() => svc.withdrawEnterpriseChanges()), withdrawnMessage)
   }
 }
 
@@ -299,11 +298,7 @@ const execute = async () => {
 
         <!-- Enterprise withdraw confirmation -->
         <template v-else-if="mode === 'enterprise-withdraw'">
-          <p class="dialog__hint dialog__hint--warn">
-            This will discard the submission branch
-            <code v-if="branchName">{{ branchName }}</code>
-            and all unpromoted enterprise changes will be lost.
-          </p>
+          <EnterpriseWithdrawConfirmation :branch-name="branchName" />
         </template>
 
         <div

@@ -40,10 +40,10 @@ const UNASSERTED_SCHEMAS: Readonly<Record<string, string>> = {
     'client-side with `certainty`, `hops` and `via_connection_ids` for a derived edge. Asserting it ' +
     'against either counterpart would make one of the two wrong.',
   SyncSaveResultSchema:
-    'Deliberately a superset of four producers. `engagement/save`, `enterprise/save`, ' +
-    '`enterprise/submit` and `enterprise/withdraw` each declare their own outcome DTO deriving from ' +
-    '`_SyncOutcome`, and this one decoder reads all four — so it is the union of their fields and ' +
-    'equal to none of them. Asserting it against any one would make the other three wrong.',
+    'Deliberately a superset of three producers. `engagement/save`, `enterprise/save` and ' +
+    '`enterprise/submit` each declare their own outcome DTO deriving from `_SyncOutcome`, and this ' +
+    'one decoder reads all three — so it is the union of their fields and equal to none of them. ' +
+    'Asserting it against any one would make the other two wrong.',
   ViewpointSummarySchema:
     'Client-side projection. `viewpointSummaryFromEnvelope` narrows the asserted ' +
     '`ViewpointDefinitionEnvelope` to the handful of fields the pickers need; no route sends this ' +

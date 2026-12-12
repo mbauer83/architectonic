@@ -57,6 +57,7 @@ import type {
   RelationChoice,
   SyncStatus,
   SyncSaveResult,
+  EnterpriseWithdrawal,
   ServerInfo,
   ModuleSummary,
   WriteHelp,
@@ -326,7 +327,10 @@ export interface ModelRepository
   readonly saveEngagementChanges: (body: { message: string; push?: boolean }) => Effect.Effect<SyncSaveResult, RepoError>
   readonly saveEnterpriseChanges: (body: { message: string }) => Effect.Effect<SyncSaveResult, RepoError>
   readonly submitEnterpriseChanges: () => Effect.Effect<SyncSaveResult, RepoError>
-  readonly withdrawEnterpriseChanges: () => Effect.Effect<SyncSaveResult, RepoError>
+  /** Discard the enterprise working branch, taking back the promotions among its changes. */
+  readonly withdrawEnterpriseChanges: () => Effect.Effect<EnterpriseWithdrawal, RepoError>
+  /** The promotions withdrawing would take back; nothing is done. */
+  readonly previewEnterpriseWithdrawal: () => Effect.Effect<EnterpriseWithdrawal, RepoError>
   readonly getChanges: (repo: 'engagement' | 'enterprise') => Effect.Effect<SyncChangesResult, RepoError>
   readonly artifactSearch: (q: string, params?: {
     limit?: number; include_documents?: boolean; include_diagrams?: boolean;

@@ -1,4 +1,5 @@
 import { Schema } from 'effect'
+import { TakenBackPromotionSchema } from './reviews'
 
 export const SyncLifecycleSchema = Schema.Literal('synced', 'accumulating', 'pending')
 export type SyncLifecycle = typeof SyncLifecycleSchema.Type
@@ -74,11 +75,39 @@ export const SyncSaveResultSchema = Schema.Struct({
   pushed: Schema.optional(Schema.Boolean),
   message: Schema.optional(Schema.String),
   branch: Schema.optional(Schema.String),
-  discarded_branch: Schema.optional(Schema.String),
   already_submitted: Schema.optional(Schema.Boolean),
   review_url: Schema.optional(Schema.String),
 })
 export type SyncSaveResult = typeof SyncSaveResultSchema.Type
+
+/** A promotion among the changes a withdrawal discards, which the withdrawal takes back. */
+export const WithdrawnPromotionSchema = Schema.Struct({
+  artifact_id: Schema.String,
+  kind: Schema.String,
+  name: Schema.String,
+})
+
+/** A promotion a withdrawal could not take back, or a relation of one it could not restore, and why. */
+export const NotTakenBackSchema = Schema.Struct({
+  artifact_id: Schema.String,
+  reason: Schema.String,
+  relation: Schema.optional(Schema.String),
+})
+
+/**
+ * What withdrawing the enterprise working branch discarded, and what became of the promotions among the
+ * discarded changes: each is taken back into the engagement in the same act. With `dry_run`, the
+ * promotions it would take back, and nothing done.
+ */
+export const EnterpriseWithdrawalSchema = Schema.Struct({
+  ok: Schema.Boolean,
+  discarded_branch: Schema.String,
+  dry_run: Schema.Boolean,
+  promotions_to_take_back: Schema.Array(WithdrawnPromotionSchema),
+  taken_back: Schema.Array(TakenBackPromotionSchema),
+  not_taken_back: Schema.Array(NotTakenBackSchema),
+})
+export type EnterpriseWithdrawal = typeof EnterpriseWithdrawalSchema.Type
 
 /**
  * One artifact with uncommitted changes, every file change that touches it merged in.

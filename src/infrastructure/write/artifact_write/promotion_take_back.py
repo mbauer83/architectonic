@@ -1,8 +1,9 @@
-"""Taking the rejected promotions of one notice back into the engagement that made them.
+"""Taking promotions that will not reach `main` back into the engagement that made them.
 
 A promotion replaced each artifact with a reference to its enterprise copy. Once a reviewer has rejected the
-copy it will not reach `main`, and the reference stands for nothing. Taking back is the inverse of the
-promotion, for every promotion the notice names, in one act:
+copy, or the working branch holding it is withdrawn, it will not reach `main`, and the reference stands for
+nothing. Taking back is the inverse of the promotion, for every promotion the subject names — a rejection's
+notice, or a withdrawn branch (`TakeBackSubject`) — in one act:
 
 * the artifact is restored from the tip of the rejected branch to the place it lay (`_take_back_sources`);
 * its relations are those the branch holds, named as the engagement names their targets, and the originals
@@ -29,8 +30,9 @@ from pathlib import Path
 
 from src.application.artifacts.query import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
-from src.application.modeling.change_notices import ChangeNotice
+from src.application.modeling.change_notices import ChangeNotice, RejectedAs, TakeBackSubject
 from src.application.modeling.enterprise_reference import GLOBAL_ARTIFACT_REFERENCE_TYPE, references_by_target
+from src.application.modeling.review_units import DecidedChange
 from src.application.verification.artifact_verifier import ArtifactRegistry
 from src.domain.artifact_id import stable_id
 from src.domain.ontology_representation.artifact_types import EntityRecord
@@ -50,6 +52,7 @@ from src.infrastructure.write.artifact_write._take_back_relations import (
 )
 from src.infrastructure.write.artifact_write._take_back_sources import (
     RejectedPromotion,
+    RejectedPromotions,
     RestoreSource,
     rejected_promotions,
     relations_path,
@@ -99,12 +102,30 @@ class AwaitingTakeBack:
         ))
 
 
-def references_awaiting_take_back(repo: ArtifactRepository, notice: ChangeNotice) -> tuple[str, ...]:
+def as_put_forward(
+    repo: ArtifactRepository, changes: tuple[DecidedChange, ...],
+) -> tuple[tuple[DecidedChange, RejectedAs], ...]:
+    """`changes` each as this engagement put it forward: a promotion where it holds a reference to the artifact
+    the change is of, a change otherwise — for a branch no decision has named its changes on."""
+    engagement_root = next((mount.root for mount in repo.repo_mounts if mount.scope == "engagement"), None)
+    referenced = (
+        frozenset(stable_id(target) for target in _held_references(engagement_root)) if engagement_root
+        else frozenset()
+    )
+    return tuple((change, "promotion" if subject_of(change) in referenced else "change") for change in changes)
+
+
+def references_awaiting_take_back(repo: ArtifactRepository, notice: TakeBackSubject) -> tuple[str, ...]:
     """The references `notice`'s take-back would remove: each stands for work that can still come back."""
+    return tuple(one.artifact_id for one in rejected_promotions_of(repo, notice).references)
+
+
+def rejected_promotions_of(repo: ArtifactRepository, notice: TakeBackSubject) -> RejectedPromotions:
+    """What `notice`'s take-back concerns, given the references the engagement of `repo` holds now."""
     engagement_root = next((mount.root for mount in repo.repo_mounts if mount.scope == "engagement"), None)
     if engagement_root is None:
-        return ()
-    return tuple(one.artifact_id for one in rejected_promotions(notice, _held_references(engagement_root)).references)
+        return RejectedPromotions((), (), ())
+    return rejected_promotions(notice, _held_references(engagement_root))
 
 
 def _held_references(engagement_root: Path) -> dict[str, EntityRecord]:
@@ -117,10 +138,11 @@ def _held_references(engagement_root: Path) -> dict[str, EntityRecord]:
 
 
 def take_back_promotions(
-    repo: ArtifactRepository, notice: ChangeNotice, *, dry_run: bool = True,
+    repo: ArtifactRepository, notice: TakeBackSubject, *, dry_run: bool = True,
 ) -> TakeBackReport:
-    """Take every rejected promotion `notice` names back into the engagement, or say what that would do."""
-    report = TakeBackReport(notice_id=notice.notice_id, dry_run=dry_run)
+    """Take every promotion `notice` names that will not reach `main` back into the engagement, or say what
+    that would do. `notice` is a rejection, or a working branch withdrawn before any review."""
+    report = TakeBackReport(notice_id=notice.subject_id, dry_run=dry_run)
     engagement_root = next((mount.root for mount in repo.repo_mounts if mount.scope == "engagement"), None)
     enterprise_root = repo.enterprise_root
     if engagement_root is None or enterprise_root is None:
@@ -134,7 +156,7 @@ def take_back_promotions(
 
     going = {one.artifact_id for one in promotions.references}
     act = Act(
-        engagement_root=engagement_root, enterprise_root=enterprise_root, tip=notice.decision.tip,
+        engagement_root=engagement_root, enterprise_root=enterprise_root, tip=notice.tip,
         file_of=ArtifactRegistry(shared_artifact_index(engagement_root)).find_file_by_id,
         reference_of={
             stable_id(target): record.artifact_id for target, record in held_references.items()
