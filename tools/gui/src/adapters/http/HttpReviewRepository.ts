@@ -18,9 +18,9 @@ export const makeHttpReviewRepository = (): ReviewRepository => ({
   listReviews: () => fetchEveryPage('/reviews', {}, ReviewListSchema),
   countOpenReviews: () => totalOf('/reviews'),
   readReview: (reviewId) => fetchJson(buildUrl(`/reviews/${encodeIdentitySegment(reviewId)}`), ReviewSchema),
-  acceptChanges: (reviewId, changes, { note, dryRun }) => postJson(
+  acceptChanges: (reviewId, changes, { note, dryRun, dropRelations = [] }) => postJson(
     buildUrl(`/reviews/${encodeIdentitySegment(reviewId)}/accept`),
-    { changes, include_needed: false, note, dry_run: dryRun },
+    { changes, include_needed: false, note, dry_run: dryRun, drop_relations: dropRelations },
     AcceptOutcomeSchema,
   ),
   rejectChanges: (reviewId, remainder, reason) => postJson(

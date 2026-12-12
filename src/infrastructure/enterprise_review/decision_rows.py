@@ -31,6 +31,8 @@ def accept_row(outcome: AcceptOutcome) -> dict[str, object]:
         "review_id": outcome.review_id, "dry_run": outcome.dry_run, "main": outcome.main,
         "commit": outcome.commit, "decision_id": outcome.decision_id, "closed": outcome.closed,
         "accepted": [_decided(unit, included=included) for unit, included in outcome.accepted],
+        "dropped": [_decided(unit, included=False) for unit in outcome.dropped],
+        "dropped_decision_id": outcome.dropped_decision_id,
     }
 
 

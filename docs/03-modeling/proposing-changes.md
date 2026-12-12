@@ -143,7 +143,12 @@ the notice names in one act:
 
 The button first shows what would be restored and where, and writes only when you confirm. Both
 repositories are verified as a whole, and a finding the act would introduce stops it with nothing
-changed. A relation whose target the engagement no longer holds is named as not restored.
+changed. A relation whose target the engagement no longer holds is named as not restored, and so
+is a rejected relation whose owning entity was accepted — the reviewer dropped it — because the
+engagement holds only a reference to that entity, which cannot own a relation.
+
+Withdrawing the enterprise changes before any review (**Discard Submission**) takes back the
+promotions among them in the same act, in the same way; the dialog names them before you confirm.
 
 A promotion of an entity the enterprise repository already held one like is taken back as well.
 The engagement's own entity returns to the place it lay, as it was on the engagement commit it was

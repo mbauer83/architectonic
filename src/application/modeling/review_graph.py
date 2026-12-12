@@ -10,6 +10,13 @@ the resulting tree has the last word at accept; the graph exists so the answer i
 
 Changes that need each other (two added documents linking each other) **move together**: they are one
 strongly connected component, selected and rejected as one.
+
+**An entity's unit of decision includes the relations it owns.** Accepting an entity while a relation it owns
+stays open would leave that relation stated nowhere once the rest is rejected: `main` holds the entity without
+it, and the proposing engagement holds only a reference to the entity, which cannot own a directed relation.
+So a selection that takes an owner and leaves one of its open relations out is refused (`relation_split`),
+naming the relation; the reviewer accepts the relation too, leaves the owner for the rejection, or drops the
+relation explicitly — a dropped relation is rejected in the same act and named wherever the decision is.
 """
 
 from __future__ import annotations
@@ -19,6 +26,7 @@ from dataclasses import dataclass
 from functools import cached_property
 
 from src.application.modeling.review_units import ChangeKey, ReviewUnit, Standing
+from src.domain.artifact_id import parse_connection_id, stable_id
 
 #: Standings a need is already met by: the change is on `main`.
 _ON_MAIN: frozenset[Standing] = frozenset({"upstream", "accepted"})
@@ -92,6 +100,53 @@ class ReviewGraph:
                     changed = True
         return blocked
 
+    @cached_property
+    def _owned(self) -> dict[str, frozenset[ChangeKey]]:
+        owned: dict[str, set[ChangeKey]] = {}
+        for key in self.units:
+            if key.kind == "relation":
+                owned.setdefault(parse_connection_id(key.artifact_id).src_short, set()).add(key)
+        return {owner: frozenset(keys) for owner, keys in owned.items()}
+
+    def owned_relations(self, key: ChangeKey) -> frozenset[ChangeKey]:
+        """The relations among this review's changes that entity `key` owns: decided with it."""
+        return self._owned.get(stable_id(key.artifact_id), frozenset()) if key.kind == "entity" else frozenset()
+
+    def left_out_relations(
+        self, selection: Iterable[ChangeKey], dropped: Iterable[ChangeKey] = (),
+    ) -> dict[ChangeKey, str]:
+        """Each open relation an owner in `selection` owns that neither `selection` nor `dropped` takes, with
+        what is said of it: accepting the owner without it would leave it stated nowhere."""
+        chosen, let_go = frozenset(selection), frozenset(dropped)
+        return {
+            relation: (
+                f"owned by {self.units[owner].name}, which is chosen; "
+                + (f"it {reason}: drop it explicitly, or leave both for the rejection"
+                   if (reason := self.blocked_by(relation)) else
+                   "accept it too, drop it explicitly, or leave both for the rejection")
+            )
+            for owner in sorted(chosen) if owner in self.units
+            for relation in sorted(self.owned_relations(owner))
+            if relation not in chosen and relation not in let_go and self.units[relation].standing == "open"
+        }
+
+    def with_owned_relations(
+        self, chosen: Iterable[ChangeKey], dropped: Iterable[ChangeKey] = (),
+    ) -> frozenset[ChangeKey]:
+        """`chosen` with what it needs, and each open relation a chosen entity owns that can be accepted and is
+        not dropped — transitively: what accepting `chosen` with what it needs takes."""
+        let_go = frozenset(dropped)
+        found = self.closure(chosen)
+        while True:
+            more = frozenset(
+                relation for owner in found for relation in self.owned_relations(owner)
+                if relation not in found and relation not in let_go and self.units[relation].standing == "open"
+                and self.blocked_by(relation) is None
+            )
+            if not more:
+                return found
+            found = self.closure(found | more)
+
     def blocked_by(self, key: ChangeKey) -> str | None:
         """Why `key` cannot be accepted, or None where it can."""
         return self._blocks.get(key)
@@ -112,15 +167,25 @@ class ReviewGraph:
             frontier.extend(need for need in self.needs(key) if self.units[need].standing not in _ON_MAIN)
         return frozenset(found)
 
-    def refusal(self, selection: Iterable[ChangeKey]) -> SelectionRefusal | None:
-        """Why `selection` cannot be accepted as it stands, or None where it is consistent."""
-        chosen = frozenset(selection)
+    def refusal(self, selection: Iterable[ChangeKey], dropped: Iterable[ChangeKey] = ()) -> SelectionRefusal | None:
+        """Why `selection` cannot be accepted as it stands, with `dropped` rejected in the same act, or None
+        where it is consistent."""
+        chosen, let_go = frozenset(selection), frozenset(dropped)
         unknown_or_closed = {
             key: _NOT_OPEN.get(self.units[key].standing, "") if key in self.units else "no such change in this review"
-            for key in chosen if key not in self.units or self.units[key].standing != "open"
+            for key in chosen | let_go if key not in self.units or self.units[key].standing != "open"
         }
         if unknown_or_closed:
             return SelectionRefusal("not_open", unknown_or_closed)
+        not_droppable = {
+            key: "only a relation an entity being accepted owns can be dropped" for key in sorted(let_go)
+            if key in chosen or not any(key in self.owned_relations(owner) for owner in chosen)
+        }
+        if not_droppable:
+            return SelectionRefusal("not_droppable", not_droppable)
+        split = self.left_out_relations(chosen, let_go)
+        if split:
+            return SelectionRefusal("relation_split", split)
         blocked = {key: reason for key in chosen if (reason := self.blocked_by(key))}
         if blocked:
             return SelectionRefusal("needs_rejected", blocked)

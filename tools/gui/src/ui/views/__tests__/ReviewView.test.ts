@@ -12,6 +12,7 @@ import ReviewsView from '../ReviewsView.vue'
 import { reviewRepositoryKey } from '../../keys'
 import type { Review, ReviewedChange } from '../../../domain/schemas/reviews'
 import type { ReviewRepository } from '../../../ports/ReviewRepository'
+import { NetworkError } from '../../../domain'
 
 const change = (name: string, over: Partial<ReviewedChange> = {}): ReviewedChange => ({
   kind: 'entity', artifact_id: name, name, status: 'added', standing: 'open', digest: `d-${name}`, fields: [],
@@ -149,6 +150,47 @@ describe('one review', () => {
     expect(page.querySelector('[data-testid="review-status"]')?.textContent).toContain('1 change rejected.')
     expect(page.textContent).toContain('Every change in this set has been decided.')
     expect(page.querySelector('[data-testid="review-reject"]')).toBeNull()
+  })
+
+  it('offers the three ways on when accepting an entity would leave a relation it owns behind', async () => {
+    const owner = change('Alpha')
+    const relation = change('Alpha to Beta', {
+      kind: 'relation', artifact_id: 'Alpha---Beta@@archimate-aggregation',
+      needs: [{ kind: 'entity', artifact_id: 'Alpha' }, { kind: 'entity', artifact_id: 'Beta' }],
+    })
+    const asked: Array<readonly string[]> = []
+    const summary = (one: ReviewedChange) => ({
+      kind: one.kind, artifact_id: one.artifact_id, name: one.name, status: one.status, included: false,
+    })
+    const split = { detail: {
+      code: 'relation_split', message: 'Accepting an entity takes the relations it owns.', request_id: 'r1',
+      details: { concerns: [{ kind: 'relation', artifact_id: relation.artifact_id, said: 'owned by Alpha' }] },
+    } }
+    const page = await mount(ReviewView, {
+      readReview: () => Effect.succeed(review([owner, relation, change('Beta')])),
+      acceptChanges: (_id, _changes, { dryRun, dropRelations = [] }) => {
+        asked.push(dropRelations.map((one) => one.artifact_id))
+        return dropRelations.length === 0
+          ? Effect.fail(new NetworkError({ status: 422, message: JSON.stringify(split) }))
+          : Effect.succeed({ review_id: 'R1', dry_run: dryRun, main: 'm', commit: null, decision_id: null,
+            closed: false, accepted: [summary(owner)], dropped: [summary(relation)], dropped_decision_id: null })
+      },
+    }, '/reviews/R1')
+
+    page.querySelector<HTMLInputElement>('[data-testid="review-change"] input[type="checkbox"]')?.click()
+    await settle()
+    ;(page.querySelector('[data-testid="review-accept"]') as HTMLButtonElement).click()
+    await settle()
+
+    const choices = document.querySelector('[data-testid="accept-relation-split"]')
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain('owned by Alpha')
+    expect(choices?.textContent).toContain('Accept the relations too')
+    expect(choices?.textContent).toContain('Leave both for the rejection')
+    button(choices!, 'Drop the relations').click()
+    await settle()
+
+    expect(asked.at(-1)).toEqual([relation.artifact_id])
+    expect(document.querySelector('[data-testid="accept-dropped"]')?.textContent).toContain('Alpha to Beta')
   })
 
   it('says why a review could not be read', async () => {

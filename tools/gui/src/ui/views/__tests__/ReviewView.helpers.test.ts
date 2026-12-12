@@ -3,9 +3,11 @@
 
 import { describe, expect, it } from 'vitest'
 import {
-  changesCount, countsLine, decisionLine, decisionOf, kindLabel, kindsLine, originLine, refusalOf,
+  changesCount, concernLine, countsLine, decisionLine, decisionOf, kindLabel, kindsLine, originLine, refusalOf,
 } from '../ReviewView.helpers'
 import type { Review, ReviewDecision, ReviewedChange } from '../../../domain/schemas/reviews'
+import { Effect } from 'effect'
+import { NetworkError } from '../../../domain'
 
 const decision = (over: Partial<ReviewDecision>): ReviewDecision => ({
   decision_id: 'D1', verdict: 'accept', decided_by: 'r.hahn', decided_at: '2026-12-08T10:51:07.000Z', reason: null,
@@ -59,14 +61,29 @@ describe('how a review is said', () => {
     expect(decisionOf(review, change({ digest: 'revised' }))).toBeUndefined()
   })
 
-  it('reads a refusal in the server\'s words with the changes it names, and anything else as it came', () => {
-    const envelope = { detail: { message: 'Read it again.', details: { concerns: [
-      { artifact_id: 'A', said: 'changed' }, { artifact_id: null, said: 'main moved' },
-    ] } } }
+  it('reads a refusal from the typed envelope the review client fails with: its code and the changes', async () => {
+    const concerns = [
+      { kind: 'relation', artifact_id: 'A---B@@archimate-aggregation', said: 'owned by Alpha, which is chosen' },
+      { kind: null, artifact_id: null, said: 'main moved' },
+    ]
+    const envelope = { detail: {
+      code: 'relation_split', message: 'Accepting an entity takes the relations it owns.', request_id: 'r1',
+      details: { concerns },
+    } }
+    const failed = await Effect.runPromise(
+      Effect.fail(new NetworkError({ status: 422, message: JSON.stringify(envelope) })),
+    ).catch((failure: unknown) => failure)
 
-    expect(refusalOf(new Error(`409 ${JSON.stringify(envelope)}`)))
-      .toEqual({ message: 'Read it again.', concerns: ['A: changed', 'main moved'] })
-    expect(refusalOf(new Error('offline'))).toEqual({ message: 'offline', concerns: [] })
-    expect(refusalOf('plain')).toEqual({ message: 'plain', concerns: [] })
+    const refusal = refusalOf(failed)
+
+    expect(refusal).toEqual({ code: 'relation_split', message: 'Accepting an entity takes the relations it owns.',
+      concerns })
+    expect(refusal.concerns.map(concernLine))
+      .toEqual(['A---B@@archimate-aggregation: owned by Alpha, which is chosen', 'main moved'])
+  })
+
+  it('says anything that is not a typed refusal as it came', () => {
+    expect(refusalOf(new Error('offline'))).toEqual({ code: null, message: 'offline', concerns: [] })
+    expect(refusalOf('plain')).toEqual({ code: null, message: 'plain', concerns: [] })
   })
 })

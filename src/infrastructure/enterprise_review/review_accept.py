@@ -12,6 +12,10 @@ is never forced, and refused once because `main` moved it is rebuilt on the new 
 refused twice, nothing was accepted. A decision is recorded only for a commit that landed, and an intent left
 by a crash between the two is resolved before the next decision on the deployment.
 
+**A relation dropped explicitly** — owned by an entity accepted here, and left off `main` by the reviewer's
+choice (`ReviewGraph.left_out_relations`) — is rejected in the same act: a rejection decision is recorded for it
+once the accept has landed, so the proposing engagement's notice names it, and the answer does too.
+
 The deployment's own enterprise checkout is not touched: its next sync fast-forwards `main`.
 """
 
@@ -56,14 +60,20 @@ class AcceptOutcome:
     dry_run: bool
     #: Whether nothing is left open on the review: its branch is deleted.
     closed: bool
+    #: The relations dropped explicitly: rejected in the same act, off `main`.
+    dropped: tuple[ReviewUnit, ...] = ()
+    #: The decision recording the dropped relations' rejection; None for a dry run or where none was dropped.
+    dropped_decision_id: str | None = None
 
 
 def accept_changes(
     enterprise_root: Path, review_id: str, chosen: Iterable[ChosenChange], *,
     include_needed: bool, note: str, dry_run: bool, now: datetime | None = None,
+    drop: Iterable[ChosenChange] = (),
 ) -> AcceptOutcome:
-    """Accept `chosen` (and with `include_needed`, what they need) from the review into `main`."""
-    choice = tuple(chosen)
+    """Accept `chosen` (and with `include_needed`, what they need and the relations they own) from the review
+    into `main`, rejecting the relations in `drop` — owned by an entity accepted here — in the same act."""
+    choice, dropping = tuple(chosen), tuple(drop)
     with review_lock(review_id):
         fetch(enterprise_root)
         accept_intents.resolve(enterprise_root)
@@ -71,13 +81,14 @@ def accept_changes(
             if attempt:
                 fetch(enterprise_root)
             review = read_review(enterprise_root, review_id)
-            selection = _selection(review, choice, include_needed=include_needed)
+            selection = _selection(review, choice, dropping, include_needed=include_needed)
             moment, stamp = decided_now(now)
             record = _record(review, selection, decision_id=new_decision_id(moment), decided_at=stamp)
             message = _message(review, selection, record, note)
             with build_accept_tree(enterprise_root, review, selection, message) as tree:
                 if dry_run:
-                    return _outcome(review, choice, selection, commit=None, decision=None, dry_run=True)
+                    return _outcome(review, choice, selection, commit=None, decision=None, dry_run=True,
+                                    dropped=dropping)
                 if _pushed(enterprise_root, tree, record):
                     break
             if attempt == 1:
@@ -85,9 +96,13 @@ def accept_changes(
         committed = replace(record, commit=tree.commit)
         record_decision(enterprise_root, committed)
         accept_intents.forget(enterprise_root, committed.decision_id)
+        dropped_decision = _record_dropped(enterprise_root, review, committed, dropping, note=note, now=now)
         closed = _close_if_decided(enterprise_root, review_id)
-        return _outcome(review, choice, selection, commit=tree.commit, decision=committed.decision_id,
-                        dry_run=False, closed=closed)
+        return replace(
+            _outcome(review, choice, selection, commit=tree.commit, decision=committed.decision_id,
+                     dry_run=False, closed=closed, dropped=dropping),
+            dropped_decision_id=dropped_decision,
+        )
 
 
 def fetch(enterprise_root: Path) -> None:
@@ -97,21 +112,22 @@ def fetch(enterprise_root: Path) -> None:
 
 
 def _selection(
-    review: ReviewRead, choice: tuple[ChosenChange, ...], *, include_needed: bool,
+    review: ReviewRead, choice: tuple[ChosenChange, ...], dropping: tuple[ChosenChange, ...], *,
+    include_needed: bool,
 ) -> frozenset[ChangeKey]:
     units = review.graph.units
     moved = [
         ReviewConcern(one.key, f"now stands {units[one.key].standing} with another digest" if one.key in units
                       else "no longer on the branch")
-        for one in choice if one.key not in units or units[one.key].digest != one.digest
+        for one in (*choice, *dropping) if one.key not in units or units[one.key].digest != one.digest
     ]
     if moved:
         raise ReviewRefused(
             "review_moved", "The branch changed since the review was read; read it again.", tuple(moved),
         )
-    keys = frozenset(one.key for one in choice)
-    selection = review.graph.closure(keys) if include_needed else keys
-    refusal = review.graph.refusal(selection)
+    keys, dropped = frozenset(one.key for one in choice), frozenset(one.key for one in dropping)
+    selection = review.graph.with_owned_relations(keys, dropped) if include_needed else keys
+    refusal = review.graph.refusal(selection, dropped)
     if refusal is not None:
         raise refused_selection(refusal)
     return selection
@@ -127,6 +143,38 @@ def _record(
         verdict="accept", decided_by=attribution.account if attribution else "the local user",
         decided_at=decided_at,
         changes=tuple(decided_change(units[key]) for key in sorted(selection)),
+    )
+
+
+def _record_dropped(
+    enterprise_root: Path, review: ReviewRead, accepted: DecisionRecord, dropping: tuple[ChosenChange, ...], *,
+    note: str, now: datetime | None,
+) -> str | None:
+    """Reject the relations dropped explicitly, as a decision of their own after the accept landed: the
+    proposing engagement is told of them as of any rejection."""
+    if not dropping:
+        return None
+    units = review.graph.units
+    moment, stamp = decided_now(now)
+    owners = sorted({units[key].name for key in _owners(review, dropping)})
+    reason = (
+        f"Dropped when {', '.join(owners)} was accepted (decision {accepted.decision_id}): the reviewer took the "
+        "entity into the enterprise repository without this relation."
+        + (f" {note.strip()}" if note.strip() else "")
+    )
+    record = replace(
+        accepted, decision_id=new_decision_id(moment), verdict="reject", decided_at=stamp, commit="",
+        changes=tuple(decided_change(units[one.key]) for one in sorted(dropping, key=lambda one: one.key)),
+        reason=reason,
+    )
+    record_decision(enterprise_root, record)
+    return record.decision_id
+
+
+def _owners(review: ReviewRead, dropping: tuple[ChosenChange, ...]) -> frozenset[ChangeKey]:
+    graph = review.graph
+    return frozenset(
+        owner for owner in graph.units for one in dropping if one.key in graph.owned_relations(owner)
     )
 
 
@@ -158,10 +206,12 @@ def _close_if_decided(enterprise_root: Path, review_id: str) -> bool:
 def _outcome(
     review: ReviewRead, choice: tuple[ChosenChange, ...], selection: frozenset[ChangeKey], *,
     commit: str | None, decision: str | None, dry_run: bool, closed: bool = False,
+    dropped: tuple[ChosenChange, ...] = (),
 ) -> AcceptOutcome:
     chosen = {one.key for one in choice}
     units = review.graph.units
     return AcceptOutcome(
         review_id=review.review_id, accepted=tuple((units[key], key not in chosen) for key in sorted(selection)),
         main=review.main, commit=commit, decision_id=decision, dry_run=dry_run, closed=closed,
+        dropped=tuple(units[key] for key in sorted(one.key for one in dropped)),
     )

@@ -28,6 +28,9 @@ class AcceptChangesRequest(Closed):
     note: str = ""
     #: Build and verify the commit without pushing it or recording anything.
     dry_run: bool = False
+    #: Relations an entity accepted here owns, rejected in the same act rather than accepted with it. Without
+    #: this, accepting an owner while one of its open relations is left out is refused (`relation_split`).
+    drop_relations: list[ChangeChoice] = Field(default_factory=list)
 
 
 class DecidedChangeSummary(ChangeKeyResponse):
@@ -53,6 +56,10 @@ class AcceptChangesResponse(Closed):
     #: Whether nothing is left open on the review, so its branch was deleted.
     closed: bool
     accepted: list[DecidedChangeSummary]
+    #: The relations dropped explicitly: rejected in the same act, and named in the proposer's notice.
+    dropped: list[DecidedChangeSummary]
+    #: The decision recording the dropped relations' rejection; null for a dry run or where none was dropped.
+    dropped_decision_id: str | None
 
 
 class RejectChangesRequest(Closed):

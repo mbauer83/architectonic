@@ -35,6 +35,13 @@ const decidedNow = (): void => {
   rejecting.value = false
   void attention.refresh()
 }
+/** Change the selection and check it again: the dialog is opened anew over what is now selected. */
+const reopenAfter = async (change: () => void): Promise<void> => {
+  change()
+  accepting.value = false
+  await nextTick()
+  accepting.value = selectedKeys.value.size > 0
+}
 const detail = ref<InstanceType<typeof ReviewChangeDetail> | null>(null)
 const remainder = computed(() => remainderOf(changes.value))
 const decided = computed(() => review.value !== null && remainder.value.length === 0)
@@ -165,6 +172,8 @@ onMounted(() => { void page.load() })
       @done="decidedNow"
       @cancel="accepting = false"
       @reload="accepting = false; page.load()"
+      @accept-too="(keys) => reopenAfter(() => page.chooseToo(keys))"
+      @leave-both="(keys) => { page.leaveWith(keys); accepting = false }"
     />
     <RejectChangesDialog
       v-if="rejecting && review"

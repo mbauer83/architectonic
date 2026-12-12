@@ -93,5 +93,5 @@ ErrorCode: TypeAlias = Literal[
     "drawn_by_hand",
     # A decision on a review of the enterprise repository that was not made, naming the changes it concerns.
     "review_moved", "not_open", "main_moved", "needs_missing",
-    "needs_rejected", "does_not_verify", "reason_required", "remainder_mismatch",
+    "needs_rejected", "does_not_verify", "reason_required", "remainder_mismatch", "relation_split", "not_droppable",
 ]

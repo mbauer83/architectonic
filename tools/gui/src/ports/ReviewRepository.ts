@@ -18,7 +18,8 @@ export interface ReviewRepository {
   readonly readReview: (reviewId: string) => Effect.Effect<Review, RepoError>
   /** Accept the chosen changes; `dryRun` answers what would be committed and changes nothing. */
   readonly acceptChanges: (
-    reviewId: string, changes: readonly ChangeChoice[], options: { readonly note: string; readonly dryRun: boolean },
+    reviewId: string, changes: readonly ChangeChoice[],
+    options: { readonly note: string; readonly dryRun: boolean; readonly dropRelations?: readonly ChangeChoice[] },
   ) => Effect.Effect<AcceptOutcome, RepoError>
   /** Reject everything left open, as read, for a reason the proposing engagement is shown. */
   readonly rejectChanges: (

@@ -1,5 +1,7 @@
 import type { OpenReviewSummary, Review, ReviewDecision, ReviewedChange } from '../../domain/schemas/reviews'
+import { type ErrorCode, type ReviewRefusalDetails, reviewRefusalDetails } from '../../domain/schemas/errors'
 import { counted } from '../../domain/countedNoun'
+import { failureOf, readApiErrorBody } from '../lib/errors'
 
 /** How a change is said on its row: its kind and what the branch does to it. */
 export const kindLabel = (change: Pick<ReviewedChange, 'kind' | 'status'>): string =>
@@ -66,23 +68,28 @@ export const decisionOf = (review: Review, change: ReviewedChange): ReviewDecisi
   review.decisions.find((decision) => decision.changes.some((one) =>
     one.kind === change.kind && one.artifact_id === change.artifact_id && one.digest === change.digest))
 
-/**
- * What a refused decision said, in its own words, and the changes it names. The server answers the refusal
- * in its error envelope; anything else is said as it came.
- */
-export const refusalOf = (failure: unknown): { readonly message: string; readonly concerns: readonly string[] } => {
-  const text = failure instanceof Error ? failure.message : String(failure)
-  try {
-    const body = JSON.parse(text.slice(text.indexOf('{'))) as {
-      detail?: { message?: string; details?: { concerns?: readonly { artifact_id: string | null; said: string }[] } }
-    }
-    const detail = body.detail
-    return {
-      message: detail?.message ?? text,
-      concerns: (detail?.details?.concerns ?? [])
-        .map((one) => one.artifact_id ? `${one.artifact_id}: ${one.said}` : one.said),
-    }
-  } catch {
-    return { message: text, concerns: [] }
-  }
+/** One change a refused decision names, as the server's typed envelope carries it. */
+export type ReviewConcern = ReviewRefusalDetails['concerns'][number]
+
+/** A refused decision: its code (null where the failure was not a typed refusal), its words, the changes. */
+export interface ReviewRefusal {
+  readonly code: ErrorCode | null
+  readonly message: string
+  readonly concerns: readonly ReviewConcern[]
 }
+
+/**
+ * What a refused decision said, read from the typed error envelope the review client fails with
+ * (`reviewRefusalDetails`, the one reader of a review refusal's details); anything else is said as it came.
+ */
+export const refusalOf = (failure: unknown): ReviewRefusal => {
+  const body = readApiErrorBody(failureOf(failure))
+  if (body === null) {
+    return { code: null, message: failure instanceof Error ? failure.message : String(failure), concerns: [] }
+  }
+  return { code: body.code, message: body.message, concerns: reviewRefusalDetails(body)?.concerns ?? [] }
+}
+
+/** A concern as the refusal lists it. */
+export const concernLine = (concern: ReviewConcern): string =>
+  concern.artifact_id ? `${concern.artifact_id}: ${concern.said}` : concern.said

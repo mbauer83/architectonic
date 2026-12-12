@@ -97,6 +97,7 @@ def accept_review_changes(review_id: str, body: AcceptChangesRequest) -> dict[st
             "changes_accept_changes", accept_changes, root, review_id,
             chosen_changes(change.model_dump() for change in body.changes), include_needed=body.include_needed,
             note=body.note, dry_run=body.dry_run,
+            drop=chosen_changes(change.model_dump() for change in body.drop_relations),
         )
     except ReviewRefused as refused:
         raise _refused(refused) from refused

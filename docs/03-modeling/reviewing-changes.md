@@ -94,10 +94,25 @@ An acceptance is refused, with nothing written, when:
 - a chosen change is different on the branch from what you read — read the review again;
 - a chosen change is no longer open;
 - the selection leaves out something it needs, or needs a change that cannot be accepted;
+- the selection takes an entity and leaves out an open relation the entity owns (see below);
 - the repository would not verify — the answer carries the verifier's findings;
 - `main` moved twice while the commit was being pushed.
 
 You can accept several times. What is left stays open.
+
+### An entity and the relations it owns
+
+An entity is decided together with the relations it owns. Accepting the entity while one of its
+relations stays open would leave that relation stated nowhere once the rest is rejected: `main` would
+hold the entity without it, and the proposing engagement holds only a reference to the entity, which
+cannot own a relation. So the acceptance is refused, naming each such relation, and the dialog offers
+three ways on:
+
+- **Accept the relations too** — the relations are checked, with the entities at their other ends;
+- **Leave both for the rejection** — the entity, and anything else the relation needs, is unchecked;
+- **Drop the relations** — the entity is accepted and the relations are rejected in the same act.
+  They are listed under *Dropped* before you confirm, the review's history records the rejection,
+  and the proposing engagement's notice names them.
 
 &nbsp;
 
@@ -171,8 +186,10 @@ In `config/settings.yaml` ([Configuration](../reference/configuration.md#configs
 
 A review is addressed by its id, the branch name without `arch/work-`. A decision names each change
 by its kind, its id and the digest the review read gave for it, so nothing is decided that was not
-read. An accept takes exactly the changes named unless `include_needed` is set; `dry_run`
-answers what would be committed and changes nothing.
+read. An accept takes exactly the changes named unless `include_needed` is set, which also takes
+the open relations the chosen entities own; `drop_relations` names relations owned by an entity
+being accepted that are rejected in the same act, and the answer lists them under `dropped`;
+`dry_run` answers what would be committed and changes nothing.
 
 &nbsp;
 

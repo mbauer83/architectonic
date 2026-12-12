@@ -121,6 +121,9 @@ export const AcceptOutcomeSchema = Schema.Struct({
   decision_id: Schema.NullOr(Schema.String),
   closed: Schema.Boolean,
   accepted: Schema.Array(DecidedChangeSummarySchema),
+  /** The relations dropped explicitly: rejected in the same act, and named in the proposer's notice. */
+  dropped: Schema.Array(DecidedChangeSummarySchema),
+  dropped_decision_id: Schema.NullOr(Schema.String),
 })
 export type AcceptOutcome = typeof AcceptOutcomeSchema.Type
 

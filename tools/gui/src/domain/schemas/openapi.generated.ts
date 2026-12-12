@@ -5639,6 +5639,8 @@ export interface components {
         AcceptChangesRequest: {
             /** Changes */
             changes: components["schemas"]["ChangeChoice"][];
+            /** Drop Relations */
+            drop_relations?: components["schemas"]["ChangeChoice"][];
             /**
              * Dry Run
              * @default false
@@ -5668,6 +5670,10 @@ export interface components {
             commit: string | null;
             /** Decision Id */
             decision_id: string | null;
+            /** Dropped */
+            dropped: components["schemas"]["DecidedChangeSummary"][];
+            /** Dropped Decision Id */
+            dropped_decision_id: string | null;
             /** Dry Run */
             dry_run: boolean;
             /** Main */
@@ -14573,7 +14579,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "bad_request" | "forbidden" | "not_found" | "conflict" | "validation_error" | "write_rejected" | "internal_error" | "assurance_store_locked" | "signal_mutation_denied" | "invalid_vex_assessment" | "analysis_method_mismatch" | "analysis_not_empty" | "entity_in_use" | "provenance_immutable" | "provenance_required" | "invalid_participation" | "node_legacy_invalid" | "classification_ceiling_exceeded" | "duplicate_edge" | "illegal_connection_type" | "not_a_failure_mode" | "traversal_time_budget_exceeded" | "diagram_render_limit" | "binding_cardinality_violation" | "unknown_diagram_type" | "unknown_guidance_topic" | "classification_not_publishable" | "not_configured" | "viewpoint_referenced" | "request_too_large" | "response_too_large" | "rate_limited" | "git_credentials_required" | "unauthenticated" | "credential_in_content" | "space_member_placed" | "drawn_by_hand" | "review_moved" | "not_open" | "main_moved" | "needs_missing" | "needs_rejected" | "does_not_verify" | "reason_required" | "remainder_mismatch";
+            code: "bad_request" | "forbidden" | "not_found" | "conflict" | "validation_error" | "write_rejected" | "internal_error" | "assurance_store_locked" | "signal_mutation_denied" | "invalid_vex_assessment" | "analysis_method_mismatch" | "analysis_not_empty" | "entity_in_use" | "provenance_immutable" | "provenance_required" | "invalid_participation" | "node_legacy_invalid" | "classification_ceiling_exceeded" | "duplicate_edge" | "illegal_connection_type" | "not_a_failure_mode" | "traversal_time_budget_exceeded" | "diagram_render_limit" | "binding_cardinality_violation" | "unknown_diagram_type" | "unknown_guidance_topic" | "classification_not_publishable" | "not_configured" | "viewpoint_referenced" | "request_too_large" | "response_too_large" | "rate_limited" | "git_credentials_required" | "unauthenticated" | "credential_in_content" | "space_member_placed" | "drawn_by_hand" | "review_moved" | "not_open" | "main_moved" | "needs_missing" | "needs_rejected" | "does_not_verify" | "reason_required" | "remainder_mismatch" | "relation_split" | "not_droppable";
             /** Details */
             details?: components["schemas"]["ValidationErrorDetails"] | components["schemas"]["DiagramRenderLimitDetails"] | components["schemas"]["BindingCardinalityDetails"] | components["schemas"]["DenialDetails"] | components["schemas"]["MethodMismatchDetails"] | components["schemas"]["AnalysisNotEmptyDetails"] | components["schemas"]["EntityInUseDetails"] | components["schemas"]["DuplicateEdgeDetails"] | components["schemas"]["IllegalConnectionTypeDetails"] | components["schemas"]["NotAFailureModeDetails"] | components["schemas"]["UnknownDiagramTypeDetails"] | components["schemas"]["UnknownGuidanceTopicDetails"] | components["schemas"]["ClassificationNotPublishableDetails"] | components["schemas"]["NotConfiguredDetails"] | components["schemas"]["ProvenanceImmutableDetails"] | components["schemas"]["InvalidParticipationDetails"] | components["schemas"]["LegacyInvalidDetails"] | components["schemas"]["ViewpointReferencedDetails"] | components["schemas"]["RequestTooLargeDetails"] | components["schemas"]["ResponseTooLargeDetails"] | components["schemas"]["RateLimitedDetails"] | components["schemas"]["GitCredentialsRequiredDetails"] | components["schemas"]["SpaceMemberPlacedDetails"] | components["schemas"]["DrawnByHandDetails"] | components["schemas"]["ReviewRefusalDetails"] | null;
             /** Message */

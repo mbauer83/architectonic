@@ -115,7 +115,11 @@ def rejected_promotions(notice: TakeBackSubject, held: Mapping[str, EntityRecord
 
     A promotion that added the artifact is taken back through its reference. A rejected change to an
     artifact the enterprise already held — the artifact itself, or a relation it was given — is a promotion
-    to take back where the reference records an entity of the engagement's own that it replaced."""
+    to take back where the reference records an entity of the engagement's own that it replaced.
+
+    A rejected relation comes back with its owner, from the branch's relations file. Where its owner does not
+    come back — the owner was accepted, and the engagement holds only a reference to it, which cannot own a
+    directed relation — it is named among the skipped with the reason: never passed over in silence."""
     by_short = {stable_id(target): record for target, record in held.items()}
     promoted = [change for change, rejected_as in notice.rejected if rejected_as == "promotion"]
     matched = {
@@ -140,7 +144,20 @@ def rejected_promotions(notice: TakeBackSubject, held: Mapping[str, EntityRecord
             added.append(RejectedPromotion(change, reference))
         else:
             skipped.append({"artifact_id": change.key.artifact_id, "reason": reason or ""})
+    # A relation goes with its owner where the owner is rejected here too: restored with it, or skipped with it.
+    restored = {stable_id(change.key.artifact_id) for change in promoted if change.key.kind == "entity"} | set(matched)
+    skipped.extend(
+        {"artifact_id": change.key.artifact_id, "reason": _relation_not_restored}
+        for change in promoted if change.key.kind == "relation" and subject_of(change) not in restored
+    )
     return RejectedPromotions(tuple(added), tuple(matched.values()), tuple(skipped))
+
+
+#: Why a rejected relation whose owner was not rejected with it is not restored.
+_relation_not_restored = (
+    "its owner was not rejected with it — the owner was accepted, or is not this engagement's to restore — and "
+    "the engagement's reference to it cannot own a relation: state it again where the owner is held, if wanted"
+)
 
 
 def subject_of(change: DecidedChange) -> str:

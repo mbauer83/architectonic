@@ -100,8 +100,11 @@ _ACCEPT_DESCRIPTION = (
     "each {kind, artifact_id, digest} as artifact_read_review answered them; a change whose digest moved since "
     "is refused (review_moved). include_needed (default false): also take what the chosen changes need; "
     "without it a selection missing a need is refused naming it (needs_missing). note: said in the commit. "
-    "dry_run: build and verify, push and record nothing. Refusals: not_open, needs_rejected, does_not_verify, "
-    "main_moved."
+    "dry_run: build and verify, push and record nothing. An entity is decided with the relations it owns: "
+    "accepting it while one of its open relations is left out is refused naming the relation (relation_split); "
+    "accept the relation too, leave both for the rejection, or name it in drop_relations ({kind, artifact_id, "
+    "digest}) to reject it in the same act — the answer and the proposer's notice name it. Refusals: not_open, "
+    "needs_rejected, relation_split, not_droppable, does_not_verify, main_moved."
 )
 
 _REJECT_DESCRIPTION = (
@@ -125,7 +128,7 @@ def _refused(refused: ReviewRefused) -> dict[str, object]:
 
 def artifact_accept_changes(
     review_id: str, changes: list[dict[str, str]], *, include_needed: bool = False, note: str = "",
-    dry_run: bool = False, repo_root: str | None = None,
+    dry_run: bool = False, drop_relations: list[dict[str, str]] | None = None, repo_root: str | None = None,
 ) -> dict[str, Any]:
     """`repo_root` is accepted as on every tool and not read."""
     del repo_root
@@ -135,6 +138,7 @@ def artifact_accept_changes(
     try:
         return accept_row(accept_changes(
             root, review_id, chosen_changes(changes), include_needed=include_needed, note=note, dry_run=dry_run,
+            drop=chosen_changes(drop_relations or ()),
         ))
     except ReviewRefused as refused:
         return _refused(refused)

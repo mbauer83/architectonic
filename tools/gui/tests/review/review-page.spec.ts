@@ -1,6 +1,7 @@
 /**
- * The Review page, driven as a maintainer does: open the review from the Changes menu, choose a relation and see
- * the requirement it needs included, accept that consistent part after the dry run, then reject the rest with
+ * The Review page, driven as a maintainer does: open the review from the Changes menu, choose an entity alone and
+ * be refused for leaving the relation it owns behind, leave both, choose a relation and see the requirement it
+ * needs included, accept that consistent part after the dry run, then reject the rest with
  * a reason. The review then reads as decided.
  */
 import { expect, test as base } from '@playwright/test'
@@ -37,6 +38,22 @@ test('a maintainer accepts a consistent part of a review and rejects the rest', 
   // An added requirement is shown by the fields it fills, not by every field it could have.
   await expect(page.getByTestId('review-detail')).toContainText('Proposed by an engagement for review.')
   await expect(page.getByTestId('review-detail')).not.toContainText('not shown here')
+
+  // An entity is accepted with the relation it owns: chosen alone, the dry run refuses naming the relation, from
+  // the typed refusal, and offers the three ways on. Leaving both for the rejection clears the owner.
+  const owner = page.getByTestId('review-change').filter({ hasText: gateway }).filter({ hasNotText: '→' })
+  await owner.getByRole('checkbox').click()
+  await page.getByTestId('review-accept').click()
+  const refused = page.getByRole('dialog')
+  await expect(refused.getByRole('alert')).toContainText('Accepting an entity takes the relations it owns')
+  await expect(refused.getByRole('alert')).toContainText(`owned by ${gateway}, which is chosen`)
+  const ways = refused.getByTestId('accept-relation-split')
+  await expect(ways.getByRole('button', { name: 'Accept the relations too' })).toBeVisible()
+  await expect(ways.getByRole('button', { name: 'Drop the relations' })).toBeVisible()
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/review-accept-relation-split.png`, fullPage: true })
+  await ways.getByRole('button', { name: 'Leave both for the rejection' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(owner.getByRole('checkbox')).not.toBeChecked()
 
   const relation = page.getByTestId('review-change').filter({ hasText: `${gateway} → ${ledger}` })
   await relation.getByRole('checkbox').click()

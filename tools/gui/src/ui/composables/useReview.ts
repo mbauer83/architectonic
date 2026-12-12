@@ -91,15 +91,18 @@ export function useReview(repo: ReviewRepository, reviewId: () => string) {
     if (isAll) offerUndo(['every selected change'], before)
   }
 
-  const accept = async (note: string, dryRun: boolean): Promise<AcceptOutcome> => {
+  /** Accept the selection; `dropping` names relations an entity in it owns, rejected in the same act. */
+  const accept = async (note: string, dryRun: boolean, dropping: readonly string[] = []): Promise<AcceptOutcome> => {
     const outcome = await Effect.runPromise(repo.acceptChanges(
-      reviewId(), choicesOf(changes.value, selectedKeys.value), { note, dryRun },
+      reviewId(), choicesOf(changes.value, selectedKeys.value),
+      { note, dryRun, dropRelations: choicesOf(changes.value, dropping) },
     ))
     if (!dryRun) {
       selection.value = EMPTY_SELECTION
       await load()
       const commit = (outcome.commit ?? '').slice(0, 7)
-      status.value = `${changesCount(outcome.accepted.length)} accepted into main (${commit}).`
+      const dropped = outcome.dropped.length > 0 ? ` ${changesCount(outcome.dropped.length)} dropped and rejected.` : ''
+      status.value = `${changesCount(outcome.accepted.length)} accepted into main (${commit}).${dropped}`
       const firstOpen = changes.value.find((one) => one.standing === 'open')
       if (firstOpen) focused.value = keyOf(firstOpen)
     }
@@ -114,9 +117,24 @@ export function useReview(repo: ReviewRepository, reviewId: () => string) {
     status.value = `${changesCount(outcome.rejected.length)} rejected.`
   }
 
+  /** Choose each of `keys` too, with what it needs: accepting a relation along with the entity owning it. */
+  const chooseToo = (keys: readonly string[]): void => {
+    selection.value = changes.value.filter((one) => keys.includes(keyOf(one)))
+      .reduce((so, change) => choose(changes.value, so, change), selection.value)
+  }
+
+  /** Leave out of the selection every selected change `keys` need: the owner and the relation's other end are
+   *  left for the rejection together. */
+  const leaveWith = (keys: readonly string[]): void => {
+    const needed = new Set(changes.value.filter((one) => keys.includes(keyOf(one)))
+      .flatMap((one) => one.needs.map(keyOf)))
+    selection.value = changes.value.filter((one) => needed.has(keyOf(one)) && selectedKeys.value.has(keyOf(one)))
+      .reduce((so, change) => unchoose(changes.value, so, change).selection, selection.value)
+  }
+
   return {
     review, loading, error, changes, selection, selectedKeys, focused, focusedChange, opened, cleared, status,
-    load, focus, toggle, toggleAll, undo, accept, reject,
+    load, focus, toggle, toggleAll, undo, accept, reject, chooseToo, leaveWith,
   }
 }
 
