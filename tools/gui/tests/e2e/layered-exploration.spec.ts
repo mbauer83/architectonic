@@ -23,23 +23,36 @@ const CONN_A = 'CON@test.aaa'
 const CONN_B = 'CON@test.bbb'
 const CONN_C = 'CON@test.ccc'
 
-const executionResult = (overrides: Partial<Record<string, unknown>> = {}) => ({
-  slug: null, version: null, query_schema: 1, repo_scope: 'both', executed_at: '2026-07-13T00:00:00Z',
-  index_generation: 1,
-  entities: [
-    { id: ROOT_ID, name: 'Root Process', type: 'process', specialization_slugs: ['business-process'], group: 'platform-core', membership: 'primary' },
-    { id: TECH_ID, name: 'Tech Node', type: 'technology-node', specialization_slugs: [], group: 'platform-core', membership: 'expanded' },
-  ],
-  connections: [
-    {
-      id: 'derived::archimate-association::x', type: 'archimate-association', source: TECH_ID, target: ROOT_ID,
-      certainty: 'potential', hops: 3, via_connection_ids: [CONN_A, CONN_B, CONN_C],
-    },
-  ],
-  total_entity_count: 2, returned_entity_count: 2, total_connection_count: 1, returned_connection_count: 1,
-  truncated: false, entity_limit: 500, connection_limit: 1000, matrix_axes: null, warnings: [], duration_ms: 12.3,
-  query_summary: 'mocked', ...overrides,
-})
+/**
+ * The execution's connection rows, as the server answers them. `relationship_standing` is required on
+ * every row since the execution started saying whether the ontology derives a modelled connection
+ * (961a5c6d), and is null for one the execution derived, as every row here is. Without it the decode
+ * failed, `execute` rejected, and the page rendered nothing at all. Spelled once, so a field added to
+ * the row is added in one place.
+ */
+const derivedRows = (rows: readonly Record<string, unknown>[]) =>
+  rows.map((row) => ({ relationship_standing: null, ...row }))
+
+const executionResult = (overrides: Partial<Record<string, unknown>> = {}) => {
+  const result: Record<string, unknown> = {
+    slug: null, version: null, query_schema: 1, repo_scope: 'both', executed_at: '2026-07-13T00:00:00Z',
+    index_generation: 1,
+    entities: [
+      { id: ROOT_ID, name: 'Root Process', type: 'process', specialization_slugs: ['business-process'], group: 'platform-core', membership: 'primary' },
+      { id: TECH_ID, name: 'Tech Node', type: 'technology-node', specialization_slugs: [], group: 'platform-core', membership: 'expanded' },
+    ],
+    connections: [
+      {
+        id: 'derived::archimate-association::x', type: 'archimate-association', source: TECH_ID, target: ROOT_ID,
+        certainty: 'potential', hops: 3, via_connection_ids: [CONN_A, CONN_B, CONN_C],
+      },
+    ],
+    total_entity_count: 2, returned_entity_count: 2, total_connection_count: 1, returned_connection_count: 1,
+    truncated: false, entity_limit: 500, connection_limit: 1000, matrix_axes: null, warnings: [], duration_ms: 12.3,
+    query_summary: 'mocked', ...overrides,
+  }
+  return { ...result, connections: derivedRows(result.connections as Record<string, unknown>[]) }
+}
 
 /**
  * The styling projection is left to the real backend.
