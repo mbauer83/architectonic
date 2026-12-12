@@ -16,6 +16,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from pydantic import Field
+
+from src.infrastructure.rest.contracts.diagram_types import ReadingOfferResponse
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
 
@@ -59,6 +62,10 @@ class DiagramTypeHelpEntry(Closed):
     name: str
     label: str
     accepted_domains: list[str]
+    reading: ReadingOfferResponse | None = Field(
+        description="What reading a diagram of this type offers, as the diagram-type catalogue states it; "
+        "null where no reading is offered.",
+    )
 
 
 class PurposeLineEntityTypes(Closed):

@@ -4,6 +4,7 @@ import type { RouteLocationNormalizedLoaded, Router } from 'vue-router'
 import type { ModelService } from '../../application/ModelService'
 import type { DiagramContext } from '../../domain'
 import type { ReachedRow } from '../../domain/diagramReadingLists'
+import type { ReadingOffer } from '../../domain/schemas/diagram-types'
 import type { ShowToast } from '../keys'
 import type { useDiagramSvgSelection } from './useDiagramSvgSelection'
 import type { useFittedPanZoom } from './useFittedPanZoom'
@@ -34,9 +35,11 @@ export function useDiagramPageReader(options: {
   panZoom: ReturnType<typeof useFittedPanZoom>
   host: Ref<HTMLElement | null>
   toast: ShowToast
+  /** What reading a diagram of this type offers, as its type declares it: null for none, undefined until known. */
+  offer: Readonly<Ref<ReadingOffer | null | undefined>>
 }) {
-  const { context, selection, panZoom } = options
-  const reader = useDiagramReader({ svc: options.svc, context, viewing: options.viewing, selection })
+  const { context, selection, panZoom, offer } = options
+  const reader = useDiagramReader({ svc: options.svc, context, viewing: options.viewing, selection, offer })
   const entityById = computed(() =>
     new Map((context.value?.entities ?? []).map((entity) => [entity.artifact_id, entity])))
   const select = (ids: readonly string[]) => {
@@ -98,6 +101,7 @@ export function useDiagramPageReader(options: {
     return {
       title: focus.length === 1 ? (entityById.value.get(focus[0])?.name ?? focus[0]) : `${focus.length} elements`,
       reach: reader.reach.value, flowOn: reader.flowOn.value, reducedMotion: reader.reducedMotion.value,
+      follows: offer.value?.reach ?? '', flowOffered: offer.value?.flow === true,
       drawn: {
         incoming: reader.reached.value.incoming.flatMap(rowOf), outgoing: reader.reached.value.outgoing.flatMap(rowOf),
       },
@@ -130,7 +134,7 @@ export function useDiagramPageReader(options: {
     : {}))
 
   return {
-    reading: reader.reading, panel, hostAttributes, onKeydown: keyboard.onKeydown, find, marks, boxes,
+    reading: reader.reading, offer, panel, hostAttributes, onKeydown: keyboard.onKeydown, find, marks, boxes,
     /** What the Reading panel asks for, by its event names. */
     panelEvents: {
       'update:reach': (reach: typeof reader.reach.value) => { reader.reach.value = reach },

@@ -18,6 +18,7 @@ from src.domain.diagrams.diagram_type_config import (
 )
 from src.domain.diagrams.legend import DiagramLegend, DrawnDiagram
 from src.domain.diagrams.portable_contents import PortableContents
+from src.domain.diagrams.reading_offer import ReadingOffer
 from src.domain.diagrams.rendering_options import RenderingChoices, RenderingOption
 from src.domain.diagrams.structure.declaration import ModuleRuleCheck, StructureDeclaration
 from src.domain.modules.bridges import BridgeDeclaration
@@ -257,6 +258,16 @@ class DiagramTypeModule(Protocol):
 
         The first piece of a per-type canvas profile. The layout writes refuse a diagram whose type says
         False, naming the types that say True, and the GUI offers the canvas only where it says True.
+        """
+        ...
+
+    @property
+    def reading(self) -> ReadingOffer | None:
+        """What reading a diagram of this type offers — what a reach follows and whether its flow can be
+        shown — or None where the type draws nothing to follow.
+
+        Every surface answers it (`GET /api/diagram-types`, `artifact_help`), and the GUI's Reading panel
+        offers only what it says.
         """
         ...
 

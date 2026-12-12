@@ -15,6 +15,7 @@ from src.domain.diagrams.diagram_type_config import (
 )
 from src.domain.diagrams.legend import NO_LEGEND, DiagramLegend, DrawnDiagram
 from src.domain.diagrams.portable_contents import PortableContents
+from src.domain.diagrams.reading_offer import ALONG_DRAWN_RELATIONS, ReadingOffer
 from src.domain.diagrams.rendering_options import RenderingOption
 from src.domain.diagrams.structure.declaration import ModuleRuleCheck, StructureDeclaration
 from src.domain.modules.bridges import BridgeDeclaration
@@ -180,6 +181,11 @@ class DiagramTypeBase:
     def arranges_on_canvas(self) -> bool:
         """No, unless the type says so: the canvas arranges only a type whose picture it can read and keep."""
         return False
+
+    @property
+    def reading(self) -> ReadingOffer | None:
+        """The relations the picture draws, unless the type says otherwise; nothing where it is a table."""
+        return None if self.body_is_a_table else ALONG_DRAWN_RELATIONS
 
     @property
     def edits_content_on_canvas(self) -> bool:

@@ -4,7 +4,7 @@
  * arranged on the canvas, and whether it may leave as a portable file. The one
  * reading of those answers in this app, so no view decides a capability by the spelling of a type's name.
  */
-import type { DiagramTypeSummary } from './schemas/diagram-types'
+import type { DiagramTypeSummary, ReadingOffer } from './schemas/diagram-types'
 
 /** A capability the catalogue states of each diagram type. */
 export type DiagramTypeCapability =
@@ -15,3 +15,11 @@ export type DiagramTypeCapability =
 export const typeCan = (
   types: readonly DiagramTypeSummary[], diagramType: string | null | undefined, capability: DiagramTypeCapability,
 ): boolean => types.some((one) => one.key === diagramType && one[capability])
+
+/**
+ * What reading a diagram of *diagramType* offers as *types* state it. `null`: the type offers none.
+ * `undefined`: the catalogue has not answered for the type, so nothing is known and nothing is offered yet.
+ */
+export const readingOfferedBy = (
+  types: readonly DiagramTypeSummary[], diagramType: string | null | undefined,
+): ReadingOffer | null | undefined => types.find((one) => one.key === diagramType)?.reading

@@ -7,13 +7,14 @@ import { describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 import { Effect } from 'effect'
 import type { DiagramList, DiagramSummary, DiagramTypeSummary } from '../../../domain'
-import { typeCan } from '../../../domain/diagramTypeCapabilities'
+import { readingOfferedBy, typeCan } from '../../../domain/diagramTypeCapabilities'
 import { diagramsHostingCandidates, useDiagramTypeCapabilities } from '../useDiagramTypeCapabilities'
 
 const kind = (key: string, hosts: boolean, again = hosts): DiagramTypeSummary => ({
   key, label: key, description: '', hosts_candidates: hosts, draws_occurrences: again, arranges_on_canvas: again,
   edits_content_on_canvas: false,
   leaves_as_portable_file: false,
+  reading: hosts ? { reach: `Along what ${key} draws.`, flow: again, follows: null } : null,
 })
 const TYPES = [kind('archimate-layered', true), kind('c4-container', false), kind('own-sketch', true, false)]
 
@@ -67,5 +68,19 @@ describe('a capability asked of the catalogue as it loads', () => {
     await Promise.resolve()
     expect(can('archimate-layered', 'draws_occurrences')).toBe(true)
     expect(can('c4-container', 'draws_occurrences')).toBe(false)
+  })
+})
+
+describe('what reading a diagram type offers', () => {
+  it('is what the catalogue states of the type: an offer, or null where the type offers none', () => {
+    expect(readingOfferedBy(TYPES, 'archimate-layered')).toEqual({
+      reach: 'Along what archimate-layered draws.', flow: true, follows: null,
+    })
+    expect(readingOfferedBy(TYPES, 'c4-container')).toBeNull()
+  })
+
+  it('is undefined for a type the catalogue does not list, so nothing is offered on a guess', () => {
+    expect(readingOfferedBy(TYPES, 'unheard-of')).toBeUndefined()
+    expect(readingOfferedBy([], 'archimate-layered')).toBeUndefined()
   })
 })

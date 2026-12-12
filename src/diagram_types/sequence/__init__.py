@@ -9,6 +9,7 @@ from src.diagram_types._base import DiagramTypeBase
 from src.diagram_types._ontology_loader import load_diagram_ontology
 from src.diagram_types.sequence._legend import sequence_legend
 from src.diagram_types.sequence._portable import SEQUENCE_PORTABLE_CONTENTS
+from src.diagram_types.sequence._reading import SEQUENCE_READING
 from src.diagram_types.sequence._reply_rule import REPLY_ANSWERS_A_CALL, replies_answering_no_call
 from src.diagram_types.sequence.renderer import SequencePumlRenderer
 from src.domain.diagrams.diagram_entities_schema import derive_diagram_entities_schema
@@ -17,6 +18,7 @@ from src.domain.diagrams.diagram_ontology_merge import merge_ontology_into_diagr
 from src.domain.diagrams.diagram_type_config import puml_notes_from_config
 from src.domain.diagrams.legend import DiagramLegend, DrawnDiagram
 from src.domain.diagrams.portable_contents import PortableContents
+from src.domain.diagrams.reading_offer import ReadingOffer
 from src.domain.diagrams.structure.declaration import ModuleRuleCheck, StructureDeclaration
 from src.domain.diagrams.structure.facets import Span
 from src.domain.modules.bridges import BridgeDeclaration
@@ -89,6 +91,10 @@ class _SequenceDiagramType(DiagramTypeBase):
     def structure_checks(self) -> Mapping[str, ModuleRuleCheck]:
         fragments = next((span for span in self.structure.of_type(Span) if span.over == "message"), None)
         return {REPLY_ANSWERS_A_CALL: partial(replies_answering_no_call, fragments=fragments)}
+
+    @property
+    def reading(self) -> ReadingOffer:
+        return SEQUENCE_READING
 
     @property
     def portable_contents(self) -> PortableContents:

@@ -21,25 +21,31 @@ export function useReading(options: {
   focus: Readonly<Ref<readonly string[]>>
   /** The relations the picture draws. */
   relations: Readonly<Ref<readonly ReadingRelation[]>>
+  /** Elements a walk arrives at and does not go on from; none where every element is a way through. */
+  ends?: Readonly<Ref<ReadonlySet<string>>>
+  /** Whether the picture can show a flow at all; where it cannot, none is shown whatever the toggle remembers. */
+  flowOffered?: Readonly<Ref<boolean>>
 }) {
   const { focus, relations } = options
+  const flowOffered = computed(() => options.flowOffered?.value ?? true)
   const reach = ref<Reach>(DEFAULT_REACH)
   const flowOn = ref(rememberedFlag(FLOW_KEY) ?? false)
   const reducedMotion = ref(readerPrefersReducedMotion())
   onUnmounted(onReducedMotionChange((reduced) => { reducedMotion.value = reduced }))
 
   const reading = computed(() => focus.value.length > 0)
-  const reached = computed(() => reachOf(focus.value, relations.value, reach.value))
+  const reached = computed(() => reachOf(focus.value, relations.value, reach.value, options.ends?.value))
 
   /** The relations whose flow is shown, by id; null while the toggle is off or nothing is read. */
-  const flow = computed((): ReadonlyMap<string, ReadingRelation> | null => (flowOn.value && reading.value
+  const flowShown = computed(() => flowOn.value && flowOffered.value)
+  const flow = computed((): ReadonlyMap<string, ReadingRelation> | null => (flowShown.value && reading.value
     ? new Map(relations.value.flatMap((relation): [string, ReadingRelation][] =>
       (reached.value.relations.has(relation.id) ? [[relation.id, relation]] : [])))
     : null))
 
   return {
     reach, reading, reached, flow,
-    flowOn: computed(() => flowOn.value),
+    flowOn: flowShown,
     reducedMotion: computed(() => reducedMotion.value),
     /** Latch the flow on or off. Unavailable under reduced motion, where the arrowheads carry direction. */
     toggleFlow: () => {

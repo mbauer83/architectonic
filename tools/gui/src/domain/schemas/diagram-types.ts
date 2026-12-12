@@ -22,6 +22,17 @@ export const DiagramListSchema = Schema.Struct({
 })
 export type DiagramList = typeof DiagramListSchema.Type
 
+/** What reading a diagram of one type offers, as its type declares it (`ReadingOffer` on the server). */
+export const ReadingOfferSchema = Schema.Struct({
+  /** What a reach follows on a diagram of the type, in a sentence the reader is shown. */
+  reach: Schema.String,
+  /** Whether the picture can show the flow along what a reach crossed. */
+  flow: Schema.Boolean,
+  /** The type's own connection kinds a reach follows; null where it follows every relation drawn. */
+  follows: Schema.NullOr(Schema.Array(Schema.String)),
+})
+export type ReadingOffer = typeof ReadingOfferSchema.Type
+
 export const DiagramTypeSummarySchema = Schema.Struct({
   key: Schema.String,
   label: Schema.String,
@@ -36,6 +47,8 @@ export const DiagramTypeSummarySchema = Schema.Struct({
   edits_content_on_canvas: Schema.Boolean,
   /** Whether a diagram of this type may be exported as a portable file that reads without a backend. */
   leaves_as_portable_file: Schema.Boolean,
+  /** What reading a diagram of this type offers; null where the type draws nothing to follow. */
+  reading: Schema.NullOr(ReadingOfferSchema),
 })
 export type DiagramTypeSummary = typeof DiagramTypeSummarySchema.Type
 

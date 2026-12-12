@@ -15,6 +15,8 @@ const props = (over: Record<string, unknown> = {}) => ({
   reach: { incoming: 1, outgoing: 1 } as Reach,
   flowOn: false,
   reducedMotion: false,
+  follows: 'Reach follows the relations this diagram draws.',
+  flowOffered: true,
   drawn: {
     incoming: [{ id: 'A', name: 'Promote Artifacts', type: 'process', domain: 'business' }],
     outgoing: [{ id: 'B', name: 'Engagement Repository', type: 'business-object', domain: 'business' }],
@@ -58,6 +60,17 @@ describe('the Reading panel', () => {
     expect(button('[data-reach="incoming:1"]').getAttribute('aria-pressed')).toBe('true')
     button('[data-reach="outgoing:all"]').click()
     expect(events).toContainEqual(['reach', { incoming: 1, outgoing: 'all' }])
+  })
+
+  it('says what a reach follows as the diagram type says it, and offers flow only where the type does', () => {
+    const offered = mount()
+    expect(offered.button('[data-testid="reader-follows"]').textContent?.trim())
+      .toBe('Reach follows the relations this diagram draws.')
+    expect(offered.host.querySelector('[data-testid="reader-flow"]')).not.toBeNull()
+
+    const withoutFlow = mount({ follows: 'From a lifeline, the messages it sends.', flowOffered: false })
+    expect(withoutFlow.button('[data-testid="reader-follows"]').textContent).toContain('the messages it sends')
+    expect(withoutFlow.host.querySelector('[data-testid="reader-flow"]')).toBeNull()
   })
 
   it('latches flow with a pressed state, and under reduced motion is unavailable and says why', () => {

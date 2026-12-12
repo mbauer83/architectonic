@@ -21,6 +21,20 @@ from pydantic import ConfigDict, Field, RootModel
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
 
+class ReadingOfferResponse(Closed):
+    """What reading a diagram of one type offers; a reader — the diagram page's Reading panel — offers only this."""
+
+    reach: str = Field(description="What a reach follows on a diagram of this type, in a sentence a reader is shown.")
+    flow: bool = Field(
+        description="Whether the picture can show the flow along what a reach crossed: each is drawn as a line "
+        "with a direction.",
+    )
+    follows: list[str] | None = Field(
+        description="The type's own connection kinds a reach follows, where it follows only some of what a "
+        "diagram states; null where it follows every relation the picture draws.",
+    )
+
+
 class DiagramTypeSummary(Closed):
     """One diagram type a user may create, as a picker needs it.
 
@@ -50,6 +64,10 @@ class DiagramTypeSummary(Closed):
     leaves_as_portable_file: bool = Field(
         description="Whether a diagram of this type may be exported as a portable file that reads without a "
         "backend; the export refuses a diagram whose type says false.",
+    )
+    reading: ReadingOfferResponse | None = Field(
+        description="What reading a diagram of this type offers: what a reach follows from a selection and "
+        "whether its flow can be shown. Null where the type draws nothing to follow, and no reading is offered.",
     )
 
 

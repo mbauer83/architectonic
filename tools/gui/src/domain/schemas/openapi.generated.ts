@@ -12484,6 +12484,8 @@ export interface components {
             label: string;
             /** Name */
             name: string;
+            /** @description What reading a diagram of this type offers, as the diagram-type catalogue states it; null where no reading is offered. */
+            reading: components["schemas"]["ReadingOfferResponse"] | null;
         };
         /**
          * DiagramTypeListResponse
@@ -12546,6 +12548,8 @@ export interface components {
              * @description Whether a diagram of this type may be exported as a portable file that reads without a backend; the export refuses a diagram whose type says false.
              */
             leaves_as_portable_file: boolean;
+            /** @description What reading a diagram of this type offers: what a reach follows from a selection and whether its flow can be shown. Null where the type draws nothing to follow, and no reading is offered. */
+            reading: components["schemas"]["ReadingOfferResponse"] | null;
         };
         /**
          * DiagramTypeUiConfigResponse
@@ -18996,6 +19000,27 @@ export interface components {
             principal_id: string;
             /** Resource */
             resource: string;
+        };
+        /**
+         * ReadingOfferResponse
+         * @description What reading a diagram of one type offers; a reader — the diagram page's Reading panel — offers only this.
+         */
+        ReadingOfferResponse: {
+            /**
+             * Flow
+             * @description Whether the picture can show the flow along what a reach crossed: each is drawn as a line with a direction.
+             */
+            flow: boolean;
+            /**
+             * Follows
+             * @description The type's own connection kinds a reach follows, where it follows only some of what a diagram states; null where it follows every relation the picture draws.
+             */
+            follows: string[] | null;
+            /**
+             * Reach
+             * @description What a reach follows on a diagram of this type, in a sentence a reader is shown.
+             */
+            reach: string;
         };
         /**
          * RebasedChange

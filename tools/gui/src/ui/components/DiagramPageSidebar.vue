@@ -87,14 +87,24 @@ const choose = (id: string) => {
           v-bind="reader.panel.value"
           v-on="reader.panelEvents"
         />
-        <!-- Before anything is selected the Reading panel is not there, and nothing else said it would be. -->
+        <!-- Before anything is selected the Reading panel is not there, and nothing else said it would be.
+             What it will follow, and whether there is a reading at all, is the diagram type's to say. -->
         <p
-          v-else-if="!editing && selection.nodeElements.value.size > 0"
+          v-else-if="!editing && selection.nodeElements.value.size > 0 && reader.offer.value"
           class="reader-hint"
           data-testid="reader-hint"
         >
           <strong>Reading</strong> Click an element to read the diagram from it: what it reaches and how
-          far, with the flow along its relations.
+          far{{ reader.offer.value.flow ? ', with the flow along what it follows' : '' }}.
+          {{ reader.offer.value.reach }}
+        </p>
+        <p
+          v-else-if="!editing && reader.offer.value === null"
+          class="reader-hint"
+          data-testid="reader-not-offered"
+        >
+          <strong>Reading</strong> Not offered for this diagram type: it draws nothing a reach could follow
+          from a selection.
         </p>
       </template>
     </DiagramEntitySidebar>

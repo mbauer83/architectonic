@@ -436,6 +436,23 @@ from the drawn ones, certain and potential (see [Impact analysis](impact-analysi
 **Animate** runs the direction of flow along the lit lines and stays on until it is switched off.
 With reduced motion enabled, a previously enabled flow is shown with still emphasis, and the arrowheads show its direction.
 
+What a reach follows depends on the diagram's type, and the panel says it under the reach controls.
+
+| Diagram type | A reach follows | Flow |
+| --- | --- | --- |
+| ArchiMate and C4 views, and every other type that draws relations | the relations the diagram draws, each in its direction; a relation without a direction both ways | offered |
+| Sequence | from a lifeline, the messages it sends (outgoing) and receives (incoming); from a message, the messages its receiver sends while that message keeps it active, and, incoming, the message that led to it | not offered |
+| Activity | the flow from a step: control flow, the arms of a decision, switch and fork, object flow and a region's interrupt; a step's lane is not followed | not offered |
+| Matrix | nothing; the panel is not offered and the sidebar says so | not offered |
+
+On a sequence a lifeline is where a reading starts or stops: a reach arrives at one and does not go on to
+everything it sends. A message's activation ends with its receiver's reply or where the diagram closes it; a
+`return` without stated ends is drawn and not followed.
+
+Each type declares this itself. `GET /api/diagram-types` answers it as `reading` (`reach`, `flow`, and
+`follows`, the connection kinds followed where they are only some of what a diagram states), and
+`artifact_help` lists the same under each entry of `diagram_types`. `reading` is null for a type that offers none.
+
 **Frame the reading** (`F`) zooms to what is lit. **Copy link** copies an address that restores the
 selection, the reach and the window; the address bar carries the same three as you read, and the
 browser's back button steps through earlier selections. `Esc` clears the reading.

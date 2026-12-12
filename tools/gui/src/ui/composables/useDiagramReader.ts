@@ -4,8 +4,10 @@ import type { ModelService } from '../../application/ModelService'
 import type { DiagramContext } from '../../domain'
 import type { DerivedNeighbor } from '../../domain/schemas/entities'
 import type { ReadingRelation } from '../../domain/diagramReading'
+import type { ReadingOffer } from '../../domain/schemas/diagram-types'
 import { derivedOf, notDrawnOf } from '../../domain/diagramReadingLists'
 import { paintReading, type FlowOf } from '../lib/diagramReadingPaint'
+import { pictureReadingOf } from '../lib/pictureReadings'
 import { useReading } from './useReading'
 
 /** What the reader needs of the picture's selection: the selected entities and what everything is drawn as. */
@@ -33,9 +35,12 @@ export function useDiagramReader(options: {
   /** Whether the page is in view mode with its picture drawn. */
   viewing: Ref<boolean>
   selection: ReaderSelection
+  /** What reading a diagram of this type offers, as its type declares it: null for none, undefined until known. */
+  offer: Readonly<Ref<ReadingOffer | null | undefined>>
 }) {
-  const { svc, context, viewing, selection } = options
-  const focus = computed(() => (viewing.value ? selection.selectedIds.value : []))
+  const { svc, context, viewing, selection, offer } = options
+  // Nothing is read where the type offers no reading, and nothing until it has said what it offers.
+  const focus = computed(() => (viewing.value && offer.value ? selection.selectedIds.value : []))
 
   // The diagram type's connection catalogue says which types have no direction (`symmetric`).
   const undirected = ref<ReadonlySet<string>>(new Set())
@@ -47,18 +52,23 @@ export function useDiagramReader(options: {
       (item.symmetric === true && typeof item.connection_type === 'string' ? [item.connection_type] : [])))
   }, { immediate: true })
 
-  const relations = computed((): ReadingRelation[] => (context.value?.connections ?? []).map((connection) => ({
-    id: connection.artifact_id, source: connection.source, target: connection.target,
-    directed: !undirected.value.has(connection.conn_type),
-  })))
-  const { reach, reading, reached, flow, flowOn, reducedMotion, toggleFlow } = useReading({ focus, relations })
+  // What a reach walks is the type's to say: the relations stated, the kinds its offer follows, or its own reading.
+  const read = computed(() => pictureReadingOf(context.value?.diagram.diagram_type, {
+    entities: context.value?.entities ?? [], connections: context.value?.connections ?? [],
+    diagramEntities: context.value?.diagram.diagram_entities ?? undefined, undirected: undirected.value,
+  }, offer.value))
+  const relations = computed((): readonly ReadingRelation[] => read.value.relations)
+  const { reach, reading, reached, flow, flowOn, reducedMotion, toggleFlow } = useReading({
+    focus, relations, ends: computed(() => read.value.ends), flowOffered: computed(() => offer.value?.flow === true),
+  })
 
   const notDrawn = computed(() => notDrawnOf({
     selection: focus.value,
     candidates: context.value?.candidate_connections ?? [],
     // A relation drawn as one element nested in another is drawn, though not as an arrow among the connections.
     drawnRelations: new Set([
-      ...relations.value.map((relation) => relation.id), ...context.value?.diagram.connection_ids_used ?? [],
+      ...(context.value?.connections ?? []).map((connection) => connection.artifact_id),
+      ...context.value?.diagram.connection_ids_used ?? [],
     ]),
     drawnEntities: new Set((context.value?.entities ?? []).map((entity) => entity.artifact_id)),
     undirected: undirected.value,

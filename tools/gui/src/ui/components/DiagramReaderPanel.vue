@@ -24,6 +24,10 @@ const props = defineProps<{
   reach: Reach
   flowOn: boolean
   reducedMotion: boolean
+  /** What a reach follows on a diagram of this type, as its type says it. */
+  follows: string
+  /** Whether the type's picture can show a flow; the toggle is offered only where it can. */
+  flowOffered: boolean
   drawn: { readonly incoming: readonly ReachedRow[]; readonly outgoing: readonly ReachedRow[] }
   notDrawn: readonly NotDrawnRow[]
   derived: {
@@ -89,7 +93,15 @@ const notDrawnGroups = computed(() => NOT_DRAWN_WAYS
       :reach="reach"
       @update:reach="emit('update:reach', $event)"
     />
+    <p
+      v-if="follows"
+      class="follows"
+      data-testid="reader-follows"
+    >
+      {{ follows }}
+    </p>
     <ReadingFlowToggle
+      v-if="flowOffered"
       :flow-on="flowOn"
       :reduced-motion="reducedMotion"
       @toggle-flow="emit('toggle-flow')"

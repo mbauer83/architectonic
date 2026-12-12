@@ -152,6 +152,7 @@ watch(() => edit.session.geometry.value, () => { if (editing.value) void panZoom
 const reader = useDiagramPageReader({
   svc, route, router, context: contextQuery.data, selection, panZoom, host: containerRef, toast,
   viewing: computed(() => !editing.value && svgHtml.value !== null),
+  offer: computed(() => typeCan.reading(contextQuery.data.value?.diagram.diagram_type)),
 })
 
 const executeDelete = () => {

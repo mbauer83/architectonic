@@ -58,7 +58,7 @@ const farEnd = (relation: ReadingRelation, from: string, walk: 'incoming' | 'out
 
 const walk = (
   selection: ReadonlySet<string>, relations: readonly ReadingRelation[], steps: ReachSteps,
-  direction: 'incoming' | 'outgoing', crossed: Set<string>,
+  direction: 'incoming' | 'outgoing', crossed: Set<string>, ends: ReadonlySet<string>,
 ): string[] => {
   const reached: string[] = []
   const seen = new Set(selection)
@@ -73,7 +73,7 @@ const walk = (
         if (seen.has(to)) continue
         seen.add(to)
         reached.push(to)
-        next.push(to)
+        if (!ends.has(to)) next.push(to)
       }
     }
     frontier = next
@@ -81,15 +81,21 @@ const walk = (
   return reached
 }
 
-/** What *selection* reaches along *relations*, walked incoming and outgoing as far as *reach* says. */
+/**
+ * What *selection* reaches along *relations*, walked incoming and outgoing as far as *reach* says.
+ *
+ * *ends* are elements a walk arrives at and does not go on from: where a reading starts or stops, never a
+ * way through. A walk that starts at one still leaves it.
+ */
 export const reachOf = (
   selection: readonly string[], relations: readonly ReadingRelation[], reach: Reach,
+  ends: ReadonlySet<string> = new Set(),
 ): ReachResult => {
   const start = new Set(selection)
   const crossed = new Set<string>()
   return {
-    incoming: walk(start, relations, reach.incoming, 'incoming', crossed),
-    outgoing: walk(start, relations, reach.outgoing, 'outgoing', crossed),
+    incoming: walk(start, relations, reach.incoming, 'incoming', crossed, ends),
+    outgoing: walk(start, relations, reach.outgoing, 'outgoing', crossed, ends),
     relations: crossed,
   }
 }
