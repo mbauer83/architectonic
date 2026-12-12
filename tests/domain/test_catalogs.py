@@ -20,7 +20,11 @@ from src.domain.modules.diagram_type_catalog import DiagramTypeCatalogImpl
 from src.domain.modules.module_catalog import ModuleCatalog, ModuleCatalogBuilder
 from src.domain.modules.module_types import ConnectionTypeName, ElementClassName, EntityTypeName
 from src.domain.ontology_representation.ontology_types import ConnectionTypeInfo, ElementClassInfo, EntityTypeInfo
-from src.domain.relationships.permitted_relationships import PermittedRelationshipSet, permitted_connections_from_config
+from src.domain.relationships.permitted_relationships import (
+    PermittedRelationship,
+    PermittedRelationshipSet,
+    permitted_connections_from_config,
+)
 
 # ── Stub helpers ──────────────────────────────────────────────────────────────
 
@@ -463,6 +467,29 @@ class TestCatalogImmutability:
         impl = ConnectionSemanticsImpl(_catalog([onto]))
         result = impl.permissible_connection_types("a", "b")
         assert hasattr(result, "__iter__")
+
+    def test_a_symmetric_relationship_declared_one_way_is_classified_from_both_ends(self) -> None:
+        """Declared a → b only; read from b it is still the pair's, once, and from a once too."""
+        permitted = PermittedRelationshipSet(frozenset({
+            PermittedRelationship(EntityTypeName("a"), EntityTypeName("b"), ConnectionTypeName("links")),
+            PermittedRelationship(EntityTypeName("a"), EntityTypeName("b"), ConnectionTypeName("pairs")),
+            PermittedRelationship(EntityTypeName("b"), EntityTypeName("a"), ConnectionTypeName("pairs")),
+            PermittedRelationship(EntityTypeName("a"), EntityTypeName("b"), ConnectionTypeName("serves")),
+        }))
+        onto = _StubOntology(
+            "o", entity_types={"a": _et("a"), "b": _et("b")},
+            connection_types={
+                "links": _ct("links", symmetric=True), "pairs": _ct("pairs", symmetric=True), "serves": _ct("serves"),
+            },
+            permitted=permitted,
+        )
+        impl = ConnectionSemanticsImpl(_catalog([onto]))
+
+        from_b, from_a = impl.classify_connections("b"), impl.classify_connections("a")
+
+        assert sorted(from_b["symmetric"]["a"]) == ["links", "pairs"]
+        assert sorted(from_a["symmetric"]["b"]) == ["links", "pairs"]
+        assert from_b["incoming"] == {"a": ["serves"]} and from_a["outgoing"] == {"b": ["serves"]}
 
     def test_connection_semantics_classify_is_mapping(self) -> None:
         onto = _StubOntology("o")

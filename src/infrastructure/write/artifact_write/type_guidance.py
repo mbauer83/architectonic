@@ -26,11 +26,12 @@ from src.application.modeling.diagram_kind_palette import (
 from src.application.modeling.relationship_refusal import pair_derivation
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.diagrams.allowed_bindings import serialize_allowed_bindings
-from src.domain.modules.module_types import ConnectionTypeName, EntityTypeName
+from src.domain.modules.catalogs import ConnectionSemanticsImpl
+from src.domain.modules.module_types import EntityTypeName
 from src.domain.ontology_representation.ontology_protocol import DiagramTypeWriteGuidance
 from src.domain.ontology_representation.renderer_capabilities import icon_styles_drawn_by
 from src.domain.ontology_representation.specializations import SpecializationCatalog
-from src.infrastructure.app_bootstrap import process_runtime_catalogs
+from src.infrastructure.app_bootstrap import build_module_catalog, process_runtime_catalogs
 from src.infrastructure.diagram_structure_payload import structure_payload
 from src.infrastructure.write.artifact_write._connection_metadata_guidance import (
     connection_type_guidance,
@@ -59,7 +60,7 @@ def pair_connection_guidance(source_type: str, target_type: str) -> dict[str, ob
             "field": "entity_type",
             "known_types": sorted(all_types.keys()),
         }
-    c = _classify_connections(source_type)
+    c = _connections().classify_connections(source_type)
     return {
         "source": source_type,
         "target": target_type,
@@ -76,30 +77,9 @@ def _registry():
     return get_module_registry()
 
 
-def _classify_connections(source_type: str) -> dict[str, dict[str, list[str]]]:
-    """Classify permissible connections into outgoing/incoming/symmetric."""
-    prs = _registry().aggregated_permitted_relationships()
-    src = EntityTypeName(source_type)
-    outgoing: dict[str, list[str]] = {}
-    incoming: dict[str, list[str]] = {}
-    symmetric: dict[str, list[str]] = {}
-
-    for tgt, ct in prs.by_source().get(src, []):
-        ct_info = _registry().find_connection_type(ConnectionTypeName(str(ct)))
-        if ct_info is not None and ct_info.symmetric:
-            symmetric.setdefault(str(tgt), []).append(str(ct))
-        else:
-            outgoing.setdefault(str(tgt), []).append(str(ct))
-
-    for src2, ct in prs.by_target().get(src, []):
-        ct_info = _registry().find_connection_type(ConnectionTypeName(str(ct)))
-        if ct_info is not None and ct_info.symmetric:
-            if str(src2) not in symmetric:
-                symmetric.setdefault(str(src2), []).append(str(ct))
-        else:
-            incoming.setdefault(str(src2), []).append(str(ct))
-
-    return {"outgoing": outgoing, "incoming": incoming, "symmetric": symmetric}
+def _connections() -> ConnectionSemanticsImpl:
+    """The connection catalogue over the registry this guidance reads: the owner of what may connect."""
+    return ConnectionSemanticsImpl(build_module_catalog(_registry()))
 
 
 def _is_internal_type(name: str) -> bool:
@@ -372,6 +352,7 @@ def _entity_type_guidance(
         key=lambda x: (x.hierarchy[0] if x.hierarchy else "", x.artifact_type),
     )
 
+    connections = _connections()
     entries: list[dict[str, object]] = []
     for info in selected:
         entry: dict[str, object] = {
@@ -385,7 +366,7 @@ def _entity_type_guidance(
         entry["never_create_when"] = info.never_create_when
         if by_type:
             # The matrix is the type's, asked for by naming it; a domain answers which types it holds.
-            entry["permitted_connections"] = _classify_connections(info.artifact_type)
+            entry["permitted_connections"] = connections.classify_connections(info.artifact_type)
         entry["specializations"] = [
             serialize_specialization(s) for s in specialization_catalog.for_type("entity", info.artifact_type)
         ]

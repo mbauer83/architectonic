@@ -24,8 +24,8 @@ _PERMITTED = {
 }
 
 
-def _permits(source: str, conn: str, target: str) -> bool:
-    return (source, conn, target) in _PERMITTED
+def _refusal(source: str, conn: str, target: str) -> str | None:
+    return None if (source, conn, target) in _PERMITTED else f"{conn} may not run from {source} to {target}."
 
 
 def _permitted_types(source: str, target: str) -> tuple[str, ...]:
@@ -39,7 +39,7 @@ def _element(element_type: str, specialization: str | None = None) -> Endpoint:
 def _verify(source: Endpoint, target: Endpoint, conn: str | None, **kwargs: object) -> LinkVerdict:
     return verify_link(
         source, target, connection_type=conn,
-        permits=_permits, permitted_types=_permitted_types, **kwargs,  # type: ignore[arg-type]
+        refusal=_refusal, permitted_types=_permitted_types, **kwargs,  # type: ignore[arg-type]
     )
 
 
@@ -74,7 +74,12 @@ class TestTheKeyingTierRefuses:
         verdict = _verify(_element("goal"), _element("capability"), "archimate-serving")
 
         assert verdict.reverse_permitted
-        assert "The reverse is." in verdict.message
+        assert verdict.message == "archimate-serving may not run from goal to capability. The reverse is permitted."
+
+    def test_the_refusal_is_worded_by_whoever_is_asked_and_not_here(self) -> None:
+        verdict = _verify(_element("goal"), _element("requirement"), "archimate-serving")
+
+        assert verdict.message == _refusal("goal", "archimate-serving", "requirement")
 
     def test_it_does_not_offer_reversal_when_the_reverse_is_also_wrong(self) -> None:
         verdict = _verify(_element("goal"), _element("requirement"), "archimate-serving")

@@ -13,10 +13,15 @@ Which is why B3 was a prerequisite. Before it, "type-level refusal versus specia
 narrowing" was a special case someone had noticed twice; after it, it is a consequence of the
 declaration, and this module reads the declaration rather than restating the rule.
 
-**Pure.** No catalogs are loaded and no I/O happens here: the caller supplies `permits`, which the
+**Pure.** No catalogs are loaded and no I/O happens here: the caller supplies `refusal`, which the
 application layer builds from the module registry. That is what makes the many cases below
 affordable to test — and there are many, because this vocabulary is what a modal renders to
 someone in the middle of drawing.
+
+**The refusal of a typed link is not worded here.** Whether a relationship may run between two types,
+and the sentence that says it may not, are asked of whoever owns them (`relationship_refusal` for a
+model's ontology), so a link is refused on the canvas in the words its write would be refused in — the
+direct relationships a derived one follows from included.
 """
 
 from __future__ import annotations
@@ -28,8 +33,9 @@ from typing import Literal
 #: What the canvas can conclude about a link. Ordered from "say nothing" to "this is wrong".
 VerdictKind = Literal["unverified", "reference", "permitted", "narrowed", "refused"]
 
-#: A predicate over an ordered triple: is (source_type) --conn_type--> (target_type) permitted?
-Permits = Callable[[str, str, str], bool]
+#: Why (source_type) --conn_type--> (target_type) may not run, in the words a write is refused in; None
+#: where it may. In the order the triple reads.
+Refusal = Callable[[str, str, str], str | None]
 
 #: The connection types permitted for an ordered pair, in whatever order the ontology declares.
 PermittedTypes = Callable[[str, str], Sequence[str]]
@@ -101,7 +107,7 @@ def verify_link(
     target: Endpoint,
     *,
     connection_type: str | None,
-    permits: Permits,
+    refusal: Refusal,
     permitted_types: PermittedTypes,
     narrows: Callable[[str, str, str, str], str | None] | None = None,
 ) -> LinkVerdict:
@@ -140,15 +146,13 @@ def verify_link(
             reverse_permitted=bool(reverse),
         )
 
-    if not permits(source_type, connection_type, target_type):
-        reverse = permits(target_type, connection_type, source_type)
+    refused = refusal(source_type, connection_type, target_type)
+    if refused is not None:
+        reverse = refusal(target_type, connection_type, source_type) is None
         return LinkVerdict(
             kind="refused",
             code="E126",
-            message=(
-                f"{source_type} --{connection_type}--> {target_type} is not a permitted triple."
-                + (" The reverse is." if reverse else "")
-            ),
+            message=refused + (" The reverse is permitted." if reverse else ""),
             alternatives=tuple(permitted_types(source_type, target_type)),
             reverse_permitted=reverse,
         )

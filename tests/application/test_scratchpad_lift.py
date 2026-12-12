@@ -23,7 +23,7 @@ from src.application.scratchpad.service import ScratchpadService
 from src.domain.scratchpad import Link, LinkVerdict, ModelRef, Note, ScratchpadError, scratchpad_from_parts
 
 PERMITTED = LinkVerdict(kind="permitted", message="archimate-realization is permitted here.")
-REFUSED = LinkVerdict(kind="refused", code="E126", message="not a permitted triple.")
+REFUSED = LinkVerdict(kind="refused", code="E126", message="Relationship is not permitted.")
 NARROWED = LinkVerdict(kind="narrowed", code="W128", message="a specialization restricts this.")
 
 

@@ -18,13 +18,16 @@ from dataclasses import dataclass
 from typing import Literal
 
 from src.application.entity_type_predicates import INTERNAL_ELEMENT_CLASS
+from src.application.modeling.relationship_refusal import refusal_sentence, unpermitted_relationship
 from src.application.scratchpad.note_attributes import (
     AttributeSchemaSource,
     attribute_findings,
     free_attribute_schema,
 )
+from src.domain.modules.catalogs import ConnectionSemanticsImpl
+from src.domain.modules.module_catalog import ModuleCatalog
 from src.domain.modules.module_registry import ModuleRegistry
-from src.domain.modules.module_types import ConnectionTypeName, ElementClassName, EntityTypeName
+from src.domain.modules.module_types import ElementClassName
 from src.domain.ontology_representation.classification_levels import (
     DERIVED_DEFAULT_LEVELS,
     ClassificationLevel,
@@ -199,31 +202,34 @@ def verdict_for(
     connection_type: str | None,
 ) -> LinkVerdict:
     """Verify one drawn link against the scratchpad's meta-ontology."""
+    return _link_verifier(registry, meta_ontology)(source, target, connection_type)
+
+
+def _link_verifier(
+    registry: ModuleRegistry, meta_ontology: str
+) -> Callable[[Endpoint, Endpoint, str | None], LinkVerdict]:
+    """The verdict of a link under one meta-ontology, with what it asks built once.
+
+    Whether a relationship may run, and the sentence refusing it, are the connection catalogue's and
+    `relationship_refusal`'s: the ones the write of a connection asks. A scratchpad is verified against
+    the ontology it names and no other, so the catalogue is built over that one module.
+    """
     module = _module_for(registry, meta_ontology)
     if module is None:
-        return verify_link(
+        return lambda source, target, connection_type: verify_link(
             source, target, connection_type=connection_type,
-            permits=lambda *_: False, permitted_types=lambda *_: (),
+            refusal=lambda source_type, conn, target_type: refusal_sentence(conn, source_type, target_type, ()),
+            permitted_types=lambda *_: (),
         )
+    connections = ConnectionSemanticsImpl(ModuleCatalog({module.name: module}, {}))
+    narrows = _narrowing_probe(module)
 
-    permitted = module.permitted_relationships
+    def refusal(source_type: str, conn: str, target_type: str) -> str | None:
+        return unpermitted_relationship(connections, conn, source_type, target_type)
 
-    # `permits` takes (source, target, connection) — the ontology's own argument order, not the
-    # reading order of a triple. Passing them the way the sentence reads is silently always False.
-    def permits(source_type: str, conn: str, target_type: str) -> bool:
-        return permitted.permits(
-            EntityTypeName(source_type), EntityTypeName(target_type), ConnectionTypeName(conn)
-        )
-
-    def permitted_types(source_type: str, target_type: str) -> Sequence[str]:
-        return tuple(sorted(str(conn) for conn in permitted.permitted_connection_types(
-            EntityTypeName(source_type), EntityTypeName(target_type)
-        )))
-
-    return verify_link(
+    return lambda source, target, connection_type: verify_link(
         source, target, connection_type=connection_type,
-        permits=permits, permitted_types=permitted_types,
-        narrows=_narrowing_probe(module),
+        refusal=refusal, permitted_types=connections.permissible_connection_types, narrows=narrows,
     )
 
 
@@ -273,14 +279,11 @@ def verdict_source(registry: ModuleRegistry, scratchpad: Scratchpad) -> Callable
         for note in scratchpad.notes
     }
 
+    verify = _link_verifier(registry, scratchpad.meta_ontology)
+
     def verdict_of(link: Link) -> LinkVerdict:
-        return verdict_for(
-            registry,
-            meta_ontology=scratchpad.meta_ontology,
-            source=endpoints.get(link.source, Endpoint()),
-            target=endpoints.get(link.target, Endpoint()),
-            connection_type=link.connection_type,
-        )
+        source, target = endpoints.get(link.source, Endpoint()), endpoints.get(link.target, Endpoint())
+        return verify(source, target, link.connection_type)
 
     return verdict_of
 

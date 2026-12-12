@@ -412,7 +412,10 @@ class ConnectionSemanticsImpl:
         for src2, ct in prs.by_target().get(src, []):
             key = str(src2)
             if self.is_symmetric(ct):
-                symmetric.setdefault(key, []).extend([] if key in symmetric else [str(ct)])
+                # Declared towards this type: listed, unless the first pass found it declared from it.
+                listed = symmetric.setdefault(key, [])
+                if str(ct) not in listed:
+                    listed.append(str(ct))
             else:
                 incoming.setdefault(key, []).append(str(ct))
         return {"outgoing": outgoing, "incoming": incoming, "symmetric": symmetric}

@@ -121,6 +121,40 @@ class TestVerifyingAgainstTheRealOntology:
         assert verdict.code == "E126"
         assert verdict.reverse_permitted, "the remedy that leads should be 'reverse the link'"
 
+    def test_a_refused_link_reads_as_the_write_of_that_connection_is_refused(self, registry) -> None:
+        """One owner of the question and of the sentence: the canvas refuses a link in the words the
+        write would, the direct relationships a derived one follows from included."""
+        from src.application.modeling.relationship_refusal import unpermitted_relationship
+        from src.infrastructure.app_bootstrap import build_runtime_catalogs
+
+        connections = build_runtime_catalogs(registry).connections
+        derived = next(
+            (source, target, conn)
+            for source, target in (("application-component", "application-component"), ("process", "process"))
+            for conn in sorted(registry.all_ontologies()["archimate-4-0"].connection_types)
+            if (standing := connections.relationship_standing(source, target, conn)).derived
+            and not standing.storable
+        )
+        for source, target, conn in (derived, ("outcome", "data-object", "archimate-serving")):
+            verdict = self._verdict(registry, source, target, conn)
+            refused = unpermitted_relationship(connections, conn, source, target)
+
+            assert verdict.kind == "refused" and verdict.code == "E126", (source, conn, target)
+            assert refused is not None and verdict.message.startswith(refused), verdict.message
+        assert "derived relationship" in self._verdict(registry, *derived[:2], derived[2]).message
+
+    def test_a_link_the_write_accepts_is_not_refused_whichever_way_a_symmetric_one_is_drawn(self, registry) -> None:
+        from src.infrastructure.app_bootstrap import build_runtime_catalogs
+
+        connections = build_runtime_catalogs(registry).connections
+        module = registry.all_ontologies()["archimate-4-0"]
+        symmetric = [str(name) for name in module.connection_types if connections.is_symmetric(str(name))]
+        assert symmetric, "the ontology declares a symmetric relationship"
+        for conn in symmetric:
+            for source, target in (("goal", "process"), ("process", "goal")):
+                accepted = conn in connections.permissible_connection_types(source, target)
+                assert (self._verdict(registry, source, target, conn).kind != "refused") == accepted, (source, conn)
+
     def test_both_ends_typed_without_a_connection_type_offers_what_is_permitted(self, registry) -> None:
         verdict = self._verdict(registry, "requirement", "outcome", None)
 
