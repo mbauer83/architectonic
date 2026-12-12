@@ -63,10 +63,14 @@ def _linkify_matrix_ids(
     registry: ArtifactRegistry,
     matrix_markdown: str,
     candidate_entity_ids: list[str],
+    home: Path | None = None,
 ) -> tuple[str, int]:
-    """Replace plain entity IDs with relative markdown links in matrix rows."""
+    """Replace plain entity IDs with markdown links relative to `home`, the directory the matrix is written in.
 
-    diagrams_dir = repo_root / DIAGRAM_CATALOG / DIAGRAMS
+    `home` defaults to the ungrouped diagrams directory, where a new matrix is written.
+    """
+
+    base = home or repo_root / DIAGRAM_CATALOG / DIAGRAMS
     id_to_relpath: dict[str, str] = {}
     id_to_link_text: dict[str, str] = {}
 
@@ -74,7 +78,7 @@ def _linkify_matrix_ids(
         p = registry.find_file_by_id(entity_id)
         if p is None:
             continue
-        rel = os.path.relpath(str(p), start=str(diagrams_dir)).replace("\\", "/")
+        rel = os.path.relpath(str(p), start=str(base)).replace("\\", "/")
         id_to_relpath[entity_id] = rel
         id_to_link_text[entity_id] = _display_name_from_entity_file(p, entity_id)
 
@@ -157,10 +161,15 @@ def compose_matrix_body(
     repo_root: Path,
     registry: ArtifactRegistry,
     matrix_markdown: str,
+    home: Path,
     infer_entity_ids: bool = True,
     auto_link_entity_ids: bool = True,
 ) -> str:
     """Auto-link bare entity/diagram ids inside matrix table rows into markdown links.
+
+    Every link is relative to `home`, the directory the matrix file lives in: a matrix kept in a
+    diagram-collection group sits one level below the diagrams directory, so a link computed from the
+    diagrams directory would point one level short.
 
     Idempotent: already-linked rows (containing ``](``) are left untouched, so
     calling this again on a previously-composed body is a no-op.
@@ -174,11 +183,14 @@ def compose_matrix_body(
         ids_for_links = inferred_entities if inferred_entities else _infer_entity_ids_from_matrix(matrix_markdown)
         body_markdown, _ = _linkify_matrix_ids(
             repo_root=repo_root, registry=registry,
-            matrix_markdown=matrix_markdown, candidate_entity_ids=ids_for_links,
+            matrix_markdown=matrix_markdown, candidate_entity_ids=ids_for_links, home=home,
         )
 
         diagrams_dir = repo_root / DIAGRAM_CATALOG / DIAGRAMS
-        diagram_links = _build_diagram_id_to_relpath(diagrams_dir=diagrams_dir, registry=registry)
+        diagram_links = {
+            token: os.path.relpath(str(diagrams_dir / name), start=str(home)).replace("\\", "/")
+            for token, name in _build_diagram_id_to_relpath(diagrams_dir=diagrams_dir, registry=registry).items()
+        }
         body_markdown, _ = _linkify_known_tokens_in_matrix_rows(
             matrix_markdown=body_markdown, diagram_id_to_relpath=diagram_links,
         )

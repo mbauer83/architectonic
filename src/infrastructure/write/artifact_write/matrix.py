@@ -91,6 +91,7 @@ def create_matrix(
         repo_root=repo_root,
         registry=registry,
         matrix_markdown=matrix_markdown,
+        home=current_path.parent,
         infer_entity_ids=infer_entity_ids,
         auto_link_entity_ids=auto_link_entity_ids,
     )
