@@ -93,7 +93,24 @@ looked at yet: elements no stressor hits, end states with a single stressor, and
 an end state.
 
 Each row says what is still missing: *No component is ticked*, *What happens is not written*. Write
-what happens under the stressor in its row.
+what happens under the stressor in its row. A stressor counts as walked once what happens is written;
+the notes on the elements it hits do not count.
+
+**Check the coordination** once the stressors are written freely, and before the test set is held
+out. Where the design coordinates — a timeout, lease, lock or leader; a retry or a dedupe key; a pause
+or cancel; a notification or event; anything read before acting — read the stressors once against
+these questions and add what is missing:
+
+| Mechanism | Ask |
+|---|---|
+| timeout, lease, lock, leader | declared dead and still alive; two hold it at once; the clocks of the parties differ |
+| retry, dedupe key | done twice; done out of order; the first attempt completes after the second |
+| pause, cancel | the signal is lost; it arrives after the work it should stop |
+| notification, event | lost; delivered twice; delivered late; forged or from an old state |
+| cache, replica, anything read before acting | the knowledge was true a moment ago and is not now |
+
+Doing it after the free writing keeps it from steering what is written; doing it before the hold-out
+splits the stressors it adds between the design set and the test set like the others.
 
 ### 4. Mark what each stressor hits
 

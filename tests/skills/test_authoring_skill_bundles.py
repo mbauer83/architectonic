@@ -5,18 +5,20 @@ says a stress analysis has, the REST addresses a skill gives for parity, or the 
 Each is held here against the product's own declaration:
 
 * `architecture-decisions`: its `SKILL.md` and `references/stress-analysis.md`;
-* `architecture-modelling`: its `SKILL.md` and `references/diagrams.md`;
+* `architecture-modelling`: its `SKILL.md`, `references/diagrams.md` and `references/diagram-layout-example.md`;
 * `reverse-architecture`: its `SKILL.md` and `references/infrastructure-as-code.md`.
 """
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 from typing import Any, get_args
 
 from src.application.change_sets.candidate_architecture import CandidateState
 from src.domain.diagrams.layout import arrange_intents
+from src.domain.diagrams.layout.layout_patch import SECTIONS, read_layout_patch
 from src.domain.repository.repo_default_schemata import BASE_DOCUMENT_SCHEMAS
 from src.domain.repository.repo_default_stress_analysis import (
     DEGRADES,
@@ -36,6 +38,7 @@ DECISIONS = SERVED_SKILLS / "architecture-decisions"
 STRESS_REFERENCE = DECISIONS / "references" / "stress-analysis.md"
 MODELLING = SERVED_SKILLS / "architecture-modelling"
 DIAGRAMS_REFERENCE = MODELLING / "references" / "diagrams.md"
+LAYOUT_EXAMPLE = MODELLING / "references" / "diagram-layout-example.md"
 REVERSE = SERVED_SKILLS / "reverse-architecture"
 INFRASTRUCTURE_REFERENCE = REVERSE / "references" / "infrastructure-as-code.md"
 _VERIFIER_SOURCES = Path(__file__).resolve().parents[2] / "src"
@@ -196,6 +199,35 @@ class TestTheModellingSkill:
         status = self.skill.split("**Status.**", 1)[1].split("\n\n", 1)[0]
 
         assert set(_CODE.findall(status)) == set(_catalogue()["conventions"]["statuses"])
+
+
+class TestTheLayoutExample:
+    """The worked example's patches are layout patches the product reads, and the reference's table of
+    sections and route parts is the layout block's."""
+
+    example = LAYOUT_EXAMPLE.read_text(encoding="utf-8")
+    arranging = DIAGRAMS_REFERENCE.read_text(encoding="utf-8").split("## Arranging", 1)[1].split("\n## ", 1)[0]
+
+    def test_every_patch_it_states_is_read_as_a_layout_patch(self) -> None:
+        patches = [json.loads(body) for body in re.findall(r"patch=(\{.*?\n\})\)", self.example, re.DOTALL)]
+
+        assert len(patches) == 2
+        for patch in patches:
+            assert not read_layout_patch(patch).is_empty()
+
+    def test_the_route_it_states_holds_every_part_a_route_has(self) -> None:
+        (route,) = [
+            entry["value"] for body in re.findall(r"patch=(\{.*?\n\})\)", self.example, re.DOTALL)
+            for entry in json.loads(body).get("relations", {}).values()
+        ]
+
+        assert {"from", "to", "via", "label"} <= set(route)
+
+    def test_the_sections_and_route_parts_named_are_the_layout_blocks(self) -> None:
+        named = set(_CODE.findall(self.arranging))
+
+        assert set(SECTIONS) <= named
+        assert {"from", "to", "via", "label", "from_text", "to_text"} <= {word.strip('"') for word in named}
 
 
 class TestTheReverseModellingSkill:

@@ -175,6 +175,7 @@ its address (`<deployment>/diagrams/<id>`) and ask.
 
 `references/diagrams.md` has the mechanics: creating, changing members and labels, boxes,
 arranging, hand-drawn bodies, refreshing and checking. Read it when a picture is made or changed.
+`references/diagram-layout-example.md` walks through placing elements and stating a route.
 
 ## Is this area modelled at the right grain?
 

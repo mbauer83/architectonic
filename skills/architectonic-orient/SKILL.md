@@ -40,7 +40,7 @@ was ranked so far, not what matches: never report it as a count. Assurance answe
 |---|---|
 | "Do we have / what is X?" | `artifact_query_search_artifacts(query="single sign-on", limit=5)`: one or two nouns, never a sentence; no hit, a synonym. `include_record_types` or `artifact_type` narrow it. |
 | "Why does X exist? What was decided?" | `artifact_query_read_artifact(artifact_id=…, detail="full")`: `referenced_in_documents` are the decisions citing it; read just `section="Decision"` of one. |
-| "What is X connected to? What depends on it?" | `artifact_query_find_connections_for(entity_id=…, fields=["source_name", "target_name", "conn_type", "content_snippet"])`. Where X serves or flows to an element, or an element accesses X, that element depends on X. Narrow a busy element by `conn_type`. |
+| "What is X connected to? What depends on it?" | `artifact_query_find_connections_for(entity_id=…, fields=["source_name", "target_name", "conn_type", "content_snippet"])`. Where X serves or flows to an element, or an element accesses X, that element depends on X. Narrow a busy element by `conn_type`. Each row's `relationship_standing` is `direct` where the ontology holds the relationship directly and `derived` where it follows from a chain of direct ones. |
 | "What does X lead to further away?" | `artifact_query_find_neighbors(entity_id=…, traversal="derived", max_hops=2)`; never three hops with `include_potential`. |
 | "Are the requirements or goals covered?" | `artifact_query_viewpoint(action="execute", slug="motivation-coverage", parameters={"scope": ["requirement"], "gaps_only": true})`: verdicts are the rows of `trace_table`. |
 | "Which X are there? What changed since…?" | `artifact_query_list_artifacts(artifact_type="requirement", status="draft", fields=["name"])`; `group=` for an area; `updated_since="2026-11-01"` with `sort="last_updated"`. |
@@ -61,6 +61,11 @@ Element names, not ids; no type names unless asked; a decision's status as it st
 model does not hold instead of filling the gap. Say when an answer was cut short. Give a person
 the GUI address (`<deployment>/entities/<id>`). A worked answer is in
 `references/example-coverage-answer.md`.
+
+An answer that names `arch-repair upgrade --commit` means the repository is in an older format than
+the product reads. The upgrade is a command the operator runs on the deployment, with the backend
+stopped; no tool runs it. Tell the person, and after it ask them to read the upgrade's report: it
+names each step applied, and a diagram a step leaves to be redrawn.
 
 ## Over REST
 
