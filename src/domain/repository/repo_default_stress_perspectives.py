@@ -1,9 +1,10 @@
 """Perspectives a stressor can be thought of from: shipped frameworks, each a list of guiding questions.
 
-A thinking aid for whoever writes stressors, not a classification. Every question looks at the
-environment an organisation lives in — markets, law, people, partners — and none names an element of
-the architecture under analysis: which components a stressor hits is found in the walk, not given in
-advance. A perspective's `kind` is what choosing it may put in a stressor's optional kind column.
+A thinking aid for whoever writes stressors, not a classification. Every question looks at an
+environment — the one an organisation lives in (markets, law, people, partners), or, looking inward,
+the one the parts of a design are for each other — and none names an element of the architecture
+under analysis: which components a stressor hits is found in the walk, not given in advance. A
+perspective's `kind` is what choosing it may put in a stressor's optional kind column.
 
 This declaration is the one vocabulary of stressor kinds. A stressor may carry a kind outside it,
 written freely; that kind is counted as written and stands for no perspective.
@@ -110,6 +111,13 @@ STRESS_PERSPECTIVES: tuple[PerspectiveFramework, ...] = (
         ("Key people", "What if the one person who knows how something works leaves tomorrow?"),
         ("Teams", "What if a team is reorganised, merged, moved or halved?"),
         ("Culture", "What if the way decisions are made changes: new leadership, a merger, a loss of trust?"),
+    ),
+    declared_framework(
+        "inward", "Inward",
+        ("Parts as each other's environment", "Where two parts share a row, a lock, a key, a queue or a limit, "
+                                              "what may one do that the other was not designed for: act late, "
+                                              "act twice, act on what it knew a moment ago, stop without saying "
+                                              "so?"),
     ),
 )
 

@@ -44,7 +44,8 @@ def test_a_framework_with_a_shipped_id_takes_its_place(tmp_path: Path) -> None:
     offered = repository_perspectives(_stating(tmp_path, {"frameworks": [own]}))
 
     assert [one.id for one in offered] == [one.id for one in STRESS_PERSPECTIVES]
-    assert [one.name for one in offered[-1].perspectives] == ["Works council"]
+    (replaced,) = (one for one in offered if one.id == "organisation")
+    assert [one.name for one in replaced.perspectives] == ["Works council"]
 
 
 def test_coverage_counts_the_perspectives_the_repository_offers(tmp_path: Path) -> None:

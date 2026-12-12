@@ -219,7 +219,8 @@ ANALYSIS_TEST_SET = (
 
 ANALYSIS_PERSPECTIVES = (
     "The perspectives offered for writing stressors (PESTLE, five forces, business model canvas, "
-    "organisation, and any the repository adds in .arch-repo/stress-perspectives.json), each with an id, "
+    "organisation, inward — the parts as each other's environment — and any the repository adds in "
+    ".arch-repo/stress-perspectives.json), each with an id, "
     "its kind and a guiding question."
 )
 

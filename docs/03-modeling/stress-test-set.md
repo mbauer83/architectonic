@@ -46,12 +46,13 @@ stressors moves the same ones again. Holding out works best before the design st
 Test stressors appear only in the test-set section. The Stressors tab, the incidence grid, the end
 states, the progress list and the coverage hints show the design set alone.
 
-Under each stressor line is a row of **perspectives**: PESTLE, Five forces, Business model canvas and
-Organisation & people. Opening one lists its perspectives, each with a guiding question shown on
+Under each stressor line is a row of **perspectives**: PESTLE, Five forces, Business model canvas,
+Organisation & people and Inward. Opening one lists its perspectives, each with a guiding question shown on
 hover or focus. **Random perspective** highlights one. Choosing a perspective sets the stressor's
 optional kind; once stressors carry kinds, a perspective without any stressor is marked with a small
-circle. The perspectives describe the organisation's environment and never name an element of the
-architecture.
+circle. The perspectives describe the organisation's environment, and Inward the parts of the design
+as each other's environment: what one part that shares a row, a lock, a key, a queue or a limit with
+another may do that the other was not designed for. None names an element of the architecture.
 
 A repository can offer perspectives of its own. Write them to `.arch-repo/stress-perspectives.json`:
 
@@ -62,7 +63,7 @@ A repository can offer perspectives of its own. Write them to `.arch-repo/stress
 ```
 
 A framework with its own id is offered after the shipped ones. A framework with a shipped
-framework's id (`pestle`, `five-forces`, `business-model-canvas`, `organisation`) takes that
+framework's id (`pestle`, `five-forces`, `business-model-canvas`, `organisation`, `inward`) takes that
 framework's place. The coverage hints count the perspectives the repository offers. A file that
 cannot be read in this shape is reported when the perspectives are read, naming the framework at
 fault.
