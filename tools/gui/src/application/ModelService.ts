@@ -52,8 +52,6 @@ export const makeModelService = (repo: ModelRepository) =>
     getDiagram: (id: string) => repo.getDiagram(id),
     getDiagramContext: (id: string) => repo.getDiagramContext(id),
     diagramImageUrl: (filename: string) => repo.diagramImageUrl(filename),
-    getDiagramRefs: (sourceId: string, targetId: string) =>
-      repo.getDiagramRefs(sourceId, targetId),
     addConnection: (body: Parameters<ModelRepository['addConnection']>[0]) =>
       repo.addConnection(body),
     editConnection: (id: string, body: Parameters<ModelRepository['editConnection']>[1]) =>

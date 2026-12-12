@@ -6,7 +6,6 @@ import type {
   DatatypeTypeCatalogSchema,
   DatatypeTypeUsageSchema,
   DatatypeTypeUsagesSchema,
-  DiagramRefListSchema,
 } from './diagram-types'
 import type { components } from './openapi.generated'
 import type { EntityContextConnectionSchema } from './connections'
@@ -220,16 +219,6 @@ describe('the datatype classifier catalogue', () => {
     >()
     expectTypeOf<SchemaType<typeof DatatypeTypeUsageSchema>>().toEqualTypeOf<
       Immutable<components['schemas']['DatatypeTypeUsage']>
-    >()
-  })
-})
-
-describe('diagram references', () => {
-  // The envelope existed only as an anonymous `Schema.Struct` inside `getDiagramRefs`, so nothing
-  // could hold it against the document while the bare array beside it looked like the response.
-  it('decodes which diagrams draw a given pair', () => {
-    expectTypeOf<SchemaType<typeof DiagramRefListSchema>>().toEqualTypeOf<
-      Immutable<components['schemas']['DiagramReferenceListResponse']>
     >()
   })
 })

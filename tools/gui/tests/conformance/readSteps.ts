@@ -143,12 +143,6 @@ export const READ_STEPS: readonly ReadStep[] = [
     run: (r, s) => r.getDiagramSvg(need(s, 'diagramId')),
   },
   {
-    method: 'getDiagramRefs',
-    needs: ['connectionSourceId', 'connectionTargetId'],
-    run: (r, s) =>
-      r.getDiagramRefs(need(s, 'connectionSourceId'), need(s, 'connectionTargetId')),
-  },
-  {
     method: 'previewDeleteDiagram',
     needs: ['diagramId'],
     run: (r, s) => r.previewDeleteDiagram(need(s, 'diagramId')),

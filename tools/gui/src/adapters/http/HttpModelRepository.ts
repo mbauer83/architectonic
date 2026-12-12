@@ -28,7 +28,6 @@ import {
   WriteResultSchema,
   ConnectionRemovalSchema,
   SyncDiagramToModelResultSchema,
-  DiagramRefListSchema,
   OntologyClassificationSchema,
   OntologyPairSchema,
   EntitySchemaInfoSchema,
@@ -234,11 +233,6 @@ export const makeHttpModelRepository = (): ModelRepository => ({
     fetchJsonNotFound(buildUrl(`/diagrams/${encodeIdentitySegment(id)}/context`), DiagramContextSchema, id),
 
   diagramImageUrl: (filename: string) => apiUrl(`/api/diagram-images/${encodeURIComponent(filename)}`),
-
-  getDiagramRefs: (sourceId: string, targetId: string) =>
-    fetchEveryPage(
-      '/diagram-refs', { source_id: sourceId, target_id: targetId }, DiagramRefListSchema,
-    ).pipe(Effect.map((r) => r.items)),
 
   addConnection: (body) => postJson(buildUrl('/connections'), body, WriteResultSchema),
 

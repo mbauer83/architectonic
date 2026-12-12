@@ -13,14 +13,13 @@ export const LARGEST_PAGE = 200
 
 export interface PageEnvelope<T> {
   readonly items: readonly T[]
-  /** Null — or absent, on a route that omits nulls — on the last page. */
-  readonly next_cursor?: string | null
+  /** Null on the last page: every route states it (`PageEnvelope` in the REST contracts). */
+  readonly next_cursor: string | null
   readonly total: number
 }
 
 /** The outcome of a walk: the first page's envelope fields, every item, and the last page as served (whose
- *  cursor says, in the route's own form — null or absent — that nothing follows); or the status that
- *  stopped it. */
+ *  null cursor says that nothing follows); or the status that stopped it. */
 export type EveryPage<T, Envelope> =
   | { readonly ok: true, readonly status: number, readonly items: T[], readonly envelope: Envelope,
       readonly last: Envelope }
@@ -87,7 +86,7 @@ export function walkPagesBy<T, Envelope>(
 export function walkEveryPageFrom<T, Envelope extends PageEnvelope<T> = PageEnvelope<T>>(
   fetchPage: (cursor: string | null) => Promise<Response>,
 ): Promise<EveryPage<T, Envelope>> {
-  return walkFrom(fetchPage, { itemsOf: (page) => page.items, cursorOf: (page) => page.next_cursor ?? null })
+  return walkFrom(fetchPage, { itemsOf: (page) => page.items, cursorOf: (page) => page.next_cursor })
 }
 
 /** Walk the pages of a collection whose answer is the page envelope, reading each page's items through
@@ -97,7 +96,7 @@ export function walkEveryPageOf<T, Envelope extends PageEnvelope<unknown>>(
   itemsOf: ItemsOf<T, Envelope>,
   fetchPage: PageFetcher = fetchFromServer,
 ): Promise<EveryPage<T, Envelope>> {
-  return walkPagesBy<T, Envelope>(url, { itemsOf, cursorOf: (page) => page.next_cursor ?? null }, fetchPage)
+  return walkPagesBy<T, Envelope>(url, { itemsOf, cursorOf: (page) => page.next_cursor }, fetchPage)
 }
 
 /** Walk `url`'s pages, taking each page's items as served. */

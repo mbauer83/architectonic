@@ -17,8 +17,6 @@ export interface ConformanceSeed {
   readonly entityId: string | null
   readonly entityType: string | null
   readonly connectionId: string | null
-  readonly connectionSourceId: string | null
-  readonly connectionTargetId: string | null
   readonly diagramId: string | null
   readonly matrixId: string | null
   readonly documentId: string | null
@@ -110,8 +108,6 @@ export const discoverSeed = async (repo: ModelRepository): Promise<ConformanceSe
     entityId: entity?.artifact_id ?? null,
     entityType: entity?.artifact_type ?? null,
     connectionId: connection?.artifact_id ?? null,
-    connectionSourceId: connection?.source ?? null,
-    connectionTargetId: connection?.target ?? null,
     diagramId: first(diagrams?.items)?.artifact_id ?? null,
     matrixId: matrix?.artifact_id ?? null,
     documentId: first(documents?.items)?.artifact_id ?? null,

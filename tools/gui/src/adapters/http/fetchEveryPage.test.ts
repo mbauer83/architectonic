@@ -36,24 +36,6 @@ describe('fetchEveryPage', () => {
     expect(new URL(asked[0], 'http://x').searchParams.get('limit')).toBe(String(LARGEST_PAGE))
   })
 
-  it('keeps a null-omitting route\'s last page without a cursor, as its schema reads it', async () => {
-    const NullsOmittedPage = Schema.Struct({
-      items: Schema.Array(Schema.Number), total: Schema.Number, next_cursor: Schema.optional(Schema.String),
-    })
-    const pages: Record<string, unknown> = {
-      '': { items: [1], next_cursor: 'a', total: 2 },
-      a: { items: [2], total: 2 },
-    }
-    vi.stubGlobal('fetch', (input: string) => {
-      const cursor = new URL(input, 'http://x').searchParams.get('cursor') ?? ''
-      return Promise.resolve(new Response(JSON.stringify(pages[cursor]), { status: 200 }))
-    })
-
-    const all = await Effect.runPromise(fetchEveryPage('/things', {}, NullsOmittedPage))
-
-    expect(all).toEqual({ items: [1, 2], total: 2 })
-  })
-
   it('fails with the status of a page that does not answer', async () => {
     vi.stubGlobal('fetch', () => Promise.resolve(new Response('', { status: 423 })))
 

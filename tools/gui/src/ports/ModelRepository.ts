@@ -41,7 +41,6 @@ import type {
   WriteResult,
   ConnectionRemoval,
   SyncDiagramToModelResult,
-  DiagramRefs,
   OntologyClassification,
   OntologyPair,
   EntitySchemaInfo,
@@ -139,9 +138,6 @@ export interface ModelRepository
   readonly getDiagram: (id: string) => Effect.Effect<DiagramDetail, RepoError | NotFoundError>
   readonly getDiagramContext: (id: string) => Effect.Effect<DiagramContext, RepoError | NotFoundError>
   readonly diagramImageUrl: (filename: string) => string
-  readonly getDiagramRefs: (
-    sourceId: string, targetId: string,
-  ) => Effect.Effect<DiagramRefs, RepoError>
   readonly addConnection: (body: {
     source_entity: string; connection_type: string; target_entity: string;
     description?: string; src_multiplicity?: string; tgt_multiplicity?: string;

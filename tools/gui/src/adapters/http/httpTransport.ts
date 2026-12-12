@@ -116,11 +116,10 @@ export const fetchJson = <A, I>(
       e instanceof NetworkError ? e : new NetworkError({ status: 0, message: String(e) }),
   }).pipe(Effect.flatMap(Schema.decodeUnknown(schema)))
 
-/** What a paged read answers: some items, and the cursor that continues them — null, or absent on a
- *  null-omitting read, on the last page. */
+/** What a paged read answers: some items, and the cursor that continues them, null on the last page. */
 interface PageOf {
   readonly items: readonly unknown[]
-  readonly next_cursor?: string | null
+  readonly next_cursor: string | null
 }
 
 type UrlParams = Readonly<Record<string, string | number | boolean | readonly string[] | undefined>>
@@ -131,8 +130,6 @@ type UrlParams = Readonly<Record<string, string | number | boolean | readonly st
  * walk is `pageWalk`'s, the one a view runs too; this decodes what it gathered, once.
  */
 const withoutCursor = ({ next_cursor: _cursor, ...rest }: PageEnvelope<unknown>): object => rest
-const cursorOf = (page: PageEnvelope<unknown>): object =>
-  'next_cursor' in page ? { next_cursor: page.next_cursor } : {}
 
 const decodeEveryPage = <A extends PageOf, I>(
   request: () => Promise<EveryPage<unknown, PageEnvelope<unknown>>>,
@@ -142,10 +139,9 @@ const decodeEveryPage = <A extends PageOf, I>(
     try: request,
     catch: (e) => new NetworkError({ status: 0, message: String(e) }),
   }).pipe(
-    // The last page's cursor, in the form the route serves it: a null-omitting route leaves it absent,
-    // and its schema refuses a null there.
+    // The last page's cursor, which says nothing follows.
     Effect.flatMap((walk) => walk.ok
-      ? Effect.succeed({ ...withoutCursor(walk.envelope), items: walk.items, ...cursorOf(walk.last) })
+      ? Effect.succeed({ ...withoutCursor(walk.envelope), items: walk.items, next_cursor: walk.last.next_cursor })
       : Effect.fail(new NetworkError({ status: walk.status, message: `HTTP ${walk.status}` }))),
     Effect.flatMap(Schema.decodeUnknown(schema)),
   )
