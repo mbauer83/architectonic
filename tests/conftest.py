@@ -284,10 +284,12 @@ def _no_test_inherits_a_stopping_process():
 
 @pytest.fixture
 def plantuml_syntax_check(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Let this test run the real PlantUML syntax check.
+    """Let this test have PlantUML draw what it writes: the syntax check, and with it the rules that read
+    the rendered picture (W37x–W39x), which have nothing to read where nothing is drawn.
 
-    `tests/tools` switches it off for its whole process (`ARCH_SKIP_PUML_SYNTAX`), so whether it runs
-    depends on which conftest a worker has loaded. A test that is *about* the check asks for it here.
+    `tests/tools` switches the drawing off for its own modules (`ARCH_SKIP_PUML_SYNTAX`, in its conftest).
+    A test there that is about the check or the picture asks for it here, and this is the one way to ask;
+    a test anywhere else has it without asking, and may still name the fixture to say what it depends on.
     """
     monkeypatch.delenv("ARCH_SKIP_PUML_SYNTAX", raising=False)
 

@@ -15,7 +15,8 @@ enforces that infrastructure builds verifiers through this factory.
 
 Cost is bounded by the pieces the syntax checker already provides: `check_puml_syntax=False`
 for paths that must not spawn a subprocess at all, batching (one JVM per chunk of files)
-for whole-repository verification, and the `ARCH_SKIP_PUML_SYNTAX` environment switch. A
+for whole-repository verification, and the `ARCH_SKIP_PUML_SYNTAX` environment switch, which
+stops the drawing and so also what reads it: the rendered picture's rules (W37x–W39x). A
 missing `plantuml.jar` degrades to a W350 warning rather than an error.
 """
 

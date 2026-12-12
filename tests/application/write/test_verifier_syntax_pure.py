@@ -68,13 +68,13 @@ class TestFindGraphvizDot:
         assert result is None or (result is not None and str(result) != "/no/such/dot")
 
 
+@pytest.mark.usefixtures("plantuml_syntax_check")
 class TestCheckPumlSyntaxJarMissing:
     def test_returns_w350_when_jar_missing(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         from src.application.verification import artifact_verifier_syntax as syn
 
         # Clear cache on original, then patch with plain lambda
         syn.find_plantuml_jar.cache_clear()
-        monkeypatch.delenv("ARCH_SKIP_PUML_SYNTAX", raising=False)
         monkeypatch.setattr(syn, "find_plantuml_jar", lambda: None)
         f = tmp_path / "test.puml"
         f.write_text("@startuml\n@enduml\n")
@@ -93,6 +93,7 @@ class TestCheckPumlSyntaxJarMissing:
         assert issues == []
 
 
+@pytest.mark.usefixtures("plantuml_syntax_check")
 class TestCheckPumlSyntaxBatchJarMissing:
     def test_adds_w350_per_path_when_jar_missing(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
@@ -101,7 +102,6 @@ class TestCheckPumlSyntaxBatchJarMissing:
 
         # Clear cache on original, then patch with plain lambda
         syn.find_plantuml_jar.cache_clear()
-        monkeypatch.delenv("ARCH_SKIP_PUML_SYNTAX", raising=False)
         monkeypatch.setattr(syn, "find_plantuml_jar", lambda: None)
         paths = [tmp_path / "a.puml", tmp_path / "b.puml"]
         for p in paths:
@@ -111,9 +111,8 @@ class TestCheckPumlSyntaxBatchJarMissing:
             assert p in result
             assert any(i.code == "W350" for i in result[p])
 
-    def test_empty_paths_returns_empty_dict(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    def test_empty_paths_returns_empty_dict(self) -> None:
         from src.application.verification import artifact_verifier_syntax as syn
 
-        monkeypatch.delenv("ARCH_SKIP_PUML_SYNTAX", raising=False)
         result = syn.check_puml_syntax_batch([], drawing=_NEVER)
         assert result == {}

@@ -205,10 +205,11 @@ class _Drawing:
 
 
 @pytest.fixture
-def _syntax_checked(monkeypatch: pytest.MonkeyPatch) -> None:
+def _syntax_checked(monkeypatch: pytest.MonkeyPatch, plantuml_syntax_check: None) -> None:
+    """The check asked for the one way, and a jar it finds: what draws here is the test's own stand-in."""
     from src.application.verification import artifact_verifier_syntax
 
-    monkeypatch.delenv("ARCH_SKIP_PUML_SYNTAX", raising=False)
+    del plantuml_syntax_check
     monkeypatch.setattr(artifact_verifier_syntax, "find_plantuml_jar", lambda: Path("plantuml.jar"))
 
 

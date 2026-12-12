@@ -139,10 +139,8 @@ def test_a_source_of_two_diagrams_is_drawn_by_a_plantuml_of_its_own(runner: Plan
     assert runner.process_ids() == ()
 
 
-def test_the_syntax_check_reports_a_refusal_at_the_line_of_the_file(
-    runner: PlantUmlRunner, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.delenv("ARCH_SKIP_PUML_SYNTAX", raising=False)
+@pytest.mark.usefixtures("plantuml_syntax_check")
+def test_the_syntax_check_reports_a_refusal_at_the_line_of_the_file(runner: PlantUmlRunner, tmp_path: Path) -> None:
     diagram = tmp_path / "ARC@1.a.broken.puml"
     diagram.write_text(
         "---\nartifact-id: ARC@1.a\nname: broken\n---\n@startuml\nA -> \n foo bar(\n@enduml\n", encoding="utf-8",
