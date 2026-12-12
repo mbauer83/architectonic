@@ -13,9 +13,9 @@ into a new module would have been the split laundering it.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from pathlib import Path
 
+from src.domain.repository.upstream_standing import UpstreamStanding
 from src.infrastructure.git._git_command import (
     CONTENT_PATHSPEC,
     UNCOMMITTED_CONTENT_QUERY,
@@ -105,15 +105,6 @@ def commits_ahead_of_main(repo: Path) -> int:
         return int(out) if rc == 0 else 0
     except ValueError:
         return 0
-
-
-@dataclass(frozen=True, slots=True)
-class UpstreamStanding:
-    """How a checked-out branch stands against the branch it tracks, as that was last fetched."""
-
-    upstream: str
-    ahead: int
-    behind: int
 
 
 def standing_against_upstream(repo: Path) -> UpstreamStanding | None:

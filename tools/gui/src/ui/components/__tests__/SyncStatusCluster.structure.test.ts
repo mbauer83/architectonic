@@ -52,4 +52,10 @@ describe('SyncStatusCluster structure', () => {
     expect(template).toContain('v-for="action in menuActions"')
     expect(template).toContain('ACTION_LABELS[action]')
   })
+
+  it('tells each clone that is off its remote in the menu and in the chip', () => {
+    expect(template).toContain('v-for="sentence in model.standing"')
+    expect(template).toContain('data-testid="cluster-standing"')
+    expect(template).toContain('...model.standing')
+  })
 })

@@ -60,6 +60,7 @@ export function useSyncCoordination(svc: ModelService, addToast: Toast) {
     return (operation) => permissionOf(view, operation)
   })
   const engDirty = computed(() => syncStatus.value?.engagement?.has_uncommitted_changes ?? false)
+  const engUpstream = computed(() => syncStatus.value?.engagement?.upstream ?? null)
   const entStatus = computed(() => syncStatus.value?.enterprise ?? null)
 
   const readSyncStatusCache = (): SyncStatusCacheEnvelope | null => {
@@ -264,6 +265,7 @@ export function useSyncCoordination(svc: ModelService, addToast: Toast) {
     can,
     syncStatus,
     engDirty,
+    engUpstream,
     entStatus,
     loadSyncStatus,
   }

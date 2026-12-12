@@ -135,7 +135,9 @@ The commit is local. The report names every repository whose branch is ahead of 
 behind the branch it tracks, as last fetched, after the run's own commit
 (`clones_off_their_remote` in the JSON report: `root`, `upstream`, `ahead`, `behind`).
 Publish a clone that is ahead with `git push`. An enterprise clone the deployment only
-pulls is not synchronised while it is ahead of its remote.
+pulls is not synchronised while it is ahead of its remote. Once the backend runs, the
+sync status tells the same standing on every surface (`upstream` in `GET /api/sync/status`
+and `artifact_query_sync_status`, and the Changes menu in the GUI).
 
 Read the dry-run report, resolve anything it marks blocking or manual, back up
 (below), then re-run with `--commit`. A deployment already on the current format is a

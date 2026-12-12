@@ -13946,11 +13946,12 @@ export interface components {
         };
         /**
          * EngagementSyncStateResponse
-         * @description The engagement repository's state — local-only, so uncommitted work is all there is to report.
+         * @description The engagement repository's state: its uncommitted work, and how it stands against its remote.
          */
         EngagementSyncStateResponse: {
             /** Has Uncommitted Changes */
             has_uncommitted_changes: boolean;
+            upstream: components["schemas"]["UpstreamStandingResponse"] | null;
         };
         /**
          * EnterpriseBaselineStanding
@@ -14039,6 +14040,7 @@ export interface components {
              * @enum {string}
              */
             status: "synced" | "accumulating" | "pending";
+            upstream: components["schemas"]["UpstreamStandingResponse"] | null;
         };
         /**
          * EnterpriseWithdrawResponse
@@ -22095,6 +22097,18 @@ export interface components {
             links?: components["schemas"]["LinkPatchWire"][];
             /** Notes */
             notes?: components["schemas"]["NotePatchWire"][];
+        };
+        /**
+         * UpstreamStandingResponse
+         * @description How a clone's checked-out branch stands against the branch it tracks, as that was last fetched.
+         */
+        UpstreamStandingResponse: {
+            /** Ahead */
+            ahead: number;
+            /** Behind */
+            behind: number;
+            /** Upstream */
+            upstream: string;
         };
         /** UsingDiagram */
         UsingDiagram: {

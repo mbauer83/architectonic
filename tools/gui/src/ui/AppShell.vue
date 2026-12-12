@@ -30,7 +30,7 @@ const addToast: ShowToast = (message, type = 'info', durationMs = 4000, action) 
 
 const {
   adminMode, readOnly, authorityKnown, authority, can,
-  syncStatus, engDirty, entStatus, loadSyncStatus,
+  syncStatus, engDirty, engUpstream, entStatus, loadSyncStatus,
 } = useSyncCoordination(svc, addToast)
 
 provide(permissionsKey, can)
@@ -54,6 +54,7 @@ provide(gitCredentialPromptKey, credentialPrompt.ask)
 <template>
   <NavBar
     :eng-dirty="engDirty"
+    :eng-upstream="engUpstream"
     :ent-status="entStatus"
     :authority-known="authorityKnown"
     :authority="authority"

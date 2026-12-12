@@ -54,10 +54,23 @@ class SyncHealthResponse(Closed):
     observed_at: str
 
 
+class UpstreamStandingResponse(Closed):
+    """How a clone's checked-out branch stands against the branch it tracks, as that was last fetched."""
+
+    #: The tracked branch, as git names it (``origin/main``).
+    upstream: str
+    #: Commits on this clone nobody has published.
+    ahead: int
+    #: Commits the remote holds that this clone does not yet.
+    behind: int
+
+
 class EngagementSyncStateResponse(Closed):
-    """The engagement repository's state — local-only, so uncommitted work is all there is to report."""
+    """The engagement repository's state: its uncommitted work, and how it stands against its remote."""
 
     has_uncommitted_changes: bool
+    #: Null where the engagement is not its own repository or its branch tracks none.
+    upstream: UpstreamStandingResponse | None
 
 
 class EnterpriseSyncStateResponse(Closed):
@@ -76,6 +89,10 @@ class EnterpriseSyncStateResponse(Closed):
     pushed_at: str | None
     commits_behind: int | None
     has_uncommitted_changes: bool
+    #: The clone against the branch it tracks; null where it tracks none. A clone ahead of its remote on
+    #: ``main`` holds unpublished commits, and enterprise sync refuses to pull until they are published or
+    #: dropped.
+    upstream: UpstreamStandingResponse | None
     health: SyncHealthResponse | None
     commits_ahead: int | None = None
     #: While ``pending``: the platform's page for opening a pull request from ``branch``. Absent in

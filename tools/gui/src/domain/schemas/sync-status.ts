@@ -42,8 +42,19 @@ export const SyncAuthoritySchema = Schema.Struct({
 })
 export type SyncAuthority = typeof SyncAuthoritySchema.Type
 
+/** How a clone's checked-out branch stands against the branch it tracks, as that was last fetched.
+ * `ahead` counts commits nobody has published, `behind` commits the remote holds that the clone does not. */
+export const UpstreamStandingSchema = Schema.Struct({
+  upstream: Schema.String,
+  ahead: Schema.Number,
+  behind: Schema.Number,
+})
+export type UpstreamStanding = typeof UpstreamStandingSchema.Type
+
 export const EngagementSyncStatusSchema = Schema.Struct({
   has_uncommitted_changes: Schema.Boolean,
+  // Null where the engagement is not its own repository or tracks no branch.
+  upstream: Schema.NullOr(UpstreamStandingSchema),
 })
 export type EngagementSyncStatus = typeof EngagementSyncStatusSchema.Type
 
@@ -56,6 +67,8 @@ export const EnterpriseSyncStatusSchema = Schema.Struct({
   commits_behind: Schema.NullOr(Schema.Number),
   commits_ahead: Schema.optional(Schema.NullOr(Schema.Number)),
   has_uncommitted_changes: Schema.Boolean,
+  // The clone against the branch it tracks; ahead on main blocks enterprise sync.
+  upstream: Schema.NullOr(UpstreamStandingSchema),
   health: Schema.NullOr(SyncHealthSchema),
   // While pending: the platform's page for opening the pull request. Absent otherwise.
   review_url: Schema.optional(Schema.NullOr(Schema.String)),

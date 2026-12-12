@@ -15,7 +15,10 @@ def register_sync_status_tools(mcp: MCPServer) -> None:
         description=(
             "Read sync status for the addressed engagement and its enterprise baseline. "
             "Reports uncommitted changes, the enterprise branch and review state when configured, "
-            "sync health, and which work the current sync state allows."
+            "sync health, and which work the current sync state allows. Each repository's `upstream` says how "
+            "many commits the clone is ahead of and behind the branch it tracks (null where it tracks none); "
+            "an enterprise clone ahead of its remote on main blocks enterprise sync until those commits are "
+            "published or dropped."
         ),
         annotations=READ_ONLY,
         structured_output=True,

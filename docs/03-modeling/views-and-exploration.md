@@ -54,6 +54,12 @@ offered — a connectivity or status failure can never present an action that wo
 rejected. The save/submit/promote semantics behind these verbs are described in
 [Git sync & promotion](../reference/git-sync-promotion.md).
 
+The menu also says when the engagement clone or the enterprise clone is ahead of or behind
+the branch it tracks, as last fetched. An enterprise clone with unpublished commits on
+`main` shows *Unpublished enterprise commits*: enterprise sync does not pull into it until
+those commits are pushed or dropped. REST (`GET /api/sync/status`) and MCP
+(`artifact_query_sync_status`) give the same counts as `upstream` on each repository.
+
 &nbsp;
 
 ## Treemap

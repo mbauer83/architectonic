@@ -29,6 +29,7 @@ const enterprise = (overrides: Partial<EnterpriseSyncStatus>): EnterpriseSyncSta
   pushed_at: null,
   commits_behind: 0,
   has_uncommitted_changes: false,
+  upstream: null,
   health: null,
   ...overrides,
 })
@@ -38,6 +39,7 @@ const input = (overrides: Partial<ClusterInput>): ClusterInput => ({
   authority: openAuthority(),
   enterprise: enterprise({}),
   engagementDirty: false,
+  engagementUpstream: null,
   ...overrides,
 })
 
@@ -209,5 +211,43 @@ describe('the pill stays whole', () => {
       expect(model.presentation.length, model.presentation).toBeLessThanOrEqual(28)
       expect(model.presentation, model.presentation).not.toMatch(/ — /)
     }
+  })
+})
+
+describe('standing against the remote', () => {
+  const standing = (ahead: number, behind: number) => ({ upstream: 'origin/main', ahead, behind })
+
+  it('an enterprise clone ahead on main says enterprise sync is blocked, where sync is offered', () => {
+    const model = reduceCluster(input({ enterprise: enterprise({ upstream: standing(2, 0) }) }))
+    expect(model.presentation).toBe('Unpublished enterprise commits')
+    expect(model.tone).toBe('warn')
+    expect(model.detail).toContain('2 commit(s) ahead of origin/main')
+    expect(model.detail).toContain('Enterprise sync is blocked')
+    expect(model.standing).toEqual(['Enterprise clone: 2 commit(s) ahead of origin/main, not published.'])
+  })
+
+  it('an enterprise working branch ahead of what it tracks is unsubmitted work, not a block', () => {
+    const model = reduceCluster(
+      input({ enterprise: enterprise({ status: 'accumulating', commits_ahead: 1, upstream: standing(1, 0) }) }),
+    )
+    expect(model.presentation).toBe('Ready to submit')
+    expect(model.detail ?? '').not.toContain('blocked')
+  })
+
+  it('tells each clone that is off its remote, and none that is level or tracks nothing', () => {
+    const model = reduceCluster(
+      input({ enterprise: enterprise({ upstream: standing(0, 3) }), engagementUpstream: standing(1, 2) }),
+    )
+    expect(model.standing).toEqual([
+      'Engagement clone: 1 commit(s) ahead of origin/main, not published; 2 behind it.',
+      'Enterprise clone: 3 commit(s) behind origin/main.',
+    ])
+    expect(reduceCluster(input({ enterprise: enterprise({ upstream: standing(0, 0) }) })).standing).toEqual([])
+    expect(reduceCluster(input({ enterprise: enterprise({ upstream: null }) })).standing).toEqual([])
+  })
+
+  it('tells the engagement standing when no enterprise is configured', () => {
+    const model = reduceCluster(input({ enterprise: null, engagementUpstream: standing(4, 0) }))
+    expect(model.standing).toEqual(['Engagement clone: 4 commit(s) ahead of origin/main, not published.'])
   })
 })

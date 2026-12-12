@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from src.application.sync_status import SyncMeasurements, read_sync_status
+from src.domain.repository.upstream_standing import UpstreamStanding
 from src.infrastructure.git import enterprise_sync_state, git_repository_state
 from src.infrastructure.git.git_repository_state import UPSTREAM_BRANCH
 from src.infrastructure.git.review_link import review_url_for
@@ -28,14 +29,24 @@ async def _measure(roots: Roots) -> SyncMeasurements:
     engagement_dirty = (
         await asyncio.to_thread(git_repository_state.has_uncommitted_changes, engagement) if engagement else False
     )
+    engagement_upstream = await _standing(engagement)
     if enterprise is None:
-        return SyncMeasurements(engagement_dirty=engagement_dirty)
+        return SyncMeasurements(engagement_dirty=engagement_dirty, engagement_upstream=engagement_upstream)
     return SyncMeasurements(
         engagement_dirty=engagement_dirty,
+        engagement_upstream=engagement_upstream,
+        enterprise_upstream=await _standing(enterprise),
         enterprise_dirty=await asyncio.to_thread(git_repository_state.has_uncommitted_changes, enterprise),
         commits_ahead=await asyncio.to_thread(git_repository_state.commits_ahead_of_main, enterprise),
         review_url=await asyncio.to_thread(_review_url_while_pending, enterprise),
     )
+
+
+async def _standing(root: Path | None) -> UpstreamStanding | None:
+    """The clone's own branch against what it tracks: the one reading `arch-repair upgrade` reports too."""
+    if root is None or not git_repository_state.is_repository_top_level(root):
+        return None
+    return await asyncio.to_thread(git_repository_state.standing_against_upstream, root)
 
 
 def _review_url_while_pending(enterprise_root: Path) -> str | None:

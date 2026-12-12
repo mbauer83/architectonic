@@ -1,4 +1,4 @@
-import type { EnterpriseSyncStatus, SyncAuthority } from '../../domain'
+import type { EnterpriseSyncStatus, SyncAuthority, UpstreamStanding } from '../../domain'
 
 /**
  * Status & action reducer for the workflow cluster.
@@ -9,6 +9,10 @@ import type { EnterpriseSyncStatus, SyncAuthority } from '../../domain'
  * working tree is lifecycle state, never an authority block, so Save stays
  * available to resolve it. With authority unknown (no successful authority
  * response yet) everything is fail-closed.
+ *
+ * `standing` tells each clone that is off the branch it tracks, whatever else the cluster says: an
+ * enterprise clone ahead on `main` is refused by sync until its commits are published or dropped, and
+ * that is said in the row that offers sync.
  */
 
 export type ClusterAction =
@@ -30,6 +34,8 @@ export interface ClusterModel {
   actions: ClusterAction[]
   behindWarning: string | null
   engagementSaveAvailable: boolean
+  /** One sentence per clone that is ahead of or behind the branch it tracks. */
+  standing: string[]
 }
 
 export interface ClusterInput {
@@ -37,6 +43,7 @@ export interface ClusterInput {
   authority: SyncAuthority | null
   enterprise: EnterpriseSyncStatus | null
   engagementDirty: boolean
+  engagementUpstream: UpstreamStanding | null
 }
 
 const _INTENT_FOR_ACTION: Record<ClusterAction, string> = {
@@ -55,19 +62,38 @@ const _allowed = (authority: SyncAuthority | null, action: ClusterAction): boole
 
 type LifecycleRow = { presentation: string; detail?: string; tone: ClusterTone; offered: ClusterAction[] }
 
+const _standingSentence = (clone: string, standing: UpstreamStanding | null): string[] => {
+  if (standing === null || (standing.ahead === 0 && standing.behind === 0)) return []
+  const ahead = standing.ahead > 0 ? `${standing.ahead} commit(s) ahead of ${standing.upstream}, not published` : null
+  const behind =
+    standing.behind > 0 ? (ahead ? `${standing.behind} behind it` : `${standing.behind} commit(s) behind ${standing.upstream}`) : null
+  return [`${clone} clone: ${[ahead, behind].filter(Boolean).join('; ')}.`]
+}
+
+const _syncedRow = (enterprise: EnterpriseSyncStatus): LifecycleRow => {
+  const unpublished = enterprise.upstream?.ahead ?? 0
+  if (enterprise.has_uncommitted_changes) {
+    return { presentation: 'Unsaved enterprise changes', tone: 'warn', offered: ['enterprise_save'] }
+  }
+  if (unpublished > 0) {
+    return {
+      presentation: 'Unpublished enterprise commits',
+      detail:
+        `The enterprise clone is ${unpublished} commit(s) ahead of ${enterprise.upstream?.upstream ?? 'its remote'}. ` +
+        'Enterprise sync is blocked until they are published or dropped.',
+      tone: 'warn',
+      offered: ['promote'],
+    }
+  }
+  return { presentation: 'Enterprise up to date', detail: 'Promote engagement work to publish it.', tone: 'ok', offered: ['promote'] }
+}
+
 const _lifecycleRow = (enterprise: EnterpriseSyncStatus): LifecycleRow => {
   const dirty = enterprise.has_uncommitted_changes
   const ahead = enterprise.commits_ahead ?? null
   switch (enterprise.status) {
     case 'synced':
-      return dirty
-        ? { presentation: 'Unsaved enterprise changes', tone: 'warn', offered: ['enterprise_save'] }
-        : {
-            presentation: 'Enterprise up to date',
-            detail: 'Promote engagement work to publish it.',
-            tone: 'ok',
-            offered: ['promote'],
-          }
+      return _syncedRow(enterprise)
     case 'accumulating':
       if (dirty) {
         return { presentation: 'Unsaved enterprise changes', detail: 'Changes in progress on the enterprise working branch.', tone: 'warn', offered: ['enterprise_save'] }
@@ -87,10 +113,14 @@ const _lifecycleRow = (enterprise: EnterpriseSyncStatus): LifecycleRow => {
 }
 
 export const reduceCluster = (input: ClusterInput): ClusterModel => {
-  const { authorityKnown, authority, enterprise, engagementDirty } = input
+  const { authorityKnown, authority, enterprise, engagementDirty, engagementUpstream } = input
 
   const engagementSaveAvailable =
     authorityKnown && engagementDirty && _allowed(authority, 'engagement_save')
+  const standing = [
+    ..._standingSentence('Engagement', engagementUpstream),
+    ..._standingSentence('Enterprise', enterprise?.upstream ?? null),
+  ]
 
   if (!authorityKnown || authority === null) {
     return {
@@ -100,6 +130,7 @@ export const reduceCluster = (input: ClusterInput): ClusterModel => {
       actions: [],
       behindWarning: null,
       engagementSaveAvailable: false,
+      standing: [],
     }
   }
 
@@ -111,6 +142,7 @@ export const reduceCluster = (input: ClusterInput): ClusterModel => {
       actions: [],
       behindWarning: null,
       engagementSaveAvailable,
+      standing,
     }
   }
 
@@ -124,7 +156,7 @@ export const reduceCluster = (input: ClusterInput): ClusterModel => {
       authority.block_kind === 'read_only'
         ? ['Read-only', 'Repository changes are disabled.']
         : ['Sync in progress', 'Changes are paused until it finishes.']
-    return { presentation, detail, tone: 'warn', actions: [], behindWarning, engagementSaveAvailable: false }
+    return { presentation, detail, tone: 'warn', actions: [], behindWarning, engagementSaveAvailable: false, standing }
   }
 
   const row = _lifecycleRow(enterprise)
@@ -138,8 +170,17 @@ export const reduceCluster = (input: ClusterInput): ClusterModel => {
       actions,
       behindWarning,
       engagementSaveAvailable,
+      standing,
     }
   }
 
-  return { presentation: row.presentation, detail: row.detail ?? null, tone: row.tone, actions, behindWarning, engagementSaveAvailable }
+  return {
+    presentation: row.presentation,
+    detail: row.detail ?? null,
+    tone: row.tone,
+    actions,
+    behindWarning,
+    engagementSaveAvailable,
+    standing,
+  }
 }

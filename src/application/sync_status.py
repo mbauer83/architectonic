@@ -7,6 +7,7 @@ from typing import Any
 from src.application.enterprise_sync_state import EnterpriseSyncState
 from src.application.mutation_authorization import AuthorizationSnapshot, MutationIntent
 from src.application.sync_authority import authority_projection
+from src.domain.repository.upstream_standing import UpstreamStanding
 
 
 @dataclass(frozen=True)
@@ -15,6 +16,9 @@ class SyncMeasurements:
     enterprise_dirty: bool = False
     commits_ahead: int | None = None
     review_url: str | None = None
+    #: Each clone against the branch it tracks; None where it tracks none.
+    engagement_upstream: UpstreamStanding | None = None
+    enterprise_upstream: UpstreamStanding | None = None
 
 
 _STATUS_LABELS = {
@@ -38,6 +42,7 @@ def read_sync_status(
             "pushed_at": enterprise.pushed_at,
             "commits_behind": enterprise.commits_behind,
             "has_uncommitted_changes": measurements.enterprise_dirty,
+            "upstream": _standing(measurements.enterprise_upstream),
             "health": asdict(enterprise.health) if enterprise.health is not None else None,
         }
         if enterprise.is_accumulating():
@@ -45,7 +50,14 @@ def read_sync_status(
         if enterprise.is_pending() and measurements.review_url:
             enterprise_info["review_url"] = measurements.review_url
     return {
-        "engagement": {"has_uncommitted_changes": measurements.engagement_dirty} if has_engagement else None,
+        "engagement": {
+            "has_uncommitted_changes": measurements.engagement_dirty,
+            "upstream": _standing(measurements.engagement_upstream),
+        } if has_engagement else None,
         "enterprise": enterprise_info,
         "authority": authority_projection(authorization, operation_intents),
     }
+
+
+def _standing(standing: UpstreamStanding | None) -> dict[str, object] | None:
+    return dict(standing.to_dict()) if standing is not None else None

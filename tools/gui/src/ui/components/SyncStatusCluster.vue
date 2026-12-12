@@ -16,7 +16,7 @@
  */
 import { computed, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
-import type { EnterpriseSyncStatus, SyncAuthority } from '../../domain'
+import type { EnterpriseSyncStatus, SyncAuthority, UpstreamStanding } from '../../domain'
 import { reduceCluster, type ClusterAction } from './SyncStatusCluster.helpers'
 import { useMayReview } from '../composables/useMayReview'
 import { attentionWords, useChangeAttention } from '../composables/useChangeAttention'
@@ -28,6 +28,7 @@ const props = defineProps<{
   authority: SyncAuthority | null
   enterprise: EnterpriseSyncStatus | null
   engagementDirty: boolean
+  engagementUpstream: UpstreamStanding | null
 }>()
 const emit = defineEmits<{ openSaveDialog: [mode: SaveMode] }>()
 
@@ -49,6 +50,7 @@ const model = computed(() =>
     authority: props.authority,
     enterprise: props.enterprise,
     engagementDirty: props.engagementDirty,
+    engagementUpstream: props.engagementUpstream,
   }),
 )
 
@@ -105,7 +107,7 @@ const closeMenu = () => {
     <span
       class="cluster__status"
       :class="`cluster__status--${model.tone}`"
-      :title="[model.detail, model.behindWarning].filter(Boolean).join(' · ') || undefined"
+      :title="[model.detail, model.behindWarning, ...model.standing].filter(Boolean).join(' · ') || undefined"
     >
       {{ model.presentation }}
       <span
@@ -144,6 +146,14 @@ const closeMenu = () => {
           data-testid="cluster-detail"
         >
           {{ model.detail }}
+        </p>
+        <p
+          v-for="sentence in model.standing"
+          :key="sentence"
+          class="cluster__menu-detail"
+          data-testid="cluster-standing"
+        >
+          {{ sentence }}
         </p>
         <RouterLink
           class="cluster__menu-item"
