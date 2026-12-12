@@ -127,7 +127,8 @@ def test_a_cleanup_of_broken_references_leaves_it_for_the_take_back(
     from src.infrastructure.rest.contracts.connections import BrokenReferenceCleanupResponse
     from src.infrastructure.rest.routers.connections.router import CleanupBrokenRefsBody
     from src.infrastructure.rest.routers.connections.router import cleanup_broken_refs as rest_cleanup
-    from src.infrastructure.write.artifact_write.cleanup_broken_refs import cleanup_broken_refs, main
+    from src.infrastructure.write.artifact_write.cleanup_broken_refs import cleanup_broken_refs
+    from src.infrastructure.write.artifact_write.cleanup_broken_refs_command import main
     from tests.infrastructure.promotion.test_a_rejected_promotion_is_taken_back import _promote_and_have_it_rejected
 
     _client, engagement, enterprise, repo = relations_workspace

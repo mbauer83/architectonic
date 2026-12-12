@@ -16,8 +16,8 @@ import pytest
 from src.infrastructure.write.artifact_write.cleanup_broken_refs import (
     EnterpriseCheckoutBehind,
     cleanup_broken_refs,
-    main,
 )
+from src.infrastructure.write.artifact_write.cleanup_broken_refs_command import main
 from tests.support.git_workflow_fixtures import build_workflow_pair, git, write_entity
 from tests.support.typed_table_documents import adr_in
 
@@ -195,3 +195,19 @@ def test_the_mcp_tool_refuses_while_the_enterprise_checkout_is_behind(tmp_path: 
     assert error["code"] == "conflict"
     assert "update the enterprise copy first" in str(error["message"])
     assert reference.is_file()
+
+
+def test_the_commands_json_is_the_answer_rest_and_mcp_give(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import json
+
+    from src.infrastructure.enterprise_review import change_notice_store
+
+    engagement, enterprise = build_workflow_pair(tmp_path)
+    _reference(engagement, "GAR@1000000958.Gone.held-there", "REQ@1000000959.Gone.nowhere", "entity")
+    monkeypatch.setattr(change_notice_store, "awaiting_take_back_in", lambda *_: {})
+
+    main(["--repo-root", str(engagement), "--enterprise-root", str(enterprise), "--json"])
+
+    assert json.loads(capsys.readouterr().out) == _mcp_answer(engagement, enterprise)
