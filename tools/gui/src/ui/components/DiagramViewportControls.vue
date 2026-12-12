@@ -165,5 +165,7 @@ const percent = computed(() => (props.zoom ? `${Math.round(props.zoom.scale.valu
   box-sizing: border-box; text-align: center; overflow-wrap: anywhere;
   font-size: 11px; color: var(--muted); background: var(--overlay);
   padding: 2px 8px; border-radius: 4px;
+  /* Words, not a control: a click on the hint is a click on whatever the picture draws beneath it. */
+  pointer-events: none;
 }
 </style>
