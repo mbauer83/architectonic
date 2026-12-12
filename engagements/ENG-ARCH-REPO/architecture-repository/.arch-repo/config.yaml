@@ -9,6 +9,7 @@ applied_upgrade_steps:
 - d20-assurance-clearance-declaration
 - d21-archimate-box-switches
 - d22-archimate-type-boxes-stated
+- d24-specialization-value-declaration
 - d9-multiplicity-rename
 - default-document-types-ensure
 - default-schemata-ensure
@@ -17,5 +18,5 @@ applied_upgrade_steps:
 - stress-analysis-naive-owns-scope
 - viewpoint-selection-mode-stamp
 - viewpoint-shipped-slug
-format_contract_version: '16'
+format_contract_version: '18'
 required_defaults_policy: strict
