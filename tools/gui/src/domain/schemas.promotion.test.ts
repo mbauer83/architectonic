@@ -25,6 +25,7 @@ const basePlan = {
   viewpoint_dependencies: [],
   missing_dependencies: [],
   leaving_relations: [],
+  originals_to_replace: [],
   advice: [],
 }
 

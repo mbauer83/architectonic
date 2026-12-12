@@ -254,6 +254,13 @@ onUnmounted(() => {
         v-for="entry in [
           { title: 'Files added to the enterprise repo', items: workflow.executeMutation.result.value.copied_files },
           { title: 'Files updated', items: workflow.executeMutation.result.value.updated_files },
+          {
+            title: 'Still held as an original in this engagement — promote the same selection again to complete',
+            items: workflow.executeMutation.result.value.replacements
+              .filter((one) => one.outcome === 'still_original')
+              .map((one) => `${one.artifact_id}: ${one.reason ?? ''}`),
+          },
+          { title: 'Warnings', items: workflow.executeMutation.result.value.warnings },
         ]"
         v-show="entry.items.length"
         :key="entry.title"

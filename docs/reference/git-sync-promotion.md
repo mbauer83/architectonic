@@ -87,6 +87,18 @@ relations follow the rule above:
 Where the engagement already held a reference to the enterprise entity, that reference is used and
 is not rewritten. A warning names each relation whose original could therefore not be recorded.
 
+### When the engagement side does not complete
+
+The enterprise side of a promotion is verified and committed first. Each promoted engagement
+artifact is then replaced by a reference. The enterprise side is not undone if that second step
+fails, because the copies it holds may be the only ones left. The answer lists every promoted
+artifact under `replacements`, as `replaced` with its reference or `still_original` with the
+reason, and a warning names each original still held. The `↑ Promote` view shows both.
+
+Promoting the same selection again completes the step. The plan lists each selected artifact the
+enterprise holds while the engagement still holds the original under `originals_to_replace`, and
+executing it replaces each with a reference without writing to the enterprise repository again.
+
 &nbsp;
 
 ## Saving — engagement

@@ -139,6 +139,9 @@ export const PromotionPlanSchema = Schema.Struct({
   advice: Schema.Array(VerificationIssueSchema),
   // Owned relations that leave the promoted set, each with its outcome. Never dropped unlisted.
   leaving_relations: Schema.Array(PromotionLeavingRelationSchema),
+  // Selected artifacts the enterprise already holds while the engagement still holds the original: an
+  // earlier promotion that did not complete. Executing replaces each with a reference.
+  originals_to_replace: Schema.Array(Schema.String),
 })
 export type PromotionPlan = typeof PromotionPlanSchema.Type
 
@@ -151,6 +154,15 @@ export const PromotionResultSchema = Schema.Struct({
   // engagement's to edit, and these are what it edits instead — an edit of one records a change
   // awaiting review rather than writing.
   created_references: Schema.Array(Schema.String),
+  // Each artifact the engagement's side concerned, by outcome: replaced by a reference, or still an original
+  // (completed by promoting the same selection again).
+  replacements: Schema.Array(Schema.Struct({
+    artifact_id: Schema.String,
+    kind: Schema.String,
+    outcome: Schema.Literal('replaced', 'still_original'),
+    reference_id: Schema.NullOr(Schema.String),
+    reason: Schema.NullOr(Schema.String),
+  })),
   verification_errors: Schema.Array(Schema.String),
   // The one to read after a failure: the promotion runs in a git worktree transaction, so saying the
   // enterprise repository was restored is what stops an operator cleaning up by hand.

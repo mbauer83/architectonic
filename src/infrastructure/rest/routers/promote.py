@@ -136,6 +136,7 @@ def promotion_execute(
             "copied_files": [],
             "updated_files": [],
             "created_references": [],
+            "replacements": [],
             "verification_errors": [],
             "rolled_back": False,
         }

@@ -18785,6 +18785,8 @@ export interface components {
             leaving_relations: components["schemas"]["PromotionLeavingRelation"][];
             /** Missing Dependencies */
             missing_dependencies: components["schemas"]["PromotionMissingDependency"][];
+            /** Originals To Replace */
+            originals_to_replace: string[];
             /** Schema Errors */
             schema_errors: string[];
             /** Structural Closure */
@@ -18818,6 +18820,8 @@ export interface components {
             dry_run: boolean;
             /** Executed */
             executed: boolean;
+            /** Replacements */
+            replacements: components["schemas"]["ReferenceReplacementRow"][];
             /** Rolled Back */
             rolled_back: boolean;
             /** Updated Files */
@@ -19201,6 +19205,25 @@ export interface components {
              * @description Where the take-back restores the artifact from, and by which notice.
              */
             restore_from: string;
+        };
+        /**
+         * ReferenceReplacementRow
+         * @description One promoted artifact on the engagement's side: replaced by a reference, or still an original.
+         */
+        ReferenceReplacementRow: {
+            /** Artifact Id */
+            artifact_id: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "replaced" | "still_original";
+            /** Reason */
+            reason: string | null;
+            /** Reference Id */
+            reference_id: string | null;
         };
         /**
          * ReferenceSearchHit

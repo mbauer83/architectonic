@@ -98,6 +98,7 @@ export const usePromotionWorkflow = (
     if (!plan) return 0
     return plan.entities_to_add.length + plan.conflicts.length + plan.documents_to_add.length
       + plan.doc_conflicts.length + plan.diagrams_to_add.length + plan.diagram_conflicts.length
+      + plan.originals_to_replace.length
   })
 
   const refreshEntityDiscovery = async () => {

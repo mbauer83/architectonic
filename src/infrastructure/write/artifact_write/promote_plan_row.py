@@ -7,6 +7,7 @@ arguments resolve.
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -107,6 +108,7 @@ def promotion_plan_row(plan: PromotionPlan, roots: tuple[Path, Path]) -> dict[st
             for m in plan.missing_dependencies
         ],
         "leaving_relations": leaving_relation_rows(plan.leaving_relations),
+        "originals_to_replace": plan.originals_to_replace,
     }
 
 
@@ -118,6 +120,7 @@ def promotion_result_row(result: PromotionResult, roots: tuple[Path, Path]) -> d
         "copied_files": result.copied_files,
         "updated_files": result.updated_files,
         "created_references": result.created_references,
+        "replacements": [asdict(one) for one in result.replacements],
         "verification_errors": diagnostic_texts(result.verification_errors, roots),
         "rolled_back": result.rolled_back,
         "warnings": diagnostic_texts(result.plan.warnings, roots),

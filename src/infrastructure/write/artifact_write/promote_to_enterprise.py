@@ -53,6 +53,7 @@ from src.infrastructure.write.artifact_write.promote_reference_closure import (
     compute_reference_closure,
     missing_dependency_errors,
 )
+from src.infrastructure.write.artifact_write.promote_replacements import ReferenceReplacement, originals_still_held
 from src.infrastructure.write.artifact_write.promote_schema_check import check_promotion_schema_compatibility
 from src.infrastructure.write.artifact_write.promote_structural_closure import (
     StructuralClosureRequirement,
@@ -152,6 +153,9 @@ class PromotionPlan:
     #: Owned relations whose other end stays in the engagement, each with its outcome; one with none
     #: refuses the plan (`promote_leaving_relations`).
     leaving_relations: list[LeavingRelation] = field(default_factory=list)
+    #: Selected artifacts the enterprise holds under the same id while the engagement still holds the
+    #: original: an earlier promotion that did not complete. Executing replaces each with a reference.
+    originals_to_replace: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -169,6 +173,8 @@ class PromotionResult:
     #: previously only in `updated_files`, inside the prose "[created GAR] <id>", so anyone needing
     #: it had to parse a log line the writer never promised to keep.
     created_references: list[str] = field(default_factory=list)
+    #: Each artifact the engagement's side concerned, by outcome: replaced by a reference, or still an original.
+    replacements: list[ReferenceReplacement] = field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------
@@ -357,8 +363,10 @@ def plan_promotion(
         )
         schema_errors.extend(missing_dependency_errors(missing_dependencies))
 
+    originals = originals_still_held(already, engagement_root) if engagement_root is not None else []
     leaving = plan_leaving_relations(
-        to_add + [c.engagement_id for c in conflicts], registry=registry, repo=repo, reference_ids=gar_ids,
+        to_add + [c.engagement_id for c in conflicts] + [one for one in originals if one in all_entities],
+        registry=registry, repo=repo, reference_ids=gar_ids,
         stated=relation_outcomes or {}, catalogs=catalogs, schema_errors=schema_errors, warnings=warnings,
     )
 
@@ -402,4 +410,5 @@ def plan_promotion(
         broken_type_closure=broken_type_closure,
         advice=advice,
         leaving_relations=leaving,
+        originals_to_replace=originals,
     )

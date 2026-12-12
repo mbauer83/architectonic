@@ -179,6 +179,19 @@ class PromotionPlanResponse(Closed):
     advice: list[VerificationIssueResponse]
     #: Owned relations that leave the promoted set, each with its outcome. Never dropped unlisted.
     leaving_relations: list[PromotionLeavingRelation]
+    #: Selected artifacts the enterprise already holds under the same id while the engagement still holds the
+    #: original — an earlier promotion that did not complete. Executing replaces each with a reference.
+    originals_to_replace: list[str]
+
+
+class ReferenceReplacementRow(Closed):
+    """One promoted artifact on the engagement's side: replaced by a reference, or still an original."""
+
+    artifact_id: str
+    kind: str
+    outcome: Literal["replaced", "still_original"]
+    reference_id: str | None
+    reason: str | None
 
 
 class PromotionResultResponse(Closed):
@@ -204,6 +217,9 @@ class PromotionResultResponse(Closed):
     #: engagement's to edit, and these are what it edits instead — so the answer is data rather than
     #: something to be read out of `updated_files`' prose.
     created_references: list[str]
+    #: Each artifact the engagement's side concerned, by outcome. One still an original is completed by
+    #: promoting the same selection again; the plan lists it under `originals_to_replace`.
+    replacements: list[ReferenceReplacementRow]
     verification_errors: list[str]
     rolled_back: bool
     warnings: list[str] = []

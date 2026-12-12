@@ -27,6 +27,7 @@ from src.infrastructure.write.artifact_write._promote_icons import name_the_ente
 from src.infrastructure.write.artifact_write._promote_viewpoints import ViewpointResolution, apply_viewpoint_resolutions
 from src.infrastructure.write.artifact_write.promote_leaving_relations import refusing_what_was_not_decided
 from src.infrastructure.write.artifact_write.promote_references import replace_promoted_with_references
+from src.infrastructure.write.artifact_write.promote_replacements import unfinished
 from src.infrastructure.write.artifact_write.promote_to_enterprise import (
     ConflictResolution,
     PromotionPlan,
@@ -222,13 +223,13 @@ def execute_promotion(
 
     try:
         replace_promoted_with_references(plan, engagement_root, eng_repo, registry, result, ctx.resolutions)
-        notify_paths_changed([engagement_root])
     except Exception as exc:  # noqa: BLE001
         result.plan.warnings.append(
-            "Promotion succeeded, but replacing the promoted engagement artifacts with GAR "
-            f"proxies did not complete: {exc}. The enterprise repository is intact and was NOT "
-            "rolled back; the engagement repository may still hold originals of promoted "
-            "artifacts. Review the engagement copies of the promoted artifacts and remove or "
-            "convert the leftovers."
+            f"Promotion succeeded, but replacing the promoted engagement artifacts with references stopped: {exc}. "
+            "The enterprise repository is intact and was NOT rolled back. Promote the same selection again to "
+            "complete it: each original still held is replaced by a reference."
         )
+    notify_paths_changed([engagement_root])
+    if (left := unfinished(result.replacements)) is not None:
+        result.plan.warnings.append(left)
     return result

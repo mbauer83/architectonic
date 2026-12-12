@@ -155,6 +155,10 @@ const matchStatusLabel = (entry: PromotionGroupMappingEntry): string => {
           { title: 'New entities to promote', items: props.plan.entities_to_add },
           { title: 'New documents to promote', items: props.plan.documents_to_add },
           { title: 'New diagrams to promote', items: props.plan.diagrams_to_add },
+          {
+            title: 'Originals still held here of what the enterprise holds — replaced by a reference',
+            items: props.plan.originals_to_replace,
+          },
           { title: 'Icons to take along', items: props.plan.icons_to_add },
           {
             title: 'Icons the enterprise already has, by picture',
