@@ -109,9 +109,10 @@ test('the workspace says the model moved under a drifted operation, and re-basin
   await expect(band).toContainText('changed since this edit was written')
   await band.getByTestId('rebase').click()
   await expect(band).toHaveCount(0)
+  // A page of the candidate's operations since the standing read was paged (a0a7315d): `items`, not `standing`.
   const standing = await (await request.get(`/api/candidates/${encodeURIComponent(naive.record.id)}/standing`)).json() as
-    { standing: { standing: string }[] }
-  expect(standing.standing.map((one) => one.standing)).toEqual(['applies'])
+    { items: { standing: string }[] }
+  expect(standing.items.map((one) => one.standing)).toEqual(['applies'])
 })
 
 test('undo on the sketching canvas takes the recorded operation back out of the candidate', async ({ page, request }) => {
@@ -369,8 +370,11 @@ test('a naive recorded without a canvas draws what it creates, its rename and a 
   const unrelated = await lines.count()
 
   // The relation joins an element the naive creates to one its diagram draws, named by the id it was given.
+  // An association, the one relationship the ontology states directly from an application component to a
+  // service. Serving was here: a component serving a service is one the ontology only derives and a model does
+  // not store (9e6df4aa), so recording it is refused.
   await record(request, naive.record.id, [
-    { op: 'add_connection', source_entity: GATE, connection_type: 'archimate-serving', target_entity: SERVICE },
+    { op: 'add_connection', source_entity: GATE, connection_type: 'archimate-association', target_entity: SERVICE },
   ])
   await page.reload()
   await expect(canvas.locator('g.lab-element[data-alias]', { hasText: 'Promotion Gate' })).toBeAttached({ timeout: 20_000 })
