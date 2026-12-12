@@ -34,18 +34,26 @@ from src.application.artifacts.query import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.modeling.enterprise_reference import (
     GLOBAL_ARTIFACT_ID,
+    GLOBAL_ARTIFACT_KIND,
     GLOBAL_ARTIFACT_REFERENCE_TYPE,
 )
 from src.application.repository_confinement import repository_path
+from src.application.verification._verifier_rules_grf import enterprise_artifact_ids
+from src.application.verification.artifact_verifier_registry import ArtifactRegistry
+from src.domain.artifact_id import stable_id
+from src.domain.ontology_representation.artifact_types import EntityRecord
 from src.domain.repository.artifact_location import artifact_kind, source_globs
 from src.domain.repository.connection_declaration import connection_sections
 from src.domain.repository.frontmatter import Frontmatter, read_frontmatter
 from src.domain.repository.repo_layout import OUTGOING_SUFFIX
-from src.infrastructure.artifact_index import shared_artifact_index
+from src.infrastructure.artifact_index import combined_artifact_index, shared_artifact_index
+from src.infrastructure.git.git_repository_state import standing_against_upstream
 from src.infrastructure.write.artifact_write.promotion_take_back import AwaitingTakeBack
 from src.infrastructure.write.artifact_write.repository_files import remove_file, write_file_atomically
 
 _CONNECTION = artifact_kind("connection")
+#: What a reference may stand for.
+_KINDS = ("entity", "document", "diagram")
 
 
 @dataclass
@@ -64,22 +72,31 @@ class CleanupReport:
     actions: list[CleanupAction] = field(default_factory=list)
     executed: bool = False
     errors: list[str] = field(default_factory=list)
+    #: Commits the enterprise checkout's branch is behind its remote, as last fetched; None where it tracks none.
+    enterprise_behind: int | None = None
 
 
 def find_broken_grfs(
     engagement_repo: ArtifactRepository,
     engagement_root: Path,
-    enterprise_entity_ids: set[str],
+    registry: ArtifactRegistry,
 ) -> list[tuple[str, Path]]:
-    """Return [(grf_artifact_id, grf_path)] for GRFs whose global-entity-id is missing."""
-    broken: list[tuple[str, Path]] = []
-    for rec in engagement_repo.list_entities(artifact_type=GLOBAL_ARTIFACT_REFERENCE_TYPE):
-        geid = rec.extra.get(GLOBAL_ARTIFACT_ID)
-        if not isinstance(geid, str) or not geid:
-            broken.append((rec.artifact_id, rec.path))
-        elif geid not in enterprise_entity_ids:
-            broken.append((rec.artifact_id, rec.path))
-    return broken
+    """Return [(grf_artifact_id, grf_path)] for GRFs that resolve to nothing the enterprise holds: an entity, a
+    document or a diagram, read as the verifier reads it (`enterprise_artifact_ids`) from `registry`."""
+    held = {kind: enterprise_artifact_ids(registry, kind) for kind in _KINDS}
+
+    def kind_of(rec: EntityRecord) -> str:
+        return str(rec.extra.get(GLOBAL_ARTIFACT_KIND, "entity"))
+
+    references = engagement_repo.list_entities(artifact_type=GLOBAL_ARTIFACT_REFERENCE_TYPE)
+    return [
+        (rec.artifact_id, rec.path) for rec in references
+        if not _resolves(rec.extra.get(GLOBAL_ARTIFACT_ID), held.get(kind_of(rec)))
+    ]
+
+
+def _resolves(stands_for: object, held: frozenset[str] | None) -> bool:
+    return isinstance(stands_for, str) and bool(stands_for) and held is not None and stable_id(stands_for) in held
 
 
 @dataclass(frozen=True)
@@ -131,10 +148,10 @@ def _plan_outgoing_edit(
 
 
 def _prepare_cleanup(
-    engagement_root: Path, enterprise_entity_ids: set[str], awaiting_take_back: Mapping[str, AwaitingTakeBack],
+    engagement_root: Path, registry: ArtifactRegistry, awaiting_take_back: Mapping[str, AwaitingTakeBack],
 ) -> tuple[CleanupReport, list[_OutgoingEdit], list[tuple[str, Path]]]:
     eng_repo = ArtifactRepository(shared_artifact_index(engagement_root), scope=UNRESTRICTED)
-    unresolved = find_broken_grfs(eng_repo, engagement_root, enterprise_entity_ids)
+    unresolved = find_broken_grfs(eng_repo, engagement_root, registry)
     broken = [(grf_id, path) for grf_id, path in unresolved if grf_id not in awaiting_take_back]
     report = CleanupReport(
         broken_grfs=[grf_id for grf_id, _ in broken],
@@ -171,18 +188,18 @@ def _prepare_cleanup(
 
 
 def plan_cleanup(
-    engagement_root: Path, enterprise_entity_ids: set[str], awaiting_take_back: Mapping[str, AwaitingTakeBack],
+    engagement_root: Path, registry: ArtifactRegistry, awaiting_take_back: Mapping[str, AwaitingTakeBack],
 ) -> CleanupReport:
     """Compute what a cleanup run would do."""
-    report, _, _ = _prepare_cleanup(engagement_root, enterprise_entity_ids, awaiting_take_back)
+    report, _, _ = _prepare_cleanup(engagement_root, registry, awaiting_take_back)
     return report
 
 
 def execute_cleanup(
-    engagement_root: Path, enterprise_entity_ids: set[str], awaiting_take_back: Mapping[str, AwaitingTakeBack],
+    engagement_root: Path, registry: ArtifactRegistry, awaiting_take_back: Mapping[str, AwaitingTakeBack],
 ) -> CleanupReport:
     """Apply the file changes and report the relations enumerated in the same plan."""
-    report, edits, broken = _prepare_cleanup(engagement_root, enterprise_entity_ids, awaiting_take_back)
+    report, edits, broken = _prepare_cleanup(engagement_root, registry, awaiting_take_back)
     report.executed = True
     for edit in edits:
         try:
@@ -209,12 +226,16 @@ def cleanup_broken_refs(
     """Top-level entry — plan or execute broken-GRF cleanup.
 
     `awaiting_take_back` is every reference a rejected promotion can still be taken back from, with the notice
-    that offers it: stated by the caller, never assumed empty, because leaving one out deletes it."""
-    ent_repo = ArtifactRepository(shared_artifact_index(enterprise_root), scope=UNRESTRICTED)
-    enterprise_ids = {rec.artifact_id for rec in ent_repo.list_entities()}
-    if dry_run:
-        return plan_cleanup(engagement_root, enterprise_ids, awaiting_take_back)
-    return execute_cleanup(engagement_root, enterprise_ids, awaiting_take_back)
+    that offers it: stated by the caller, never assumed empty, because leaving one out deletes it. The answer
+    says how far the enterprise checkout is behind its remote (`enterprise_behind`): a reference to what only
+    the remote holds reads as broken until the checkout is brought up to it."""
+    index = combined_artifact_index(engagement_root, enterprise_root)
+    index.refresh()
+    registry = ArtifactRegistry(index)
+    report = (plan_cleanup if dry_run else execute_cleanup)(engagement_root, registry, awaiting_take_back)
+    standing = standing_against_upstream(enterprise_root)
+    report.enterprise_behind = standing.behind if standing is not None else None
+    return report
 
 
 # ---------------------------------------------------------------------------
@@ -282,6 +303,9 @@ def main(argv: list[str] | None = None) -> None:
 
     mode = "DRY RUN" if not args.execute else "EXECUTED"
     print(f"\n=== Broken-reference cleanup [{mode}] ===\n")
+    if report.enterprise_behind:
+        print(f"The enterprise checkout is {report.enterprise_behind} commit(s) behind its remote: a reference to "
+              "what only the remote holds reads as broken here. Bring the checkout up to date first.\n")
     if report.awaiting_take_back:
         print(f"Left alone, a rejected promotion can be taken back from each ({len(report.awaiting_take_back)}):")
         for one in report.awaiting_take_back:

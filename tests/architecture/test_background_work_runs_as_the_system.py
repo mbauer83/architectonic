@@ -263,8 +263,6 @@ _UNRESTRICTED: dict[str, Unrestricted] = {
         _WRITE_INTEGRITY, "a reference awaits its take-back whoever can see it"),
     f"{_WRITE}/cleanup_broken_refs.py::_prepare_cleanup": Unrestricted(
         _WRITE_INTEGRITY, "a broken reference is broken whoever can see it"),
-    f"{_WRITE}/cleanup_broken_refs.py::cleanup_broken_refs": Unrestricted(
-        _WRITE_INTEGRITY, "a broken reference is broken whoever can see it"),
     f"{_WRITE}/hidden_dependents.py::reconcile_hidden_diagrams": Unrestricted(
         _WRITE_INTEGRITY, "reconciles the diagrams the deleter cannot see"),
     f"{_WRITE}/diagram_reconcile.py::reconcile_diagrams": Unrestricted(

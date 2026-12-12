@@ -13,6 +13,7 @@ import pytest
 
 from src.application.artifacts.query import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
+from src.application.verification.artifact_verifier_registry import ArtifactRegistry
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.write.artifact_write.cleanup_broken_refs import (
     cleanup_broken_refs,
@@ -38,6 +39,11 @@ def _engagement_root(tmp_path: Path, tag: str = "CLN") -> Path:
     root = tmp_path / "engagements" / f"ENG-{tag}" / "architecture-repository"
     root.mkdir(parents=True)
     return root
+
+
+def _no_enterprise(tmp_path: Path) -> ArtifactRegistry:
+    """A registry over an enterprise repository that holds nothing."""
+    return ArtifactRegistry(shared_artifact_index([_enterprise_root(tmp_path)]))
 
 
 # ── main() — no roots ─────────────────────────────────────────────────────────
@@ -155,7 +161,7 @@ class TestFindBrokenGRFs:
     def test_no_grfs_returns_empty(self, tmp_path: Path) -> None:
         eng = _engagement_root(tmp_path, "FBG1")
         repo = ArtifactRepository(shared_artifact_index([eng]), scope=UNRESTRICTED)
-        result = find_broken_grfs(repo, eng, enterprise_entity_ids=set())
+        result = find_broken_grfs(repo, eng, _no_enterprise(tmp_path))
         assert result == []
 
     def test_broken_grf_detected(self, tmp_path: Path) -> None:
@@ -166,7 +172,7 @@ class TestFindBrokenGRFs:
             _grf_md(grf_id, "REQ@9.ZZZ.missing"),
         )
         repo = ArtifactRepository(shared_artifact_index([eng]), scope=UNRESTRICTED)
-        result = find_broken_grfs(repo, eng, enterprise_entity_ids=set())
+        result = find_broken_grfs(repo, eng, _no_enterprise(tmp_path))
         ids = [r[0] for r in result]
         assert grf_id in ids
 

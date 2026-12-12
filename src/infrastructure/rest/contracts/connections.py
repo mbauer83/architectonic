@@ -102,3 +102,7 @@ class BrokenReferenceCleanupResponse(Closed):
     actions: list[BrokenReferenceAction]
     executed: bool
     errors: list[str]
+    enterprise_behind: int | None = Field(
+        description="Commits the enterprise checkout is behind its remote, as last fetched; null where it tracks "
+        "none. A reference to what only the remote holds reads as broken until the checkout is brought up to it.",
+    )

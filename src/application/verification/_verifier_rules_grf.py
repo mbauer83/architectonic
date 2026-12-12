@@ -14,6 +14,24 @@ from src.domain.artifact_id import stable_id
 if TYPE_CHECKING:
     from src.application.verification.artifact_verifier_registry import ArtifactRegistry
 
+#: Per kind a reference may stand for: the warning and error codes, the plural a warning names, and how the
+#: error qualifies the artifact.
+_CODES: dict[str, tuple[str, str, str, str]] = {
+    "entity": ("W141", "E141", "entities", ""),
+    "document": ("W143", "E143", "documents", " (document)"),
+    "diagram": ("W144", "E144", "diagrams", " (diagram)"),
+}
+
+
+def enterprise_artifact_ids(registry: "ArtifactRegistry", kind: str) -> frozenset[str] | None:
+    """The stable ids of what the enterprise holds of `kind` — entity, document or diagram — as a reference to
+    one is resolved; None for a kind no reference stands for. The one reading of whether a reference resolves,
+    for the verifier and for the cleanup of broken references."""
+    read = {
+        "entity": registry.enterprise_entity_ids, "document": registry.enterprise_document_ids,
+        "diagram": registry.enterprise_diagram_ids,
+    }.get(kind)
+    return frozenset(stable_id(one) for one in read()) if read is not None else None
 
 
 def check_global_artifact_reference(
@@ -66,67 +84,18 @@ def check_global_artifact_reference(
         )
         return
 
-    global_short = stable_id(global_id)
-    if artifact_type == "entity":
-        enterprise_ids = registry.enterprise_entity_ids()
-        if not enterprise_ids:
-            result.issues.append(
-                Issue(
-                    Severity.WARNING,
-                    "W141",
-                    (f"Cannot verify global-artifact-id '{global_id}': no enterprise entities in registry"),
-                    loc,
-                )
-            )
-            return
-        if global_short not in {stable_id(e) for e in enterprise_ids}:
-            result.issues.append(
-                Issue(
-                    Severity.ERROR,
-                    "E141",
-                    f"global-artifact-id '{global_id}' does not exist in the enterprise repository",
-                    loc,
-                )
-            )
-    elif artifact_type == "document":
-        enterprise_ids = registry.enterprise_document_ids()
-        if not enterprise_ids:
-            result.issues.append(
-                Issue(
-                    Severity.WARNING,
-                    "W143",
-                    (f"Cannot verify global-artifact-id '{global_id}': no enterprise documents in registry"),
-                    loc,
-                )
-            )
-            return
-        if global_short not in {stable_id(e) for e in enterprise_ids}:
-            result.issues.append(
-                Issue(
-                    Severity.ERROR,
-                    "E143",
-                    (f"global-artifact-id '{global_id}' does not exist in the enterprise repository (document)"),
-                    loc,
-                )
-            )
-    elif artifact_type == "diagram":
-        enterprise_ids = registry.enterprise_diagram_ids()
-        if not enterprise_ids:
-            result.issues.append(
-                Issue(
-                    Severity.WARNING,
-                    "W144",
-                    (f"Cannot verify global-artifact-id '{global_id}': no enterprise diagrams in registry"),
-                    loc,
-                )
-            )
-            return
-        if global_short not in {stable_id(e) for e in enterprise_ids}:
-            result.issues.append(
-                Issue(
-                    Severity.ERROR,
-                    "E144",
-                    (f"global-artifact-id '{global_id}' does not exist in the enterprise repository (diagram)"),
-                    loc,
-                )
-            )
+    codes = _CODES.get(str(artifact_type))
+    held = enterprise_artifact_ids(registry, str(artifact_type))
+    if codes is None or held is None:
+        return
+    warning, error, plural, qualifier = codes
+    if not held:
+        result.issues.append(Issue(
+            Severity.WARNING, warning,
+            f"Cannot verify global-artifact-id '{global_id}': no enterprise {plural} in registry", loc,
+        ))
+    elif stable_id(global_id) not in held:
+        result.issues.append(Issue(
+            Severity.ERROR, error,
+            f"global-artifact-id '{global_id}' does not exist in the enterprise repository{qualifier}", loc,
+        ))

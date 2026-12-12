@@ -3236,7 +3236,8 @@ export interface paths {
          * Remove connections whose target no longer exists
          * @description Find and optionally remove broken global-entity-reference proxies.
          *
-         *     A GRF is broken when the enterprise entity it points to no longer exists.
+         *     A GRF is broken when the enterprise entity, document or diagram it points to does not exist, read as the
+         *     verifier reads it. The answer says how far the enterprise checkout is behind its remote.
          *     dry_run=true (default) returns the plan without modifying files. A reference a rejected promotion can
          *     still be taken back from is not broken: it is named in `awaiting_take_back` and left as it is.
          */
@@ -8865,6 +8866,11 @@ export interface components {
             broken_grfs: string[];
             /** Dry Run */
             dry_run: boolean;
+            /**
+             * Enterprise Behind
+             * @description Commits the enterprise checkout is behind its remote, as last fetched; null where it tracks none. A reference to what only the remote holds reads as broken until the checkout is brought up to it.
+             */
+            enterprise_behind: number | null;
             /** Errors */
             errors: string[];
             /** Executed */

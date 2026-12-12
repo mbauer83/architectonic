@@ -166,6 +166,12 @@ the relations that name it in place, and lists the reference under `awaiting_tak
 notice, whether the notice is still shown (`notice_shown`), and where the artifact is restored from
 (`restore_from`).
 
+The cleanup reads a reference as broken when the enterprise repository holds no entity, document or
+diagram under the id it stands for, as the verifier reads it. It reads the enterprise checkout as it
+stands, and its answer says how many commits the checkout is behind its remote
+(`enterprise_behind`): a reference to something only the remote holds reads as broken until the
+checkout is brought up to date.
+
 A notice that names nothing but the promotions taken back is dismissed with the act, and the answer
 says so (`notice_dismissed`). A notice that also names a rejected change, or a promotion that could
 not be taken back, stays until it is dismissed or expires.
