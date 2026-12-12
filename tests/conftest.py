@@ -19,6 +19,7 @@ import tempfile
 import pytest
 
 from tests.support.shard_durations import duration_coverage
+from tests.support.stall_budget import stuck_after_seconds, workers_of
 
 #: Fixtures shared across directories, kept out of this file so it stays a list of process guards.
 pytest_plugins = [
@@ -30,16 +31,15 @@ pytest_plugins = [
     "tests.support.self_model_fixtures",
 ]
 
-#: How long a whole run may take before it is treated as stuck, in seconds.
-#:
-#: The suite is ~4:30 on twenty workers, so the controller's budget is a four-fold margin: a run past
-#: it is not slow, it is stopped. Absolute rather than idle-based because `faulthandler` offers no
-#: idle timer, and an absolute budget with that much headroom costs nothing on a healthy run.
+#: How long a whole run may take before it is treated as stuck is `stuck_after_seconds`: the suite's measured
+#: work shared by the session's workers, with a margin, and never less than twenty minutes. A fixed budget
+#: was right for one worker count only — set at twenty workers, it stopped a healthy first half at six under
+#: memory pressure, which then read as a hang. Absolute rather than idle-based because `faulthandler` offers
+#: no idle timer, and an absolute budget with that much headroom costs nothing on a healthy run.
 #:
 #: A worker dumps *earlier*, and without exiting, so its stack is in the log before the controller
 #: gives up. That asymmetry is the whole point: the controller's own stack says only that it is
 #: waiting for workers — which is true and useless — and the question is what the workers are doing.
-_STUCK_AFTER_SECONDS = 20 * 60
 _WORKER_DUMPS_AFTER_SECONDS = 8 * 60
 
 
@@ -56,7 +56,7 @@ def pytest_configure(config: pytest.Config) -> None:
     """
     worker = getattr(config, "workerinput", {}).get("workerid") if hasattr(config, "workerinput") else None
     if worker is None:
-        faulthandler.dump_traceback_later(_STUCK_AFTER_SECONDS, exit=True)
+        faulthandler.dump_traceback_later(stuck_after_seconds(workers_of(config)), exit=True)
         config.add_cleanup(faulthandler.cancel_dump_traceback_later)
         return
 
