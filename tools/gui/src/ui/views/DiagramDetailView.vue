@@ -42,6 +42,7 @@ import { useDiagramDrafts } from '../composables/useDiagramDrafts'
 import PumlSourceToggle from '../components/PumlSourceToggle.vue'
 import DiagramMetaLine from '../components/DiagramMetaLine.vue'
 import DiagramPicturePlaceholder from '../components/DiagramPicturePlaceholder.vue'
+import CanvasNewDiagram from '../components/CanvasNewDiagram.vue'
 import StructureCanvasEditor from '../components/StructureCanvasEditor.vue'
 import CanvasShapesDock from '../components/CanvasShapesDock.vue'
 import { useStructureCanvasEntry } from '../composables/useStructureCanvasEntry'
@@ -243,115 +244,118 @@ const executeDelete = () => {
         @update:lens="lens = $event"
       />
 
-      <DiagramSplitLayout :sidebar-collapsed="(editing && !edit.panel.open.value) || structureCanvas.active.value">
-        <template #canvas>
-          <DiagramMatrixView
-            v-if="detail?.diagram_type === 'matrix' && matrixHtml"
-            :html="matrixHtml"
-          />
-          <StructureCanvasEditor
-            v-else-if="structureCanvas.active.value"
-            ref="structureEditor"
-            :detail="detail"
-            @done="structureCanvas.leave"
-            @saved="load"
-          />
-          <div
-            v-else
-            ref="containerRef"
-            class="img-container viewport-host"
-            :class="{ editing, panning: edit.spaceHeld.value, saving: editing && edit.editing.saving.value }"
-            :aria-busy="editing && edit.editing.saving.value"
-            :data-mode="editing ? 'edit' : 'view'"
-            data-testid="diagram-canvas-host"
-            v-bind="reader.hostAttributes.value"
-            @keydown="reader.onKeydown"
-            @mousedown="editing ? edit.panPress($event, panZoom.onMouseDown) : panZoom.onMouseDown($event)"
-            @pointerdown.capture="editing && edit.holdForPan($event)"
-            @pointerdown="editing && !edit.pansFrom($event) && editCanvas?.sweepFrom($event)"
-          >
-            <!-- Inert while a save is under way: what is moved then would be read back over, or counted as saved. -->
+      <CanvasNewDiagram :diagram-type="detail?.diagram_type">
+        <DiagramSplitLayout :sidebar-collapsed="(editing && !edit.panel.open.value) || structureCanvas.active.value">
+          <template #canvas>
+            <DiagramMatrixView
+              v-if="detail?.diagram_type === 'matrix' && matrixHtml"
+              :html="matrixHtml"
+            />
+            <StructureCanvasEditor
+              v-else-if="structureCanvas.active.value"
+              ref="structureEditor"
+              :detail="detail"
+              @done="structureCanvas.leave"
+              @saved="load"
+            />
             <div
-              class="pan-canvas"
-              :style="panZoom.canvasStyle.value"
-              :inert="(editing && edit.editing.saving.value) || undefined"
+              v-else
+              ref="containerRef"
+              class="img-container viewport-host"
+              :class="{ editing, panning: edit.spaceHeld.value, saving: editing && edit.editing.saving.value }"
+              :aria-busy="editing && edit.editing.saving.value"
+              :data-mode="editing ? 'edit' : 'view'"
+              data-testid="diagram-canvas-host"
+              v-bind="reader.hostAttributes.value"
+              @keydown="reader.onKeydown"
+              @mousedown="editing ? edit.panPress($event, panZoom.onMouseDown) : panZoom.onMouseDown($event)"
+              @pointerdown.capture="editing && edit.holdForPan($event)"
+              @pointerdown="editing && !edit.pansFrom($event) && editCanvas?.sweepFrom($event)"
             >
+              <!-- Inert while a save is under way: what is moved then would be read back over, or counted as saved. -->
               <div
-                v-if="editing"
-                ref="svgContainer"
-                class="svg-wrap"
+                class="pan-canvas"
+                :style="panZoom.canvasStyle.value"
+                :inert="(editing && edit.editing.saving.value) || undefined"
               >
-                <CanvasContentEditor
-                  v-if="contextQuery.data.value"
-                  ref="contentEditor"
-                  :editing="edit.editing"
-                  :context="contextQuery.data.value"
-                  :selection="editCanvas?.selected"
-                  :line="editCanvas?.selectedLine"
-                  :selected-shapes="editCanvas?.selection"
-                  :focused="editCanvas?.announced"
-                  @select="editCanvas?.select($event)"
+                <div
+                  v-if="editing"
+                  ref="svgContainer"
+                  class="svg-wrap"
                 >
-                  <DiagramCanvas
-                    ref="editCanvas"
-                    :session="edit.session"
-                    :show-breaches="edit.checking.value"
-                    :surround="edit.surround.value"
-                    :drafts="drafts.inEdit.value"
-                    :pending-lines="drafts.pendingLines.value"
-                    :outlined="edit.outlined.value"
-                    :name-of="edit.editing.nameOf"
-                  />
-                </CanvasContentEditor>
+                  <CanvasContentEditor
+                    v-if="contextQuery.data.value"
+                    ref="contentEditor"
+                    :editing="edit.editing"
+                    :context="contextQuery.data.value"
+                    :selection="editCanvas?.selected"
+                    :line="editCanvas?.selectedLine"
+                    :selected-shapes="editCanvas?.selection"
+                    :focused="editCanvas?.announced"
+                    @select="editCanvas?.select($event)"
+                  >
+                    <DiagramCanvas
+                      ref="editCanvas"
+                      :session="edit.session"
+                      :show-breaches="edit.checking.value"
+                      :surround="edit.surround.value"
+                      :drafts="drafts.inEdit.value"
+                      :pending-lines="drafts.pendingLines.value"
+                      :outlined="edit.outlined.value"
+                      :name-of="edit.editing.nameOf"
+                    />
+                  </CanvasContentEditor>
+                </div>
+                <DiagramPicturePlaceholder
+                  v-else-if="reading.errorMessage.value || !svgHtml"
+                  :loading="reading.loading.value"
+                  :error="reading.errorMessage.value"
+                />
+                <div
+                  v-else
+                  ref="svgContainer"
+                  class="svg-wrap"
+                  v-html="svgHtml"
+                />
               </div>
-              <DiagramPicturePlaceholder
-                v-else-if="reading.errorMessage.value || !svgHtml"
-                :loading="reading.loading.value"
-                :error="reading.errorMessage.value"
+              <CanvasShapesDock
+                v-if="editing && edit.shapes.open.value"
+                :diagram-type="detail.diagram_type"
+                :host="containerRef"
+                :target="contentEditor"
+                @close="edit.shapes.close()"
               />
-              <div
-                v-else
-                ref="svgContainer"
-                class="svg-wrap"
-                v-html="svgHtml"
+              <DiagramViewportOverlays
+                :window="panZoom"
+                :picture="svgContainer"
+                :marks="editing ? edit.marks.value : reader.marks.value"
+                :reading="reader.marks.value"
+                :boxes="reader.boxes.value"
+                :edit="!editing && (editsOnCanvas(detail, arranges) || structureCanvas.offered.value)
+                  ? enterEdit : null"
+                :is-fullscreen="fullscreen.isFullscreen.value"
+                :can-fullscreen="fullscreen.isSupported"
+                :hint="viewportHint(editing)"
+                @toggle-fullscreen="fullscreen.toggle"
               />
             </div>
-            <CanvasShapesDock
-              v-if="editing && edit.shapes.open.value"
-              :diagram-type="detail.diagram_type"
-              :host="containerRef"
-              :target="contentEditor"
-              @close="edit.shapes.close()"
-            />
-            <DiagramViewportOverlays
-              :window="panZoom"
-              :picture="svgContainer"
-              :marks="editing ? edit.marks.value : reader.marks.value"
-              :reading="reader.marks.value"
-              :boxes="reader.boxes.value"
-              :edit="!editing && (editsOnCanvas(detail, arranges) || structureCanvas.offered.value) ? enterEdit : null"
-              :is-fullscreen="fullscreen.isFullscreen.value"
-              :can-fullscreen="fullscreen.isSupported"
-              :hint="viewportHint(editing)"
-              @toggle-fullscreen="fullscreen.toggle"
-            />
-          </div>
-        </template>
+          </template>
 
-        <template #sidebar>
-          <DiagramPageSidebar
-            :context="contextQuery.data.value"
-            :entities="diagramEntities"
-            :editable-metadata-by-type="editableMetadataByType"
-            :selection="selection"
-            :reader="reader"
-            :edit="edit"
-            :editing="editing"
-            :fullscreen-host="containerRef"
-            :is-fullscreen="fullscreen.isFullscreen.value"
-          />
-        </template>
-      </DiagramSplitLayout>
+          <template #sidebar>
+            <DiagramPageSidebar
+              :context="contextQuery.data.value"
+              :entities="diagramEntities"
+              :editable-metadata-by-type="editableMetadataByType"
+              :selection="selection"
+              :reader="reader"
+              :edit="edit"
+              :editing="editing"
+              :fullscreen-host="containerRef"
+              :is-fullscreen="fullscreen.isFullscreen.value"
+            />
+          </template>
+        </DiagramSplitLayout>
+      </CanvasNewDiagram>
 
       <DiagramOwnIcons
         v-if="!isGlobalDiagram && detail"

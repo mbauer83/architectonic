@@ -20,9 +20,12 @@ import CanvasLabelForm from './CanvasLabelForm.vue'
 import { useCanvasBoxes } from '../composables/useCanvasBoxes'
 import type { CanvasMenuItem } from './canvasMenu'
 import { STACKING_ITEMS, restackOf } from './canvasElementMenu'
+import { newDiagramItem, useNewDiagram } from './canvasNewDiagram'
 
 const props = defineProps<{ editing: DiagramEditing; selection: readonly string[]; words: CanvasWords }>()
-const emit = defineEmits<{ done: []; close: []; delete: [] }>()
+/** *newDiagram*: a new diagram is to start with the selection (`canvasNewDiagram.ts`). */
+const emit = defineEmits<{ done: []; close: []; delete: []; newDiagram: [] }>()
+const offersNewDiagram = useNewDiagram() !== null
 
 const EDGES = ALIGN_EDGE_NAMES.map(([edge, name]) => [edge, capitalised(name)] as const)
 const AXES = DISTRIBUTE_AXIS_NAMES.map(([axis, name]) => [axis, capitalised(name)] as const)
@@ -78,6 +81,7 @@ const items = computed((): readonly CanvasMenuItem[] => {
         command: 'selection.box' as const,
         disabled: elements.value === 0 }]
       : [],
+    ...offersNewDiagram ? [{ ...newDiagramItem(elements.value), divider: false }] : [],
     ...STACKING_ITEMS,
     ...props.words.removeEntry
       ? [{ id: 'remove', label: props.words.removeEntry, hint: props.words.removeHint, shortcut: props.words.removeKey,
@@ -97,6 +101,7 @@ const choose = (id: string) => {
   else if (id === 'align' || id === 'distribute' || id === 'box') page.value = id
   else if (id === 'remove') remove()
   else if (id === 'delete') emit('delete')
+  else if (id === 'new-diagram') emit('newDiagram')
   else if (page.value === 'align') align(id as AlignEdge)
   else distribute(id as DistributeAxis)
 }

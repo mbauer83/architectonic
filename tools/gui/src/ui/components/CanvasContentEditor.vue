@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, inject, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
 import type { PictureContext } from '../../domain'
 import { canvasMembers } from '../../domain/layout/canvasComposition'
 import { modelServiceKey, toastKey } from '../keys'
@@ -26,7 +25,7 @@ import CanvasRenameForm from './CanvasRenameForm.vue'
 import CanvasDeleteConfirm from './CanvasDeleteConfirm.vue'
 import CanvasDetailsDialog from './CanvasDetailsDialog.vue'
 import { elementMenuItems, restackOf } from './canvasElementMenu'
-import { entityDetailRoute } from '../router/artifactRoutes'
+import { useCanvasBeyond } from '../composables/useCanvasBeyond'
 import CanvasNestTarget from './CanvasNestTarget.vue'
 import { useDiagramTypeCapabilities } from '../composables/useDiagramTypeCapabilities'
 import { isOnALine } from './lineMenuPlace'
@@ -55,7 +54,6 @@ const emit = defineEmits<{ select: [alias: string] }>()
 const words = computed(() => props.words ?? DIAGRAM_WORDS)
 const several = computed(() => props.selectedShapes ?? [])
 const svc = inject(modelServiceKey)!
-const router = useRouter()
 const host = ref<HTMLElement | null>(null)
 const pop = ref<HTMLElement | null>(null)
 const { mode, at, error, width, position, close } = useCanvasPopover(host, pop)
@@ -104,9 +102,10 @@ function rename(alias: string) {
   source.value = alias
   if (selected.value) mode.value = 'rename'
 }
+const beyond = useCanvasBeyond(members, () => close())
 function onElement(choice: string) {
   const el = selected.value
-  if (!el) return
+  if (!el || beyond.element(choice, el.id)) return
   const how = restackOf(choice)
   if (how) {
     props.editing.restack([source.value], how)
@@ -122,10 +121,7 @@ function onElement(choice: string) {
   }
   else if (choice === 'delete') deletion.ask([el.alias])
   else if (choice === 'discard') void settle(props.editing.discardDraft(el.id))
-  else if (choice === 'open') {
-    window.open(router.resolve(entityDetailRoute(el.id)).href, '_blank', 'noopener')
-    close()
-  } else if (choice === 'remove') deletion.remove([source.value])
+  else if (choice === 'remove') deletion.remove([source.value])
 }
 /** The element whose details are being edited in the modal; null while none is. */
 const details = ref<string | null>(null)
@@ -250,6 +246,7 @@ const overlayHost = useOverlayHost()
           :selection="several"
           :words="words"
           @delete="deletion.ask(several)"
+          @new-diagram="beyond.selection(several)"
           @done="close(true)"
           @close="close(true)"
         />
@@ -287,7 +284,7 @@ const overlayHost = useOverlayHost()
           :heading="selected.name"
           :type="selected.type"
           :label="`${selected.name}: element`"
-          :items="elementMenuItems(words, drafted, boxOfSelected?.name ?? null, drawsAgain)"
+          :items="elementMenuItems(words, drafted, boxOfSelected?.name ?? null, drawsAgain, beyond.offersNewDiagram)"
           @choose="onElement"
           @close="close(true)"
         />

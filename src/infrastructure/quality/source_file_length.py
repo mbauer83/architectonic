@@ -66,6 +66,8 @@ _FRONTEND_GENERATED_SUFFIX = ".generated.ts"
 # used by both. That made room for the purpose fields the create page now edits.
 # It went 471 → 442 when its styles moved to `CreateDiagramView.css`, after the drawing controls a
 # diagram's type declares had taken it past 460; the edit view's styles moved to `EditDiagramView.css` with it.
+# Its entry is **gone**: the form became `DiagramCreateForm.vue`, which a canvas's dialog uses as well, with the
+# members it draws up in `useDiagramMembersDraft.ts`; the page is its heading and the form.
 #
 # One entry is **gone**. `artifact_verifier.py` (403) was a facade that had kept two rule bodies for
 # itself while five others had modules of their own; entities and diagrams moved to `_verifier_entity.py`
@@ -84,7 +86,6 @@ SOURCE_FILE_BASELINE_LIMITS: dict[str, int] = {
     "tools/gui/src/ui/views/AssuranceNodeForm.vue": 354,
     "tools/gui/src/ui/views/AssuranceStpaWizardView.vue": 447,
     "tools/gui/src/ui/views/AssuranceSupplyChainWizardView.vue": 431,
-    "tools/gui/src/ui/views/CreateDiagramView.vue": 442,
     "tools/gui/src/ui/views/DocumentCreateView.vue": 594,
     "tools/gui/src/ui/views/DocumentDetailView.vue": 387,
     "tools/gui/src/ui/views/EntitiesView.vue": 439,

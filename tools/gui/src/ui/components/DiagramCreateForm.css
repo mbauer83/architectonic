@@ -1,9 +1,3 @@
-.layout { max-width: 1200px; margin: 0 auto; }
-.page-header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
-.back-link { font-size: 13px; color: var(--muted); background: none; border: none; cursor: pointer; padding: 0; }
-.back-link:hover { color: var(--text-2); }
-.page-title { font-size: 20px; font-weight: 600; margin: 0; }
-
 .columns { display: grid; grid-template-columns: 480px 1fr; gap: 20px; align-items: start; }
 @media (max-width: 860px) { .columns { grid-template-columns: 1fr; } }
 

@@ -137,6 +137,7 @@ is in progress, or the backend refused the operation.
 | **Edit details…** | Name, status, summary, keywords, specializations, notes and attributes, kept with the session until Save |
 | **Connect to…** | Name the other element, then choose the relation |
 | **Open** | The element's page, in a new tab |
+| **New diagram…** | The create form in a dialog, on this diagram's type and with the element as its first member. See [A new diagram from the canvas](#a-new-diagram-from-the-canvas) |
 | **Nest in…** | A box (diagram only), or an element that may contain it (a model change) |
 | **Take out of ‹box›** | Move it onto the box around it. Shown when it sits in one of the diagram's own boxes |
 | **Add another occurrence here** | Draw the same element again where the menu was opened |
@@ -145,8 +146,8 @@ is in progress, or the backend refused the operation.
 | **Delete from model…** | Asks first and lists the relations that go with it |
 | **Discard this draft** | Replaces the two above for an element created in this session |
 
-For a draft, **Edit details…**, **Open** and **Add another occurrence here** are disabled until it
-is saved.
+For a draft, **Edit details…**, **Open**, **New diagram…** and **Add another occurrence here** are
+disabled until it is saved.
 
 ### Selection
 
@@ -155,6 +156,7 @@ is saved.
 | **Align ▸** | Left edges, centres, right edges, top edges, middles, bottom edges. From two elements |
 | **Distribute ▸** | Horizontally or vertically, with equal gaps; the outer two stay. Offered from three elements |
 | **Put in a new box…** | A labelled box round the selection, on this diagram only |
+| **New diagram…** | The create form in a dialog, with the selected elements as its members |
 | Stacking, **Remove from diagram** | As for one element |
 
 ### Line
@@ -198,6 +200,23 @@ The relation form, after a drag between two elements or **Connect to…**, offer
 **In the model: draw it** (relations the model already holds between them; drawing one changes the
 diagram only) and **Not in the model: create it** (the types the ontology permits; a model change at
 Save). An optional label is drawn on this diagram only.
+
+&nbsp;
+
+## A new diagram from the canvas
+
+**New diagram…** opens the form of the *Create Diagram* page in a dialog over the canvas. The form
+starts on the type of the diagram being edited, and with the elements that were selected. An
+element the chosen type does not draw, or one the model does not hold yet, is named under
+**Not taken from the selection** and left out; choosing another type reads the selection again.
+
+Creating the diagram changes nothing on the canvas and does not end the edit session. The dialog
+then links to the new diagram, which opens in a new tab.
+
+A sequence, activity or datatype diagram offers the entry at the end of its right-click menus,
+and not in the menu a **+** opens. The
+elements its selected parts represent are the selection. A scratchpad does not offer it: **Lift
+into the model…** draws a view of what it lifts.
 
 &nbsp;
 

@@ -22,6 +22,7 @@ import { useStructureEditing } from '../composables/useStructureEditing'
 import { useShapesPanel } from '../composables/useShapesPanel'
 import { useStructureShapesDrop } from '../composables/useStructureShapesDrop'
 import { useCanvasMenus } from '../composables/useCanvasMenus'
+import { representedBy, useMenuNewDiagram } from './canvasNewDiagram'
 import { useStructurePicture } from '../composables/useStructurePicture'
 import { opensSelectionMenu, useStructureSelection } from '../composables/useStructureSelection'
 import { useStructureKeys } from '../composables/useStructureKeys'
@@ -79,6 +80,8 @@ const step = (commands: readonly PartCommand[], names: string | null, tells: str
   if (tells) notice(tells, commands)
 }
 const menus = useCanvasMenus(step, session.newDiagram, session.judgeEntries)
+const beyond = useMenuNewDiagram(
+  () => representedBy(session.content.value, selection.selected.value), () => menus.close())
 const menuAt = (where: CanvasWhere) =>
   (canvas.value && context.value ? canvas.value.menuAt(where, context.value) : null)
 
@@ -95,10 +98,11 @@ const onContextMenu = (event: MouseEvent) => {
   const where = picture.whereAt(event.clientX, event.clientY)
   const pressed = [picture.partUnder(event.clientX, event.clientY)?.node, where.place?.node]
   if (opensSelectionMenu(selection.selected.value, pressed)) {
-    const together = keys.selectionMenu()
+    const together = beyond.offered(keys.selectionMenu())
     if (together) return menus.show(event.clientX, event.clientY, together)
   }
-  openMenuAt(event.clientX, event.clientY, where)
+  const here = beyond.offered(menuAt(where))
+  if (here) menus.show(event.clientX, event.clientY, here)
 }
 /** A click selects what is under it (`Shift`/`Ctrl` adds, a part inside a node such as a card's row, DT-16); on the
  * paper it clears; on an empty picture it opens the menu (SQ-1: "click to add one"). */
@@ -318,7 +322,7 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
     <CanvasStructurePopups
       :open="menus.open.value"
       :preview="drag.preview.value ?? gesture.preview.value"
-      @choose="menus.choose"
+      @choose="beyond.taken($event) || menus.choose($event)"
       @option="menus.chooseOption"
       @confirm="menus.confirm"
       @link="menus.link"

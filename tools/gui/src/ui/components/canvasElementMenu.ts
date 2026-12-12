@@ -7,9 +7,11 @@
 import type { CanvasMenuItem } from './canvasMenu'
 import type { CanvasWords } from './canvasWords'
 import type { Restack } from '../../domain/layout/stacking'
+import { newDiagramItem } from './canvasNewDiagram'
 
 export type ElementMenuChoice =
   | 'rename' | 'details' | 'connect' | 'nest' | 'unnest' | 'occurrence' | 'open' | 'remove' | 'delete' | 'discard'
+  | 'new-diagram'
   | `stack:${Restack}`
 
 /** Stacking among siblings (02·7), with the keys that do the same on the selection. */
@@ -57,10 +59,11 @@ const removing = (words: CanvasWords): readonly CanvasMenuItem[] => [
 /**
  * *drafted*: the element is created in this session, so it has no page to open until Save. *nestedIn*:
  * the label of the diagram's own box it is in, which *Take out* takes it out of. *drawsAgain*: the
- * diagram type draws an element more than once (ArchiMate's occurrences).
+ * diagram type draws an element more than once (ArchiMate's occurrences). *newDiagram*: the canvas's host shows
+ * the create form, so a new diagram may start with the element — once the model holds it.
  */
 export const elementMenuItems = (
-  words: CanvasWords, drafted: boolean, nestedIn: string | null = null, drawsAgain = false,
+  words: CanvasWords, drafted: boolean, nestedIn: string | null = null, drawsAgain = false, newDiagram = false,
 ): readonly CanvasMenuItem[] => [
   { id: 'rename', label: 'Rename', hint: 'also a double-click on it', shortcut: 'F2', command: 'element.rename' },
   {
@@ -77,6 +80,11 @@ export const elementMenuItems = (
     hint: drafted ? 'it has no page until it is saved' : 'its page, in a new tab',
     disabled: drafted,
   },
+  ...newDiagram
+    ? [{ ...newDiagramItem(1), divider: false, disabled: drafted,
+      hint: drafted ? 'the model does not hold it until it is saved'
+        : 'starts with this element; this canvas stays as it is' }]
+    : [],
   {
     id: 'nest', label: 'Nest in…', command: 'element.nest',
     hint: 'a box (diagram only), or an element that may contain it (a model change)',

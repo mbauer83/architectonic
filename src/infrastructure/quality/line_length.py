@@ -160,7 +160,6 @@ LINE_LENGTH_BASELINE: dict[str, int] = {
     "tools/gui/src/ui/views/AssuranceStpaWizardView.vue": 4,
     "tools/gui/src/ui/views/AssuranceSupplyChainWizardView.vue": 6,
     "tools/gui/src/ui/views/AssuranceView.vue": 1,
-    "tools/gui/src/ui/views/CreateDiagramView.vue": 10,
     "tools/gui/src/ui/views/CreateMatrixView.vue": 5,
     "tools/gui/src/ui/views/DocumentCreateView.vue": 1,
     "tools/gui/src/ui/views/DocumentDetailView.vue": 2,

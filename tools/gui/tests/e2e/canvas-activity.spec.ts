@@ -36,7 +36,8 @@ test('above the lanes only a lane is offered (AC-4)', async ({ page }) => {
   await rightClick(page, picture, 0.5, 0.01)
 
   await expect(menu(page)).toContainText('Above the lanes')
-  await expect(menu(page).getByRole('menuitem')).toHaveText([/Lane at the right end/])
+  // What may be added there is a lane and nothing else; a new diagram is not added to this one (B212).
+  await expect(menu(page).getByRole('menuitem')).toHaveText([/Lane at the right end/, /New diagram…/])
   await page.screenshot({ path: 'test-results/ac-4-above.png' })
 })
 
