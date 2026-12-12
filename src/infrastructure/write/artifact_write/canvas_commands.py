@@ -139,7 +139,7 @@ def canvas_save(
 
     def require(result: WriteResult) -> None:
         if not result.wrote or result.error_messages:
-            raise ValueError(" ".join(result.error_messages or result.warnings) or "The canvas change was refused")
+            raise ValueError(result.refused_because([staged, root]) or "The canvas change was refused")
 
     try:
         for command in commands:

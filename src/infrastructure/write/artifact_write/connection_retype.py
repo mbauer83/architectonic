@@ -95,7 +95,7 @@ def _retype_the_section(
     content = _rewritten_outgoing(registry, source_entity, parsed, list(parsed.connections))
     written = _write_verify_clear(outgoing_path, content, verifier, new, clear_repo_caches, repo_root)
     if not written.wrote:
-        raise ValueError(f"Retyping {new} was refused: " + "; ".join(written.error_messages))
+        raise ValueError(f"Retyping {new} was refused: " + written.refused_because([repo_root]))
 
 
 def _respell_the_diagram(
@@ -122,7 +122,7 @@ def _respell_the_diagram(
         dry_run=False,
     )
     if not written.wrote:
-        raise ValueError(f"Respelling {new} in {diagram_id} was refused: " + "; ".join(written.error_messages))
+        raise ValueError(f"Respelling {new} in {diagram_id} was refused: " + written.refused_because([repo_root]))
 
 
 def _same(written: object, relation: str) -> bool:

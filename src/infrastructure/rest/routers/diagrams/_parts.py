@@ -7,7 +7,6 @@ what Save would do, and that is the answer.
 
 from __future__ import annotations
 
-from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.application.runtime_catalogs import RuntimeCatalogs
+from src.application.verification._issue_serialization import told_answer
 from src.infrastructure.diagram_layout_reconciliation import LayoutChange
 from src.infrastructure.diagram_layout_wire import LayoutPatch
 from src.infrastructure.diagram_part_preview import PartsCandidate, previewed_parts
@@ -89,4 +89,4 @@ def preview_diagram_parts(
         layout=None if body.layout is None else LayoutChange(
             body.layout.patch.stated() if body.layout.patch is not None else {}, automatic=body.layout.automatic),
     )
-    return asdict(preview)
+    return told_answer(preview, s.configured_roots())

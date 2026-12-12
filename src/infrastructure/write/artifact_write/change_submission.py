@@ -30,7 +30,7 @@ import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from src.application.modeling.integration_detection import current_values_of, integration_verdict
 from src.application.modeling.proposal_standing import PendingProposal, pending_proposals
@@ -58,7 +58,6 @@ from src.infrastructure.write.artifact_write.proposal_lifecycle import (
     restamp_base_revision,
 )
 from src.infrastructure.write.artifact_write.relation_ownership import OUTGOING_SUFFIX
-from src.infrastructure.write.artifact_write.types import WriteResult
 from src.infrastructure.write.artifact_write.upstream_artifacts import (
     UpstreamUnavailable,
     upstream_artifacts,
@@ -87,6 +86,10 @@ class SubmissionReport:
     submitted: tuple[str, ...]
     #: False on a converging retry, where the remote already carried the expected commit.
     pushed_now: bool
+
+
+#: What a refusal that said nothing is reported as.
+_REFUSED_UNSAID = "the write was refused without saying why"
 
 
 def submit_changes(
@@ -179,9 +182,10 @@ def _replay_onto_enterprise(
                 verifier=verifier, clear_repo_caches=clear_repo_caches,
             )
             if not result.wrote:
+                refused = result.refused_because([enterprise_root]) or _REFUSED_UNSAID
                 raise SubmissionUnavailable(
                     f"'{proposal.proposal_id}' no longer applies to "
-                    f"'{proposal.edit.artifact_id}': {_refusal_of(result)}. Nothing has been "
+                    f"'{proposal.edit.artifact_id}': {refused}. Nothing has been "
                     "submitted. Rebasing the change is what brings it onto the artifact as it now "
                     "stands."
                 )
@@ -324,9 +328,3 @@ def _record_published(enterprise_root: Path, *, branch: str, commit: str) -> Non
     )
 
 
-def _refusal_of(result: WriteResult) -> str:
-    """The verifier's own words, or the warning that stood in for them."""
-    issues: list[Any] = (result.verification or {}).get("issues") or []
-    if issues:
-        return "; ".join(f"{issue['code']}: {issue['message']}" for issue in issues)
-    return "; ".join(result.warnings) or "the write was refused without saying why"

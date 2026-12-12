@@ -7,12 +7,12 @@ the line-length policy holds to its size. It answers for the items an execution 
 
 from __future__ import annotations
 
-from dataclasses import asdict
 from typing import Annotated
 
 from fastapi import APIRouter, Body, Depends, HTTPException
 
 from src.application.runtime_catalogs import RuntimeCatalogs
+from src.application.verification._issue_serialization import told_answer
 from src.application.viewpoints.evaluate_viewpoint import UnknownViewpointSlugError, project_viewpoint_repository
 from src.application.viewpoints.parameter_binding import ViewpointParameterError
 from src.application.viewpoints.projection_retention import entity_limit
@@ -82,7 +82,7 @@ def execute_viewpoint_projection(
     # Same provenance contract as /execute: consumers correlating an execution result
     # with its styled projection can verify both came from the same model snapshot.
     return {
-        "applied": True, "index_generation": index_generation, **asdict(retained.projection),
+        "applied": True, "index_generation": index_generation, **told_answer(retained.projection, s.configured_roots()),
         "total_entity_count": retained.total_entity_count,
         "total_connection_count": retained.total_connection_count,
         "returned_entity_count": retained.returned_entity_count,

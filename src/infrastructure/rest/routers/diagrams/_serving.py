@@ -25,6 +25,7 @@ from fastapi.responses import FileResponse, Response
 
 from src.application.repository_confinement import is_within
 from src.application.runtime_catalogs import RuntimeCatalogs
+from src.application.verification._issue_serialization import diagnostic_texts
 from src.application.viewpoints.diagram_reading_lens import ReadingLens
 from src.config.repo_paths import DIAGRAM_CATALOG, DIAGRAMS, RENDERED
 from src.domain.ontology_representation.artifact_types import DiagramRecord
@@ -188,7 +189,8 @@ def diagram_svg(id: str, lens: ReadingLens, catalogs: RuntimeCatalogs) -> bytes:
         finishing=finishing,
     )
     if svg is None:
-        raise HTTPException(500, f"SVG render failed: {'; '.join(warnings)}")
+        said = "; ".join(diagnostic_texts(warnings, s.configured_roots()))
+        raise HTTPException(500, f"SVG render failed: {said}")
     return svg.encode("utf-8")
 
 
@@ -265,7 +267,8 @@ def download_diagram(
         finishing=finishing,
     )
     if image is None:
-        raise HTTPException(500, f"{format.upper()} render failed: {'; '.join(warnings)}")
+        said = "; ".join(diagnostic_texts(warnings, s.configured_roots()))
+        raise HTTPException(500, f"{format.upper()} render failed: {said}")
     return Response(
         content=image,
         media_type=produced,

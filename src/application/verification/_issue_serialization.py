@@ -1,8 +1,9 @@
 """Serialization helpers for Issue and VerificationResult to plain dicts."""
 
 from collections.abc import Iterable, Sequence
+from dataclasses import asdict
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar, Protocol
 
 from src.application.repository_confinement import repository_path
 from src.application.server_locations import RELATIVE, without_locations
@@ -21,6 +22,26 @@ def diagnostic_texts(texts: Iterable[str], roots: Sequence[Path]) -> list[str]:
     `diagnostic_text` tells it. Every surface builds that list here, so a message quoting where the
     deployment keeps a file is told the same way whichever operation relays it."""
     return [diagnostic_text(text, roots) for text in texts]
+
+
+def said_if_any(text: str | None, roots: Sequence[Path]) -> str | None:
+    """One message a result may carry — its `error` — as `diagnostic_text` tells it, or None where it says none."""
+    return None if text is None else diagnostic_text(text, roots)
+
+
+class AnswerSayingWarnings(Protocol):
+    """A result answered whole: a dataclass, one of whose fields is what was said while it was made."""
+
+    __dataclass_fields__: ClassVar[dict[str, Any]]
+
+    @property
+    def warnings(self) -> Sequence[str]: ...
+
+
+def told_answer(result: AnswerSayingWarnings, roots: Sequence[Path]) -> dict[str, Any]:
+    """A result answered whole, as a caller is told it: its fields, its `warnings` told by `diagnostic_texts`.
+    Handed over as `asdict(result)`, the warnings came along as they were said."""
+    return {**asdict(result), "warnings": diagnostic_texts(result.warnings, roots)}
 
 
 def _served_issue(issue: dict[str, Any], roots: Sequence[Path]) -> dict[str, Any]:

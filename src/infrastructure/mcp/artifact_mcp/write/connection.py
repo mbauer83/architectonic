@@ -4,7 +4,7 @@ from typing import Literal
 
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
-from src.application.verification._issue_serialization import diagnostic_texts
+from src.application.verification._issue_serialization import diagnostic_texts, said_if_any
 from src.infrastructure.mcp.artifact_mcp.context import expand_artifact_id
 from src.infrastructure.mcp.artifact_mcp.write._common import (
     _out,
@@ -191,7 +191,7 @@ def artifact_add_connection(
             "diagram_element_id": mat.diagram_element_id,
             "binding": mat.binding or mat.proposed_binding,
             "warnings": diagnostic_texts(mat.warnings, roots),
-            "error": mat.error,
+            "error": said_if_any(mat.error, roots),
         }
 
     if not source_entity or not target_entity:

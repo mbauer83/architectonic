@@ -3,6 +3,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from src.application.verification._issue_serialization import diagnostic_texts
+
 
 @dataclass(frozen=True)
 class WriteResult:
@@ -21,6 +23,16 @@ class WriteResult:
         """What the verification refused, one message per error; empty when it refused nothing."""
         issues = (self.verification or {}).get("issues", [])
         return [str(issue.get("message")) for issue in issues if issue.get("severity") == "error"]
+
+    def refused_because(self, roots: Sequence[Path]) -> str:
+        """Why this write was refused, as a caller is told it: each error the verification found, by its code,
+        or else what the write warned; empty where it said nothing. Every refusal that quotes a write's words
+        says them here, so a path inside one of *roots* is told relative to it and any other not at all."""
+        issues = (self.verification or {}).get("issues", [])
+        errors = [
+            f"{issue.get('code')}: {issue.get('message')}" for issue in issues if issue.get("severity") == "error"
+        ]
+        return "; ".join(diagnostic_texts(errors or self.warnings, roots))
 
 
 @dataclass(frozen=True)

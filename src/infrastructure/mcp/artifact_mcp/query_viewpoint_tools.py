@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict
+from pathlib import Path
 from typing import Literal, cast
 
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
 from src.application.response_contract import Detail
 from src.application.response_shaping import EVERY_ROW, hoisted_page_body, project
+from src.application.verification._issue_serialization import told_answer
 from src.application.viewpoints.evaluate_viewpoint import (
     UnknownViewpointSlugError,
     ViewpointExecutionRequest,
@@ -123,9 +125,9 @@ def _at_detail(result: dict[str, object], detail: Detail) -> dict[str, object]:
 
 
 def _execution_answer(
-    result: ViewpointExecutionResult, detail: Detail, fields: list[str] | None,
+    result: ViewpointExecutionResult, detail: Detail, fields: list[str] | None, roots: Sequence[Path],
 ) -> dict[str, object]:
-    answer = _at_detail(asdict(result), detail)
+    answer = _at_detail(told_answer(result, roots), detail)
     selected = ["id", *fields] if fields else None
     keep = frozenset(selected or ("id",))
     every_row: dict[str, object] = {}
@@ -246,7 +248,7 @@ def register_query_viewpoint_tools(mcp: MCPServer) -> None:
             return failures.traversal_budget_exceeded(str(exc))
         except ViewpointExecutionTimeoutError as exc:
             return failures.traversal_budget_exceeded(str(exc))
-        return _execution_answer(result, detail, fields)
+        return _execution_answer(result, detail, fields, roots)
 
     @mcp.tool(
         name="artifact_query_witness_chain",

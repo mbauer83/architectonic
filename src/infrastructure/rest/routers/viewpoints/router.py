@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict
 from typing import Annotated
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Response
 
 from src.application.runtime_catalogs import RuntimeCatalogs
-from src.application.verification._issue_serialization import diagnostic_texts
+from src.application.verification._issue_serialization import diagnostic_texts, told_answer
 from src.application.viewpoints.artifact_projection import project_artifact_by_frontmatter
 from src.application.viewpoints.derived_connection_records import derived_connection_record
 from src.application.viewpoints.evaluate_viewpoint import (
@@ -145,7 +144,7 @@ def execute_viewpoint(
         raise failures.binding_cardinality(exc) from exc
     except DerivationLimitError as exc:
         raise failures.derivation_limit(str(exc)) from exc
-    return asdict(result)
+    return told_answer(result, s.configured_roots())
 
 
 @router.post("/api/viewpoints/export-csv", tags=[TAG_VIEWPOINTS], summary="Execute a viewpoint and export CSV",
@@ -342,7 +341,7 @@ def get_diagram_viewpoint_projection(
     )
     if projection is None:
         return {"applied": False}
-    return {"applied": True, **asdict(projection)}
+    return {"applied": True, **told_answer(projection, s.configured_roots())}
 
 
 # The panel endpoint lives in its own module, for the reason `_search_hits.py` does: this file holds

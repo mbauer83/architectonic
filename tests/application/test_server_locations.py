@@ -67,3 +67,35 @@ def test_an_address_the_caller_can_reach_is_kept_and_a_path_elsewhere_is_not() -
         addresses=("/api/", "/admin/api/"),
     )
     assert told == f"use POST /api/candidates/<id>/apply, or read /admin/api/server-info; not {ELSEWHERE}"
+
+
+def test_a_refusal_quoting_a_write_tells_its_paths_as_every_answer_does() -> None:
+    """`WriteResult.refused_because` is where a refusal quotes a write's words: errors by code, or its warnings."""
+    from src.infrastructure.write.artifact_write.types import WriteResult
+
+    root = Path("/srv/deploy/engagement")
+    refused = WriteResult(False, root / "model" / "x.md", "X", None, [f"wrote nothing to {root}/model/x.md"], {
+        "issues": [{"severity": "error", "code": "E001", "message": f"{root}/model/x.md is malformed"},
+                   {"severity": "warning", "code": "W001", "message": "an aside"}],
+    })
+    warned = WriteResult(False, root / "model" / "x.md", "X", None, [f"wrote nothing to {root}/model/x.md"], None)
+
+    assert refused.refused_because([root]) == "E001: model/x.md is malformed"
+    assert warned.refused_because([root]) == "wrote nothing to model/x.md"
+
+
+def test_a_result_answered_whole_tells_its_warnings() -> None:
+    from dataclasses import dataclass
+
+    from src.application.verification._issue_serialization import said_if_any, told_answer
+
+    @dataclass(frozen=True)
+    class Said:
+        rows: int
+        warnings: tuple[str, ...]
+
+    root = Path("/srv/deploy/engagement")
+
+    assert told_answer(Said(2, (f"read {root}/a.md",)), [root]) == {"rows": 2, "warnings": ["read a.md"]}
+    assert said_if_any(None, [root]) is None
+    assert said_if_any(f"{root}/a.md failed", [root]) == "a.md failed"

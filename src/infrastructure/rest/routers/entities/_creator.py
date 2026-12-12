@@ -15,6 +15,7 @@ neither.
 from __future__ import annotations
 
 from src.application.runtime_catalogs import RuntimeCatalogs
+from src.application.verification._issue_serialization import diagnostic_texts
 from src.domain.modules.module_types import EntityTypeName
 from src.domain.repository.groups import UNCATEGORIZED
 
@@ -63,6 +64,6 @@ class GuiArchitectureEntityCreator:
             group=UNCATEGORIZED,
         )
         if not result.wrote:
-            detail = "; ".join(result.warnings) if result.warnings else "unknown error"
+            detail = "; ".join(diagnostic_texts(result.warnings, s.configured_roots())) or "unknown error"
             raise RuntimeError(f"architecture entity creation failed: {detail}")
         return result.artifact_id

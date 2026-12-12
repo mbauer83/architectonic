@@ -100,7 +100,7 @@ def _pointed_at(
         clear_repo_caches=clear_repo_caches, artifact_id=diagram_id, diagram_entities=repointed, dry_run=dry_run,
     )
     if edited.error_messages:
-        return refused_icon_write(edited.path, icon_id, "; ".join(edited.error_messages))
+        return refused_icon_write(edited.path, icon_id, edited.refused_because([repo_root]))
     return WriteResult(edited.wrote, edited.path, icon_id, edited.content, [*warnings, *edited.warnings],
                        edited.verification)
 

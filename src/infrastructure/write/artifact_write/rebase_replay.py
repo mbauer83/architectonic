@@ -57,7 +57,8 @@ class Rehearser:
         except (ValueError, OSError) as refused:
             return str(refused)
         self._index.refresh()
-        return None if result.wrote else _refusal_of(result)
+        return None if result.wrote else (
+            result.refused_because([worktree]) or "the write was refused without saying why")
 
     def close(self) -> None:
         self._index.close()
@@ -120,11 +121,3 @@ def _document_arguments(edit: ProposalEdit) -> dict[str, Any]:
     return {name: edit.fields.get(name) for name in named} | {
         name: value for name, value in edit.fields.items() if name not in named
     }
-
-
-def _refusal_of(result: WriteResult) -> str:
-    """The verifier's own words, or the warning that stood in for them."""
-    issues: list[Any] = (result.verification or {}).get("issues") or []
-    if issues:
-        return "; ".join(f"{issue['code']}: {issue['message']}" for issue in issues)
-    return "; ".join(result.warnings) or "the write was refused without saying why"
