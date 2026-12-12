@@ -4,13 +4,15 @@ The browser suite drives the bundled self-describing model and needs an open ass
 machine the backend that has both is the developer's own, on its own port, with its own store — which a
 gate must neither address nor write. Each stage that ran the browser specs therefore assembled a scratch
 deployment by hand: a copy of the engagement repository, an empty enterprise repository, a settings
-document, a store, the seed, a free port. This is that assembly, once, the way CI's browser job does it,
-with every assurance seam inside the scratch root (`fixture_workspace.assurance_child_env`).
+document, a store, the seed, imported guidance, a free port. This is that assembly, once, the way CI's
+browser job does it, with every assurance seam inside the scratch root (`fixture_workspace.assurance_child_env`)
+and the guidance cache there too: the wizard's composed domain context renders only from imported guidance,
+and the cache a deployment without one of its own reads is the developer's.
 
 It prints one line of JSON saying where the backend is, and serves until it is sent SIGTERM or interrupted;
 the backend is stopped and the scratch root removed on the way out, unless `--root` names one to keep.
 
-    uv run python tools/quality/self_model_backend.py &
+    uv run python tools/quality/self_model_backend.py &      # --guidance-source <path|url> to import another
     {"base_url": "http://127.0.0.1:41873", "port": 41873, "root": "/tmp/arch-self-model-…", "pid": 4711}
     E2E_BASE_URL=http://127.0.0.1:41873 npm run test:e2e -- diagram
     kill 4711
@@ -57,6 +59,10 @@ engagements:
 enterprise:
   local: enterprise-repository
 """
+#: The guidance CI's browser job imports: the committed settings' default source.
+_COMMITTED_SETTINGS = REPO_ROOT / "config" / "settings.yaml"
+#: Where the scratch deployment's guidance cache lives, under its root.
+GUIDANCE_CACHE = "guidance-cache"
 #: What a caller's shell may hold that would point a child at another deployment.
 _OF_ANOTHER_DEPLOYMENT = ("ARCH_MCP_WORKSPACE", "ARCH_TOKEN", "ARCH_TOKEN_FILE")
 
@@ -85,12 +91,47 @@ def _child_env(root: Path, engagement: Path, enterprise: Path) -> dict[str, str]
     return {**env, "PYTHONPATH": os.pathsep.join(filter(None, [str(REPO_ROOT), env.get("PYTHONPATH")]))}
 
 
+def committed_guidance_source() -> str:
+    """The guidance source the committed settings name, which CI's browser job imports."""
+    import yaml
+
+    guidance = (yaml.safe_load(_COMMITTED_SETTINGS.read_text(encoding="utf-8")) or {}).get("guidance") or {}
+    source = guidance.get("default_source") if isinstance(guidance, dict) else None
+    if not isinstance(source, str) or not source:
+        raise SystemExit(f"{_COMMITTED_SETTINGS} names no guidance.default_source; pass --guidance-source")
+    return source
+
+
+def import_guidance(root: Path, env: dict[str, str], source: str) -> Path:
+    """Import the guidance at *source* into a cache under *root*, which the scratch settings name.
+
+    The settings document is the fixture's (`fixture_workspace.assurance_settings_document`); this adds
+    `deployment.guidance_cache_root` to it, so the import and the backend read the same cache and neither
+    reads or writes the one a deployment without its own falls back to. Answers the cache directory.
+    """
+    import yaml
+
+    settings = fixture_workspace.assurance_settings_document(root)
+    document = yaml.safe_load(settings.read_text(encoding="utf-8")) or {}
+    cache = root / GUIDANCE_CACHE
+    document.setdefault("deployment", {})["guidance_cache_root"] = str(cache)
+    settings.write_text(yaml.safe_dump(document, default_flow_style=False), encoding="utf-8")
+    subprocess.run(  # noqa: S603 - fixed argv, no shell
+        [sys.executable, "-m", "src.infrastructure.cli.arch_import_guidance", "--source", source],
+        cwd=str(root), env=env, check=True, capture_output=True,
+    )
+    return cache
+
+
 @contextlib.contextmanager
-def self_model_backend(root: Path) -> Iterator[tuple[str, int]]:
-    """Serve a copy of the self-model from the empty directory *root*; yields the base URL and the port."""
+def self_model_backend(root: Path, guidance_source: str | None = None) -> Iterator[tuple[str, int]]:
+    """Serve a copy of the self-model from the empty directory *root*; yields the base URL and the port.
+
+    The guidance imported is *guidance_source*, or the committed settings' default as CI imports it."""
     engagement, enterprise = _copy_of_the_self_model(root)
     fixture_workspace._build_assurance_store(root, ENGAGEMENT)
     env = _child_env(root, engagement, enterprise)
+    import_guidance(root, env, guidance_source or committed_guidance_source())
     subprocess.run(  # noqa: S603 - fixed argv, no shell
         [sys.executable, "-m", "src.infrastructure.workspace.workspace_init"],
         cwd=str(root), env=env, check=True, capture_output=True,
@@ -130,13 +171,17 @@ def _until_told_to_stop() -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("--root", type=Path, default=None, help="an empty or absent directory to build in and keep")
+    parser.add_argument(
+        "--guidance-source", default=None,
+        help="the guidance document to import (path or URL); the committed settings' default otherwise",
+    )
     args = parser.parse_args(argv)
     with contextlib.ExitStack() as stack:
         root: Path = args.root or Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="arch-self-model-")))
         root.mkdir(parents=True, exist_ok=True)
         if any(root.iterdir()):
             parser.error(f"{root} is not empty; a scratch deployment is built from nothing")
-        base_url, port = stack.enter_context(self_model_backend(root))
+        base_url, port = stack.enter_context(self_model_backend(root, args.guidance_source))
         print(json.dumps({"base_url": base_url, "port": port, "root": str(root), "pid": os.getpid()}), flush=True)
         _until_told_to_stop()
     return 0
