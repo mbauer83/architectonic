@@ -21300,10 +21300,20 @@ export interface components {
         /** SyncDiagramToModelBody */
         SyncDiagramToModelBody: {
             /**
+             * Connection Ids
+             * @description The diagram's connections as the caller states them, where the sync keeps a body drawn by hand: the lists are a claim about that body, corrected without resending it. Refused where the sync regenerates the body, which decides its own lists.
+             */
+            connection_ids?: string[] | null;
+            /**
              * Dry Run
              * @default true
              */
             dry_run: boolean;
+            /**
+             * Entity Ids
+             * @description The diagram's entities as the caller states them, where the sync keeps a body drawn by hand: the lists are a claim about that body, corrected without resending it. Refused where the sync regenerates the body, which decides its own lists.
+             */
+            entity_ids?: string[] | null;
         };
         /**
          * SyncDiagramToModelResponse

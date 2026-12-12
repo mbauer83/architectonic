@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from src.infrastructure.artifact_home_wire import FiledOnCreate
 from src.infrastructure.diagram_composition import DiagramComposition, _Body
@@ -77,5 +77,14 @@ class EditMatrixBody(_Body):
     to_entity_ids: list[str] | None = None
 
 
+_STATED_REFERENCES = (
+    "The diagram's {} as the caller states them, where the sync keeps a body drawn by hand: the lists are a "
+    "claim about that body, corrected without resending it. Refused where the sync regenerates the body, "
+    "which decides its own lists."
+)
+
+
 class SyncDiagramToModelBody(_Body):
     dry_run: bool = True
+    entity_ids: list[str] | None = Field(default=None, description=_STATED_REFERENCES.format("entities"))
+    connection_ids: list[str] | None = Field(default=None, description=_STATED_REFERENCES.format("connections"))

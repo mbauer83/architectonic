@@ -687,6 +687,49 @@ class TestAStatedReferenceSetBesideASync:
         assert recorded == stated
         assert body_after_frontmatter(after) == body_after_frontmatter(before)
 
+    def test_the_sync_route_takes_the_stated_set_as_the_tool_does(self, repo: Path) -> None:
+        """REST parity: the route's body states the same lists, and an unmarked hand-drawn body is kept."""
+        from starlette.testclient import TestClient
+
+        from src.domain.repository.frontmatter import body_after_frontmatter, parse_frontmatter
+        from src.infrastructure.rest.routers import state as gui_state
+        from src.infrastructure.rest.routers.diagrams._write import router as diagram_write_router
+        from tests.support.api_app import build_api_app
+
+        diagram_id, path, _made, drawn = self._repo(repo, manual_layout=False)
+        before = path.read_text(encoding="utf-8")
+        gui_state.init_state(ArtifactRepository(shared_artifact_index(repo), scope=UNRESTRICTED), repo, None)
+
+        response = TestClient(build_api_app(diagram_write_router)).post(
+            f"/api/diagrams/{diagram_id}/sync", json={"dry_run": False, "connection_ids": [drawn]},
+        )
+
+        assert response.status_code == 200, response.text
+        after = path.read_text(encoding="utf-8")
+        assert parse_frontmatter(after).get("connection-ids-used") == [drawn]
+        assert body_after_frontmatter(after) == body_after_frontmatter(before)
+
+    def test_the_sync_route_refuses_a_stated_set_where_it_regenerates(self, repo: Path) -> None:
+        from starlette.testclient import TestClient
+
+        from src.infrastructure.rest.routers import state as gui_state
+        from src.infrastructure.rest.routers.diagrams._write import router as diagram_write_router
+        from tests.support.api_app import build_api_app
+
+        _hand_drawn, _path, made, drawn = self._repo(repo)
+        diagram_id = str(mcp.artifact_create_diagram(
+            name="Generated", diagram_type="archimate-application", entity_ids=made,
+            dry_run=False, repo_root=str(repo),
+        )["artifact_id"])
+        gui_state.init_state(ArtifactRepository(shared_artifact_index(repo), scope=UNRESTRICTED), repo, None)
+
+        response = TestClient(build_api_app(diagram_write_router)).post(
+            f"/api/diagrams/{diagram_id}/sync", json={"dry_run": False, "connection_ids": [drawn]},
+        )
+
+        assert response.status_code == 400, response.text
+        assert "regenerates its body" in response.text
+
     def test_a_regenerating_sync_refuses_a_stated_set(self, repo: Path) -> None:
         """The body decides its own references there, so a stated set would be computed over."""
         from src.infrastructure.mcp import mcp_artifact_server as mcp

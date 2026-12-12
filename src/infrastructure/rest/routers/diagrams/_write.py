@@ -223,6 +223,8 @@ def sync_diagram_to_model_gui(artifact_id: str, body: SyncDiagramToModelBody,
             verifier=verifier,
             clear_repo_caches=s.clear_caches,
             artifact_id=artifact_id,
+            entity_ids=body.entity_ids,
+            connection_ids=body.connection_ids,
             dry_run=body.dry_run,
         )
     except BodyWrittenByHand as refused:
