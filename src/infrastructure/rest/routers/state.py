@@ -10,7 +10,7 @@ from src.application.modeling.enterprise_reference import through_proxy
 from src.application.modeling.proposal_standing import PendingProposal, pending_reader, standing_reader
 from src.application.modeling.stored_relationship_standing import RELATIONSHIP_STANDING, StandingOf, stored_standing
 from src.application.repository_confinement import is_enterprise_owned, repository_path
-from src.application.verification._issue_serialization import diagnostic_text, served_write_verification
+from src.application.verification._issue_serialization import diagnostic_texts, served_write_verification
 from src.domain.baseline_standing import BASELINE_STANDING, BaselineStanding
 
 if TYPE_CHECKING:
@@ -411,7 +411,7 @@ def write_result_to_dict(result: Any) -> dict[str, Any]:
         "path": repository_path(result.path, roots),
         "artifact_id": result.artifact_id,
         "content": result.content,
-        "warnings": [diagnostic_text(warning, roots) for warning in result.warnings],
+        "warnings": diagnostic_texts(result.warnings, roots),
         "verification": served_write_verification(result.verification, roots),
     }
 

@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict
 
 from src.application.assurance.diagrams import assurance_surface_diagram_types
 from src.application.runtime_catalogs import RuntimeCatalogs
+from src.application.verification._issue_serialization import diagnostic_texts
 from src.domain.repository.groups import GroupAxis, GroupEntry, GroupRegistry
 from src.infrastructure.app_bootstrap import complete_diagram_type_catalog
 from src.infrastructure.artifact_home_wire import PathComponent
@@ -268,7 +269,7 @@ def project_group_delete(result: dict[str, Any], *, axis: str, slug: str) -> dic
         "owned_deleted": result.get("owned_deleted", 0),
         "foreign_connections_deleted": result.get("foreign_connections_deleted", 0),
         "diagrams_updated": result.get("diagrams_updated", 0),
-        "warnings": result.get("warnings", []),
+        "warnings": diagnostic_texts(result.get("warnings", []), s.configured_roots()),
     }
 
 

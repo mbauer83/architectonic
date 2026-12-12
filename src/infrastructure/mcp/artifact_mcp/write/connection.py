@@ -4,9 +4,11 @@ from typing import Literal
 
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
+from src.application.verification._issue_serialization import diagnostic_texts
 from src.infrastructure.mcp.artifact_mcp.context import expand_artifact_id
 from src.infrastructure.mcp.artifact_mcp.write._common import (
     _out,
+    also_said,
     artifact_write_ops,
     authoritative_callbacks_for,
     registry_cached,
@@ -127,10 +129,7 @@ def _add_connection_impl(
     if gar_artifact_id:
         out["gar_artifact_id"] = gar_artifact_id
         out["original_target"] = target_entity
-    said = out.get("warnings")
-    if warnings:
-        out["warnings"] = [*warnings, *(said if isinstance(said, list) else [])]
-    return out
+    return also_said(out, before=warnings, roots=both_roots)
 
 
 def artifact_add_connection(
@@ -191,7 +190,7 @@ def artifact_add_connection(
             "diagram_id": mat.diagram_id,
             "diagram_element_id": mat.diagram_element_id,
             "binding": mat.binding or mat.proposed_binding,
-            "warnings": mat.warnings,
+            "warnings": diagnostic_texts(mat.warnings, roots),
             "error": mat.error,
         }
 

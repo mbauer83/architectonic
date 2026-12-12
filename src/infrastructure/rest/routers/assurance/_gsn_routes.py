@@ -20,6 +20,7 @@ from src.application.assurance.exposed_graph import ExposedGraph
 from src.application.assurance.exposure import Visible
 from src.application.assurance.gsn import build_gsn_draft, list_publications, record_publication
 from src.application.response_shaping import records_page
+from src.application.verification._issue_serialization import diagnostic_texts
 from src.infrastructure.assurance.write_serialization import run_write
 from src.infrastructure.rest.contracts.assurance_gsn import (
     GsnDraftResponse,
@@ -126,7 +127,7 @@ def gsn_rendered(analysis_id: str) -> JSONResponse:
     svg, warnings = render_puml_svg(puml, repo_root, "gsn")
     return ok({
         "svg": svg,
-        "warnings": warnings,
+        "warnings": diagnostic_texts(warnings, (repo_root,)),
         **result,
         "publishable": bool(result["publishable"]) and not visibility_limited,
         "visibility_limited": visibility_limited,

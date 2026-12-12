@@ -67,8 +67,9 @@ def test_arranging_a_diagram_over_mcp_names_no_place_on_the_server(rendered_mode
 
 
 def test_the_walks_check_reports_the_stretch_that_names_the_place_and_excuses_nothing(tmp_path: Path) -> None:
-    """The question every walk asks of every answer. Its register of excused operations is empty and only
-    shrinks: an answer that names a place on the server is fixed where it is told."""
+    """The question every walk asks of every answer. Its register of excused operations only shrinks: an
+    answer that names a place on the server is fixed where it is told. The one entry is a decision with a
+    test of its own (`test_the_store_location_is_told_to_the_local_user_only`)."""
     from tools.quality import local_paths_in_answers as check
 
     roots = (str(tmp_path),)
@@ -77,5 +78,35 @@ def test_the_walks_check_reports_the_stretch_that_names_the_place_and_excuses_no
     assert said is not None and "some_operation" in said and "rendered/x.png" in said
     relative = '{"warnings": ["Rendered PNG: diagram-catalog/rendered/x.png"]}'
     assert check.finding("some_operation", relative, roots) is None
-    assert check.LOCAL_PATH_ANSWERS == {}
+    assert set(check.LOCAL_PATH_ANSWERS) <= {"assurance_store_status"}
     assert str(Path.home()) in check.serving_machine_roots()
+
+
+def test_what_a_tool_says_beside_its_write_is_told_as_the_write_s_own_warnings_are(tmp_path: Path) -> None:
+    """A tool that adds to an answer's warnings — the proxy it created first, the part an edit removed
+    besides — builds the list through the same owner, so neither half can name a place on the server."""
+    from src.infrastructure.mcp.artifact_mcp.write._common import also_said
+
+    out: dict[str, object] = {"wrote": True, "warnings": ["Rendered PNG: diagram-catalog/rendered/x.png"]}
+
+    assert also_said(out, roots=(tmp_path,)) is out
+    answer = also_said(
+        out, before=["Created GAR proxy GAR@1.x"], after=[f"read from {tmp_path}/model/a.md"], roots=(tmp_path,),
+    )
+    assert answer["warnings"] == [
+        "Created GAR proxy GAR@1.x", "Rendered PNG: diagram-catalog/rendered/x.png", "read from model/a.md",
+    ]
+
+
+def test_a_group_deletion_over_rest_tells_a_relayed_warning_relative_to_the_repository(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from src.infrastructure.rest.routers import groups
+    from src.infrastructure.rest.routers import state as rest_state
+
+    monkeypatch.setattr(rest_state, "configured_roots", lambda: [tmp_path])
+    said = {"applied": True, "warnings": [f"Overview: Rendered PNG: {tmp_path}/diagram-catalog/rendered/x.png"]}
+
+    answer = groups.project_group_delete(said, axis="model-project", slug="core")
+
+    assert answer["warnings"] == ["Overview: Rendered PNG: diagram-catalog/rendered/x.png"]

@@ -24,7 +24,7 @@ from pathlib import Path
 
 from src.application.modeling.diagram_layout_statement import DeclaresElementKinds, projected_geometry_of
 from src.application.modeling.diagram_revision import refuse_a_stale_write
-from src.application.verification._issue_serialization import diagnostic_text
+from src.application.verification._issue_serialization import diagnostic_texts
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.domain.diagrams.diagram_type_field import diagram_type_of
 from src.domain.diagrams.layout.laid_out_diagram import ProjectedGeometry
@@ -61,8 +61,8 @@ class LayoutPatchResult:
         write = self.write
         return {
             "artifact_id": write.artifact_id, "wrote": write.wrote,
-            "warnings": [diagnostic_text(warning, roots) for warning in write.warnings],
-            "errors": [diagnostic_text(message, roots) for message in write.error_messages], "layout": self.layout,
+            "warnings": diagnostic_texts(write.warnings, roots),
+            "errors": diagnostic_texts(write.error_messages, roots), "layout": self.layout,
             **({"patch": dict(self.patch)} if with_patch else {}),
             **({"authored_groupings": self.groupings} if self.groupings is not None else {}),
             **(self.boxes.answer() if self.boxes is not None else {}),

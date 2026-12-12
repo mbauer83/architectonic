@@ -8,6 +8,7 @@ from typing import Annotated
 from fastapi import APIRouter, Body, Depends, HTTPException, Response
 
 from src.application.runtime_catalogs import RuntimeCatalogs
+from src.application.verification._issue_serialization import diagnostic_texts
 from src.application.viewpoints.artifact_projection import project_artifact_by_frontmatter
 from src.application.viewpoints.derived_connection_records import derived_connection_record
 from src.application.viewpoints.evaluate_viewpoint import (
@@ -297,7 +298,7 @@ def execute_viewpoint_diagram(
     # is only one: the render is classified, or it is not.
     return {
         "svg": svg,
-        "warnings": [*result.warnings, *render_warnings],
+        "warnings": diagnostic_texts([*result.warnings, *render_warnings], s.configured_roots()),
         "entity_aliases": entity_aliases,
         "signal_banner": banner,
     }

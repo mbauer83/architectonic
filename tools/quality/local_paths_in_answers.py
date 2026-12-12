@@ -23,7 +23,13 @@ _CHECKOUT = Path(__file__).resolve().parents[2]
 
 #: Operation or tool -> why its answer names a place on the serving machine. Shrink-only: an entry is
 #: a decision someone made about one answer, and a new one needs the same.
-LOCAL_PATH_ANSWERS: dict[str, str] = {}
+LOCAL_PATH_ANSWERS: dict[str, str] = {
+    "assurance_store_status": (
+        "`db_path` is told on purpose, to the single local user of a backend without accounts and to nobody "
+        "under accounts (`store_location_for_caller`, row 9.1): that user runs the machine and is told which "
+        "file to back up. Found when the MCP read walk first asked the question; the walks run without accounts."
+    ),
+}
 
 
 def serving_machine_roots(workspace: FixtureWorkspace | None = None) -> tuple[str, ...]:

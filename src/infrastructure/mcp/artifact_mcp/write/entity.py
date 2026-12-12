@@ -7,6 +7,7 @@ from pydantic import Field
 
 from src.application.modeling.relationship_check import relationship_checks
 from src.application.response_contract import Detail
+from src.application.verification._issue_serialization import diagnostic_texts
 from src.infrastructure.advice_wire import AcceptedAdviceEntry, acknowledgements
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.mcp.artifact_mcp.guidance_answers import pair_alone, stated_once
@@ -120,7 +121,7 @@ def artifact_create_entity(
             "binding": mat.binding or mat.proposed_binding,
             "proposed_content": mat.proposed_content,
             "verification": mat.verification,
-            "warnings": mat.warnings,
+            "warnings": diagnostic_texts(mat.warnings, roots),
             "error": mat.error,
         }
 

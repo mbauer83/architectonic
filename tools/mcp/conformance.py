@@ -36,6 +36,7 @@ from tools.mcp._answers import decoded as _decoded  # noqa: E402
 from tools.mcp._answers import error_text as _error_text  # noqa: E402
 from tools.mcp._answers import rows_of as _rows_of  # noqa: E402
 from tools.mcp._answers import text_of as _text_of  # noqa: E402
+from tools.quality import local_paths_in_answers  # noqa: E402
 
 DEFAULT_URL = "http://localhost:8000"
 
@@ -298,6 +299,10 @@ async def _walk_reads(url: str, report: Report, observe: AnswerObserver | None =
 
     by_name = {call.tool: call for call in READ_CALLS}
     failures = report.failures
+    # The question the write walk and both REST walks ask of every answer. The places are the machine's
+    # rather than a workspace's: this walk is handed a URL, and home, the checkout and the temporary
+    # directory are where every deployment it has been pointed at keeps what it serves.
+    roots = local_paths_in_answers.serving_machine_roots()
     seed = Seed()
     report.mounts.extend(READ_MOUNTS)
     report.notes.append(f"not called, registered with a reason: {len(UNEXERCISED)}")
@@ -365,6 +370,8 @@ async def _walk_reads(url: str, report: Report, observe: AnswerObserver | None =
                     if not text.strip():
                         failures.append(f"{mount}/{name}: TOOL empty answer")
                         continue
+                    if (named := local_paths_in_answers.finding(name, text, roots)) is not None:
+                        failures.append(f"{mount}/{named}")
                     try:
                         payload = _decoded(text)
                     except Exception as exc:  # noqa: BLE001 - a YAML error is the answer being undecodable

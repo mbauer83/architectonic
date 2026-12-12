@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from src.application.modeling.diagram_revision import DiagramChanged
 from src.application.runtime_catalogs import RuntimeCatalogs
+from src.application.verification._issue_serialization import diagnostic_texts
 from src.domain.diagrams.diagram_selection import DiagramSelectionError
 from src.domain.diagrams.layout.layout_patch import LayoutConflict
 from src.infrastructure.diagram_body_ownership import BodyWrittenByHand
@@ -74,7 +75,8 @@ def preview_diagram(body: DiagramPreviewBody, catalogs: RuntimeCatalogs = Depend
     module = catalogs.diagram_types.get_diagram_type(body.diagram_type)
     derived_entities = derived_entity_rows(module, body.diagram_type, de or {}, repo_root)
     return {
-        "puml": puml, "image": image, "warnings": warnings, "derived_entities": derived_entities,
+        "puml": puml, "image": image, "warnings": diagnostic_texts(warnings, s.configured_roots()),
+        "derived_entities": derived_entities,
         "authored_groupings": composed.authored_groupings, **composed.boxes.answer(),
     }
 

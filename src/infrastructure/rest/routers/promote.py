@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from src.application.modeling.promotion_provenance import RelationChoice
 from src.application.runtime_catalogs import RuntimeCatalogs
-from src.application.verification._issue_serialization import as_issue_dict
+from src.application.verification._issue_serialization import as_issue_dict, diagnostic_texts
 from src.infrastructure.rest.contracts.promotion import (
     PromotionPlanResponse,
     PromotionResultResponse,
@@ -138,8 +138,8 @@ def promotion_plan(
             }
             for c in plan.diagram_conflicts
         ],
-        "warnings": plan.warnings,
-        "schema_errors": plan.schema_errors,
+        "warnings": diagnostic_texts(plan.warnings, (eng_root, ent_root)),
+        "schema_errors": diagnostic_texts(plan.schema_errors, (eng_root, ent_root)),
         # Open advice on what would be promoted: shown in the dry run, never blocking.
         "advice": [as_issue_dict(issue, roots=(eng_root, ent_root)) for issue in plan.advice],
         "structural_closure": [
@@ -272,7 +272,7 @@ def promotion_execute(
         "copied_files": result.copied_files,
         "updated_files": result.updated_files,
         "created_references": result.created_references,
-        "verification_errors": result.verification_errors,
+        "verification_errors": diagnostic_texts(result.verification_errors, (eng_root, ent_root)),
         "rolled_back": result.rolled_back,
-        "warnings": result.plan.warnings,
+        "warnings": diagnostic_texts(result.plan.warnings, (eng_root, ent_root)),
     }

@@ -19,7 +19,7 @@ from src.infrastructure.mcp.artifact_mcp.context import (
     roots_key,
     verifier_for,
 )
-from src.infrastructure.mcp.artifact_mcp.write._common import _out
+from src.infrastructure.mcp.artifact_mcp.write._common import _out, also_said
 from src.infrastructure.mcp.tool_annotations import DESTRUCTIVE_LOCAL_WRITE
 from src.infrastructure.write import artifact_write_ops
 from src.infrastructure.write.artifact_write.boundary import assert_engagement_write_root
@@ -323,9 +323,7 @@ def artifact_edit_diagram(
         **kwargs,
     )
     out = _finalize_authoritative_write(dry_run, result, mutation_context)
-    if drawing.notices:
-        said = out.get("warnings")
-        out = {**out, "warnings": [*(said if isinstance(said, list) else []), *drawing.notices]}
+    out = also_said(out, after=drawing.notices, roots=mutation_context.repo_roots)
     # What a new body stopped drawing and the edit therefore took off the diagram's record.
     removed_entities, removed_connections = removed_from_the_record(result)
     if removed_entities or removed_connections:

@@ -298,3 +298,36 @@ def test_every_mcp_page_answers_only_the_fields_asked_for(
     assert set(answers) == set(keys), sorted(set(keys) - set(answers))
     assert unanswered == [], unanswered
     assert wider == {}, wider
+
+
+def test_the_mcp_read_walk_asks_every_answer_whether_it_names_a_place_on_the_server(
+    backend: FixtureBackend, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The question the write walk and both REST walks ask (`tools/quality/local_paths_in_answers`), asked
+    by the read walk as well: of every tool it calls, and a finding fails the walk under the mount's name."""
+    from tools.mcp import conformance
+
+    asked: list[str] = []
+
+    def finding(operation: str, answer: str, roots: tuple[str, ...]) -> str | None:
+        asked.append(operation)
+        assert answer.strip() and roots
+        return f"{operation}: names a place" if operation == "artifact_query_stats" else None
+
+    monkeypatch.setattr(conformance.local_paths_in_answers, "finding", finding)
+    report = conformance.Report()
+
+    anyio.run(conformance.walk_reads, backend.base_url, report)
+
+    assert "read/artifact_query_stats: names a place" in report.failures
+    assert report.called > 1 and len(asked) >= report.called - len(report.failures)
+
+
+def test_no_mcp_read_names_a_place_on_the_serving_machine(backend: FixtureBackend) -> None:
+    from tools.mcp import conformance
+
+    report = conformance.Report()
+
+    anyio.run(conformance.walk_reads, backend.base_url, report)
+
+    assert [said for said in report.failures if "names a place on the serving machine" in said] == []

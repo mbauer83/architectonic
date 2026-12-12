@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from src.application.repository_confinement import repository_path
-from src.application.verification._issue_serialization import diagnostic_text, served_write_verification
+from src.application.verification._issue_serialization import diagnostic_texts, served_write_verification
 from src.infrastructure.mcp.artifact_mcp.context import (
     RepoPreset,
     authoritative_callbacks_for,
@@ -24,6 +24,7 @@ __all__ = [
     "RepoPreset",
     "WriteRepoScope",
     "_out",
+    "also_said",
     "preview",
     "authoritative_callbacks_for",
     "artifact_write_ops",
@@ -59,8 +60,20 @@ def _out(
         else:
             out["content"] = result.content
     if result.warnings:
-        out["warnings"] = [diagnostic_text(warning, roots) for warning in result.warnings]
+        out["warnings"] = diagnostic_texts(result.warnings, roots)
     return out
+
+
+def also_said(
+    out: dict[str, object], *, before: Sequence[str] = (), after: Sequence[str] = (), roots: Sequence[Path],
+) -> dict[str, object]:
+    """`out` with what the tool itself has to say around the warnings of the write it made — a proxy it
+    created first, a part it removed besides — told as the write's own are (`diagnostic_texts`)."""
+    if not before and not after:
+        return out
+    held = out.get("warnings")
+    said = [*before, *(held if isinstance(held, list) else []), *after]
+    return {**out, "warnings": diagnostic_texts(said, roots)}
 
 
 def preview(written: str, stored: str | None, *, label: str) -> dict[str, str]:

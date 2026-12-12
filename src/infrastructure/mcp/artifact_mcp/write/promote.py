@@ -7,7 +7,7 @@ from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 if TYPE_CHECKING:
     from src.infrastructure.write.artifact_write._promote_viewpoints import ViewpointResolution
 
-from src.application.verification._issue_serialization import as_issue_dict
+from src.application.verification._issue_serialization import as_issue_dict, diagnostic_texts
 from src.infrastructure.mcp.artifact_mcp.write._common import (
     clear_caches_for_repo,
     registry_cached,
@@ -149,8 +149,8 @@ def artifact_promote_to_enterprise(
             }
             for c in plan.diagram_conflicts
         ],
-        "warnings": plan.warnings,
-        "schema_errors": plan.schema_errors,
+        "warnings": diagnostic_texts(plan.warnings, (eng_root, ent_root)),
+        "schema_errors": diagnostic_texts(plan.schema_errors, (eng_root, ent_root)),
         # Open advice on what would be promoted: shown in the dry run, never blocking.
         "advice": [as_issue_dict(issue, roots=(eng_root, ent_root)) for issue in plan.advice],
         "structural_closure": [
@@ -208,11 +208,11 @@ def artifact_promote_to_enterprise(
                 "copied_files": result.copied_files,
                 "updated_files": result.updated_files,
                 "created_references": result.created_references,
-                "verification_errors": result.verification_errors,
+                "verification_errors": diagnostic_texts(result.verification_errors, (eng_root, ent_root)),
                 "rolled_back": result.rolled_back,
                 # Execution can append warnings (e.g. incomplete GAR replacement) —
                 # re-serialize so they are not lost behind the plan-time snapshot.
-                "warnings": plan.warnings,
+                "warnings": diagnostic_texts(plan.warnings, (eng_root, ent_root)),
             }
         )
         if result.executed:

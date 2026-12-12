@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, field_validator
 from src.application.entity_type_predicates import is_internal_entity_type
 from src.application.modeling.enterprise_reference import proxies_an_entity
 from src.application.runtime_catalogs import RuntimeCatalogs
+from src.application.verification._issue_serialization import diagnostic_texts
 from src.domain.artifact_id import ConnectionKey, MalformedArtifactIdError, parse_connection_id
 from src.domain.multiplicity import parse_multiplicity
 from src.infrastructure.rest.contracts.connections import BrokenReferenceCleanupResponse
@@ -223,7 +224,7 @@ def add_connection(
         d["gar_artifact_id"] = gar_artifact_id
         d["original_target"] = body.target_entity
     if gar_warnings:
-        d["warnings"] = (d.get("warnings") or []) + gar_warnings
+        d["warnings"] = diagnostic_texts((d.get("warnings") or []) + gar_warnings, s.configured_roots())
     # A dry run created nothing, so it reports a plan with 200 — never a 201 naming a resource that
     # does not exist. A real create names it, in Location as well as in the body.
     if result.wrote:
