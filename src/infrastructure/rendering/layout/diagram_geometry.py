@@ -24,7 +24,6 @@ from src.application.modeling.diagram_layout_statement import (
 from src.domain.diagrams.authored_groupings import GroupingRule
 from src.domain.diagrams.diagram_type_field import diagram_type_of
 from src.domain.diagrams.layout.arrange_intents import ArrangeIntent, arranges
-from src.domain.diagrams.layout.box_aliases import BoxKind
 from src.domain.diagrams.layout.geometry import Extent, Point
 from src.domain.diagrams.layout.laid_out_diagram import LaidOutDiagram
 from src.domain.diagrams.layout.layout_block import LAYOUT_KEY, Layout, layout_as_written, read_layout
@@ -107,8 +106,9 @@ def _box(
         # An element holding its parts is placed as an element is; every other box by its box key.
         "section": "elements" if instance is not None else "boxes",
         "key": instance if instance is not None else keys.get(box.alias),
-        # A grouping by what it is called; an element holding its parts by its label, as an element is.
-        "label": box.label if kind is BoxKind.ELEMENT else box.title,
+        # Every box by what it is called, an element holding its parts included: the stereotype PlantUML sets
+        # with the name is how the box is drawn, and the canvas names a box to its reader by this.
+        "label": box.title,
         "extent": _extent(box.extent),
         "inside": box.inside,
         "words": _words(box.words),

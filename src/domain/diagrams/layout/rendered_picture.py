@@ -83,7 +83,8 @@ class DrawnBox:
     @property
     def title(self) -> str:
         """What the box is called: its label without the stereotype PlantUML sets above a grouping's name
-        (`«BusinessGrouping»`), which is how the box is drawn and not part of what an author named it."""
+        (`«BusinessGrouping»`, or an element's type), which is how the box is drawn and not part of what an author
+        named it."""
         named: list[str] = []
         in_stereotype = False
         for word in self.words:
