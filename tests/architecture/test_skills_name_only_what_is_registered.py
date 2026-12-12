@@ -26,9 +26,8 @@ import pytest
 
 from src.domain.repository.repo_default_schemata import SHIPPED_DOCUMENT_SCHEMAS
 from src.domain.yaml_documents import parse_yaml
-from src.infrastructure.mcp.mcp_artifact_server import mcp_read, mcp_write
-from src.infrastructure.mcp.mcp_assurance_server import mcp_assurance_read, mcp_assurance_write
 from src.infrastructure.skills.catalog import CONTRIBUTOR_SKILLS, SERVED_SKILLS
+from tests.support.registered_mcp_tools import registered_mcp_tools
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 #: Both directories: a contributor skill is not served, but it is followed as literally as a product skill.
@@ -53,11 +52,7 @@ _ELISION = ("...", "…")
 
 
 def _registered_tools() -> dict[str, Mapping[str, object]]:
-    return {
-        tool.name: tool.parameters or {}
-        for server in (mcp_read, mcp_write, mcp_assurance_read, mcp_assurance_write)
-        for tool in server._tool_manager.list_tools()  # noqa: SLF001 - the registration is the subject
-    }
+    return {name: tool.parameters or {} for name, tool in registered_mcp_tools().items()}
 
 
 def _declared(schema: Mapping[str, object], key: str) -> set[str]:

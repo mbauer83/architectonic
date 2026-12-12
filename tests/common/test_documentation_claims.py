@@ -152,16 +152,9 @@ def test_documented_cli_subcommands_exist(command: str) -> None:
 
 
 def _registered_tool_names() -> set[str]:
-    from src.infrastructure.mcp.mcp_artifact_server import mcp_read, mcp_write
-    from src.infrastructure.mcp.mcp_assurance_server import (
-        mcp_assurance_read,
-        mcp_assurance_write,
-    )
+    from tests.support.registered_mcp_tools import registered_mcp_tools
 
-    names: set[str] = set()
-    for server in (mcp_read, mcp_write, mcp_assurance_read, mcp_assurance_write):
-        names |= {t.name for t in server._tool_manager.list_tools()}  # noqa: SLF001
-    return names
+    return set(registered_mcp_tools())
 
 
 #: Identifiers that share the tool-name shape but denote something else. Each one
