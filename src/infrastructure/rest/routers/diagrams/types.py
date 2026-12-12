@@ -9,8 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from src.application.assurance.diagrams import assurance_surface_diagram_types
 from src.application.response_shaping import page_body
 from src.application.runtime_catalogs import RuntimeCatalogs
-from src.domain.diagrams.portable_reading import is_portable
-from src.domain.diagrams.reading_offer import served_reading
+from src.domain.diagrams.type_capabilities import served_capabilities
 from src.domain.ontology_representation.renderer_capabilities import icon_styles_drawn_by
 from src.domain.paging import SortKey, page_in_order
 from src.infrastructure.app_bootstrap import complete_diagram_type_catalog
@@ -41,12 +40,7 @@ def list_diagram_types(catalogs: RuntimeCatalogs = Depends(runtime_catalogs_depe
             "key": key,
             "label": kind.ui_config.label,
             "description": kind.ui_config.description,
-            "hosts_candidates": kind.hosts_candidates,
-            "draws_occurrences": kind.draws_occurrences,
-            "arranges_on_canvas": kind.arranges_on_canvas,
-            "edits_content_on_canvas": kind.edits_content_on_canvas,
-            "leaves_as_portable_file": is_portable(key, kind.portable_contents),
-            "reading": served_reading(kind.reading),
+            **served_capabilities(key, kind),
         }
         for key, kind in sorted(catalogs.diagram_types.all_diagram_types().items())
         if key not in store_projected

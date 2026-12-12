@@ -35,16 +35,9 @@ class ReadingOfferResponse(Closed):
     )
 
 
-class DiagramTypeSummary(Closed):
-    """One diagram type a user may create, as a picker needs it.
+class DiagramTypeCapabilities(Closed):
+    """What a diagram of one type can do, stated alike wherever diagram types are listed."""
 
-    Store-projected types are absent: an assurance diagram is derived from an analysis rather than
-    authored, so offering it here would offer a "create" that has no meaning.
-    """
-
-    key: str
-    label: str
-    description: str
     hosts_candidates: bool = Field(
         description="Whether a candidate architecture may be drawn on a diagram of this type; the server "
         "refuses one drawn on a diagram whose type says false.",
@@ -69,6 +62,18 @@ class DiagramTypeSummary(Closed):
         description="What reading a diagram of this type offers: what a reach follows from a selection and "
         "whether its flow can be shown. Null where the type draws nothing to follow, and no reading is offered.",
     )
+
+
+class DiagramTypeSummary(DiagramTypeCapabilities):
+    """One diagram type a user may create, as a picker needs it.
+
+    Store-projected types are absent: an assurance diagram is derived from an analysis rather than
+    authored, so offering it here would offer a "create" that has no meaning.
+    """
+
+    key: str
+    label: str
+    description: str
 
 
 class MappingSourceSpecResponse(Closed):

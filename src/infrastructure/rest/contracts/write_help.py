@@ -16,9 +16,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pydantic import Field
-
-from src.infrastructure.rest.contracts.diagram_types import ReadingOfferResponse
+from src.infrastructure.rest.contracts.diagram_types import DiagramTypeCapabilities
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
 
@@ -53,8 +51,9 @@ class ConnectionTypeCatalogEntry(Closed):
     puml_arrow: str
 
 
-class DiagramTypeHelpEntry(Closed):
-    """One diagram type an author may create, and the domains it accepts.
+class DiagramTypeHelpEntry(DiagramTypeCapabilities):
+    """One diagram type an author may create, the domains it accepts, and what a diagram of it can do —
+    the capabilities the diagram-type catalogue states, in its words.
 
     ``accepted_domains`` empty means it accepts any — an unfiltered picker, not a broken one.
     """
@@ -62,10 +61,6 @@ class DiagramTypeHelpEntry(Closed):
     name: str
     label: str
     accepted_domains: list[str]
-    reading: ReadingOfferResponse | None = Field(
-        description="What reading a diagram of this type offers, as the diagram-type catalogue states it; "
-        "null where no reading is offered.",
-    )
 
 
 class PurposeLineEntityTypes(Closed):

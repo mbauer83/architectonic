@@ -11,7 +11,7 @@ Progressive discovery pattern:
 
 from functools import lru_cache
 
-from src.domain.diagrams.reading_offer import served_reading
+from src.domain.diagrams.type_capabilities import served_capabilities
 from src.domain.modules.catalogs import OntologyCatalog
 from src.domain.modules.module_types import ElementClassName
 from src.infrastructure.write.artifact_write.viewpoint_help_topic import viewpoints_help_topic
@@ -136,8 +136,8 @@ def _diagram_types_catalog() -> list[dict[str, object]]:
                 "name": str(kind.name),
                 "label": kind.ui_config.label,
                 "accepted_domains": list(guidance.accepted_domains),
-                # What a reader may follow on a diagram of the type, as `GET /api/diagram-types` answers it.
-                "reading": served_reading(kind.reading),
+                # What a diagram of the type can do, as `GET /api/diagram-types` answers it.
+                **served_capabilities(str(kind.name), kind),
             }
         )
     return entries

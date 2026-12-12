@@ -12540,18 +12540,44 @@ export interface components {
         };
         /**
          * DiagramTypeHelpEntry
-         * @description One diagram type an author may create, and the domains it accepts.
+         * @description One diagram type an author may create, the domains it accepts, and what a diagram of it can do —
+         *     the capabilities the diagram-type catalogue states, in its words.
          *
          *     ``accepted_domains`` empty means it accepts any — an unfiltered picker, not a broken one.
          */
         DiagramTypeHelpEntry: {
             /** Accepted Domains */
             accepted_domains: string[];
+            /**
+             * Arranges On Canvas
+             * @description Whether a diagram of this type is arranged on the canvas; the layout writes refuse a diagram whose type says false.
+             */
+            arranges_on_canvas: boolean;
+            /**
+             * Draws Occurrences
+             * @description Whether a diagram of this type may draw an element more than once and label each drawing on its own.
+             */
+            draws_occurrences: boolean;
+            /**
+             * Edits Content On Canvas
+             * @description Whether a diagram of this type has its own content edited on its page by part commands, as its declared structure governs them.
+             */
+            edits_content_on_canvas: boolean;
+            /**
+             * Hosts Candidates
+             * @description Whether a candidate architecture may be drawn on a diagram of this type; the server refuses one drawn on a diagram whose type says false.
+             */
+            hosts_candidates: boolean;
             /** Label */
             label: string;
+            /**
+             * Leaves As Portable File
+             * @description Whether a diagram of this type may be exported as a portable file that reads without a backend; the export refuses a diagram whose type says false.
+             */
+            leaves_as_portable_file: boolean;
             /** Name */
             name: string;
-            /** @description What reading a diagram of this type offers, as the diagram-type catalogue states it; null where no reading is offered. */
+            /** @description What reading a diagram of this type offers: what a reach follows from a selection and whether its flow can be shown. Null where the type draws nothing to follow, and no reading is offered. */
             reading: components["schemas"]["ReadingOfferResponse"] | null;
         };
         /**
