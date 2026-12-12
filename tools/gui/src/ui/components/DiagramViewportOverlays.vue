@@ -13,6 +13,7 @@ import type { OverviewMark } from '../lib/diagramOverview'
 import DiagramOverview from './DiagramOverview.vue'
 import DiagramScreenNames from './DiagramScreenNames.vue'
 import DiagramViewportControls from './DiagramViewportControls.vue'
+import DiagramWholeFlowChip from './DiagramWholeFlowChip.vue'
 
 withDefaults(defineProps<{
   window: ReturnType<typeof useFittedPanZoom>
@@ -29,7 +30,12 @@ withDefaults(defineProps<{
   isFullscreen?: boolean
   canFullscreen?: boolean
   hint: string
-}>(), { marks: () => [], reading: () => [], boxes: () => [], edit: null, isFullscreen: false, canFullscreen: false })
+  /** The flow shown on every relation: whether it is drawn still, and how to stop it; absent while it is not. */
+  wholeFlow?: { still: boolean; stop: () => void } | null
+}>(), {
+  marks: () => [], reading: () => [], boxes: () => [], edit: null, isFullscreen: false, canFullscreen: false,
+  wholeFlow: null,
+})
 
 defineEmits<{ 'toggle-fullscreen': [] }>()
 </script>
@@ -48,6 +54,11 @@ defineEmits<{ 'toggle-fullscreen': [] }>()
     :picture="picture"
     :scale="window.scale.value"
     :to-window="window.toWindow"
+  />
+  <DiagramWholeFlowChip
+    v-if="wholeFlow"
+    :still="wholeFlow.still"
+    @stop="wholeFlow.stop()"
   />
   <DiagramViewportControls
     :zoom="window"

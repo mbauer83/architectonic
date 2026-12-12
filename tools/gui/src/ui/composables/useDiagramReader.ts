@@ -58,9 +58,11 @@ export function useDiagramReader(options: {
     diagramEntities: context.value?.diagram.diagram_entities ?? undefined, undirected: undirected.value,
   }, offer.value))
   const relations = computed((): readonly ReadingRelation[] => read.value.relations)
-  const { reach, reading, reached, flow, flowOn, reducedMotion, toggleFlow } = useReading({
-    focus, relations, ends: computed(() => read.value.ends), flowOffered: computed(() => offer.value?.flow === true),
-  })
+  const { reach, reading, reached, flow, whole, flowOn, wholeFlowOn, reducedMotion, toggleFlow, toggleWholeFlow } =
+    useReading({
+      focus, relations, ends: computed(() => read.value.ends), flowOffered: computed(() => offer.value?.flow === true),
+      wholeOffered: computed(() => viewing.value && Boolean(offer.value)),
+    })
 
   const notDrawn = computed(() => notDrawnOf({
     selection: focus.value,
@@ -103,13 +105,23 @@ export function useDiagramReader(options: {
   watch([reached, reading, flow, selection.nodeElements, selection.edgeElements], () => {
     const svg = selection.svgContainer.value?.querySelector('svg')
     if (!svg) return
-    if (!reading.value) { paintReading(svg, selection.nodeElements.value, selection.edgeElements.value, null); return }
-    const lit = new Set([...focus.value, ...reached.value.incoming, ...reached.value.outgoing])
+    if (!reading.value && !whole.value) {
+      paintReading(svg, selection.nodeElements.value, selection.edgeElements.value, null)
+      return
+    }
     const flowOf = flow.value && new Map([...flow.value].map(([id, relation]): [string, FlowOf] =>
       [id, { directed: relation.directed, target: selection.nodeElements.value.get(relation.target) ?? [] }]))
-    const paint = { lit, relations: reached.value.relations, flow: flowOf }
+    // The whole diagram's flow dims nothing: every element and every relation drawn is part of it.
+    const paint = whole.value
+      ? { lit: new Set(selection.nodeElements.value.keys()), relations: new Set(selection.edgeElements.value.keys()),
+          flow: flowOf }
+      : { lit: new Set([...focus.value, ...reached.value.incoming, ...reached.value.outgoing]),
+          relations: reached.value.relations, flow: flowOf }
     paintReading(svg, selection.nodeElements.value, selection.edgeElements.value, paint)
   }, { flush: 'post' })
 
-  return { reach, reading, focus, reached, notDrawn, derived, flowOn, reducedMotion, toggleFlow }
+  return {
+    reach, reading, focus, reached, notDrawn, derived, flowOn, reducedMotion, toggleFlow,
+    whole, wholeFlowOn, toggleWholeFlow,
+  }
 }

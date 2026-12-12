@@ -336,6 +336,7 @@ const executeDelete = () => {
                 :is-fullscreen="fullscreen.isFullscreen.value"
                 :can-fullscreen="fullscreen.isSupported"
                 :hint="viewportHint(editing)"
+                :whole-flow="reader.wholeFlow.chip.value"
                 @toggle-fullscreen="fullscreen.toggle"
               />
             </div>

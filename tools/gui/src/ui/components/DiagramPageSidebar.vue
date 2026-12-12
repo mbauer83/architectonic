@@ -97,6 +97,18 @@ const choose = (id: string) => {
           <strong>Reading</strong> Click an element to read the diagram from it: what it reaches and how
           far{{ reader.offer.value.flow ? ', with the flow along what it follows' : '' }}.
           {{ reader.offer.value.reach }}
+          <label
+            v-if="reader.offer.value.flow"
+            class="reader-whole-flow"
+          >
+            <input
+              type="checkbox"
+              :checked="reader.wholeFlow.on.value"
+              data-testid="reader-whole-flow"
+              @change="reader.wholeFlow.toggle()"
+            >
+            Show flow on the whole diagram
+          </label>
         </p>
         <p
           v-else-if="!editing && reader.offer.value === null"
@@ -120,4 +132,7 @@ const choose = (id: string) => {
   color: var(--muted);
 }
 .reader-hint strong { display: block; margin-bottom: 2px; font-size: 12.5px; color: var(--ink); }
+.reader-whole-flow {
+  display: flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--ink); cursor: pointer;
+}
 </style>

@@ -4,8 +4,9 @@ import { onReducedMotionChange, readerPrefersReducedMotion } from '../lib/motion
 import { rememberFlag, rememberedFlag } from '../lib/rememberedFlag'
 import { STORAGE_KEYS } from '../lib/applicationStorage'
 
-/** The flow toggle is remembered per browser: a reader who wants it on wants it on everywhere. */
+/** The flow toggles are remembered per browser: a reader who wants one on wants it on everywhere. */
 const FLOW_KEY = STORAGE_KEYS.readingFlow
+const WHOLE_KEY = STORAGE_KEYS.readingWholeFlow
 
 /**
  * A reading of a picture of relations: what a focus reaches along them, and whether that is shown as flow.
@@ -25,28 +26,51 @@ export function useReading(options: {
   ends?: Readonly<Ref<ReadonlySet<string>>>
   /** Whether the picture can show a flow at all; where it cannot, none is shown whatever the toggle remembers. */
   flowOffered?: Readonly<Ref<boolean>>
+  /** Whether the surface offers the flow on every relation while nothing is selected; a diagram page does. */
+  wholeOffered?: Readonly<Ref<boolean>>
 }) {
   const { focus, relations } = options
   const flowOffered = computed(() => options.flowOffered?.value ?? true)
   const reach = ref<Reach>(DEFAULT_REACH)
   const flowOn = ref(rememberedFlag(FLOW_KEY) ?? false)
+  // Off unless the reader turned it on: a picture that moves everywhere is not what a diagram opens as.
+  const wholeOn = ref(rememberedFlag(WHOLE_KEY) ?? false)
   const reducedMotion = ref(readerPrefersReducedMotion())
   onUnmounted(onReducedMotionChange((reduced) => { reducedMotion.value = reduced }))
 
   const reading = computed(() => focus.value.length > 0)
   const reached = computed(() => reachOf(focus.value, relations.value, reach.value, options.ends?.value))
 
-  /** The relations whose flow is shown, by id; null while the toggle is off or nothing is read. */
   const flowShown = computed(() => flowOn.value && flowOffered.value)
-  const flow = computed((): ReadonlyMap<string, ReadingRelation> | null => (flowShown.value && reading.value
-    ? new Map(relations.value.flatMap((relation): [string, ReadingRelation][] =>
-      (reached.value.relations.has(relation.id) ? [[relation.id, relation]] : [])))
-    : null))
+  const wholeShown = computed(() => wholeOn.value && flowOffered.value && (options.wholeOffered?.value ?? false))
+  /** Whether the flow is shown on every relation the picture draws: switched on, and nothing selected. */
+  const whole = computed(() => wholeShown.value && !reading.value)
+  /**
+   * The relations whose flow is shown, by id: what a selection reaches while the flow toggle is on, every
+   * relation drawn while nothing is selected and the whole-diagram flow is on; null otherwise. Selecting
+   * narrows the whole diagram's flow to the selection's reach, and clearing it returns to the whole.
+   */
+  const flow = computed((): ReadonlyMap<string, ReadingRelation> | null => {
+    if (whole.value) {
+      return new Map(relations.value.map((relation): [string, ReadingRelation] => [relation.id, relation]))
+    }
+    return (flowShown.value || wholeShown.value) && reading.value
+      ? new Map(relations.value.flatMap((relation): [string, ReadingRelation][] =>
+        (reached.value.relations.has(relation.id) ? [[relation.id, relation]] : [])))
+      : null
+  })
 
   return {
-    reach, reading, reached, flow,
+    reach, reading, reached, flow, whole,
     flowOn: flowShown,
+    wholeFlowOn: wholeShown,
     reducedMotion: computed(() => reducedMotion.value),
+    /** Switch the flow on every relation on or off. Under reduced motion it is drawn still, the arrowheads
+     * giving the direction. */
+    toggleWholeFlow: () => {
+      wholeOn.value = !wholeOn.value
+      rememberFlag(WHOLE_KEY, wholeOn.value)
+    },
     /** Latch the flow on or off. Unavailable under reduced motion, where the arrowheads carry direction. */
     toggleFlow: () => {
       if (reducedMotion.value) return

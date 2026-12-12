@@ -135,6 +135,15 @@ export function useDiagramPageReader(options: {
 
   return {
     reading: reader.reading, offer, panel, hostAttributes, onKeydown: keyboard.onKeydown, find, marks, boxes,
+    /** The flow on every relation while nothing is selected: whether it is switched on, whether it is shown
+     * now, and the switch. */
+    wholeFlow: {
+      on: reader.wholeFlowOn, toggle: reader.toggleWholeFlow,
+      /** What the canvas says while it is shown, and how it stops it; null while it is not. */
+      chip: computed(() => (reader.whole.value
+        ? { still: reader.reducedMotion.value, stop: reader.toggleWholeFlow }
+        : null)),
+    },
     /** What the Reading panel asks for, by its event names. */
     panelEvents: {
       'update:reach': (reach: typeof reader.reach.value) => { reader.reach.value = reach },

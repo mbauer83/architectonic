@@ -32,9 +32,11 @@ export const WORK_KEYS = {
 export const PREFERENCE_KEYS = {
   /** `canvasTypeList`: the model types used last on a canvas (types of the ontology, not the model's content). */
   recentModelTypes: 'diagram-recent-model-types',
-  /** `useEditPanel` and `useReading`: the edit panel, and reading a diagram or a graph as a flow. */
+  /** `useEditPanel` and `useReading`: the edit panel, reading a diagram or a graph as a flow, and a diagram's
+   * flow shown on every relation while nothing is selected. */
   editPanel: 'arch_diagram_edit_panel',
   readingFlow: 'arch_diagram_reading_flow',
+  readingWholeFlow: 'arch_diagram_reading_whole_flow',
   /** `useShapesPanel` and `CanvasPropertiesPanel`: whether each canvas panel is open. */
   shapesPanel: 'arch.canvas.shapes-panel',
   propertiesPanel: 'arch.canvas.properties-panel',

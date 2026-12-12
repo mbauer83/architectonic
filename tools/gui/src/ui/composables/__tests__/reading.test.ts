@@ -93,3 +93,63 @@ describe('a reading', () => {
     expect(localStorage.getItem(STORAGE_KEYS.readingFlow)).toBeNull()
   })
 })
+
+describe('the flow on the whole diagram', () => {
+  const wholeOf = (selected: readonly string[], offered = true) => {
+    const focus = ref(selected)
+    let api!: ReturnType<typeof useReading>
+    createApp(defineComponent({
+      setup() {
+        api = useReading({ focus, relations: ref(RELATIONS), wholeOffered: ref(offered) })
+        return () => null
+      },
+    })).mount(document.createElement('div'))
+    return { ...api, focus }
+  }
+
+  it('is off until the reader switches it on, and then shows every relation while nothing is selected', () => {
+    const reading = wholeOf([])
+    expect(reading.whole.value).toBe(false)
+    expect(reading.flow.value).toBeNull()
+
+    reading.toggleWholeFlow()
+
+    expect(reading.whole.value).toBe(true)
+    expect([...reading.flow.value!.keys()].sort()).toEqual(['ab', 'bc', 'cd', 'xa'])
+  })
+
+  it('narrows to what a selection reaches, and returns to the whole when the selection is cleared', () => {
+    const reading = wholeOf([])
+    reading.toggleWholeFlow()
+
+    reading.focus.value = ['A']
+    expect(reading.whole.value).toBe(false)
+    expect([...reading.flow.value!.keys()].sort()).toEqual(['ab', 'xa'])
+
+    reading.focus.value = []
+    expect(reading.flow.value!.size).toBe(RELATIONS.length)
+  })
+
+  it('is remembered for the next diagram', () => {
+    wholeOf([]).toggleWholeFlow()
+
+    expect(localStorage.getItem(STORAGE_KEYS.readingWholeFlow)).toBe('1')
+    expect(wholeOf([]).whole.value).toBe(true)
+  })
+
+  it('is shown still under reduced motion rather than refused', () => {
+    prefersReducedMotion(true)
+    const reading = wholeOf([])
+    reading.toggleWholeFlow()
+
+    expect(reading.reducedMotion.value).toBe(true)
+    expect(reading.whole.value).toBe(true)
+  })
+
+  it('is not shown where the surface does not offer it, whatever was remembered', () => {
+    localStorage.setItem(STORAGE_KEYS.readingWholeFlow, '1')
+
+    expect(wholeOf([], false).flow.value).toBeNull()
+    expect(readingOf([]).flow.value).toBeNull()
+  })
+})
