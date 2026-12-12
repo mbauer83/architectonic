@@ -82,9 +82,10 @@ A regulator requires every promotion to be signed off by a named person
 A second architecture team adopts its own modelling conventions
 ```
 
-A stressor describes the environment and never names an element of the architecture. The
-**Perspectives** line under the input helps with that: PESTLE, Five forces, Business model canvas
-and Organisation & people each open a list of perspectives with a guiding question, and
+A stressor describes the environment and never names the element that would have to change; a
+part's environment includes the other parts. The **Perspectives** line under the input helps with
+that: PESTLE, Five forces, Business model canvas, Organisation & people and Inward each open a list
+of perspectives with a guiding question, and
 **Random perspective** picks one. Choosing a perspective sets the kind of the next stressor; the kind
 is optional and can be removed before it is written. Once stressors carry kinds, a perspective with
 no stressor yet is marked with a small circle. **Coverage hints** lists what the stressors have not

@@ -16,6 +16,21 @@ written through the `assurance_*` tools on the assurance mounts, and its nodes p
 architecture elements, never the other way round. Reading the architecture side follows
 `architectonic-orient`.
 
+**Which analysis.** Before starting one, say what the subject is and which analyses it needs; more
+than one may apply.
+
+- *The environment may change in ways nobody designed for* (load, law, suppliers, organisation): a
+  stress analysis (in `architecture-decisions`).
+- *The subject is a controller that acts on something outside itself under a timeout, retry,
+  lease, lock or leader election, or where two executions may overlap*: a hazard analysis (STPA,
+  `references/stpa.md`) as well. A stress analysis asks what the environment does to the design;
+  it does not ask what a correct-looking control action does at the wrong time.
+- *Something has already gone wrong*: an accident analysis (CAST, `references/cast.md`).
+
+State the choice and the reason where the analysis is recorded: a stress analysis's `context`, or
+the method's record document. An analysis considered and left out may be stated there too, with
+the reason.
+
 ## Before anything: the store and your clearance
 
 `assurance_store_status` says whether the store is configured and unlocked and whether you are

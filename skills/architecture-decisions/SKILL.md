@@ -113,13 +113,33 @@ engagement.
 - **Earlier thinking.** `candidate_list` includes rejected candidates; they are the alternatives
   that were considered.
 
+## Which analysis
+
+Before starting one, say what the subject is and which analyses it needs; more than one may apply.
+
+- *The environment may change in ways nobody designed for* (load, law, suppliers, organisation): a
+  stress analysis.
+- *The subject is a controller that acts on something outside itself under a timeout, retry,
+  lease, lock or leader election, or where two executions may overlap*: a hazard analysis (STPA,
+  in `assurance`) as well. A stress analysis asks what the environment does to the design; it does
+  not ask what a correct-looking control action does at the wrong time.
+- *Something has already gone wrong*: an accident analysis (CAST, in `assurance`).
+
+State the choice and the reason where the analysis is recorded: a stress analysis's `context`, or
+the method's record document. An analysis considered and left out may be stated there too, with
+the reason.
+
 ## Stress a proposal to make it more resilient
 
 A stress analysis takes a proposal as it stands, the first or naive design or the current
 architecture, and exposes it to things its environment may do that it was not designed for. The
 purpose is to refine the proposal: each weakness found becomes an adaptation, and the adapted
 design is then measured against stressors nobody designed for. Offer it when the question is "how
-resilient is this, and how do we make it more so". It takes several sittings; say so before
+resilient is this, and how do we make it more so". A stress analysis is optional. Where a piece of
+work wants one, it comes before the target architecture is decided: its result is the adapted
+design, so an analysis run after the target is fixed can only confirm it or reopen it. When a
+person asks for a target architecture and for a stress analysis, do the analysis on the first
+design and take the target from its integration. It takes several sittings; say so before
 starting. It is not a hazard analysis (STPA is in `assurance`), and comparing several finished
 proposals with it is not supported as such: each would be judged as its own architecture in one
 analysis.
@@ -128,7 +148,8 @@ analysis.
 residuality figure. Read it when an analysis is started or continued. Three rules matter even in a
 short conversation about one:
 
-- a stressor describes the environment and never names an element of the design;
+- a stressor describes the environment and never names the element that would have to change;
+  a part's environment includes the other parts;
 - the test set is held out before any adaptation is written, and is not read while adapting;
 - a residuality figure is never reported without the number of test stressors and the verdict
   counts behind it.
@@ -143,8 +164,11 @@ and written down as a risk. Propose these; none follows automatically.
   as a dry run, without a body, shows the sections the repository's ADR type asks for; write to
   those. The context cites the drivers and requirements, the decision names the elements it binds,
   the consequences state outcomes and risks, and the alternatives considered are named with the
-  reason each lost. A decision does not replace the requirement it serves: cite the requirement,
-  and write it first where it is missing. Load `architecture-modelling` for the document mechanics.
+  reason each lost. When an alternative is withdrawn or replaced, record which property it provided
+  and what provides that property now. An alternative removed without that sentence can take a
+  guarantee with it unnoticed. A decision does not replace the requirement it serves: cite the
+  requirement, and write it first where it is missing. Load `architecture-modelling` for the
+  document mechanics.
 - **Status.** `draft` until the people who decide agree, then `accepted`. Set it with
   `artifact_edit_document(artifact_id=…, status="accepted")` when the person says it is agreed.
 - **Superseding.** A new record cites the old one; the old one is set to `superseded`. Re-read the
@@ -154,6 +178,9 @@ and written down as a risk. Propose these; none follows automatically.
   of what was considered. Delete one only when nothing refers to it and nobody wants the record.
 
 ## Apply it, or keep it as a target
+
+Where a stress analysis is wanted, it comes before the target is decided ("Stress a proposal to
+make it more resilient").
 
 - **Into the model.** `candidate_apply(artifact_id=…)` is a dry run by default: show what would be
   written, and write (`dry_run=false`) when the person agrees. It writes all operations or none,
