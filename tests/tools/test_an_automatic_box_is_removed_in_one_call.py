@@ -102,7 +102,8 @@ def test_an_automatic_type_box_is_removed_the_same_way(diagram: tuple[Path, str,
     )
     members = [*parse_frontmatter(path.read_text(encoding="utf-8"))["entity-ids-used"], second["artifact_id"]]
     assert mcp.artifact_edit_diagram(
-        artifact_id=artifact_id, entity_ids=members, dry_run=False, repo_root=str(repo),
+        artifact_id=artifact_id, entity_ids=members, rendering_options={"type_boxes": "automatic"}, dry_run=False,
+        repo_root=str(repo),
     )["wrote"]
     (type_box,) = [key for key, kind in _box_keys(repo, artifact_id).items() if kind == "type"]
 
@@ -110,7 +111,7 @@ def test_an_automatic_type_box_is_removed_the_same_way(diagram: tuple[Path, str,
 
     assert answer["wrote"], answer
     stored = parse_frontmatter(path.read_text(encoding="utf-8"))
-    assert stored["rendering-options"] == {"type_boxes": "own"}
+    assert "rendering-options" not in stored, "type boxes are its own, the default, which is not stored"
     assert not stored.get("authored-groupings"), "the only type box went, and the layer boxes are still automatic"
     assert set(_box_keys(repo, artifact_id).values()) == {"domain"}
     assert len(stored["entity-ids-used"]) == 3

@@ -108,6 +108,7 @@ def test_generate_puml_body_groups_single_domain_by_component() -> None:
             _conn(driver_b.artifact_id, driver_a.artifact_id, "archimate-association"),
         ],
         diagram_type="archimate-motivation",
+        rendering_options={"type_boxes": "automatic"},
     )
 
     # A non-flow component reads as TYPE LAYERS: drivers above the assessment they

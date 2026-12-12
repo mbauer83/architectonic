@@ -65,7 +65,7 @@ def _boxes_drawn(repo: Path, ids: dict[str, str], **stated: Any) -> list[str]:
 
 
 def test_a_ruled_layer_box_leaves_the_other_computed_boxes_to_their_switches(repo: Path, ids: dict[str, str]) -> None:
-    drawn = _boxes_drawn(repo, ids)
+    drawn = _boxes_drawn(repo, ids, rendering_options={"type_boxes": "automatic"})
 
     assert [alias for alias in drawn if alias.startswith("GRPA_")] == ["GRPA_1", "GRPA_2"], "the two stated"
     assert [alias for alias in drawn if alias.startswith("GRPT_")], "type boxes are still computed inside them"
@@ -89,7 +89,7 @@ def _placed_too_close(repo: Path, ids: dict[str, str]) -> dict[str, dict[str, An
     """The requirements and the goals placed so that the type boxes fitted round them overlap."""
     diagram = made(mcp.artifact_create_diagram(
         diagram_type="archimate-layered", name="Close", entity_ids=list(ids.values()), authored_groupings=_RULED,
-        dry_run=False, repo_root=str(repo),
+        rendering_options={"type_boxes": "automatic"}, dry_run=False, repo_root=str(repo),
     ))
     at = {name: stable_id(artifact_id) for name, artifact_id in ids.items()}
     answer = mcp.artifact_edit_diagram(artifact_id=diagram, dry_run=False, repo_root=str(repo), layout={
