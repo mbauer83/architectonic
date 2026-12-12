@@ -131,6 +131,12 @@ checkout) and its working tree was clean before the upgrade. Otherwise the files
 left written and the report says why, so your own uncommitted changes are never
 folded into it.
 
+The commit is local. The report names every repository whose branch is ahead of or
+behind the branch it tracks, as last fetched, after the run's own commit
+(`clones_off_their_remote` in the JSON report: `root`, `upstream`, `ahead`, `behind`).
+Publish a clone that is ahead with `git push`. An enterprise clone the deployment only
+pulls is not synchronised while it is ahead of its remote.
+
 Read the dry-run report, resolve anything it marks blocking or manual, back up
 (below), then re-run with `--commit`. A deployment already on the current format is a
 true no-op under `--commit`: no writes, no index rebuild, no config change — safe to
@@ -281,7 +287,19 @@ partial report; re-running resumes from real state. Exit `21` means an
 infrastructure or credential failure before anything was committed.
 
 A repository whose git index is locked (`.git/index.lock`) is refused with exit `21`
-before anything is written, and the message names the file. Where git refuses the
+before anything is written. The message names the file, since when it has existed, and
+the process that holds it: a process of this machine that has the file open, or a git
+process working in the repository. Where no process holds it, the message gives the
+command that removes it.
+
+The lock is removed without asking only where its holder is provably gone: the file is
+empty, it has existed for at least ten minutes, no process of this machine holds it or
+works in the repository as git, and every git process could be asked. The run says that
+it removed the lock and continues. A lock that an index was being written into is never
+removed automatically. Saving a repository's changes from the product follows the same
+rule.
+
+Where git refuses the
 commit after the steps have written, the run exits `20` and says so; run the command
 again once the cause is removed and it commits what the first run wrote, provided
 the working tree is as that run left it.

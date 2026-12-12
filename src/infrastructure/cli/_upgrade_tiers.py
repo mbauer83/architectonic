@@ -27,17 +27,19 @@ from pathlib import Path
 from src.application.repository_upgrade.registry import StepRegistry
 from src.application.repository_upgrade.workspace import RepoUpgradeTarget, evaluate_workspace
 from src.domain.deployment.repository_tiers import RepositoryTiers
-from src.domain.repository.operational_upgrade import TierLeftAlone
+from src.domain.repository.operational_upgrade import CloneOffItsRemote, TierLeftAlone
 from src.infrastructure.git.git_repository_state import (
     commit_obstacle,
     has_uncommitted_changes,
     is_repository_top_level,
+    standing_against_upstream,
 )
 from src.infrastructure.git.git_work_commits import (
     FormatUpgradeLeftUncommitted,
     commit_format_upgrade,
     holds_only_an_uncommitted_format_upgrade,
 )
+from src.infrastructure.git.index_lock import clear_abandoned
 from src.infrastructure.repository_upgrade.fs_adapter import (
     FilesystemRepoUpgradeView,
     FilesystemRepoUpgradeWriter,
@@ -108,9 +110,49 @@ def clean_before_writing(roots: tuple[Path, ...]) -> dict[Path, bool]:
 
 
 def commit_obstacles(clean_before: dict[Path, bool]) -> list[str]:
-    """Why the commit this run promises could not be made, per repository — asked before the first write."""
-    found = ((root, commit_obstacle(root)) for root, clean in clean_before.items() if clean)
-    return [f"{root} cannot be committed to: {obstacle}" for root, obstacle in found if obstacle]
+    """Why the commit this run promises could not be made, per repository — asked before the first write.
+
+    An index lock whose holder is provably gone is removed first and the removal is said; any other lock is
+    left as it is and named with its holder."""
+    obstacles: list[str] = []
+    for root in (root for root, clean in clean_before.items() if clean):
+        if (cleared := clear_abandoned(root)) is not None:
+            print(
+                f"  {root}: removed the abandoned index lock {cleared.path} — empty since "
+                f"{cleared.since:%Y-%m-%d %H:%M:%SZ}, and no process holds it",
+                file=sys.stderr,
+            )
+        if (obstacle := commit_obstacle(root)) is not None:
+            obstacles.append(f"{root} cannot be committed to: {obstacle}")
+    return obstacles
+
+
+def report_clones_off_their_remote(tiers: RepositoryTiers) -> tuple[CloneOffItsRemote, ...]:
+    """Say which repositories are ahead of or behind the branch they track, and what follows from it.
+
+    Asked after the run has committed, so the upgrade's own commit is counted: a clone the backend only
+    pulls is refused by its synchronisation while it is ahead, and nothing else would say so before the
+    backend is started."""
+    found: list[CloneOffItsRemote] = []
+    for root in (*tiers.maintained, *tiers.owned_upstream):
+        standing = standing_against_upstream(root) if is_repository_top_level(root) else None
+        if standing is None or not (standing.ahead or standing.behind):
+            continue
+        if standing.ahead:
+            print(
+                f"  {root}: {standing.ahead} commit(s) ahead of {standing.upstream} — not published. Publish "
+                f"them with `git -C {root} push`. For an enterprise clone this deployment only pulls, "
+                "synchronisation stays blocked until they are published or dropped.",
+                file=sys.stderr,
+            )
+        if standing.behind:
+            print(
+                f"  {root}: {standing.behind} commit(s) behind {standing.upstream} as last fetched — the "
+                "remote has work this clone does not hold yet.",
+                file=sys.stderr,
+            )
+        found.append(CloneOffItsRemote(str(root), standing.upstream, standing.ahead, standing.behind))
+    return tuple(found)
 
 
 def record_format_upgrade(root: Path, *, clean_before: bool, software_version: str) -> bool:

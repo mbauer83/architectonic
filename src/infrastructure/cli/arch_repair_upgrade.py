@@ -91,6 +91,7 @@ from src.infrastructure.cli._upgrade_tiers import (
     clean_before_writing,
     commit_obstacles,
     record_format_upgrade,
+    report_clones_off_their_remote,
     report_tiers_left_alone,
     resolve_repo_roots,
 )
@@ -240,6 +241,7 @@ def main_upgrade(
                 repos=repo_report, operational_targets=operational, preflight=side.preflight,
                 tiers_left_alone=left_alone,
                 rule_findings=None if args.skip_rule_findings else report_rule_findings(tiers),
+                clones_off_their_remote=report_clones_off_their_remote(tiers),
             ),
             args.json_output,
         )
@@ -346,6 +348,7 @@ def main_upgrade(
             tiers_left_alone=left_alone,
             # After the steps and their commit: the rules are asked about the content the upgrade left.
             rule_findings=None if args.skip_rule_findings else report_rule_findings(tiers),
+            clones_off_their_remote=report_clones_off_their_remote(tiers),
         ),
         args.json_output,
     )

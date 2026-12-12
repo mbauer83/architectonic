@@ -10,13 +10,17 @@ recognisable commit where that is unambiguous — the repository is its own and 
 
 from __future__ import annotations
 
+import json
+import os
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
 
 from src.infrastructure.cli import _upgrade_tiers as tiers
 from src.infrastructure.cli import arch_repair_upgrade as cli
+from src.infrastructure.git import index_lock as locks
 from tests.cli.test_arch_repair_upgrade_deployment import _init_repo, _repo_registry
 
 
@@ -174,3 +178,90 @@ def test_a_repeat_does_not_commit_what_the_operator_added_since(tmp_path: Path, 
 
     assert _git(engagement, "rev-parse", "HEAD") == head, "the operator's change was folded into a commit"
     assert "already had changes" in capsys.readouterr().err
+
+
+# An abandoned lock (B217): empty, lying for hours, and no process of the machine holds it or works in the
+# repository. The upgrade removes it, says so, and goes on; the lock just taken above is still refused.
+
+
+def test_an_abandoned_index_lock_is_removed_and_the_upgrade_goes_on(tmp_path: Path, capsys, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    engagement, _ = _lagging_deployment(tmp_path)
+    lock = _lock_the_index(engagement)
+    hours_ago = time.time() - 3 * 3600
+    os.utime(lock, (hours_ago, hours_ago))
+    table = tmp_path / "proc" / "11"
+    (table / "fd").mkdir(parents=True)
+    (table / "comm").write_text("sleep\n", encoding="utf-8")
+    (table / "cwd").symlink_to(tmp_path)
+    monkeypatch.setattr(locks, "_PROC", tmp_path / "proc")
+
+    assert _upgrade("--repo-root", str(engagement)) == 0
+
+    assert not lock.exists() and _clean(engagement)
+    assert _git(engagement, "log", "-1", "--format=%s").startswith("Upgrade the persisted repository format")
+    assert f"removed the abandoned index lock {lock}" in capsys.readouterr().err
+
+
+def test_a_refused_lock_is_named_with_since_when_and_how_it_goes(tmp_path: Path, capsys) -> None:  # type: ignore[no-untyped-def]
+    engagement, _ = _lagging_deployment(tmp_path)
+    lock = _lock_the_index(engagement)
+
+    assert _upgrade("--repo-root", str(engagement)) == cli.EXIT_INFRASTRUCTURE_FAILURE
+
+    err = capsys.readouterr().err
+    assert f"{lock} exists since " in err and f"rm {lock}" in err
+
+
+# A clone ahead of or behind the branch it tracks (B217): the upgrade's own commit leaves a clean clone
+# ahead of its remote, and a backend that only pulls that clone then refuses to synchronise it.
+
+
+def _tracking_a_remote(repo: Path, tmp_path: Path) -> Path:
+    origin = tmp_path / f"{repo.name}-origin.git"
+    _git(tmp_path, "clone", "-q", "--bare", str(repo), str(origin))
+    _git(repo, "remote", "add", "origin", str(origin))
+    _git(repo, "fetch", "-q", "origin")
+    branch = _git(repo, "rev-parse", "--abbrev-ref", "HEAD").strip()
+    _git(repo, "branch", "-q", f"--set-upstream-to=origin/{branch}")
+    return origin
+
+
+def _off_their_remote(capsys) -> tuple[list[dict[str, object]], str]:  # type: ignore[no-untyped-def]
+    said = capsys.readouterr()
+    return json.loads(said.out)["clones_off_their_remote"], said.err
+
+
+def test_the_upgrade_says_that_its_commit_leaves_a_clone_ahead_of_its_remote(tmp_path: Path, capsys) -> None:  # type: ignore[no-untyped-def]
+    engagement, _ = _lagging_deployment(tmp_path)
+    _tracking_a_remote(engagement, tmp_path)
+    upstream = _git(engagement, "rev-parse", "--abbrev-ref", "@{upstream}").strip()
+
+    assert cli.main_upgrade(["--repo-root", str(engagement), "--json"], registry=_repo_registry()) == 0
+    before, _err = _off_their_remote(capsys)
+    assert _upgrade("--repo-root", str(engagement), "--json") == 0
+    after, err = _off_their_remote(capsys)
+
+    assert before == [], "a clone level with its remote is not named"
+    assert after == [{"root": str(engagement.resolve()), "upstream": upstream, "ahead": 1, "behind": 0}]
+    assert f"1 commit(s) ahead of {upstream}" in err and f"git -C {engagement.resolve()} push" in err
+
+
+def test_a_clone_behind_its_remote_is_named_whether_or_not_it_is_written(tmp_path: Path, capsys) -> None:  # type: ignore[no-untyped-def]
+    engagement, enterprise = _lagging_deployment(tmp_path)
+    origin = _tracking_a_remote(enterprise, tmp_path)
+    upstream = _git(enterprise, "rev-parse", "--abbrev-ref", "@{upstream}").strip()
+    elsewhere = tmp_path / "elsewhere"
+    _git(tmp_path, "clone", "-q", str(origin), str(elsewhere))
+    (elsewhere / "more.txt").write_text("work published from elsewhere", encoding="utf-8")
+    _git(elsewhere, "add", "-A")
+    _git(elsewhere, "-c", "user.email=t@t.com", "-c", "user.name=T", "commit", "-q", "-m", "more")
+    _git(elsewhere, "push", "-q", "origin", "HEAD")
+    _git(enterprise, "fetch", "-q", "origin")
+
+    assert cli.main_upgrade(
+        ["--repo-root", str(engagement), "--enterprise-root", str(enterprise), "--json"], registry=_repo_registry(),
+    ) == 0
+    named, err = _off_their_remote(capsys)
+
+    assert named == [{"root": str(enterprise.resolve()), "upstream": upstream, "ahead": 0, "behind": 1}]
+    assert f"1 commit(s) behind {upstream}" in err

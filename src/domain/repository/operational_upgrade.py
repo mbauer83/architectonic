@@ -230,6 +230,20 @@ class TierLeftAlone:
 
 
 @dataclass(frozen=True)
+class CloneOffItsRemote:
+    """A repository whose checked-out branch and the branch it tracks have commits the other lacks, as the
+    remote was last fetched. Ahead: commits nobody published, the upgrade's own among them."""
+
+    root: str
+    upstream: str
+    ahead: int
+    behind: int
+
+    def to_dict(self) -> Mapping[str, object]:
+        return {"root": self.root, "upstream": self.upstream, "ahead": self.ahead, "behind": self.behind}
+
+
+@dataclass(frozen=True)
 class DeploymentUpgradeReport:
     """The full additive report: existing `repos` retained, operational sections new."""
 
@@ -243,6 +257,8 @@ class DeploymentUpgradeReport:
     """Enterprise tiers this run evaluated but does not write, and what is pending in each."""
     rule_findings: RuleFindingsReport | None = None
     """What the current verification rules refuse in each repository; None when the run did not look."""
+    clones_off_their_remote: tuple[CloneOffItsRemote, ...] = ()
+    """Repositories ahead of or behind the branch they track, after whatever this run committed."""
 
     def to_dict(self) -> Mapping[str, object]:
         base: dict[str, object] = dict(self.repos.to_dict())
@@ -253,6 +269,7 @@ class DeploymentUpgradeReport:
         base["checkpoint_set"] = self.checkpoint_set.to_dict() if self.checkpoint_set else None
         base["tiers_left_alone"] = [{"root": tier.root, "pending": tier.pending} for tier in self.tiers_left_alone]
         base["rule_findings"] = self.rule_findings.to_dict() if self.rule_findings else None
+        base["clones_off_their_remote"] = [clone.to_dict() for clone in self.clones_off_their_remote]
         return base
 
 

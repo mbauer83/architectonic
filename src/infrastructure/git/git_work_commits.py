@@ -28,6 +28,7 @@ from src.infrastructure.git.git_repository_state import (
     staged_content_paths,
     uncommitted_content_paths,
 )
+from src.infrastructure.git.index_lock import clear_abandoned, index_lock
 from src.infrastructure.git.working_branch_trailers import engagement_trailers
 from src.infrastructure.write.write_journal_file import keep_only, read_journal
 
@@ -50,6 +51,17 @@ def _commit_what_is_staged(repo: Path, message: str, stated: Sequence[str] = ())
     return rc, out, stderr
 
 
+def _stage(repo: Path, whose: str) -> None:
+    """Stage the repository's work for a save. An index lock whose holder is provably gone is removed first;
+    one that may be held refuses the save, naming its holder, before git is asked to stage past it."""
+    clear_abandoned(repo)
+    if (lock := index_lock(repo)) is not None:
+        raise RuntimeError(f"Failed to stage {whose} changes: {lock.told(within=repo)}")
+    rc, _, stderr = run_repo_git(repo, *STAGE_ALL_BUT_RUNTIME_STATE)
+    if rc != 0:
+        raise RuntimeError(f"Failed to stage {whose} changes: {stderr}")
+
+
 def commit_enterprise_work(
     enterprise_root: Path,
     message: str,
@@ -65,9 +77,7 @@ def commit_enterprise_work(
     if not has_uncommitted_changes(enterprise_root):
         raise ValueError("No changes to save in the enterprise repository")
     assert_repository_verifies(enterprise_root)
-    rc, _, stderr = run_repo_git(enterprise_root, *STAGE_ALL_BUT_RUNTIME_STATE)
-    if rc != 0:
-        raise RuntimeError(f"Failed to stage enterprise changes: {stderr}")
+    _stage(enterprise_root, "enterprise")
     rc, _, stderr = _commit_what_is_staged(enterprise_root, message, engagement_trailers(enterprise_root))
     if rc != 0:
         raise RuntimeError(f"Failed to commit enterprise changes: {stderr}")
@@ -92,9 +102,7 @@ def commit_engagement_work(
     if not has_uncommitted_changes(engagement_root):
         raise ValueError("No changes to save in the engagement repository")
     assert_repository_verifies(engagement_root)
-    rc, _, stderr = run_repo_git(engagement_root, *STAGE_ALL_BUT_RUNTIME_STATE)
-    if rc != 0:
-        raise RuntimeError(f"Failed to stage engagement changes: {stderr}")
+    _stage(engagement_root, "engagement")
     rc, _, stderr = _commit_what_is_staged(engagement_root, message)
     if rc != 0:
         raise RuntimeError(f"Failed to commit engagement changes: {stderr}")

@@ -13,6 +13,7 @@ into a new module would have been the split laundering it.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 
 from src.infrastructure.git._git_command import (
@@ -24,6 +25,7 @@ from src.infrastructure.git._git_command import (
 from src.infrastructure.git._git_command import (
     UNCOMMITTED_AUTHORED_CONTENT_QUERY as UNCOMMITTED_AUTHORED_CONTENT_QUERY,  # asked by arch-init
 )
+from src.infrastructure.git.index_lock import index_lock
 
 #: What an enterprise working branch is opened from and merged back into. Spelled here because two
 #: questions need it — how far behind a branch is, and what a rebase re-applies onto — and a second
@@ -58,15 +60,11 @@ def commit_obstacle(repo: Path) -> str | None:
 
     One cause is known and it is enough to ask for: the index lock. Git refuses to stage while it exists,
     and a git process that was killed leaves it behind for good, so a repository can sit uncommittable for
-    days without anyone having touched it.
+    days without anyone having touched it. The answer says who holds it, since when, and how it goes
+    (`index_lock`).
     """
-    rc, out, _ = run_repo_git(repo, "rev-parse", "--path-format=absolute", "--git-path", "index.lock")
-    if rc != 0 or not Path(out).exists():
-        return None
-    return (
-        f"{out} exists — a git process is running in this repository, or one stopped without removing it; "
-        "when none is running, delete the file"
-    )
+    lock = index_lock(repo)
+    return lock.told() if lock is not None else None
 
 
 def has_uncommitted_changes(repo: Path) -> bool:
@@ -109,13 +107,34 @@ def commits_ahead_of_main(repo: Path) -> int:
         return 0
 
 
+@dataclass(frozen=True, slots=True)
+class UpstreamStanding:
+    """How a checked-out branch stands against the branch it tracks, as that was last fetched."""
+
+    upstream: str
+    ahead: int
+    behind: int
+
+
+def standing_against_upstream(repo: Path) -> UpstreamStanding | None:
+    """Where the current branch of *repo* stands against its upstream; None where it tracks none.
+
+    Asks nothing of the remote: the upstream is read as the last fetch left it."""
+    rc, upstream, _ = run_repo_git(repo, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}")
+    if rc != 0 or not upstream:
+        return None
+    rc, out, _ = run_repo_git(repo, "rev-list", "--left-right", "--count", "@{upstream}...HEAD")
+    try:
+        behind, ahead = (int(count) for count in out.split())
+    except ValueError:
+        return None
+    return UpstreamStanding(upstream=upstream, ahead=ahead, behind=behind) if rc == 0 else None
+
+
 def commits_ahead_of_upstream(repo: Path) -> int:
     """Commits on the current branch its upstream does not have; 0 when it has no upstream."""
-    rc, out, _ = run_repo_git(repo, "rev-list", "--count", "@{upstream}..HEAD")
-    try:
-        return int(out) if rc == 0 else 0
-    except ValueError:
-        return 0
+    standing = standing_against_upstream(repo)
+    return standing.ahead if standing is not None else 0
 
 
 def is_ancestor(repo: Path, ancestor: str, descendant: str) -> bool:
