@@ -1,17 +1,15 @@
 <script setup lang="ts">
 import { computed, inject, onMounted, ref, watch } from 'vue'
-import { type RouteLocationNormalized, onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { modelServiceKey, toastKey } from '../keys'
-import type { C4Navigation, DiagramContext, EditableMetadataSpec, NotFoundError } from '../../domain'
+import type { C4Navigation, DiagramContext, NotFoundError } from '../../domain'
 import type { RepoError } from '../../ports/ModelRepository'
 import { useQuery } from '../composables/useQuery'
-import { useDiagramTypeUiConfig } from '../composables/useDiagramTypeUiConfig'
 import { renderMatrixMarkdown } from '../lib/matrixMarkdown'
 import {
-  buildDrilldownByEntityId, byDomainTypeAndName, c4NavigationOf, diagramNeedsSvg, editRouteFor, editsOnCanvas,
-  editableMetadataByEntityType, isADifferentDiagram, matrixHtmlOf, offersAutomaticLayout, viewportHint,
+  arrangedOnTheArrangingCanvas, buildDrilldownByEntityId, byDomainTypeAndName, c4NavigationOf, diagramNeedsSvg,
+  editRouteFor, editsOnCanvas, isADifferentDiagram, matrixHtmlOf, offersAutomaticLayout, viewportHint,
 } from './DiagramDetailView.helpers'
-import { arrangedOnTheArrangingCanvas } from './DiagramDetailView.helpers'
 import { membershipOf } from '../../domain/layout/diagramMembership'
 import DrilldownMenu from '../components/DrilldownMenu.vue'
 import DiagramDisplayOptionsPanel from '../components/DiagramDisplayOptionsPanel.vue'
@@ -29,9 +27,7 @@ import DiagramHandDrawnNotice from '../components/DiagramHandDrawnNotice.vue'
 import CanvasContentEditor from '../components/CanvasContentEditor.vue'
 import DiagramPageSidebar from '../components/DiagramPageSidebar.vue'
 import FullscreenDock from '../components/FullscreenDock.vue'
-import DiagramSyncPanel from '../components/DiagramSyncPanel.vue'
-import DiagramDeletePanel from '../components/DiagramDeletePanel.vue'
-import DiagramOwnIcons from '../components/DiagramOwnIcons.vue'
+import DiagramPageFooter from '../components/DiagramPageFooter.vue'
 import DiagramMatrixView from '../components/DiagramMatrixView.vue'
 import { diagramEditRoute, matrixEditRoute } from '../router/artifactRoutes'
 import DiagramEditBar from '../components/DiagramEditBar.vue'
@@ -39,13 +35,13 @@ import DiagramCanvas from '../components/canvas/DiagramCanvas.vue'
 import { useDiagramEditMode, type CanvasHandle, type EditBarHandle } from '../composables/useDiagramEditMode'
 import { useDiagramPageReader } from '../composables/useDiagramPageReader'
 import { useDiagramDrafts } from '../composables/useDiagramDrafts'
-import PumlSourceToggle from '../components/PumlSourceToggle.vue'
 import DiagramMetaLine from '../components/DiagramMetaLine.vue'
 import DiagramPicturePlaceholder from '../components/DiagramPicturePlaceholder.vue'
 import CanvasNewDiagram from '../components/CanvasNewDiagram.vue'
 import StructureCanvasEditor from '../components/StructureCanvasEditor.vue'
 import CanvasShapesDock from '../components/CanvasShapesDock.vue'
 import { useStructureCanvasEntry } from '../composables/useStructureCanvasEntry'
+import { useDiagramPageEditing } from '../composables/useDiagramPageEditing'
 
 const svc = inject(modelServiceKey)!
 const toast = inject(toastKey, () => undefined)
@@ -104,21 +100,13 @@ const panZoom = useFittedPanZoom(containerRef, svgContainer, fullscreen.isFullsc
 useDiagramLinksInView({ diagramId, diagramType: () => detail.value?.diagram_type, svgContainer,
   mapped: selection.nodeElements, selectedIds: selection.selectedIds, view: panZoom })
 
-const syncPanel = ref<InstanceType<typeof DiagramSyncPanel> | null>(null)
-const deletePanel = ref<InstanceType<typeof DiagramDeletePanel> | null>(null)
+const footer = ref<InstanceType<typeof DiagramPageFooter> | null>(null)
 
 onMounted(load)
 
 watch(svgHtml, (svg, shown) => { if (svg) void panZoom.framePicture(shown !== null) })
 watch(detail, (next) => { if (diagramNeedsSvg(next?.diagram_type)) reading.begin() })
 watch(diagramId, load)
-
-// The diagram type's editable-metadata config — the single source the sidebar's detail panels
-// derive their editable fields from. Fetched once per diagram type; keyed by entity type so a
-// panel resolves its own without the generic view knowing any type names.
-const uiConfig = useDiagramTypeUiConfig(svc, computed(() => detail.value?.diagram_type))
-const editableMetadataByType = computed<Record<string, EditableMetadataSpec>>(() =>
-  editableMetadataByEntityType(uiConfig.value))
 
 // Edit mode: the same page, the canvas in place of the picture (D15). Leaving reloads the picture,
 // which the server has drawn again from whatever was saved.
@@ -132,22 +120,13 @@ const edit = useDiagramEditMode(
     view: panZoom, host: containerRef, large: () => panZoom.large.value,
   }, load, toast,
 )
-const editing = computed(() => edit.active.value)
 // Either canvas is in edit mode: the arranging one, or the one over the diagram's own content.
-const inEditMode = computed(() => editing.value || structureCanvas.active.value)
-const enterEdit = () => (structureCanvas.offered.value ? structureCanvas.enter() : edit.enter())
-// The edit session the page is in: the structure canvas's while it is open, else the arranging one. Done and
-// opening another page — another diagram included — with unsaved edits ask first, in its edit bar; saving or
-// discarding there goes on to where the reader was going.
-const editSession = () => (structureCanvas.active.value ? structureEditor.value : null) ?? edit
-const askBeforeLeaving = (to: RouteLocationNormalized) => editSession().mayLeave(() => void router.push(to.fullPath))
-onBeforeRouteLeave(askBeforeLeaving)
-onBeforeRouteUpdate((to, from) => to.params.artifactId === from.params.artifactId || askBeforeLeaving(to))
+const { editing, inEditMode, enterEdit, editSession } = useDiagramPageEditing({
+  edit, structureCanvas, structureEditor, router, frame: panZoom.fitDiagramToViewport,
+})
 const drafts = useDiagramDrafts({
   context: contextQuery.data, editing: edit.editing, nodeElements: selection.nodeElements,
 })
-watch(editing, () => { void panZoom.fitDiagramToViewport() })
-watch(() => edit.session.geometry.value, () => { if (editing.value) void panZoom.fitDiagramToViewport() })
 
 // The diagram reader (B97): in view mode only, on the picture's own selection and window.
 const reader = useDiagramPageReader({
@@ -155,10 +134,6 @@ const reader = useDiagramPageReader({
   viewing: computed(() => !editing.value && svgHtml.value !== null),
   offer: computed(() => typeCan.reading(contextQuery.data.value?.diagram.diagram_type)),
 })
-
-const executeDelete = () => {
-  void router.push(isGlobalDiagram.value ? { path: '/diagrams', query: { tier: 'enterprise' } } : '/diagrams')
-}
 </script>
 
 <template>
@@ -192,8 +167,8 @@ const executeDelete = () => {
       :lays-out-automatically="offersAutomaticLayout(detail, arranges) || structureCanvas.withheld.value"
       :portable="typeCan(detail.diagram_type, 'leaves_as_portable_file')"
       :editing="inEditMode"
-      @sync="syncPanel?.requestSync()"
-      @delete="deletePanel?.requestDelete()"
+      @sync="footer?.requestSync()"
+      @delete="footer?.requestDelete()"
       @edit="enterEdit"
       @done="editSession().done()"
       @laid-out="load"
@@ -346,7 +321,6 @@ const executeDelete = () => {
             <DiagramPageSidebar
               :context="contextQuery.data.value"
               :entities="diagramEntities"
-              :editable-metadata-by-type="editableMetadataByType"
               :selection="selection"
               :reader="reader"
               :edit="edit"
@@ -358,29 +332,12 @@ const executeDelete = () => {
         </DiagramSplitLayout>
       </CanvasNewDiagram>
 
-      <DiagramOwnIcons
-        v-if="!isGlobalDiagram && detail"
+      <DiagramPageFooter
+        ref="footer"
         :diagram-id="diagramId"
-        :diagram-entities="detail.diagram_entities ?? {}"
-        @shared="load"
-      />
-      <DiagramSyncPanel
-        v-if="!isGlobalDiagram"
-        ref="syncPanel"
-        :diagram-id="diagramId"
-        @synced="load"
-      />
-
-      <DiagramDeletePanel
-        ref="deletePanel"
-        :diagram-id="diagramId"
+        :detail="detail"
         :is-global-diagram="isGlobalDiagram"
-        @deleted="executeDelete"
-      />
-
-      <PumlSourceToggle
-        v-if="detail.puml_source"
-        :source="detail.puml_source"
+        @changed="load"
       />
     </template>
   </div>

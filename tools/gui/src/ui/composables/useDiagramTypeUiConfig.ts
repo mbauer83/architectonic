@@ -19,3 +19,17 @@ export function useDiagramTypeUiConfig(
   }, { immediate: true })
   return computed(() => query.data.value)
 }
+
+/** The editable-metadata spec for each diagram-only entity type the config declares.
+ *
+ * Keyed by entity type so a detail panel resolves its own without the generic view knowing any type
+ * names — the config is the only place those names live. */
+export const editableMetadataByEntityType = <Spec>(
+  config: { diagram_only_types?: readonly { entity_type: string; editable_metadata?: Spec }[] } | null,
+): Record<string, Spec> => {
+  const out: Record<string, Spec> = {}
+  for (const own of config?.diagram_only_types ?? []) {
+    if (own.editable_metadata) out[own.entity_type] = own.editable_metadata
+  }
+  return out
+}

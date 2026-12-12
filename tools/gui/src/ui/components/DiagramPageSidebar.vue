@@ -7,7 +7,10 @@
  * Choosing an element in the list *finds* it in view mode — selects it and moves the window to it
  * (owner, Q21); in edit mode the list only selects, since the canvas's own selection is the shapes.
  */
+import { computed, inject } from 'vue'
 import type { DiagramContext, DiagramContextEntity, EditableMetadataSpec } from '../../domain'
+import { modelServiceKey } from '../keys'
+import { editableMetadataByEntityType, useDiagramTypeUiConfig } from '../composables/useDiagramTypeUiConfig'
 import type { DiagramEditMode } from '../composables/useDiagramEditMode'
 import type { useDiagramPageReader } from '../composables/useDiagramPageReader'
 import type { useDiagramSvgSelection } from '../composables/useDiagramSvgSelection'
@@ -20,7 +23,6 @@ import FullscreenDock from './FullscreenDock.vue'
 const props = defineProps<{
   context: DiagramContext | null
   entities: readonly DiagramContextEntity[]
-  editableMetadataByType: Record<string, EditableMetadataSpec>
   selection: ReturnType<typeof useDiagramSvgSelection>
   reader: ReturnType<typeof useDiagramPageReader>
   edit: DiagramEditMode
@@ -28,6 +30,13 @@ const props = defineProps<{
   fullscreenHost: HTMLElement | null
   isFullscreen: boolean
 }>()
+
+// The diagram type's editable-metadata config — the single source the detail panels derive their editable fields
+// from. Fetched once per diagram type; keyed by entity type so a panel resolves its own without the page knowing
+// any type names.
+const uiConfig = useDiagramTypeUiConfig(inject(modelServiceKey)!, computed(() => props.context?.diagram.diagram_type))
+const editableMetadataByType = computed<Record<string, EditableMetadataSpec>>(() =>
+  editableMetadataByEntityType(uiConfig.value))
 
 /** The label being typed for the selected line: the selection holds it, this panel edits it. */
 const { edgeLabelInput } = props.selection
