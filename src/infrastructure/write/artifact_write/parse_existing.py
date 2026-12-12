@@ -92,8 +92,7 @@ def parse_outgoing_text(text: str) -> ParsedOutgoing:
     """`parse_outgoing_file` for a relations file held as text: one read from history, or from another branch."""
     frontmatter = _parse_frontmatter(text)
 
-    connections_section = _extract_after(text, "<!-- §connections -->")
-    connections = _parse_connection_sections(connections_section)
+    connections = _parse_connection_sections(text)
 
     return ParsedOutgoing(
         frontmatter=frontmatter,
@@ -160,14 +159,6 @@ def _extract_between(text: str, start_marker: str, end_marker: str) -> str:
     if start == -1 or end == -1:
         return ""
     return text[start + len(start_marker) : end]
-
-
-def _extract_after(text: str, marker: str) -> str:
-    """Extract text after a marker (exclusive of marker)."""
-    pos = text.find(marker)
-    if pos == -1:
-        return ""
-    return text[pos + len(marker) :]
 
 
 def _extract_summary(content_section: str, entity_name: object) -> str | None:
@@ -250,7 +241,7 @@ def _declaration_to_dict(decl: ConnectionDeclaration) -> dict[str, object]:
 
 
 def _parse_connection_sections(connections_text: str) -> list[dict[str, object]]:
-    """Parse H3 connection sections from the connections area of an .outgoing.md file.
+    """Parse H3 connection sections from an .outgoing.md file's text; its owner finds the connections area.
 
     Each returned dict has keys: connection_type, target_entity, description.
     When multiplicities are present, src_multiplicity and tgt_multiplicity are

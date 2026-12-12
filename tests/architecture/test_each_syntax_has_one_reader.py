@@ -282,6 +282,16 @@ _DISPLAY_BLOCK = re.compile(r"\balias:|\[ \\t\]\*label:|```(?:\(\?:ya\??ml\)\?|y
 _READS_A_FIELD_LIST = frozenset({"set", "frozenset", "sorted", "list", "tuple"})
 
 
+def _locates_the_connections_marker(call: ast.Call) -> bool:
+    """A call handed the marker an `.outgoing.md`'s connections open at, whole and in any position: a search, a
+    cut, or a helper that does either. Writing it is not a call taking it, so the formatter is untouched; a
+    message naming it carries other words, so a finding that reports it is not a reading of it."""
+    return any(
+        isinstance(argument, ast.Constant) and argument.value in {"<!-- §connections -->", "§connections"}
+        for argument in call.args
+    )
+
+
 def _normalizes_puml_alias(call: ast.Call) -> bool:
     match call:
         case ast.Call(
@@ -668,6 +678,22 @@ SYNTAX_READERS: tuple[SyntaxReader, ...] = (
         exempt=frozenset({
             Path("src/infrastructure/write/artifact_write/_cascade_helpers.py"),
         }),
+    ),
+    SyntaxReader(
+        syntax="where an `.outgoing.md`'s connections begin — the `§connections` marker, or its absence",
+        owners=(Path("src/domain/repository/connection_declaration.py"),),
+        instead=(
+            "`src.domain.repository.connection_declaration`: `parse_connection_declarations` over the whole "
+            "file text, which finds the connections area itself (`connections_area`); `CONNECTIONS_MARKER` to "
+            "write the marker or to ask whether a file states it"
+        ),
+        incident=(
+            "a file without the marker was read two ways: the index and the verifier read every section in "
+            "the file, the write path cut at the marker and read none, so an edit of one of its relations "
+            "answered that the relation did not exist and a rewrite would have dropped every relation the "
+            "index still served"
+        ),
+        call_probe=_locates_the_connections_marker,
     ),
     SyntaxReader(
         syntax="which vocabulary a required-/suggested-reference term names",

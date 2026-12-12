@@ -32,6 +32,7 @@ from src.domain.multiplicity import parse_multiplicity
 from src.domain.ontology_representation.specialization_values import applied_specialization_slugs
 from src.domain.ontology_representation.specializations import SpecializationCatalog
 from src.domain.repository.connection_declaration import (
+    CONNECTIONS_MARKER,
     ConnectionDeclaration,
     parse_connection_declarations,
     parse_connection_header,
@@ -252,9 +253,9 @@ def verify_outgoing(
                 loc=loc,
             )
 
-    if "<!-- §connections -->" not in content:
+    if CONNECTIONS_MARKER not in content:
         result.issues.append(
-            Issue(Severity.ERROR, "E121", "Missing <!-- §connections --> section marker", loc)
+            Issue(Severity.ERROR, "E121", f"Missing {CONNECTIONS_MARKER} section marker", loc)
         )
 
     _check_malformed_headers(content, result, loc)

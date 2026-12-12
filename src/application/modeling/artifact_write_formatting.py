@@ -4,7 +4,11 @@ from typing import Any
 import yaml  # type: ignore[import-untyped]
 
 from src.domain.ontology_representation.property_value import encode as _encode_cell
-from src.domain.repository.connection_declaration import ConnectionDeclaration, format_connection_declaration
+from src.domain.repository.connection_declaration import (
+    CONNECTIONS_MARKER,
+    ConnectionDeclaration,
+    format_connection_declaration,
+)
 from src.domain.repository.properties_section import format_properties_section
 from src.domain.verification_advice import ACCEPTED_ADVICE_KEY, AcceptedAdvice, accepted_advice_to_frontmatter
 
@@ -166,7 +170,7 @@ def format_outgoing_markdown(
     }
     frontmatter_text = _dump_yaml_text(frontmatter)
 
-    sections: list[str] = ["<!-- §connections -->"]
+    sections: list[str] = [CONNECTIONS_MARKER]
     for conn in connections:
         assoc_ids = conn.get("associated_entities")
         raw_metadata = conn.get("metadata")

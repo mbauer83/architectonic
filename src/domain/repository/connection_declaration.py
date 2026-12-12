@@ -1,6 +1,9 @@
 """connection_declaration.py — the one connection-declaration grammar.
 
-An ``.outgoing.md`` file body is a sequence of ``### <header>`` sections, one
+An ``.outgoing.md`` file's connections area opens at ``<!-- §connections -->``
+(``CONNECTIONS_MARKER``); a file without the marker is read whole, so the index,
+the verifier and the write path read the same connections from it
+(``connections_area``). The area is a sequence of ``### <header>`` sections, one
 per connection: a header line (connection type, optional source/target
 multiplicity, target artifact id), an optional fenced ``metadata`` YAML block
 (per-connection data; file frontmatter is shared across connections and
@@ -20,6 +23,9 @@ from typing import Any
 import yaml  # type: ignore[import-untyped]
 
 from src.domain.yaml_documents import parse_yaml
+
+#: Where an ``.outgoing.md``'s connections area opens. The writer states it; ``connections_area`` reads it.
+CONNECTIONS_MARKER = "<!-- §connections -->"
 
 _HEADER_RE = re.compile(
     r"^(?P<conn_type>[a-z][a-z0-9-]+)"
@@ -158,13 +164,26 @@ def find_malformed_metadata_sections(text: str) -> list[str]:
     return malformed
 
 
-def parse_connection_declarations(text: str) -> list[ConnectionDeclaration]:
-    """Parse every ``### `` section in *text* into a ``ConnectionDeclaration``.
+def connections_area(text: str) -> str:
+    """The part of an ``.outgoing.md`` file's text its connections are read from.
 
-    *text* is the connections area of an .outgoing.md file (frontmatter
-    already stripped). Sections whose header does not match the grammar are
+    After the marker where the file states it; otherwise the whole text, as the index has always read
+    it — a frontmatter line is never a ``### `` heading in the connection grammar, so reading it with
+    the sections is harmless, and refusing the sections would have the write path disagree with what
+    the index serves.
+    """
+    _, marker, after = text.partition(CONNECTIONS_MARKER)
+    return after if marker else text
+
+
+def parse_connection_declarations(text: str) -> list[ConnectionDeclaration]:
+    """Parse every ``### `` section of an ``.outgoing.md`` file's text into a ``ConnectionDeclaration``.
+
+    *text* is the file's text, or its connections area: the area is found here (``connections_area``),
+    so every reader agrees where it begins. Sections whose header does not match the grammar are
     skipped, matching prior lenient behavior.
     """
+    text = connections_area(text)
     declarations: list[ConnectionDeclaration] = []
     headings = list(_HEADING_RE.finditer(text))
     for i, m in enumerate(headings):
