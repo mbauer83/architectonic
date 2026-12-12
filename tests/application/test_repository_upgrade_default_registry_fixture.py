@@ -107,6 +107,27 @@ def _build_pre_plan_drift_fixture(root: Path) -> None:
         "---\n@startuml\n@enduml\n",
     )
 
+    # d23-node-artifact-aggregation-assigned: a technology node aggregating an artifact, as 0.13.0 permitted.
+    _write(
+        root,
+        "model/technology/technology-node/NOD@1700000000.jjjjjj.host.md",
+        "---\nartifact-id: NOD@1700000000.jjjjjj.host\nartifact-type: technology-node\nname: Host\n---\n\n"
+        "<!-- §content -->\n\n## Host\n",
+    )
+    _write(
+        root,
+        "model/technology/artifact/ART@1700000000.kkkkkk.image.md",
+        "---\nartifact-id: ART@1700000000.kkkkkk.image\nartifact-type: artifact\nname: Image\n---\n\n"
+        "<!-- §content -->\n\n## Image\n",
+    )
+    _write(
+        root,
+        "model/technology/technology-node/NOD@1700000000.jjjjjj.host.outgoing.md",
+        "---\nsource-entity: NOD@1700000000.jjjjjj.host\nversion: 0.1.0\nstatus: active\n"
+        "last-updated: '2026-01-01T00:00:00Z'\n---\n\n<!-- §connections -->\n\n"
+        "### archimate-aggregation → ART@1700000000.kkkkkk.image\n\nThe host holds the image.\n",
+    )
+
     # viewpoint-application-scan: malformed viewpoint: value (missing slug).
     _write(
         root,
@@ -183,6 +204,7 @@ def test_default_registry_reports_every_applicable_finding(tmp_path: Path) -> No
         "d18-c4-direction-rendering-option",
         "d21-archimate-box-switches",
         "d22-archimate-type-boxes-stated",
+        "d23-node-artifact-aggregation-assigned",
         "d19-source-evidence-declarations",
         "d20-assurance-clearance-declaration",
         "viewpoint-application-scan",

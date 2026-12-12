@@ -84,6 +84,33 @@ class FilesystemRepoUpgradeWriter:
         source.replace(destination)
         prune_empty_parents(source.parent, stop_at=self.root)
 
+    def retype_connection(self, source: str, target: str, from_type: str, to_type: str) -> tuple[str, ...]:
+        from src.domain.repository.repo_scope import infer_repo_scope  # noqa: PLC0415
+        from src.infrastructure.artifact_index import shared_artifact_index  # noqa: PLC0415
+        from src.infrastructure.artifact_index.bootstrap import notify_paths_changed  # noqa: PLC0415
+        from src.infrastructure.verification.verifier_factory import build_artifact_verifier  # noqa: PLC0415
+        from src.infrastructure.write.artifact_write.boundary import (  # noqa: PLC0415
+            assert_engagement_write_root,
+            assert_enterprise_write_root,
+        )
+        from src.infrastructure.write.artifact_write.connection_retype import retype_connection  # noqa: PLC0415
+
+        registry = ArtifactRegistry(shared_artifact_index([self.root]))
+        registry.refresh()
+
+        def clear_repo_caches(path: Path) -> None:
+            notify_paths_changed([path])
+
+        enterprise = infer_repo_scope(self.root.resolve()) == "enterprise"
+        retyped = retype_connection(
+            repo_root=self.root, registry=registry,
+            verifier=build_artifact_verifier(registry, catalogs=shipped_runtime_catalogs()),
+            clear_repo_caches=clear_repo_caches,
+            assert_write_root=assert_enterprise_write_root if enterprise else assert_engagement_write_root,
+            source_entity=source, target_entity=target, from_type=from_type, to_type=to_type,
+        )
+        return retyped.drawn_by_hand
+
     def rebuild_index(self) -> None:
         from src.infrastructure.artifact_index.service import ArtifactIndex  # noqa: PLC0415
 

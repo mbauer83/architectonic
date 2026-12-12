@@ -29,6 +29,7 @@ from src.application.repository_upgrade.steps.modification_stamp_datetime import
     ModificationStampDatetimeStep,
 )
 from src.application.repository_upgrade.steps.multiplicity_rename import MultiplicityRenameStep
+from src.application.repository_upgrade.steps.node_artifact_assignment import NodeArtifactAssignmentStep
 from src.application.repository_upgrade.steps.ordinal_enum_declaration import OrdinalEnumDeclarationStep
 from src.application.repository_upgrade.steps.outgoing_source_long_form import OutgoingSourceLongFormStep
 from src.application.repository_upgrade.steps.profile_reconciliation_scan import ProfileReconciliationScanStep
@@ -92,7 +93,9 @@ from src.domain.repository.repository_upgrade import StepIdentity
 # grouping: the renderer reads the switches alone, and the grouping no longer turns computed boxes off by itself.
 # "16" states `type_boxes: automatic` on every other ArchiMate diagram that states no type box switch: a new
 # diagram computes no type box unless its author switches them on, and one drawn with them keeps them.
-FORMAT_CONTRACT_VERSION = "16"
+# "17" retypes a technology node's aggregation of an artifact to assignment, with every diagram recording it: the
+# catalogue refuses the aggregation, which every earlier release permitted, and states deployment as assignment.
+FORMAT_CONTRACT_VERSION = "17"
 
 
 def stamped_by_a_newer_product(recorded: str) -> bool:
@@ -131,6 +134,7 @@ def build_registry(selection_resolutions: Mapping[str, SelectionMode] | None = N
     registry.register(C4DirectionRenderingOptionStep())
     registry.register(ArchimateBoxSwitchesStep())
     registry.register(ArchimateTypeBoxesStatedStep())
+    registry.register(NodeArtifactAssignmentStep())
     registry.register(GroupMetaOntologyRenameStep())
     registry.register(DiagramIdentityKeysStep())
     registry.register(EntityListNamesElementsStep())

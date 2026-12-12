@@ -84,6 +84,16 @@ class RepoUpgradeWriter(Protocol):
         """
         ...
 
+    def retype_connection(self, source: str, target: str, from_type: str, to_type: str) -> tuple[str, ...]:
+        """Retype the stored relation `source —from_type→ target` to `to_type`, through the product's write
+        path: its file re-composed and verified, every diagram recording it respelled and drawn again.
+
+        Here because a retype is not text: the relation's id is derived from its type, so the diagrams that
+        name it change with it, and only the write path knows every place that names it. Answers the diagrams
+        kept as drawn by hand, which may still draw the old type; raises ValueError where it is refused.
+        """
+        ...
+
     def rebuild_index(self) -> None:
         """Rebuild the disk-backed index after all steps have applied their rewrites."""
         ...
