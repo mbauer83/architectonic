@@ -216,6 +216,10 @@ NOT_PROBED_YET_MCP: dict[str, str] = {
     "artifact_submit_for_review": _NEEDS_A_REVIEW,
     "artifact_take_back_promotions": _NEEDS_A_REVIEW,
     "assurance_retarget_arch_refs": _NEEDS_THE_STORE,
+    "artifact_cleanup_broken_references": (
+        "refuses only while the enterprise checkout is behind its remote, which the scene's has none of; "
+        "both runs are held to it in test_cleanup_reads_what_the_enterprise_holds"
+    ),
 }
 NOT_PROBED_YET_REST: dict[str, str] = {
     "changes_accept_changes": _NEEDS_A_REVIEW,

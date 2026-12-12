@@ -18,10 +18,11 @@ is restored from, and left as they are; the caller says which they are (`change_
 
 dry_run=True (default) reports every removal without touching any files.
 
-Entry points:
+Entry points, each over `cleanup_broken_refs`; REST and MCP answer with `cleanup_answer`:
   - CLI:  uv run python -m src.infrastructure.write.artifact_write.cleanup_broken_refs
           [--repo-root ...] [--enterprise-root ...] [--execute]
-  - REST: POST /api/connections/cleanup-broken-refs  (GUI router, engagement only — not MCP)
+  - REST: POST /api/connections/cleanup-broken-refs  (the GUI's Clean up broken references)
+  - MCP:  artifact_cleanup_broken_references
 """
 
 from __future__ import annotations
@@ -255,6 +256,19 @@ def cleanup_broken_refs(
     report = (plan_cleanup if dry_run else execute_cleanup)(engagement_root, registry, awaiting_take_back)
     report.enterprise_behind = standing.behind if standing is not None else None
     return report
+
+
+def cleanup_answer(report: CleanupReport, *, dry_run: bool) -> dict[str, object]:
+    """The one answer every surface gives: `dry_run` echoed, so a plan is never read as a result."""
+    return {
+        "dry_run": dry_run,
+        "broken_grfs": report.broken_grfs,
+        "awaiting_take_back": report.awaiting_take_back,
+        "actions": [{"action": a.kind, "path": a.path, "detail": a.detail} for a in report.actions],
+        "executed": report.executed,
+        "errors": report.errors,
+        "enterprise_behind": report.enterprise_behind,
+    }
 
 
 # ---------------------------------------------------------------------------

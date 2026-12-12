@@ -17,6 +17,7 @@ import { computed, inject, onMounted, ref } from 'vue'
 import { Effect } from 'effect'
 import { modelServiceKey } from '../keys'
 import ChangeNotices from '../components/ChangeNotices.vue'
+import BrokenReferenceCleanup from '../components/BrokenReferenceCleanup.vue'
 import { useGitCredentialRetry } from '../composables/useGitCredentialPrompt'
 import type { ChangeSummary } from '../../domain/schemas/changes'
 import {
@@ -282,6 +283,7 @@ onMounted(load)
         </div>
       </li>
     </ul>
+    <BrokenReferenceCleanup />
   </section>
 </template>
 

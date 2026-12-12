@@ -116,3 +116,82 @@ def test_the_command_refuses_and_says_why(tmp_path: Path, capsys: pytest.Capture
 
     assert stopped.value.code == 1
     assert "update the enterprise copy first" in capsys.readouterr().err
+
+
+# ── MCP: the same owner, the same answer, the same refusal ────────────────────────────────────────────────────
+
+
+def _rest_answer(engagement: Path, enterprise: Path, *, dry_run: bool):
+    from fastapi.testclient import TestClient
+
+    from src.application.artifacts.repository import ArtifactRepository
+    from src.application.artifacts.visibility import UNRESTRICTED
+    from src.infrastructure.artifact_index import shared_artifact_index
+    from src.infrastructure.rest.routers import state
+    from src.infrastructure.rest.routers.connections.router import router
+    from tests.support.api_app import build_api_app
+
+    state.init_state(ArtifactRepository(shared_artifact_index(engagement), scope=UNRESTRICTED), engagement, enterprise)
+    return TestClient(build_api_app(router)).post("/api/connections/cleanup-broken-refs", json={"dry_run": dry_run})
+
+
+def _mcp_answer(engagement: Path, enterprise: Path, **arguments: object) -> dict[str, object]:
+    from src.infrastructure.mcp.artifact_mcp.cleanup_tools import artifact_cleanup_broken_references
+
+    return artifact_cleanup_broken_references(
+        repo_root=str(engagement), enterprise_root=str(enterprise), **arguments,  # type: ignore[arg-type]
+    )
+
+
+def test_the_mcp_tool_is_on_the_write_mount_and_plans_by_default() -> None:
+    import inspect
+
+    from src.infrastructure.mcp.mcp_artifact_server import mcp_read, mcp_write
+
+    tools = mcp_write._tool_manager._tools
+    assert "artifact_cleanup_broken_references" in tools
+    assert "artifact_cleanup_broken_references" not in mcp_read._tool_manager._tools
+    from src.infrastructure.mcp.artifact_mcp.cleanup_tools import artifact_cleanup_broken_references
+
+    assert inspect.signature(artifact_cleanup_broken_references).parameters["dry_run"].default is True
+
+
+def test_the_mcp_dry_run_answers_as_rest_does_and_changes_nothing(tmp_path: Path) -> None:
+    from src.application.response_shaping import omit_nulls
+
+    engagement, enterprise = build_workflow_pair(tmp_path)
+    reference = _reference(engagement, "GAR@1000000956.Gone.held-there", "REQ@1000000957.Gone.nowhere", "entity")
+
+    planned = _mcp_answer(engagement, enterprise)
+    rest = _rest_answer(engagement, enterprise, dry_run=True)
+
+    assert rest.status_code == 200, rest.text
+    # REST's contract states a null where MCP omits it, as every surface pair is compared.
+    assert omit_nulls(planned) == omit_nulls(rest.json())
+    assert planned["broken_grfs"] == ["GAR@1000000956.Gone.held-there"]
+    assert planned["dry_run"] is True and planned["executed"] is False
+    assert reference.is_file()
+
+
+def test_the_mcp_real_run_removes_what_the_plan_named(tmp_path: Path) -> None:
+    engagement, enterprise = build_workflow_pair(tmp_path)
+    reference = _reference(engagement, "GAR@1000000958.Gone.held-there", "REQ@1000000959.Gone.nowhere", "entity")
+
+    done = _mcp_answer(engagement, enterprise, dry_run=False)
+
+    assert done["executed"] is True and done["dry_run"] is False
+    assert not reference.exists()
+
+
+@pytest.mark.parametrize("dry_run", [False, True], ids=["real-run", "dry-run"])
+def test_the_mcp_tool_refuses_while_the_enterprise_checkout_is_behind(tmp_path: Path, dry_run: bool) -> None:
+    engagement, enterprise = _behind_its_remote(tmp_path)
+    reference = engagement / _REFERENCES / "GAR@1000000953.Remote.held-there.md"
+
+    answer = _mcp_answer(engagement, enterprise, dry_run=dry_run)
+
+    error = answer["error"]
+    assert isinstance(error, dict)
+    assert error["code"] == "conflict"
+    assert "update the enterprise copy first" in str(error["message"])
+    assert reference.is_file()

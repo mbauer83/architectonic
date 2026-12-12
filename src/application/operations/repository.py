@@ -47,7 +47,10 @@ OPERATIONS = (
         "connections_update_connection_associations", "write", r.connection, "artifact_edit_connection_associations",
         cost="light",
     ),
-    Operation("connections_cleanup_broken_references", "write", r.repository("connection"), cost="heavy"),
+    Operation(
+        "connections_cleanup_broken_references", "write", r.repository("connection"),
+        "artifact_cleanup_broken_references", cost="heavy",
+    ),
     Operation(
         "entities_search_artifacts",
         "read",

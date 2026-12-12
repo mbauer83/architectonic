@@ -375,7 +375,7 @@ def cleanup_broken_refs(body: CleanupBrokenRefsBody) -> dict[str, Any]:
     still be taken back from is not broken: it is named in `awaiting_take_back` and left as it is.
     """
     from src.infrastructure.enterprise_review.change_notice_store import awaiting_take_back_in
-    from src.infrastructure.write.artifact_write.cleanup_broken_refs import EnterpriseCheckoutBehind
+    from src.infrastructure.write.artifact_write.cleanup_broken_refs import EnterpriseCheckoutBehind, cleanup_answer
     from src.infrastructure.write.artifact_write.cleanup_broken_refs import cleanup_broken_refs as _cleanup
 
     eng_root = s.maybe_engagement_root()
@@ -392,12 +392,4 @@ def cleanup_broken_refs(body: CleanupBrokenRefsBody) -> dict[str, Any]:
         )
     except EnterpriseCheckoutBehind as refused:
         raise HTTPException(409, str(refused)) from refused
-    return {
-        "dry_run": body.dry_run,
-        "broken_grfs": report.broken_grfs,
-        "awaiting_take_back": report.awaiting_take_back,
-        "actions": [{"action": a.kind, "path": a.path, "detail": a.detail} for a in report.actions],
-        "executed": report.executed,
-        "errors": report.errors,
-        "enterprise_behind": report.enterprise_behind,
-    }
+    return cleanup_answer(report, dry_run=body.dry_run)

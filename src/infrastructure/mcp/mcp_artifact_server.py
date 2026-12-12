@@ -29,6 +29,7 @@ from src.infrastructure.mcp.artifact_mcp.change_tools import (  # noqa: F401
     register_change_read_tools,
     register_change_write_tools,
 )
+from src.infrastructure.mcp.artifact_mcp.cleanup_tools import register_cleanup_tools
 from src.infrastructure.mcp.artifact_mcp.delete_tools import (  # noqa: F401
     artifact_delete_diagram,
     artifact_delete_entity,
@@ -137,6 +138,7 @@ register_scratchpad_write_tools(mcp_write)
 register_change_write_tools(mcp_write)
 register_review_write_tools(mcp_write)
 register_notice_write_tools(mcp_write)
+register_cleanup_tools(mcp_write)
 register_candidate_write_tools(mcp_write)
 
 _sync_ops.register(mcp_write)

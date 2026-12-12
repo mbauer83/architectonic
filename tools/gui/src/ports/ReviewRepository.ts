@@ -1,12 +1,12 @@
 import type { Effect } from 'effect'
 import type {
-  AcceptOutcome, ChangeChoice, ChangeNoticeList, ChangeNotice, RejectOutcome, Review, ReviewList, TakeBackOutcome,
+  AcceptOutcome, BrokenReferenceCleanup, ChangeChoice, ChangeNoticeList, ChangeNotice, RejectOutcome, Review, ReviewList, TakeBackOutcome,
 } from '../domain/schemas/reviews'
 import type { RepoError } from './repositoryErrors'
 
 /**
  * The review of what engagements propose to the enterprise repository, and the proposing engagement's view of
- * its rejected work.
+ * its rejected work, with the cleanup of the references that work leaves pointing at nothing.
  *
  * Its own port: the reviewer's half is answered only on the deployment holding authority over the enterprise
  * repository, to its enterprise maintainers, and the proposer's half only where an engagement is served.
@@ -36,4 +36,10 @@ export interface ReviewRepository {
   readonly takeBackPromotions: (
     noticeId: string, options: { readonly dryRun: boolean },
   ) => Effect.Effect<TakeBackOutcome, RepoError>
+  /** Remove the engagement's references to what the enterprise no longer holds, and the relations naming
+   * them; `dryRun` answers what would be removed and changes nothing. Refused while the enterprise checkout
+   * is behind its remote. References a rejected promotion can still be taken back from are kept. */
+  readonly cleanUpBrokenReferences: (
+    options: { readonly dryRun: boolean },
+  ) => Effect.Effect<BrokenReferenceCleanup, RepoError>
 }

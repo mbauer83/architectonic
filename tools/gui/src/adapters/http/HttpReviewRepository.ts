@@ -1,5 +1,5 @@
 import {
-  AcceptOutcomeSchema, ChangeNoticeListSchema, ChangeNoticeSchema, RejectOutcomeSchema, ReviewListSchema, ReviewSchema,
+  AcceptOutcomeSchema, BrokenReferenceCleanupSchema, ChangeNoticeListSchema, ChangeNoticeSchema, RejectOutcomeSchema, ReviewListSchema, ReviewSchema,
   TakeBackOutcomeSchema,
 } from '../../domain/schemas/reviews'
 import { encodeIdentitySegment } from '../../domain/identitySegments'
@@ -13,7 +13,7 @@ const totalOf = (path: string) =>
     Effect.map((page) => page.total),
   )
 
-/** The review surface and the notices of rejected work, over HTTP. */
+/** The review surface, the notices of rejected work and the cleanup of references they bear on, over HTTP. */
 export const makeHttpReviewRepository = (): ReviewRepository => ({
   listReviews: () => fetchEveryPage('/reviews', {}, ReviewListSchema),
   countOpenReviews: () => totalOf('/reviews'),
@@ -34,5 +34,8 @@ export const makeHttpReviewRepository = (): ReviewRepository => ({
   takeBackPromotions: (noticeId, { dryRun }) => postJson(
     buildUrl(`/change-notices/${encodeIdentitySegment(noticeId)}/take-back`), { dry_run: dryRun },
     TakeBackOutcomeSchema,
+  ),
+  cleanUpBrokenReferences: ({ dryRun }) => postJson(
+    buildUrl('/connections/cleanup-broken-refs'), { dry_run: dryRun }, BrokenReferenceCleanupSchema,
   ),
 })

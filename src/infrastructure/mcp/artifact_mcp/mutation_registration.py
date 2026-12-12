@@ -175,6 +175,7 @@ MUTATION_TOOL_MANIFEST: dict[str, MutationToolManifestRow] = {
     "artifact_delete_entity": _ENGAGEMENT_ROW,
     "artifact_discard_change": _ENGAGEMENT_ROW,
     "artifact_clear_change_notice": _ENGAGEMENT_ROW,
+    "artifact_cleanup_broken_references": _ENGAGEMENT_ROW,
     "artifact_delete_diagram": _ENGAGEMENT_ROW,
     "artifact_group": _ENGAGEMENT_ROW,
     "artifact_viewpoint": _ENGAGEMENT_ROW,

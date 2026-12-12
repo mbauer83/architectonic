@@ -183,6 +183,35 @@ export const TakeBackOutcomeSchema = Schema.Struct({
 })
 export type TakeBackOutcome = typeof TakeBackOutcomeSchema.Type
 
+/** A reference that resolves to nothing the enterprise holds and is kept, because the rejected promotion it
+ * stands for can still be taken back under `notice_id`. */
+export const ReferenceAwaitingTakeBackSchema = Schema.Struct({
+  reference_id: Schema.String,
+  notice_id: Schema.String,
+  notice_shown: Schema.Boolean,
+  restore_from: Schema.String,
+})
+
+/** One removal a cleanup of broken references makes, or as a dry run would make. */
+export const BrokenReferenceActionSchema = Schema.Struct({
+  action: Schema.String,
+  path: Schema.String,
+  artifact_id: Schema.optional(Schema.NullOr(Schema.String)),
+  detail: Schema.optional(Schema.NullOr(Schema.String)),
+})
+
+/** What a cleanup of broken references found, and what it did about it; `dry_run` is echoed. */
+export const BrokenReferenceCleanupSchema = Schema.Struct({
+  dry_run: Schema.Boolean,
+  broken_grfs: Schema.Array(Schema.String),
+  awaiting_take_back: Schema.Array(ReferenceAwaitingTakeBackSchema),
+  actions: Schema.Array(BrokenReferenceActionSchema),
+  executed: Schema.Boolean,
+  errors: Schema.Array(Schema.String),
+  enterprise_behind: Schema.NullOr(Schema.Number),
+})
+export type BrokenReferenceCleanup = typeof BrokenReferenceCleanupSchema.Type
+
 export const ChangeNoticeListSchema = Schema.Struct({ ...pageFields(ChangeNoticeSchema) })
 export type ChangeNoticeList = typeof ChangeNoticeListSchema.Type
 

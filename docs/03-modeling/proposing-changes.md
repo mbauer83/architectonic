@@ -165,8 +165,14 @@ take-back accepts the notice's id whether the notice is shown or not, and the no
 such notices when asked with `with_take_back_left` (each with `shown: false`). This lasts as long as
 the deployment holds the decision record (`reviews.decision_retention_days`).
 
-Until a rejected promotion is taken back, the cleanup of broken references
-(`POST /api/connections/cleanup-broken-refs`, and the same from the command line) leaves its reference and
+The cleanup of broken references removes the engagement's references to an enterprise artifact the
+enterprise no longer holds, with the relations that name them. In the GUI it is **Check for broken
+references…** at the foot of **Proposed changes**: it lists what would be removed and removes it only
+when you confirm. Over MCP it is `artifact_cleanup_broken_references`, which plans unless called with
+`dry_run=false`; over REST, `POST /api/connections/cleanup-broken-refs`, with the same answer; and the
+same from the command line.
+
+Until a rejected promotion is taken back, the cleanup leaves its reference and
 the relations that name it in place, and lists the reference under `awaiting_take_back` with the
 notice, whether the notice is still shown (`notice_shown`), and where the artifact is restored from
 (`restore_from`).
@@ -175,8 +181,8 @@ The cleanup reads a reference as broken when the enterprise repository holds no 
 diagram under the id it stands for, as the verifier reads it. It reads the enterprise checkout as it
 stands, so a reference to something only the remote holds would read as broken. While the checkout is
 behind its remote, as last fetched, the cleanup refuses and asks you to update the enterprise copy
-first; its dry run refuses the same way. Over REST the refusal is a 409, and the command line exits
-with status 1. An answer that is not refused says how many commits the checkout is behind
+first; its dry run refuses the same way. Over REST the refusal is a 409, over MCP a `conflict` error,
+the GUI shows the reason, and the command line exits with status 1. An answer that is not refused says how many commits the checkout is behind
 (`enterprise_behind`: 0, or null where the checkout tracks no remote).
 
 A notice that names nothing but the promotions taken back is dismissed with the act, and the answer
