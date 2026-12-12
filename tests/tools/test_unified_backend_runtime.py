@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -24,7 +26,7 @@ from src.infrastructure.backend import (
     backend_state,
 )
 from src.infrastructure.backend.arch_backend_app import _build_app
-from src.infrastructure.mcp import arch_mcp_stdio, arch_mcp_stdio_assurance
+from src.infrastructure.mcp import arch_mcp_stdio, arch_mcp_stdio_assurance, arch_mcp_stdio_write
 from src.infrastructure.rest.dependencies import module_registry_dependency
 
 
@@ -162,6 +164,37 @@ def test_assurance_bridge_write_connects_to_assurance_write_path(monkeypatch) ->
     arch_mcp_stdio_assurance.main_write([])
 
     assert urls and urls[0].endswith("/mcp/assurance-write")
+
+
+@pytest.mark.parametrize(("command", "entry", "mount"), [
+    ("arch-mcp-stdio-read", arch_mcp_stdio.main, "/mcp/read"),
+    ("arch-mcp-stdio-write", arch_mcp_stdio_write.main_write, "/mcp/write"),
+    ("arch-mcp-stdio-assurance-read", arch_mcp_stdio_assurance.main_read, "/mcp/assurance-read"),
+    ("arch-mcp-stdio-assurance-write", arch_mcp_stdio_assurance.main_write, "/mcp/assurance-write"),
+])
+def test_a_bridge_run_as_its_command_serves_the_workspace_its_command_line_names(
+    command: str, entry: Callable[[], None], mount: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Run as a console script an entry point is called with no arguments and reads `sys.argv`. The
+    bridges that name their mount built an argument list of their own and dropped the command's."""
+    asked: dict[str, object] = {}
+    urls: list[str] = []
+
+    def backend(port: int | None = None, start_if_missing: bool = True, cwd: Path | None = None,
+                project_dir: Path | None = None) -> int:
+        asked.update(port=port, start_if_missing=start_if_missing, cwd=cwd)
+        return 8123
+
+    monkeypatch.setattr(arch_mcp_stdio.anyio, "run", lambda fn, url: urls.append(url))
+    monkeypatch.setattr(arch_mcp_stdio, "ensure_backend_running", backend)
+    monkeypatch.setattr(arch_mcp_stdio, "configured_backend_url", lambda: None)
+    monkeypatch.setattr(sys, "argv", [command, "--workspace", str(tmp_path), "--no-autostart"])
+
+    entry()
+
+    assert asked["cwd"] == tmp_path.resolve()
+    assert asked["start_if_missing"] is False
+    assert urls and urls[0].endswith(mount)
 
 
 def test_backend_state_path_falls_back_without_arch_init(tmp_path: Path, monkeypatch) -> None:

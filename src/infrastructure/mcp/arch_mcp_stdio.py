@@ -237,6 +237,16 @@ async def _run_bridge(url: str) -> None:
             _answer_and_stop(outstanding, failure, channel=channel)
 
 
+def main_for(server: str, argv: list[str] | None = None) -> None:
+    """`main` for the bridge of one *server*: what a console script names for every mount but the default.
+
+    The command line is read here when none is handed in. Left to `main`, it never was: the argument
+    list this builds is not None, so `argparse` did not fall back to `sys.argv` and every argument of
+    the command — `--workspace` among them — was dropped without a word.
+    """
+    main(["--server", server, *(sys.argv[1:] if argv is None else argv)])
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="arch-mcp-stdio")
     parser.add_argument("--port", type=int, default=None)
