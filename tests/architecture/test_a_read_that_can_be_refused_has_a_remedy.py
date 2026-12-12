@@ -41,13 +41,14 @@ DOES_NOT_GROW_WITH_CONTENT: Mapping[str, str] = {
     "assurance_reconcile_aibom": "one row for each component the call submits: sized by its own arguments",
     "assurance_model_this": "one suggestion for the one node the call names",
     "assurance_promotion_preflight": "one verdict for each node the call names: sized by its own arguments",
+    "artifact_query_witness_chain": "one step for each connection the call names: sized by its own arguments",
+    "assurance_security_metrics": "counts of one snapshot, by directness class and severity band: fixed sets of each",
 }
 
 ANSWERED_WHOLE: Mapping[str, str] = {
     "artifact_query_document_tables": "every row of every typed table of one document",
     "artifact_query_find_neighbors": "every neighbour of a hub within max_hops; a refusal does not name conn_type",
-    "artifact_query_witness_chain": "not examined: the chain between two entities, answered whole",
-    "artifact_aibom_coverage": "not examined: coverage over every AI component of the repository",
+    "artifact_aibom_coverage": "the gaps of every AI component of the repository and its unbound roles, in one report",
     "artifact_read_review": "every change of one review",
     "scratchpad_read": "every note and link of one scratchpad",
     "candidate_compare": "the composed view, every difference and every standing of one candidate",
@@ -56,12 +57,11 @@ ANSWERED_WHOLE: Mapping[str, str] = {
     "analysis_incidence": "every stressor of one stress analysis with the components it lands on",
     "analysis_residuality": "every analysis that judged one candidate, each with its stressors",
     "assurance_read_node": "one node with every edge and reference it holds; its override states the measured size",
-    "assurance_vulnerability_impact": "not examined: every component one vulnerability reaches",
-    "assurance_security_metrics": "not examined: the metrics around one anchor entity",
+    "assurance_vulnerability_impact": "every component and entity one vulnerability reaches, in one affected list",
 }
 
 #: Lowered when an entry leaves `ANSWERED_WHOLE`; never raised.
-ANSWERED_WHOLE_CEILING = 14
+ANSWERED_WHOLE_CEILING = 12
 
 
 def _takes_no_narrowing_argument(tool: Any) -> bool:
