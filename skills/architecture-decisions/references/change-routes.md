@@ -18,12 +18,22 @@ saving, candidates and group management need it on the whole engagement, not one
 | Enterprise content you edited | The edit is a **change**; list, then **submit** for review | `artifact_list_changes`, `artifact_submit_changes(artifact_ids=[…])` | `GET /api/changes`, `POST /api/changes/submit` | **Changes › Proposed changes** |
 | A change whose artifact moved upstream (`condition: stale`) | **Rebase**: clean, already upstream (discard it), or conflicting | `artifact_rebase_change(artifact_id=…)` | `POST /api/changes/{id}/rebase` | **Bring onto the current version** |
 | A change you take back | **Discard**; a submitted one leaves the branch first | `artifact_discard_change(artifact_id=…)` | `DELETE /api/changes/{id}` | **Discard** |
-| Engagement content the enterprise should hold | **Promote**: plan, resolve, execute; then save to the enterprise branch and **submit for review** | `artifact_promote_to_enterprise(entity_id=…)` (a plan until `dry_run=false`), `artifact_save_changes(message="…", target="enterprise")`, `artifact_submit_for_review(dry_run=false)` | `POST /api/promote/plan`, `/api/promote/execute`, `/api/sync/enterprise/save`, `/api/sync/enterprise/submit` | **Promote**, **Changes** |
+| Engagement content the enterprise should hold | **Promote**: plan, resolve, execute; then save to the enterprise branch and **submit for review** | `artifact_promote_to_enterprise(entity_id=…)` (a plan until `dry_run=false`; execute with the `plan_digest` the plan answered), `artifact_save_changes(message="…", target="enterprise")`, `artifact_submit_for_review(dry_run=false)` | `POST /api/promote/plan`, `/api/promote/execute`, `/api/sync/enterprise/save`, `/api/sync/enterprise/submit` | **Promote**, **Changes** |
 | Enterprise work not yet submitted, to be dropped | **Withdraw** (destructive) | `artifact_withdraw_changes(confirm=true)` | `POST /api/sync/enterprise/withdraw` | **Changes › Discard** |
-| Where a save or a review stands | Read the sync state | `artifact_query_sync_status` | `GET /api/sync/status` | the repository status chip |
+| References to enterprise artifacts the enterprise no longer holds | **Clean up**: plan, then remove the references and the relations naming them | `artifact_cleanup_broken_references()` (a plan until `dry_run=false`) | `POST /api/connections/cleanup-broken-refs` | **Changes › Proposed changes › Check for broken references…** |
+| Where a save or a review stands, and whether a clone is ahead of or behind its remote | Read the sync state (`upstream` on each repository) | `artifact_query_sync_status` | `GET /api/sync/status` | the repository status chip and the **Changes** menu |
 
 Every write here is the person's decision. Show the dry run or the list first, say what will be committed or
 published, and act only when asked. A save is verified first and refused while an error stands.
+
+Promotion plans again when it executes. Pass the `plan_digest` its dry run answered: an execution whose plan changed
+since is refused, naming what changed, and nothing is written. `accept_current_plan=true` carries out the plan as it
+then stands; with neither, the answer warns that nothing was compared.
+
+The cleanup of broken references keeps a reference whose rejected promotion can still be taken back
+(`awaiting_take_back`), and refuses, its plan too, while the enterprise checkout is behind its remote: update the
+enterprise copy first. An enterprise clone ahead of its remote on `main` is not synchronised until its commits are
+published or dropped.
 
 ## Review
 
