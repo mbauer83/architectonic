@@ -5,11 +5,11 @@ from typing import Annotated
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 from pydantic import Field
 
-from src.application.modeling.relationship_check import Relationship, relationship_checks
+from src.application.modeling.relationship_check import relationship_checks
 from src.application.response_contract import Detail
 from src.infrastructure.advice_wire import AcceptedAdviceEntry, acknowledgements
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
-from src.infrastructure.mcp.artifact_mcp.guidance_answers import CheckedRelationship, pair_alone, stated_once
+from src.infrastructure.mcp.artifact_mcp.guidance_answers import pair_alone, stated_once
 from src.infrastructure.mcp.artifact_mcp.write._common import (
     _out,
     artifact_write_ops,
@@ -19,6 +19,7 @@ from src.infrastructure.mcp.artifact_mcp.write._common import (
     verifier_for,
 )
 from src.infrastructure.mcp.tool_annotations import LOCAL_WRITE, READ_ONLY
+from src.infrastructure.relationship_check_wire import RELATIONSHIPS_PER_CHECK, CheckedRelationship, asked
 
 
 def artifact_help() -> dict[str, object]:
@@ -32,7 +33,10 @@ def artifact_authoring_guidance(
     detail: Detail = "summary",
     check: Annotated[
         list[CheckedRelationship] | None,
-        Field(description="Relationships to check, each by its types; answered alone, one standing each."),
+        Field(
+            max_length=RELATIONSHIPS_PER_CHECK,
+            description="Relationships to check, each by its types; answered alone, one standing each.",
+        ),
     ] = None,
 ) -> dict[str, object]:
     from src.infrastructure.mcp.artifact_mcp.context import resolve_repo_root  # noqa: PLC0415
@@ -41,7 +45,7 @@ def artifact_authoring_guidance(
     if check is not None:
         return {"relationships": relationship_checks(
             catalogs.connections, catalogs.ontology.all_entity_type_names(),
-            catalogs.ontology.all_connection_type_names(), [Relationship(**one.model_dump()) for one in check],
+            catalogs.ontology.all_connection_type_names(), asked(check),
         )}
     guidance = artifact_write_ops.get_type_guidance(
         filter=filter,

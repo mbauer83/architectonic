@@ -184,6 +184,13 @@ TAXONOMY_ROWS: tuple[RouteRow, ...] = (
         response=CATALOG,
     ),
     RouteRow(
+        # One check over the relationships the body names, addressed as `/api/candidate-checks` is. A
+        # list of relationships is a body, so this read is a POST; it writes nothing, and its answer is
+        # the ontology's, the same for every repository.
+        "POST", "/api/ontology/relationship-checks", "collection", "connections_check_relationships", TYPED,
+        response=CATALOG,
+    ),
+    RouteRow(
         "GET", "/api/relation-notations", "catalog", "connections_read_relation_notations",
         TYPED, cache_directive="private",
         response=CATALOG,

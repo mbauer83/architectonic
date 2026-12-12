@@ -20,20 +20,8 @@ import json
 from collections.abc import Mapping
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
-
 _SCHEMA = "metadata_schema"
 _TABLE = "metadata_schemata"
-
-
-class CheckedRelationship(BaseModel):
-    """One relationship to check, by its types."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    source_type: str = Field(min_length=1, description="The entity type it runs from.")
-    connection_type: str = Field(min_length=1, description="The connection type, e.g. archimate-serving.")
-    target_type: str = Field(min_length=1, description="The entity type it runs to.")
 
 
 def pair_alone(guidance: Mapping[str, Any]) -> dict[str, Any]:

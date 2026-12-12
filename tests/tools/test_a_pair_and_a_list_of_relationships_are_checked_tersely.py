@@ -24,6 +24,7 @@ from src.domain.yaml_documents import parse_yaml
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.mcp.mcp_artifact_server import mcp_write
 from tests.support.mcp_client_session import call_as_a_client
+from tests.tools.test_pair_legality_guidance import _ontology_rest_client
 
 _COMPONENT = "application-component"
 
@@ -141,3 +142,30 @@ def test_fifteen_relationships_are_checked_inside_one_answers_budget(repo: Path)
     checked = _checked(*derived)
 
     assert len(checked) == 15 and all(one["routes"] for one in checked if one["standing"] == "derived")
+
+
+_CHECKS = "/api/ontology/relationship-checks"
+
+
+def test_the_rest_check_answers_each_relationship_as_the_tool_does(repo: Path) -> None:
+    connection_types = sorted(process_runtime_catalogs().ontology.all_connection_type_names())
+    triples = [(_COMPONENT, name, target) for target in (_COMPONENT, "data-object") for name in connection_types]
+    triples.append(("aplication-component", "archimate-serving", _COMPONENT))
+    asked = [{"source_type": s, "connection_type": c, "target_type": t} for s, c, t in triples]
+
+    response = _ontology_rest_client().post(_CHECKS, json={"relationships": asked})
+
+    assert response.status_code == 200, response.text
+    assert response.json() == {"relationships": _checked(*triples)}
+    assert {"permitted", "derived-storable", "refused"} <= {one["standing"] for one in response.json()["relationships"]}
+
+
+@pytest.mark.parametrize("body", [
+    {"relationships": []},
+    {"relationships": [{"source_type": _COMPONENT, "target_type": _COMPONENT}]},
+    {"relationships": [{"source_type": "", "connection_type": "archimate-serving", "target_type": _COMPONENT}]},
+    {"relationships": [{"source": _COMPONENT, "connection_type": "archimate-serving", "target_type": _COMPONENT}]},
+    {},
+])
+def test_the_rest_check_refuses_a_question_it_cannot_read(body: dict[str, Any]) -> None:
+    assert _ontology_rest_client().post(_CHECKS, json=body).status_code == 422

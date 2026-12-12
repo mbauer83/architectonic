@@ -14,6 +14,7 @@ from src.application.modeling.enterprise_reference import (
     proxies_an_entity,
 )
 from src.application.modeling.proposal_standing import standing_subject
+from src.application.modeling.relationship_check import relationship_checks
 from src.application.modeling.relationship_refusal import pair_derivation
 from src.application.ontology_views import (
     classification_levels_payload,
@@ -24,6 +25,7 @@ from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.paging import page_in_order
 from src.domain.search_records import RecordType, SearchableKind
 from src.infrastructure.candidates.search import candidate_search_records
+from src.infrastructure.relationship_check_wire import asked
 from src.infrastructure.rendering.diagram_selection import connections_among
 from src.infrastructure.rest.contracts.authoring_catalogs import (
     ClassificationLevelsResponse,
@@ -31,6 +33,8 @@ from src.infrastructure.rest.contracts.authoring_catalogs import (
     OntologyClassificationResponse,
     OntologyPairResponse,
     RelationNotationsResponse,
+    RelationshipChecksRequest,
+    RelationshipChecksResponse,
 )
 from src.infrastructure.rest.contracts.connections import ConnectionListResponse, ConnectionsAmongRequest
 from src.infrastructure.rest.contracts.errors import ApiError, FieldError, ValidationErrorDetails
@@ -260,6 +264,29 @@ def register_connection_read_routes(router: APIRouter) -> None:
                 catalogs.connections, catalogs.ontology.all_connection_type_names(), source, target
             ),
         }
+
+    @router.post("/api/ontology/relationship-checks", tags=[TAG_CONNECTIONS],
+        summary="Where each of a list of relationships stands in the ontology",
+        response_model=RelationshipChecksResponse, response_model_exclude_none=True)
+    def check_relationships(
+        body: RelationshipChecksRequest, catalogs: RuntimeCatalogs = Depends(runtime_catalogs_dependency),
+    ) -> dict[str, Any]:
+        """Each relationship asked about with its standing, in the order asked.
+
+        The question to ask before recording several relationships at once. `permitted` is a direct
+        relationship of the ontology and `derived-storable` a derived one a model may store: a write
+        accepts both. `derived` is derived and not stored, and `refused` is one the ontology does not
+        have: a write refuses both, and the answer names what a model may store between the two types
+        instead (`permitted`). A derived relationship names the chains of direct relationships it
+        follows from (`routes`, with `more_routes` counting any beyond those named). A name that is no
+        type of the ontology is listed under `unknown`.
+
+        A read: nothing is written, and the answer is the same for every repository.
+        """
+        return {"relationships": relationship_checks(
+            catalogs.connections, catalogs.ontology.all_entity_type_names(),
+            catalogs.ontology.all_connection_type_names(), asked(body.relationships),
+        )}
 
     @router.get("/api/write-help", tags=[TAG_TAXONOMY], summary="Catalog of writable types",
         response_model=WriteHelpResponse)

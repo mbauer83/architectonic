@@ -190,6 +190,7 @@ DEPLOYMENT_REST_OPERATIONS: frozenset[str] = frozenset({
 #: Write-shaped operations that mutate nothing: previews, plans, query execution/exports, and
 #: non-persistent identifier minting.
 NON_MUTATING_REST_OPERATIONS: frozenset[str] = frozenset({
+    "connections_check_relationships",
     "connections_list_connections_among",
     "access_preview_policy_set",
     "candidates_check_candidates",

@@ -4738,6 +4738,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ontology/relationship-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Where each of a list of relationships stands in the ontology
+         * @description Each relationship asked about with its standing, in the order asked.
+         *
+         *     The question to ask before recording several relationships at once. `permitted` is a direct
+         *     relationship of the ontology and `derived-storable` a derived one a model may store: a write
+         *     accepts both. `derived` is derived and not stored, and `refused` is one the ontology does not
+         *     have: a write refuses both, and the answer names what a model may store between the two types
+         *     instead (`permitted`). A derived relationship names the chains of direct relationships it
+         *     follows from (`routes`, with `more_routes` counting any beyond those named). A name that is no
+         *     type of the ontology is listed under `unknown`.
+         *
+         *     A read: nothing is written, and the answer is the same for every repository.
+         */
+        post: operations["connections_check_relationships"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/promote/execute": {
         parameters: {
             query?: never;
@@ -9674,6 +9704,27 @@ export interface components {
             target_id: string;
             /** Target Name */
             target_name: string;
+        };
+        /**
+         * CheckedRelationship
+         * @description One relationship to check, by its types.
+         */
+        CheckedRelationship: {
+            /**
+             * Connection Type
+             * @description The connection type, e.g. archimate-serving.
+             */
+            connection_type: string;
+            /**
+             * Source Type
+             * @description The entity type it runs from.
+             */
+            source_type: string;
+            /**
+             * Target Type
+             * @description The entity type it runs to.
+             */
+            target_type: string;
         };
         /**
          * ClassificationLevelResponse
@@ -19290,6 +19341,50 @@ export interface components {
             notations: {
                 [key: string]: components["schemas"]["RelationNotation"];
             };
+        };
+        /**
+         * RelationshipCheckResponse
+         * @description Where one relationship stands in the ontology.
+         */
+        RelationshipCheckResponse: {
+            /** Connection Type */
+            connection_type: string;
+            /** More Routes */
+            more_routes?: number;
+            /** Permitted */
+            permitted?: string[];
+            /** Routes */
+            routes?: string[];
+            /** Source Type */
+            source_type: string;
+            /**
+             * Standing
+             * @enum {string}
+             */
+            standing: "permitted" | "derived-storable" | "derived" | "refused";
+            /** Target Type */
+            target_type: string;
+            /** Unknown */
+            unknown?: string[];
+        };
+        /**
+         * RelationshipChecksRequest
+         * @description The relationships to check, each by its types.
+         */
+        RelationshipChecksRequest: {
+            /**
+             * Relationships
+             * @description Relationships to check, each by its types; one standing each, in the order asked.
+             */
+            relationships: components["schemas"]["CheckedRelationship"][];
+        };
+        /**
+         * RelationshipChecksResponse
+         * @description Each relationship asked about with its standing, in the order asked.
+         */
+        RelationshipChecksResponse: {
+            /** Relationships */
+            relationships: components["schemas"]["RelationshipCheckResponse"][];
         };
         /** RemoveConnectionEdit */
         RemoveConnectionEdit: {
@@ -40091,6 +40186,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OntologyPairResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    connections_check_relationships: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelationshipChecksRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelationshipChecksResponse"];
                 };
             };
             /** @description Request validation failed */

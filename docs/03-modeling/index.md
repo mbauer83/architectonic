@@ -120,6 +120,13 @@ alternatives alone. To ask before writing, `artifact_authoring_guidance` with a 
 and a `target` type, or `GET /api/ontology/pairs`, answers under `derivation` which relationship types are
 direct and which are derived, each derived one with whether it may be stored and its routes.
 
+To ask about several relationships at once, pass them as `check` to `artifact_authoring_guidance`, or
+post them as `relationships` to `POST /api/ontology/relationship-checks`. Each is named by its source
+type, connection type and target type, and each is answered with one standing: `permitted` for a direct
+relationship, `derived-storable` for a derived one a model may store, `derived` for a derived one it may
+not, and `refused` for one ArchiMate does not have between the two types. A relationship a model may
+not store comes with what it may store instead, and a derived one with the routes it follows from.
+
 ---
 
 *Next: [Projects & grouping →](projects-and-grouping.md)*

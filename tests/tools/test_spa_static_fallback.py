@@ -148,6 +148,7 @@ def test_the_backend_mounts_the_gui_whether_or_not_it_is_built() -> None:
     ("method", "path", "allowed"),
     [
         ("GET", "/api/connections/among", {"POST"}),
+        ("GET", "/api/ontology/relationship-checks", {"POST"}),
         ("PUT", "/api/connections", {"GET", "POST"}),
     ],
 )

@@ -8,8 +8,11 @@ second place, and a term added to a module and not mirrored would fail its own r
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import ConfigDict, Field
 
+from src.infrastructure.relationship_check_wire import RELATIONSHIPS_PER_CHECK, CheckedRelationship
 from src.infrastructure.rest.contracts.document_tables import DocumentTableDeclaration
 from src.infrastructure.rest.contracts.wire_nulls import NullsOmitted
 from src.infrastructure.rest.contracts.wire_shape import Closed
@@ -209,6 +212,40 @@ class OntologyPairResponse(Closed):
     #: Every relationship type the ontology knows between the pair, by whether it is direct or derived.
     #: ``connection_types`` is what a model may store: the direct ones and the storable derived ones.
     derivation: PairDerivationResponse
+
+
+class RelationshipChecksRequest(Closed):
+    """The relationships to check, each by its types."""
+
+    relationships: list[CheckedRelationship] = Field(
+        min_length=1, max_length=RELATIONSHIPS_PER_CHECK,
+        description="Relationships to check, each by its types; one standing each, in the order asked.",
+    )
+
+
+class RelationshipCheckResponse(NullsOmitted):
+    """Where one relationship stands in the ontology."""
+
+    source_type: str
+    connection_type: str
+    target_type: str
+    #: ``permitted`` is a direct relationship; ``derived-storable`` a derived one a model may store;
+    #: ``derived`` a derived one it may not; ``refused`` one the ontology does not have.
+    standing: Literal["permitted", "derived-storable", "derived", "refused"]
+    #: The names asked about that are no type of the ontology. Present only on such a refusal.
+    unknown: list[str] | None = None
+    #: The chains of direct relationships a derived one follows from, shortest first.
+    routes: list[str] | None = None
+    #: How many further chains there are beyond those named.
+    more_routes: int | None = None
+    #: What a model may store between the two types instead, where it may not store this one.
+    permitted: list[str] | None = None
+
+
+class RelationshipChecksResponse(NullsOmitted):
+    """Each relationship asked about with its standing, in the order asked."""
+
+    relationships: list[RelationshipCheckResponse]
 
 
 class ClassificationLevelResponse(Closed):

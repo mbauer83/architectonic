@@ -76,6 +76,7 @@ OPERATIONS = (
     Operation("taxonomy_read_classification_levels", "read", r.deployment, cost="light"),
     Operation("taxonomy_read_element_appearance", "read", r.deployment, cost="light"),
     Operation("connections_read_ontology_pair", "read", r.deployment, cost="light"),
+    Operation("connections_check_relationships", "read", r.deployment, cost="light"),
     Operation("connections_read_relation_notations", "read", r.deployment, cost="light"),
     Operation("entities_allocate_identifiers", "read", r.deployment, cost="light"),
     Operation("events_stream_events", "read", r.deployment, cost="light"),
