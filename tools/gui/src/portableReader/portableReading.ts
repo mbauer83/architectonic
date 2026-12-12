@@ -71,7 +71,9 @@ const readingOf = (data: Raw): ReadingOffer | null => {
   if (!('reading' in data)) return ALONG_STATED
   const raw = data.reading
   if (!isRaw(raw)) return null
-  const follows = Array.isArray(raw.follows) ? raw.follows.filter((one): one is string => typeof one === 'string') : null
+  const follows = Array.isArray(raw.follows)
+    ? raw.follows.filter((one): one is string => typeof one === 'string')
+    : null
   return { reach: text(raw.reach), flow: raw.flow === true, follows }
 }
 

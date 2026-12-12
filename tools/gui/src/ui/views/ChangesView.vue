@@ -99,9 +99,7 @@ const rebase = (change: ChangeSummary) => {
       const first = report.changes[0]
       rebased.value = {
         ...rebased.value,
-        [change.artifact_id]: first
-          ? rebaseOutcomeMessage(first.outcome, first.reason)
-          : report.summary,
+        [change.artifact_id]: first ? rebaseOutcomeMessage(first.outcome, first.reason) : report.summary,
       }
       load()
     })

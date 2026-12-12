@@ -5,7 +5,8 @@
  * the only script the file's policy lets run. It reads the file's data, finds the picture's elements by the
  * map the diagram page uses (`resolveElementMap`), and then does what the page's reader does: a selection
  * dims what it does not reach along what the page's reading of the type follows (`reachOf`, `paintReading`),
- * the reach is set each way, flow is shown where the type offers it, and the keyboard reads the picture as the page's does (`readingKeyboard`).
+ * the reach is set each way, flow is shown where the type offers it, and the keyboard reads the picture as the
+ * page's does (`readingKeyboard`).
  *
  * It reaches nothing outside the file, and writes stored text only as text.
  */

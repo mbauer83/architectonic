@@ -66,7 +66,9 @@ const _standingSentence = (clone: string, standing: UpstreamStanding | null): st
   if (standing === null || (standing.ahead === 0 && standing.behind === 0)) return []
   const ahead = standing.ahead > 0 ? `${standing.ahead} commit(s) ahead of ${standing.upstream}, not published` : null
   const behind =
-    standing.behind > 0 ? (ahead ? `${standing.behind} behind it` : `${standing.behind} commit(s) behind ${standing.upstream}`) : null
+    standing.behind > 0
+      ? (ahead ? `${standing.behind} behind it` : `${standing.behind} commit(s) behind ${standing.upstream}`)
+      : null
   return [`${clone} clone: ${[ahead, behind].filter(Boolean).join('; ')}.`]
 }
 

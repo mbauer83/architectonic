@@ -3,7 +3,8 @@
  *
  * The file states the relations its diagram's type says the picture draws (`PortableContents`). On most
  * pictures the reach walks what the diagram page walks (`pictureReadingOf`). A type whose portable picture
- * draws them another way declares how they are read off it, the way it declares its element map (`registerElementMap`): the reader asks, and never decides
+ * draws them another way declares how they are read off it, the way it declares its element map
+ * (`registerElementMap`): the reader asks, and never decides
  * by the spelling of a type's name. Which types the reader is built with is `portableTypes`' to say.
  */
 import type { ReadingRelation } from '../domain/diagramReading'

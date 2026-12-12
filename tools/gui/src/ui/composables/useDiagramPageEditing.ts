@@ -34,7 +34,9 @@ export function useDiagramPageEditing(parts: {
   structureEditor: Readonly<Ref<EditSession | null>>
   router: Router
   frame: () => unknown
-}): { editing: ComputedRef<boolean>; inEditMode: ComputedRef<boolean>; enterEdit: () => void; editSession: () => EditSession } {
+}): {
+  editing: ComputedRef<boolean>; inEditMode: ComputedRef<boolean>; enterEdit: () => void; editSession: () => EditSession
+} {
   const { edit, structureCanvas, structureEditor, router } = parts
   const editing = computed(() => edit.active.value)
   const inEditMode = computed(() => editing.value || structureCanvas.active.value)
