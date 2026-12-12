@@ -26,6 +26,7 @@ from src.config.viewpoints_settings import (
     viewpoints_execution_timeout_seconds,
     viewpoints_legibility_budget,
 )
+from src.diagram_types.archimate._rendering_options import AUTOMATIC, TYPE_BOXES
 from src.domain.relationships.relationship_reachability import DerivationLimitError, is_derived_connection_id
 from src.domain.viewpoints.viewpoint_binding_evaluation import BindingCardinalityError
 from src.domain.viewpoints.viewpoints import PresentationSpec, TargetKind
@@ -63,6 +64,11 @@ router.include_router(projection_router)
 # Fixed notation for unpersisted diagram previews. Styling overlays are applied by the
 # client to the returned SVG, so this endpoint returns unstyled notation only.
 _AD_HOC_DIAGRAM_TYPE = "archimate-layered"
+# A viewpoint's diagram is generated, never authored, so nobody can switch its type boxes on: it states them.
+# An ArchiMate diagram stating nothing draws no type box since that became its author's switch, and without
+# them a whole-layer viewpoint lost the boxes its elements were drawn in, and the motivation viewpoint's
+# picture could not be laid out at all.
+_AD_HOC_RENDERING_OPTIONS = {TYPE_BOXES: AUTOMATIC}
 
 
 def _effective_presentation(
@@ -283,6 +289,7 @@ def execute_viewpoint_diagram(
         diagram_type=_AD_HOC_DIAGRAM_TYPE,
         repo_root=repo_root,
         label_attribute=_presentation_label_attribute(_effective_presentation(slug, parsed_presentation, catalogs)),
+        rendering_options=_AD_HOC_RENDERING_OPTIONS,
     )
     svg, render_warnings = render_puml_svg(puml, repo_root, _AD_HOC_DIAGRAM_TYPE)
     # The rendered SVG's node/edge ids are PlantUML aliases (`normalize_puml_alias`'d from

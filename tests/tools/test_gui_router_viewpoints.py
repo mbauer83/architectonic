@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+from collections.abc import Mapping
 from pathlib import Path
 
 import pytest
@@ -357,6 +358,23 @@ class TestExportCsv:
 class TestExecuteDiagram:
     """The GUI-only unpersisted ArchiMate diagram rendering route."""
 
+    def test_draws_a_type_box_round_two_elements_of_one_type(self, populated_root: Path, client) -> None:
+        """A viewpoint's diagram is generated, so no author can switch its type boxes on: it draws them.
+
+        Regression: once an ArchiMate diagram stating no box switch drew no type box, this route stated none,
+        and the motivation viewpoint over the self-model lost its type boxes and could not be laid out at all.
+        """
+        second = "APC@1000000042.EntSc2.viewpoint-exec-second"
+        text = _entity_md(second, "Second Entity").replace("alias: APC_test", "alias: APC_test2")
+        _write(populated_root / "model" / "application" / "application-component" / f"{second}.md", text)
+        shared_artifact_index([populated_root]).refresh()
+
+        body = client.post("/api/viewpoints/execute-diagram", json={"query": {}}).json()
+
+        assert set(body["entity_aliases"]) == {ENT_ID, second}
+        assert body["svg"] is not None, body["warnings"]
+        assert "Application Components" in body["svg"]
+
     def test_renders_known_slug_to_svg(self, client) -> None:
         resp = client.post("/api/viewpoints/execute-diagram", json={"slug": "exec-test"})
         assert resp.status_code == 200
@@ -479,6 +497,7 @@ class TestExecuteDiagram:
             diagram_type: str,
             repo_root: Path,
             label_attribute: str | None = None,
+            rendering_options: Mapping[str, object] | None = None,
         ) -> str:
             captured["connections"] = connections
             return "@startuml\n@enduml\n"
