@@ -40,6 +40,12 @@ from src.infrastructure.bootstrap.asset_download import download_bytes, download
 # without re-opening that decision.
 
 PLANTUML_VERSION = "1.2026.3"
+#: The upstream release the pinned jar was built from.
+PLANTUML_RELEASE_URL = f"https://github.com/plantuml/plantuml/releases/tag/v{PLANTUML_VERSION}"
+#: The source archive of that release's tag, and its SHA-256: the corresponding source the release workflow
+#: attaches to each release beside the image that carries the jar (`image_source_bundle`).
+PLANTUML_SOURCE_URL = f"https://github.com/plantuml/plantuml/archive/refs/tags/v{PLANTUML_VERSION}.tar.gz"
+PLANTUML_SOURCE_SHA256 = "ba6f9ea18beceed86080205df4e2e0ea96ed11831eb2fd51b03b050aebd66720"
 
 _MAVEN_BASE = "https://repo1.maven.org/maven2/net/sourceforge/plantuml/plantuml"
 _GITHUB_API_LATEST = "https://api.github.com/repos/plantuml/plantuml/releases/latest"

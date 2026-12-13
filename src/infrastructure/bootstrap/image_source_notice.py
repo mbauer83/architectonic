@@ -7,6 +7,8 @@ where the corresponding source is. This writes that statement into the image at 
 used: the Graphviz release and digest `get-diagram-runtime` pins and verifies, the PlantUML version
 `get-plantuml` pins, the Debian package the runtime's Java was cut from (recorded in the builder stage, where
 that package is installed), and the source package and version of every Debian package the runtime stage holds.
+The statement also names the release asset that carries a copy of every one of those sources
+(`image_source_bundle` assembles it from the same reading, `read_image_sources`).
 
     python -m src.infrastructure.bootstrap.image_source_notice jdk-origin --output /opt/java/DEBIAN-SOURCE
     python -m src.infrastructure.bootstrap.image_source_notice write --jdk-origin /opt/java/DEBIAN-SOURCE \\
@@ -25,12 +27,20 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import quote
 
+from src.application.software_update.release import image_source_asset_name
 from src.infrastructure.bootstrap.get_diagram_runtime import (
+    GRAPHVIZ_RELEASE_URL,
     GRAPHVIZ_TAR_XZ_SHA256,
     GRAPHVIZ_TAR_XZ_URL,
     GRAPHVIZ_VERSION,
 )
-from src.infrastructure.bootstrap.get_plantuml import PLANTUML_VERSION
+from src.infrastructure.bootstrap.get_plantuml import (
+    PLANTUML_RELEASE_URL,
+    PLANTUML_SOURCE_SHA256,
+    PLANTUML_SOURCE_URL,
+    PLANTUML_VERSION,
+)
+from src.infrastructure.product_version import product_version
 
 #: Where `dpkg-query` is asked for each installed package's source package and version, one per line.
 DPKG_SOURCE_FORMAT = "${source:Package}\t${source:Version}\n"
@@ -49,6 +59,19 @@ class DebianSource:
         return f"https://snapshot.debian.org/package/{quote(self.package)}/{quote(self.version, safe='')}/"
 
 
+@dataclass(frozen=True)
+class ImageSources:
+    """The Debian sources of an image: the package its Java runtime was cut from, and those of its runtime stage."""
+
+    jdk: DebianSource
+    runtime: tuple[DebianSource, ...]
+
+    @property
+    def debian(self) -> list[DebianSource]:
+        """Every Debian source package the image carries a build of, once each, sorted."""
+        return sorted({self.jdk, *self.runtime})
+
+
 def parse_sources(listing: str) -> list[DebianSource]:
     """The distinct source packages in *listing*, `dpkg-query` output in `DPKG_SOURCE_FORMAT`, sorted."""
     sources = set()
@@ -64,8 +87,9 @@ def format_sources(sources: Iterable[DebianSource]) -> str:
     return "".join(f"{one.package}\t{one.version}\n" for one in sources)
 
 
-def render(*, jdk: DebianSource, debian: Iterable[DebianSource]) -> str:
-    """The statement, for a runtime cut from *jdk* in an image holding the Debian packages built from *debian*."""
+def render(sources: ImageSources, *, version: str) -> str:
+    """The statement for an image of product *version* holding *sources*."""
+    asset = image_source_asset_name(version)
     lines = [
         "# Corresponding source",
         "",
@@ -73,11 +97,25 @@ def render(*, jdk: DebianSource, debian: Iterable[DebianSource]) -> str:
         "built from. `THIRD-PARTY-NOTICES.md` states each component's licence terms, and the licence texts are "
         "in `licenses/texts/`. This file was written when the image was built.",
         "",
+        "## A copy with each release",
+        "",
+        f"The project publishes an image only together with a copy of every source named below. It is the asset "
+        f"`{asset}` of the GitHub release `v{version}`, in the repository the image's "
+        "`org.opencontainers.image.source` label names. It holds this file, Debian's source packages as the "
+        "archive serves them (each `.dsc` signed by its maintainer, with the archives it lists), and the Graphviz "
+        "and PlantUML source archives as their upstreams publish them. The Dockerfile that built the image is in "
+        f"that repository at the tag `v{version}`.",
+        "",
+        "To check the copy: the release's `SHA256SUMS` states its digest, and `gh attestation verify` checks the "
+        "build-provenance attestation the release carries for it. Inside it, `dscverify` checks each `.dsc` "
+        "against Debian's keyrings, the `.dsc` states the digest of every archive it lists, and the Graphviz "
+        "and PlantUML archives have the digests given below.",
+        "",
         f"## Graphviz {GRAPHVIZ_VERSION} (EPL-1.0)",
         "",
         "Built during the image build from the upstream release source:",
         "",
-        f"- release: https://gitlab.com/graphviz/graphviz/-/releases/{GRAPHVIZ_VERSION}",
+        f"- release: {GRAPHVIZ_RELEASE_URL}",
         f"- source archive: {GRAPHVIZ_TAR_XZ_URL}",
         f"- SHA-256 of that archive, verified by the build: `{GRAPHVIZ_TAR_XZ_SHA256}`",
         "",
@@ -85,13 +123,15 @@ def render(*, jdk: DebianSource, debian: Iterable[DebianSource]) -> str:
         "",
         "Cut by `jlink` from the JDK of the Debian package below, keeping the modules PlantUML uses:",
         "",
-        f"- {jdk.package} {jdk.version}: {jdk.url}",
+        f"- {sources.jdk.package} {sources.jdk.version}: {sources.jdk.url}",
         "",
         f"## PlantUML {PLANTUML_VERSION} (GPL-3.0-or-later)",
         "",
         "The jar published to Maven Central for this release:",
         "",
-        f"- source: https://github.com/plantuml/plantuml/releases/tag/v{PLANTUML_VERSION}",
+        f"- release: {PLANTUML_RELEASE_URL}",
+        f"- source archive of its tag: {PLANTUML_SOURCE_URL}",
+        f"- SHA-256 of that archive: `{PLANTUML_SOURCE_SHA256}`",
         "",
         "## Debian packages",
         "",
@@ -101,8 +141,20 @@ def render(*, jdk: DebianSource, debian: Iterable[DebianSource]) -> str:
         "| Source package | Version | Source |",
         "|---|---|---|",
     ]
-    lines.extend(f"| {one.package} | {one.version} | {one.url} |" for one in sorted(set(debian)))
+    lines.extend(f"| {one.package} | {one.version} | {one.url} |" for one in sources.debian)
     return "\n".join(lines) + "\n"
+
+
+def read_image_sources(jdk_origin: Path) -> ImageSources:  # pragma: no cover — reads the image's package database
+    """The sources of the image this runs in: *jdk_origin*, as `jdk-origin` recorded it, and the installed packages.
+
+    The one reading of what an image carries a build of. The statement is written from it, and the release's copy
+    of the sources is assembled and checked against it.
+    """
+    jdk = parse_sources(jdk_origin.read_text(encoding="utf-8"))
+    if len(jdk) != 1:
+        raise SystemExit(f"{jdk_origin} names {len(jdk)} source packages, not one")
+    return ImageSources(jdk=jdk[0], runtime=tuple(_dpkg_sources()))
 
 
 def _dpkg_sources(*packages: str) -> list[DebianSource]:  # pragma: no cover — subprocess dpkg-query
@@ -138,10 +190,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover — reads th
         recorded = _dpkg_sources(_package_owning(Path(jlink)))
         args.output.write_text(format_sources(recorded), encoding="utf-8")
         return 0
-    jdk = parse_sources(args.jdk_origin.read_text(encoding="utf-8"))
-    if len(jdk) != 1:
-        parser.error(f"{args.jdk_origin} names {len(jdk)} source packages, not one")
-    args.output.write_text(render(jdk=jdk[0], debian=_dpkg_sources()), encoding="utf-8")
+    args.output.write_text(render(read_image_sources(args.jdk_origin), version=product_version()), encoding="utf-8")
     return 0
 
 

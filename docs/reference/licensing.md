@@ -31,6 +31,34 @@ of every third-party binary in it: the Graphviz release and the SHA-256 of its s
 Debian package the Java runtime was cut from, the PlantUML release, and the source package and version
 of every Debian package installed.
 
+### The source of each release's image
+
+Each GitHub release carries a copy of all of that source, as the asset
+`architectonic-image-source-<version>.tar`. The release workflow assembles it from the image it is about
+to publish and pushes the image only after the release holds it. It contains:
+
+- `debian/`: every Debian source package the image carries a build of, at the installed version, as
+  Debian's archive serves it: the `.dsc`, signed by its maintainer, and the archives it lists;
+- `graphviz/` and `plantuml/`: the Graphviz release source and the source archive of the PlantUML
+  release tag, as their upstreams publish them;
+- `CORRESPONDING-SOURCE.md`, the image's own statement; `sources.tsv`, the source packages it was
+  assembled against; and a `README.md`.
+
+The Dockerfile that built the image, with the steps that build Graphviz and cut the Java runtime, is in
+the repository at the release's tag.
+
+To check a copy:
+
+1. `sha256sum --check --ignore-missing SHA256SUMS` beside the downloaded asset, and
+   `gh attestation verify architectonic-image-source-<version>.tar --repo <owner>/<repository>` for the
+   build-provenance attestation the release makes for each of its assets.
+2. Inside it, `dscverify` (from Debian's `devscripts`) checks each `.dsc` against Debian's keyrings;
+   each `.dsc` states the SHA-256 of every archive it lists; the Graphviz and PlantUML archives have the
+   digests `CORRESPONDING-SOURCE.md` gives.
+3. In a checkout of the release's tag,
+   `uv run python -m src.infrastructure.bootstrap.image_source_bundle verify architectonic-image-source-<version>.tar`
+   does the digest and completeness checks of step 2 at once, except the signatures.
+
 The authoritative, generated list is [`THIRD-PARTY-NOTICES.md`](../../THIRD-PARTY-NOTICES.md) at the
 repository root (shipped in the wheel and in the image). It states what a build assembles, under what
 terms, where the published image says each copyleft component's source is, and why none of it reaches
@@ -55,7 +83,10 @@ of the copyleft licence texts are in [`licenses/texts/`](../../licenses/texts/).
 
 You then convey those binaries, as the project does with its own image. The Dockerfile writes
 `licenses/CORRESPONDING-SOURCE.md` into every image it builds, so an unmodified build carries the same
-statement for the versions it assembled. It needs more than that if you **modify** one of the copyleft
+statement for the versions it assembled. To carry the source itself beside your image, as the project's
+releases do, run
+`python -m src.infrastructure.bootstrap.image_source_bundle produce --output /out` as root inside it, with a
+directory of yours mounted at `/out`. It needs more than that if you **modify** one of the copyleft
 components, or **compile against** one instead of invoking it: the corresponding source is then yours
 to supply. Leave them unmodified, pin the base image by digest, and keep the notices file and
 `licenses/` in the image. The notices file's closing section covers this per licence family.

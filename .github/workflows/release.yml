@@ -1,7 +1,9 @@
 name: Release
 
 # Runs when a release tag is pushed. It publishes what `arch-update` verifies and installs: the built
-# GUI bundle, a `SHA256SUMS` over every asset, and a build-provenance attestation for each. The tag's
+# GUI bundle, a `SHA256SUMS` over every asset, and a build-provenance attestation for each. Beside them
+# it attaches the corresponding source of the image it publishes, and it pushes the image only after
+# the release holds that source. The tag's
 # version must equal the project's, and the release notes are the changelog detail file the
 # changelog gate already requires for every shipped version — so a release cannot reach the publish
 # step without one. It publishes only from a commit whose CI passed: the run `main`'s push already made
@@ -94,6 +96,30 @@ jobs:
           test -f "changelog-assets/${project_version}-detail.md" || { echo "no changelog-assets/${project_version}-detail.md" >&2; exit 1; }
           echo "version=$project_version" >> "$GITHUB_OUTPUT"
 
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the image this release publishes
+        # The same build `publish-deployment` pushes, from the same clean checkout: before anything below
+        # writes into the tree. Its layers go to the Actions cache, which that job builds from, so the
+        # image it pushes is this one; it checks that before tagging it.
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: architectonic:release
+          provenance: false
+          cache-to: type=gha,mode=max,scope=release-image
+
+      - name: Collect the image's corresponding source
+        # Inside the image: every Debian source package it carries a build of, fetched through apt and so
+        # checked against the archive's signed index, and the Graphviz and PlantUML sources against their
+        # pinned digests. It fails unless the bundle is complete against the image's own package list.
+        run: |
+          mkdir -p release
+          docker run --rm --user root --entrypoint python --volume "$PWD/release:/release" architectonic:release \
+            -m src.infrastructure.bootstrap.image_source_bundle produce --output /release
+
       - name: Set up Python (.python-version)
         uses: actions/setup-python@v6
         with:
@@ -127,9 +153,8 @@ jobs:
         id: assets
         run: |
           version="${{ steps.version.outputs.version }}"
-          mkdir -p release
           tar -C tools/gui -czf "release/architectonic-gui-${version}.tar.gz" dist
-          (cd release && sha256sum "architectonic-gui-${version}.tar.gz" > SHA256SUMS)
+          (cd release && sha256sum "architectonic-gui-${version}.tar.gz" "architectonic-image-source-${version}.tar" > SHA256SUMS)
           cat release/SHA256SUMS
 
       - name: Attest build provenance
@@ -137,6 +162,7 @@ jobs:
         with:
           subject-path: |
             release/architectonic-gui-${{ steps.version.outputs.version }}.tar.gz
+            release/architectonic-image-source-${{ steps.version.outputs.version }}.tar
             release/SHA256SUMS
 
       - name: Create the GitHub release
@@ -149,10 +175,12 @@ jobs:
             --title "$version" \
             --notes-file "changelog-assets/${version}-detail.md" \
             "release/architectonic-gui-${version}.tar.gz" \
+            "release/architectonic-image-source-${version}.tar" \
             release/SHA256SUMS
 
   publish-deployment:
     name: Publish the signed image and Helm chart
+    # Needs `publish`, so nothing is pushed until the release holds the image's corresponding source.
     needs: publish
     runs-on: ubuntu-latest
     permissions:
@@ -192,6 +220,23 @@ jobs:
           outputs: type=image,name=${{ steps.registry.outputs.image }},push-by-digest=true,name-canonical=true,push=true
           sbom: true
           provenance: mode=max
+          cache-from: type=gha,scope=release-image
+
+      - name: The pushed image is the one whose source the release carries
+        # Pushed by digest only, so nothing names it yet. Its statement of its sources must be the one in
+        # the release's source bundle; otherwise it is never tagged, signed or charted.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ${{ steps.registry.outputs.image }}
+          DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          asset="architectonic-image-source-${VERSION}.tar"
+          dir="$RUNNER_TEMP/image-source"
+          gh release download "$GITHUB_REF_NAME" --pattern "$asset" --pattern SHA256SUMS --dir "$dir"
+          (cd "$dir" && sha256sum --check --ignore-missing --strict SHA256SUMS)
+          tar -xOf "$dir/$asset" "${asset%.tar}/CORRESPONDING-SOURCE.md" > "$dir/released.md"
+          docker run --rm --entrypoint cat "$IMAGE@$DIGEST" /app/licenses/CORRESPONDING-SOURCE.md > "$dir/pushed.md"
+          cmp "$dir/released.md" "$dir/pushed.md"
 
       - uses: sigstore/cosign-installer@v4.1.0
 

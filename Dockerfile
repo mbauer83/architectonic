@@ -144,7 +144,8 @@ COPY licenses/texts/ /app/licenses/texts/
 COPY src/ /app/src/
 # Where the source of each of those binaries is, written from what this build used: the Graphviz
 # release and digest, the Debian package the Java runtime was cut from, the PlantUML release, and
-# the source package of every Debian package installed above.
+# the source package of every Debian package installed above. It also names the release asset that
+# carries a copy of all of it, which `image_source_bundle produce`, run in this image, assembles.
 RUN python -m src.infrastructure.bootstrap.image_source_notice write --jdk-origin /opt/java/DEBIAN-SOURCE \
         --output /app/licenses/CORRESPONDING-SOURCE.md
 COPY config/ /app/config/

@@ -1,6 +1,6 @@
 {
   "ecosystem": "native",
-  "description": "System / native runtime components bundled in or invoked by the Docker image (Debian trixie apt packages, Graphviz built from its upstream source, the PlantUML jar, the base image), plus the model weights a deployment acquires. Hand-curated; the license gate does not introspect apt/OCI layers or model assets, so this file is the reviewed source of truth for their obligations. The project publishes the built image, and source_url is the corresponding-source pointer for each copyleft component; the image itself carries the exact versions in licenses/CORRESPONDING-SOURCE.md, written when it is built.",
+  "description": "System / native runtime components bundled in or invoked by the Docker image (Debian trixie apt packages, Graphviz built from its upstream source, the PlantUML jar, the base image), plus the model weights a deployment acquires. Hand-curated; the license gate does not introspect apt/OCI layers or model assets, so this file is the reviewed source of truth for their obligations. The project publishes the built image, and each release carries a copy of the source of every third-party binary in it, as the release's image-source asset. source_url is each component's upstream; for PlantUML and Graphviz it is the pinned release, which the code that fetches them states and generate_notices.py fills in. The image carries the exact versions in licenses/CORRESPONDING-SOURCE.md, written when it is built.",
   "count": 12,
   "components": [
     {
@@ -9,8 +9,7 @@
       "license": "GPL-3.0-or-later",
       "bucket": "review",
       "exposure": "fetched from Maven Central at build time by `get-plantuml` (unmodified jar, not in this repo); present in a built image; invoked arm's-length (java -jar)",
-      "source_url": "https://github.com/plantuml/plantuml/releases/tag/v1.2026.3",
-      "obligation": "The project's published image conveys the jar, unmodified, so GPLv3 §6 applies to the project for that image. §6(d) permits object code offered from a network server to point to the Corresponding Source on a server another party operates, provided clear directions sit beside the object code and the source stays available: `licenses/CORRESPONDING-SOURCE.md` in the image is those directions, naming the upstream release tag. The GPL does not reach this project's own code: PlantUML runs as a separate process (java -jar), so no combined work is formed, and §5's aggregate paragraph covers an image holding the jar beside MIT-licensed code. The repository does not contain the jar; a build elsewhere downloads it from Maven Central.",
+      "obligation": "The project's published image conveys the jar, unmodified, so GPLv3 §6 applies to the project for that image. Each release carries the source archive of the PlantUML release tag, at the SHA-256 `get-plantuml` pins, in its image-source asset, and `licenses/CORRESPONDING-SOURCE.md` in the image names that asset and the upstream release. The GPL does not reach this project's own code: PlantUML runs as a separate process (java -jar), so no combined work is formed, and §5's aggregate paragraph covers an image holding the jar beside MIT-licensed code. The repository does not contain the jar; a build elsewhere downloads it from Maven Central.",
       "license_text": "licenses/texts/GPL-3.0-or-later.txt"
     },
     {
@@ -20,7 +19,7 @@
       "bucket": "allow",
       "exposure": "apt-fetched from Debian at build time into the builder stage, where jlink cuts a runtime holding only the modules the PlantUML jar uses (unmodified class libraries and JVM, fewer of them); that runtime is present in a built image under /opt/java and runs the PlantUML jar",
       "source_url": "https://openjdk.org/ + Debian: apt-get source openjdk-21",
-      "obligation": "The project's published image conveys this runtime: jlink output of the Debian JDK, with unmodified class libraries and JVM and some modules left out. GPLv2 §3 therefore applies to the project for that image. `licenses/CORRESPONDING-SOURCE.md` in the image names the Debian source package and version the runtime was cut from, which Debian keeps at snapshot.debian.org. The Classpath Exception is not what permits running programs on the JRE — GPLv2 §0 leaves running unrestricted — it permits linking independent modules against the class libraries; nothing here links, `java` runs as a separate process. A build elsewhere fetches the JDK from Debian.",
+      "obligation": "The project's published image conveys this runtime: jlink output of the Debian JDK, with unmodified class libraries and JVM and some modules left out. GPLv2 §3 therefore applies to the project for that image. Each release carries the Debian source package the runtime was cut from, as Debian's archive serves it, in its image-source asset, and `licenses/CORRESPONDING-SOURCE.md` in the image names that package, its version and the asset. The Classpath Exception is not what permits running programs on the JRE — GPLv2 §0 leaves running unrestricted — it permits linking independent modules against the class libraries; nothing here links, `java` runs as a separate process. A build elsewhere fetches the JDK from Debian.",
       "license_text": "licenses/texts/GPL-2.0-only.txt + licenses/texts/Classpath-exception-2.0.txt"
     },
     {
@@ -29,8 +28,7 @@
       "license": "EPL-1.0",
       "bucket": "allow",
       "exposure": "built at image build time from the upstream release source, at the version and SHA-256 `get-diagram-runtime` pins; present in a built image under /app/tools/graphviz; invoked by PlantUML (shells out to dot); unmodified",
-      "source_url": "https://gitlab.com/graphviz/graphviz/-/releases/14.1.5",
-      "obligation": "Built unmodified from the upstream release source in the image build, and the project's published image conveys the object code. EPL-1.0 §3 permits that under the EPL's own terms when the distribution states that the source is available and how to obtain it: `licenses/CORRESPONDING-SOURCE.md` in the image names the upstream release, its source archive and the SHA-256 the build verified, and licenses/texts/EPL-1.0.txt is in the image. EPL-1.0 is weak copyleft scoped per Contribution, not per file. Graphviz is used unmodified and invoked as a separate process, so this project contributes nothing under the EPL and no project source becomes EPL.",
+      "obligation": "Built unmodified from the upstream release source in the image build, and the project's published image conveys the object code. EPL-1.0 §3 permits that under the EPL's own terms when the distribution states that the source is available and how to obtain it. Each release carries the Graphviz source archive, at the SHA-256 the build verified, in its image-source asset; `licenses/CORRESPONDING-SOURCE.md` in the image names that asset, the upstream release and the digest, and licenses/texts/EPL-1.0.txt is in the image. EPL-1.0 is weak copyleft scoped per Contribution, not per file. Graphviz is used unmodified and invoked as a separate process, so this project contributes nothing under the EPL and no project source becomes EPL.",
       "license_text": "licenses/texts/EPL-1.0.txt"
     },
     {
@@ -40,7 +38,7 @@
       "bucket": "review",
       "exposure": "apt-fetched from Debian at build time; present in a built image; invoked arm's-length (separate process) for repository sync",
       "source_url": "https://git-scm.com/ + Debian: apt-get source git",
-      "obligation": "The project's published image conveys the binary, unmodified from Debian, so GPLv2 §3 applies to the project for that image; `licenses/CORRESPONDING-SOURCE.md` in the image names its Debian source package and version. git only ever runs as a separate process, with no linking into project code, so its GPL does not reach this project's own sources.",
+      "obligation": "The project's published image conveys the binary, unmodified from Debian, so GPLv2 §3 applies to the project for that image. Each release carries git's Debian source package, as the archive serves it, in its image-source asset, and `licenses/CORRESPONDING-SOURCE.md` in the image names its version and that asset. git only ever runs as a separate process, with no linking into project code, so its GPL does not reach this project's own sources.",
       "license_text": "licenses/texts/GPL-2.0-only.txt"
     },
     {
@@ -68,7 +66,7 @@
       "bucket": "allow",
       "exposure": "apt-fetched from Debian at build time; present in a built image (TLS trust store)",
       "source_url": "https://salsa.debian.org/debian/ca-certificates",
-      "obligation": "The project's published image conveys it, unmodified from Debian; `licenses/CORRESPONDING-SOURCE.md` in the image names its Debian source package and version. The Mozilla CA bundle is MPL-2.0 (file-level weak copyleft); the remaining certificates are public domain. Unmodified and not linked, so no project file becomes MPL-covered. MPL-2.0 §3.2 asks whoever conveys the Executable Form to say where its source is, which that statement does.",
+      "obligation": "The project's published image conveys it, unmodified from Debian. Each release carries its Debian source package in its image-source asset, and `licenses/CORRESPONDING-SOURCE.md` in the image names its version and that asset. The Mozilla CA bundle is MPL-2.0 (file-level weak copyleft); the remaining certificates are public domain. Unmodified and not linked, so no project file becomes MPL-covered. MPL-2.0 §3.2 asks whoever conveys the Executable Form to say where its source is, which that statement does.",
       "license_text": "licenses/texts/MPL-2.0.txt"
     },
     {

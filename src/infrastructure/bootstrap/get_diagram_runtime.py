@@ -23,6 +23,8 @@ GRAPHVIZ_VERSION = "14.1.5"
 #: still draws it, without what it failed on and saying so (`drawn_crash.RECOVERIES`); 2.42 and 2.43 crash on
 #: shapes 14 draws.
 GRAPHVIZ_MIN_VERSION = "2.49.0"
+#: The upstream release page of that version.
+GRAPHVIZ_RELEASE_URL = f"https://gitlab.com/graphviz/graphviz/-/releases/{GRAPHVIZ_VERSION}"
 GRAPHVIZ_TAR_XZ_URL = (
     "https://gitlab.com/api/v4/projects/4207231/packages/generic/"
     f"graphviz-releases/{GRAPHVIZ_VERSION}/graphviz-{GRAPHVIZ_VERSION}.tar.xz"

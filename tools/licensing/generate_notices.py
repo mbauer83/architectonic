@@ -16,11 +16,23 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from src.application.software_update.release import image_source_asset_name  # noqa: E402
+from src.infrastructure.bootstrap.get_diagram_runtime import GRAPHVIZ_RELEASE_URL  # noqa: E402
+from src.infrastructure.bootstrap.get_plantuml import PLANTUML_RELEASE_URL  # noqa: E402
+
 LICENSES_DIR = REPO_ROOT / "licenses"
 NOTICES_PATH = REPO_ROOT / "THIRD-PARTY-NOTICES.md"
+
+#: The upstream release of each native component whose version the code pins, stated where it is pinned. A
+#: `native.json` entry for one of these carries no `source_url` of its own.
+PINNED_SOURCE_URLS: dict[str, str] = {"PlantUML": PLANTUML_RELEASE_URL, "Graphviz": GRAPHVIZ_RELEASE_URL}
 
 # Corresponding-source pointers for non-native copyleft/weak-copyleft components
 # (native components carry their own source_url/obligation in native.json).
@@ -73,6 +85,11 @@ def missing_license_texts() -> list[str]:
     return sorted(set(missing))
 
 
+def native_source_url(component: dict) -> str:
+    """Where *component*'s source is: the pinned release the code states, or the register's own `source_url`."""
+    return PINNED_SOURCE_URLS.get(component["name"]) or component["source_url"]
+
+
 def _is_copyleft(license_text: str) -> bool:
     return any(m in license_text.lower() for m in _COPYLEFT_MARKERS)
 
@@ -112,11 +129,16 @@ def _render() -> str:
     lines.append("")
     lines.append(
         "**The project also publishes the built image, and that image conveys these binaries.** Each entry "
-        "below says what its licence asks of whoever conveys it. The image carries this file, the "
-        "licence texts under `licenses/texts/`, and `licenses/CORRESPONDING-SOURCE.md`, written when the image is "
-        "built, which names the exact source of each binary in it: the Graphviz release and the SHA-256 of its "
-        "source archive, the Debian package the Java runtime was cut from, the PlantUML release, and the source "
-        "package and version of every Debian package installed."
+        "below says what its licence asks of whoever conveys it. Each release carries a copy of the source of "
+        f"every third-party binary in its image, as the GitHub release asset `{image_source_asset_name('<version>')}`, "
+        "the image-source asset: Debian's source packages as the archive serves them, each `.dsc` signed by its "
+        "maintainer, and the Graphviz and PlantUML source archives at the SHA-256 the build pins. The release's "
+        "`SHA256SUMS` states the asset's digest, and the release carries a build-provenance attestation for it. "
+        "The image carries this file, the licence texts under `licenses/texts/`, and "
+        "`licenses/CORRESPONDING-SOURCE.md`, written when the image is built, which names that asset and the exact "
+        "source of each binary in it: the Graphviz release and the SHA-256 of its source archive, the Debian "
+        "package the Java runtime was cut from, the PlantUML release, and the source package and version of every "
+        "Debian package installed."
     )
     lines.append("")
     lines.append(
@@ -131,7 +153,7 @@ def _render() -> str:
             lines.append(f"### {comp['name']} — {comp['license']}")
             lines.append(f"- Version: {comp['version']}")
             lines.append(f"- Exposure: {comp['exposure']}")
-            lines.append(f"- Source: {comp['source_url']}")
+            lines.append(f"- Source: {native_source_url(comp)}")
             if comp.get("license_text"):
                 lines.append(f"- License text: {comp['license_text']}")
             lines.append(f"- Obligation: {comp['obligation']}")
@@ -217,8 +239,10 @@ def _redistributor_lines() -> list[str]:
         "",
         "GPL-2.0 §3 lists three ways to meet its source terms: source alongside the binary, a written offer valid "
         "for three years, or passing on an offer received, the last only for noncommercial distribution. A pointer "
-        "to Debian's archive is not literally one of them. GPL-3.0 §6(d) does permit pointing to a server another "
-        "party operates.",
+        "to Debian's archive is not literally one of them, which is why the project's releases carry the source "
+        "beside the image. For an image of your own, "
+        "`python -m src.infrastructure.bootstrap.image_source_bundle produce --output DIR`, run as root inside it, "
+        "assembles the same copy for what your build installed and checks it is complete.",
         "",
         "The cases that need more than this:",
         "",

@@ -50,6 +50,15 @@ class PublishedRelease:
         return f"architectonic-gui-{self.version}.tar.gz"
 
 
+def image_source_asset_name(version: object) -> str:
+    """The release asset holding the corresponding source of the image published with *version*.
+
+    The release workflow attaches it, the image's own statement of its sources names it, and the bundle's top
+    directory is this name without `.tar`.
+    """
+    return f"architectonic-image-source-{version}.tar"
+
+
 @dataclass(frozen=True)
 class ChecksumStatement:
     """The digests a `SHA256SUMS` file states, by file name."""
