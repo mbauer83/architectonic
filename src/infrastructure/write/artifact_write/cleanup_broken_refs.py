@@ -39,6 +39,7 @@ from src.application.modeling.enterprise_reference import (
     GLOBAL_ARTIFACT_REFERENCE_TYPE,
 )
 from src.application.repository_confinement import repository_path
+from src.application.verification._issue_serialization import diagnostic_text
 from src.application.verification._verifier_rules_grf import enterprise_artifact_ids
 from src.application.verification.artifact_verifier_registry import ArtifactRegistry
 from src.domain.artifact_id import stable_id
@@ -216,18 +217,25 @@ def execute_cleanup(
     """Apply the file changes and report the relations enumerated in the same plan."""
     report, edits, broken = _prepare_cleanup(engagement_root, registry, awaiting_take_back)
     report.executed = True
+
+    def failed(doing: str, path: Path, exc: OSError) -> None:
+        # The operating system's words name the file by its absolute path too: told as a diagnostic, so the
+        # answer names it by its repository path and names no other place on this machine.
+        roots = (engagement_root,)
+        report.errors.append(diagnostic_text(f"Error {doing} {repository_path(path, roots)}: {exc}", roots))
+
     for edit in edits:
         try:
             edit.apply()
         except OSError as exc:
-            report.errors.append(f"Error updating {edit.path}: {exc}")
+            failed("updating", edit.path, exc)
     for _, path in broken:
         try:
             if path.with_suffix(OUTGOING_SUFFIX).exists():
                 raise OSError("its outgoing file is still present")
             remove_file(path, missing_ok=True)
         except OSError as exc:
-            report.errors.append(f"Error deleting {path}: {exc}")
+            failed("deleting", path, exc)
     return report
 
 

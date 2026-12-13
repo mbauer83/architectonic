@@ -9,6 +9,7 @@ holds, which the answer did not say.
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -211,3 +212,36 @@ def test_the_commands_json_is_the_answer_rest_and_mcp_give(
     main(["--repo-root", str(engagement), "--enterprise-root", str(enterprise), "--json"])
 
     assert json.loads(capsys.readouterr().out) == _mcp_answer(engagement, enterprise)
+
+
+def test_a_cleanup_that_fails_says_where_in_the_repository_not_where_on_the_machine(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A file the cleanup cannot change is reported by its repository path, and the operating system's own words
+    about it do not carry the absolute one: the answer goes to a browser or an agent on another machine.
+
+    Held by the walks' own question (`local_paths_in_answers`). The walks never see it, because a fixture
+    deployment can always write its files, so the failure is injected here where the message is built.
+    """
+    from src.infrastructure.write.artifact_write import cleanup_broken_refs as cleanup  # noqa: PLC0415
+    from tools.quality.local_paths_in_answers import finding, serving_machine_roots  # noqa: PLC0415
+
+    engagement, enterprise = build_workflow_pair(tmp_path)
+    reference = _reference(engagement, "GAR@1000000954.Gone.held-nowhere", "REQ@1000000955.Gone.gone", "entity")
+    reference.with_suffix(".outgoing.md").write_text(
+        "---\nsource-entity: GAR@1000000954.Gone.held-nowhere\nversion: 0.1.0\nstatus: draft\n---\n\n"
+        "### archimate-association → REQ@1000000955.Gone.gone\n",
+        encoding="utf-8",
+    )
+
+    def refused(path: Path, **_kwargs: object) -> None:
+        raise PermissionError(13, "Permission denied", str(path))
+
+    monkeypatch.setattr(cleanup, "remove_file", refused)
+    report = cleanup.cleanup_broken_refs(engagement, enterprise, dry_run=False, awaiting_take_back={})
+
+    assert len(report.errors) == 2, report.errors
+    assert any("model/motivation/global-artifact-reference/" in error for error in report.errors), report.errors
+    answer = json.dumps(cleanup.cleanup_answer(report, dry_run=False))
+    roots = tuple(sorted({*serving_machine_roots(), str(tmp_path), str(tmp_path.resolve())}, key=len, reverse=True))
+    assert finding("artifact_cleanup_broken_references", answer, roots) is None
