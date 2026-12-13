@@ -13,12 +13,9 @@
 import { onBeforeUnmount, ref, type Ref } from 'vue'
 import { type Side, sideInBand } from '../../domain/layout/edgeBand'
 import type { Extent } from '../../domain/layout/geometry'
-import { LINE_BAND, lineEndNear, lineNear } from '../../domain/layout/canvasRouteEdits'
+import { LINE_BAND, NEAR_AN_END, lineEndNear, lineNear } from '../../domain/layout/canvasRouteEdits'
 import { pointOnPicture } from '../components/canvas/pointerOnPicture'
 import type { DiagramEditing } from './useDiagramEditing'
-
-/** How near a line's end, on screen, a press picks the line rather than the element's edge (Q33). */
-const NEAR_AN_END = 6
 
 export const elementAt = (event: Event) =>
   event.target instanceof Element ? event.target.closest<SVGGElement>('[data-alias]') : null

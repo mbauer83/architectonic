@@ -19,9 +19,8 @@ import type { Route } from '../../domain/layout/orthogonal'
 import { courseOf } from '../../domain/layout/orthogonal'
 import type { End } from '../../domain/layout/canvasRouteEdits'
 import {
-  LINE_BAND, bendsShown, labelAnchoredAt, labelCentre, lineAt, lineEndNear, lineNear, portNear, segmentMoved,
-  tidiedRoute,
-  wholeRoute, withBendAdded, withBendAt, withBendRemoved, withEndAt, withRouteStated,
+  LINE_BAND, NEAR_AN_END, bendsShown, labelAnchoredAt, labelCentre, lineAt, lineEndNear, lineNear, portNear,
+  segmentMoved, tidiedRoute, wholeRoute, withBendAdded, withBendAt, withBendRemoved, withEndAt, withRouteStated,
 } from '../../domain/layout/canvasRouteEdits'
 import { MIDDLE } from '../../domain/layout/canvasLineDrawing'
 import { type Guide, inLineGuide } from '../../domain/layout/canvasSnapping'
@@ -29,9 +28,8 @@ import type { RoutedConnector } from '../../domain/layout/routing/scene'
 import type { ArrangementSession } from './useArrangementSession'
 import { followingPointer, pointOnPicture } from '../components/canvas/pointerOnPicture'
 
-/** How far, on screen, a press travels before it is a drag; how near a line's end it picks the line. */
+/** How far, on screen, a press travels before it is a drag. */
 const TRAVEL = 4
-const NEAR_AN_END = 6
 /** A jog shorter than this, on screen, is straightened when a drag ends; an end snaps in line within it. */
 const JOG = 4
 const IN_LINE_SNAP = 6

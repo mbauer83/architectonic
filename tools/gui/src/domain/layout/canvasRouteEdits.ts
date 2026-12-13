@@ -262,6 +262,8 @@ export const lineEndNear = (
 
 /** The width on screen of a line's band, a press anywhere on which picks the line (`.lab-line-hit`). */
 export const LINE_BAND = 10
+/** How near a line's end, on screen, a press picks the line rather than the element's edge (Q33). */
+export const NEAR_AN_END = 6
 
 /** How far *point* lies from *course*, at its nearest. */
 const distanceToCourse = (course: readonly Point[], point: Point): number => {
