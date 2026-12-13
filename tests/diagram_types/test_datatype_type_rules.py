@@ -144,7 +144,7 @@ def _run(
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.verifies("REQ@1781976356.EPkivp")
+@pytest.mark.verifies("REQ@1712870400.Ee3Ff3")
 def test_e332_unknown_primitive() -> None:
     fm = _fm_with_attrs("CLF@1.ab.x", [{"name": "f", "type": {"kind": "primitive", "name": "Blob"}}])
     e332, _ = _run(fm)
@@ -163,7 +163,7 @@ def test_e332_missing_classifier_id() -> None:
     assert e332[0].details["reason"] == "missing-id"
 
 
-@pytest.mark.verifies("REQ@1781976356.EPkivp")
+@pytest.mark.verifies("REQ@1712870400.Ee3Ff3")
 def test_e332_out_of_scope_enterprise_sees_engagement() -> None:
     eng_clf = _entity("CLF@1.ab.order", name="Order", scope_str="engagement")
     repo = _StubRepo([eng_clf], scope="engagement")

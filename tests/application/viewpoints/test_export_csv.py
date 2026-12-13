@@ -51,7 +51,7 @@ def test_export_carries_provenance_and_every_row() -> None:
     assert len(rows) - 1 == 242  # COMPLETE — every row, not a visible page
 
 
-@pytest.mark.verifies("REQ@1784609467.na0At3")
+@pytest.mark.verifies("REQ@1783870981.mdH8Uv")
 def test_authored_columns_use_server_resolved_values_with_honest_empties() -> None:
     entities = (
         _entity("REQ@1", column_values={"criticality": "high"}),
