@@ -19,6 +19,7 @@ from src.infrastructure.git.git_repository_state import (
     current_branch,
     current_commit,
     has_uncommitted_changes,
+    is_repository_top_level,
     local_ref_exists,
     remote_ref_exists,
     remote_tracking_ref_exists,
@@ -30,12 +31,30 @@ logger = logging.getLogger(__name__)
 WORKING_BRANCH_PREFIX = "arch/work-"
 
 
+class EnterpriseNotARepository(Exception):  # noqa: N818 - a refusal, named for what the caller is told
+    """The enterprise repository is not a git repository of its own, so promoted work has no branch to go on.
+
+    Not a `RuntimeError`: the callers that report a failed branch operation as their own error must not catch
+    it. It is a state of the deployment the user can change, and every surface answers it as one (409)."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "The enterprise repository is not a git repository of its own, so promoted work has no working "
+            "branch to go on. Make it one — clone it from its remote, as arch-init does for a workspace that "
+            "declares one, or run `git init` in it and commit what it holds — and try again."
+        )
+
+
 def ensure_working_branch(enterprise_root: Path) -> str:
     """Ensure the enterprise checkout is on a working branch, creating one if SYNCED.
 
     Safe to call repeatedly — idempotent when already on the correct branch.
-    Returns the working branch name.  Raises RuntimeError if branch creation fails.
+    Returns the working branch name. Refuses with `EnterpriseNotARepository` where the enterprise root is not the
+    top of a git repository — a directory inside another repository would branch that one — and raises
+    RuntimeError if branch creation fails.
     """
+    if not is_repository_top_level(enterprise_root):
+        raise EnterpriseNotARepository()
     state = enterprise_sync_state.load(enterprise_root)
 
     if state.status in ("accumulating", "pending"):

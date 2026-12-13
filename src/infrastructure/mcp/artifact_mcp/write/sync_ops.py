@@ -15,6 +15,7 @@ from __future__ import annotations
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
 from src.infrastructure.git.credential_refusal import GitCredentialsRequired
+from src.infrastructure.git.enterprise_branch_lifecycle import EnterpriseNotARepository
 from src.infrastructure.mcp.execution_failure import git_credentials_refusal
 from src.infrastructure.mcp.tool_annotations import (
     DESTRUCTIVE_OPEN_WORLD_WRITE,
@@ -23,7 +24,7 @@ from src.infrastructure.mcp.tool_annotations import (
 from src.infrastructure.rest.routers._served import without_server_locations
 
 
-def _failed(exc: ValueError | RuntimeError | GitCredentialsRequired) -> dict[str, object]:
+def _failed(exc: ValueError | RuntimeError | GitCredentialsRequired | EnterpriseNotARepository) -> dict[str, object]:
     """A save, submit or withdrawal that did not happen, and why."""
     match exc:
         case GitCredentialsRequired():
@@ -80,7 +81,7 @@ def artifact_save_changes(
                 "message": message,
                 "next_step": ("Use artifact_submit_for_review to push this branch for team review."),
             }
-    except (ValueError, RuntimeError, GitCredentialsRequired) as exc:
+    except (ValueError, RuntimeError, GitCredentialsRequired, EnterpriseNotARepository) as exc:
         return _failed(exc)
 
 
@@ -152,7 +153,7 @@ def artifact_submit_for_review(*, dry_run: bool = True) -> dict[str, object]:
                 "to request a team review. The system will automatically detect when it is merged."
             ),
         }
-    except (ValueError, RuntimeError, GitCredentialsRequired) as exc:
+    except (ValueError, RuntimeError, GitCredentialsRequired, EnterpriseNotARepository) as exc:
         return _failed(exc)
 
 
@@ -185,7 +186,7 @@ def artifact_withdraw_changes(*, confirm: bool = False) -> dict[str, object]:
                 + (f"; {taken_back} promotion(s) taken back." if taken_back else ".")
             ),
         }
-    except (ValueError, RuntimeError, GitCredentialsRequired) as exc:
+    except (ValueError, RuntimeError, GitCredentialsRequired, EnterpriseNotARepository) as exc:
         return _failed(exc)
 
 
