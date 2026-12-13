@@ -75,7 +75,7 @@ _FRONTEND_GENERATED_SUFFIX = ".generated.ts"
 # decomposition — the file was over because it held rules a dispatcher should not hold.
 SOURCE_FILE_BASELINE_LIMITS: dict[str, int] = {
     "src/infrastructure/artifact_index/_sqlite_store.py": 391,
-    "src/infrastructure/artifact_index/service.py": 408,
+    "src/infrastructure/artifact_index/service.py": 406,
     "tools/gui/src/ui/components/ArtifactReferenceInput.vue": 619,
     "tools/gui/src/ui/components/AssuranceAnalysisPicker.vue": 407,
     "tools/gui/src/ui/components/EntityPickerInput.vue": 402,

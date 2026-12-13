@@ -34,6 +34,7 @@ from src.domain.repository.repo_layout import SCRATCHPAD_SUFFIX
 from src.infrastructure.candidates.repository import KIND
 from src.infrastructure.verification.kind_bindings import KIND_BINDINGS
 
+from ._attribute_type_refs import attribute_type_refs
 from ._mem_store import _MemStore
 from ._service_scan import _AttrTypeRefFn
 from ._sqlite_store import _SqliteStore
@@ -62,9 +63,13 @@ def is_rendered_picture(path: Path, mounts: list[RepoMount]) -> bool:
     return mount is not None and is_within(path, rendered_root(mount.root))
 
 
+#: Each changed file read as the change it is, and whether a rendered picture was among them.
+PathChanges = tuple[list[tuple[ArtifactKindName, Path, object]], bool]
+
+
 def read_path_changes(
     paths: list[Path], mounts: list[RepoMount], *, domain_names: frozenset[str],
-) -> tuple[list[tuple[ArtifactKindName, Path, object]], bool] | None:
+) -> PathChanges | None:
     """Read each changed file as the change it is, and say whether a rendered picture was among them.
 
     A rendered picture holds nothing the index reads: it is not scanned again, and it moves the generation,
@@ -233,7 +238,7 @@ CHANGE_APPLIERS = {
     "diagram": lambda service, path, data: apply_diagram_change(
         path, service._mem, service._db, parsed=data,
         record_scopes=service._get_record_scopes(),
-        attr_type_ref_fn=service._attr_type_ref_extractor,
+        attr_type_ref_fn=attribute_type_refs,
     ),
     "document": lambda service, path, data: apply_document_change(path, service._mem, service._db, parsed=data),
     "scratchpad": lambda service, path, data: apply_scratchpad_change(path, service._mem, service._db, parsed=data),

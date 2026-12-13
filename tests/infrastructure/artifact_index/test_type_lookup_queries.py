@@ -12,6 +12,7 @@ import uuid
 from pathlib import Path
 
 from src.domain.ontology_representation.artifact_types import DiagramRecord, EntityRecord
+from src.infrastructure.artifact_index._attribute_type_refs import attribute_type_refs
 from src.infrastructure.artifact_index._mem_store import _MemStore
 from src.infrastructure.artifact_index._service_incremental import apply_diagram_change
 from src.infrastructure.artifact_index._sqlite_queries import diagrams_referencing_type
@@ -67,27 +68,6 @@ def _diag(classifiers: list[dict]) -> DiagramRecord:
         path=Path(f"/fake/{_DIAG_ID}.md"),
         extra={"diagram-entities": {"classifier": classifiers}},
     )
-
-
-def _extractor(diag: DiagramRecord) -> list[tuple[str, str, str]]:
-    if diag.diagram_type != "datatype":
-        return []
-    refs: list[tuple[str, str, str]] = []
-    de = diag.extra.get("diagram-entities") or {}
-    for clf in (de.get("classifier") or []):  # type: ignore[union-attr]
-        if not isinstance(clf, dict):
-            continue
-        clf_id = str(clf.get("id") or "")
-        for attr in (clf.get("attributes") or []):
-            if not isinstance(attr, dict):
-                continue
-            type_ref = attr.get("type")
-            if isinstance(type_ref, dict) and type_ref.get("kind") == "classifier":
-                type_id = str(type_ref.get("id") or "")
-                attr_name = str(attr.get("name") or "")
-                if type_id and attr_name:
-                    refs.append((clf_id, attr_name, type_id))
-    return refs
 
 
 # ── find_entity_by_workspace_id ────────────────────────────────────────────────
@@ -197,7 +177,7 @@ def test_diagrams_referencing_type_returns_rows():
     clf = {"id": _CLF_A, "label": "Order", "attributes": [_clf_attr("customer", _CLF_B)]}
     apply_diagram_change(
         Path(f"/fake/{_DIAG_ID}.md"), mem, db,
-        parsed=_diag([clf]), attr_type_ref_fn=_extractor,
+        parsed=_diag([clf]), attr_type_ref_fn=attribute_type_refs,
     )
     with db.reader() as conn:
         rows = diagrams_referencing_type(conn, _CLF_B)
@@ -228,8 +208,8 @@ def test_diagrams_referencing_type_uses_index():
             {"id": "CLF@1.cc.item", "label": "I", "attributes": [_clf_attr("owner", _CLF_B)]}
         ]}},
     )
-    apply_diagram_change(Path("/fake/DT-A.md"), mem, db, parsed=diag_a, attr_type_ref_fn=_extractor)
-    apply_diagram_change(Path("/fake/DT-B.md"), mem, db, parsed=diag_b, attr_type_ref_fn=_extractor)
+    apply_diagram_change(Path("/fake/DT-A.md"), mem, db, parsed=diag_a, attr_type_ref_fn=attribute_type_refs)
+    apply_diagram_change(Path("/fake/DT-B.md"), mem, db, parsed=diag_b, attr_type_ref_fn=attribute_type_refs)
 
     with db.reader() as conn:
         rows = diagrams_referencing_type(conn, _CLF_B)

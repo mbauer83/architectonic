@@ -35,14 +35,16 @@ from src.infrastructure.app_bootstrap import shipped_runtime_catalogs
 from . import _sqlite_queries as _q
 from . import _sqlite_search
 from ._artifact_listing import _ArtifactListing
+from ._attribute_type_refs import attribute_type_refs
 from ._icon_queries import _IconQueries
 from ._identity_resolver import _IdentityResolver
 from ._mem_store import _MemStore
+from ._refresh_journal import RefreshJournal
 from ._reverse_reference_queries import _EntityIds, _ReverseReferenceQueries
 from ._rwlock import _RWLock
 from ._scope_registry import _ScopeRegistry
 from ._scratchpad_note_queries import _ScratchpadNoteQueries
-from ._service_incremental import CHANGE_APPLIERS, read_path_changes
+from ._service_incremental import CHANGE_APPLIERS, PathChanges, read_path_changes
 from ._service_scan import scan_mount
 from ._sqlite_store import _SqliteStore
 from .bootstrap import normalize_mounts, service_key
@@ -58,6 +60,7 @@ class ArtifactIndex(_ArtifactListing, _ReverseReferenceQueries, _ScratchpadNoteQ
         self.repo_root: Path = mounts[0].root
         self._scope_key = service_key(mounts)
         self._lock = _RWLock()
+        self._journal = RefreshJournal()
         self._init_lock = threading.Lock()  # guards one-time initialization only
         self._ready = threading.Event()
         self._generation = 0
@@ -110,83 +113,84 @@ class ArtifactIndex(_ArtifactListing, _ReverseReferenceQueries, _ScratchpadNoteQ
 
         return held_record_scopes(get_module_registry().all_diagram_types().items())
 
-    def _attr_type_ref_extractor(self, diag: DiagramRecord) -> list[tuple[str, str, str]]:
-        if diag.diagram_type != "datatype":
-            return []
-        refs: list[tuple[str, str, str]] = []
-        raw_de = diag.extra.get("diagram-entities")
-        de: dict = raw_de if isinstance(raw_de, dict) else {}
-        for clf in (de.get("classifier") or []):
-            if not isinstance(clf, dict):
-                continue
-            clf_id = str(clf.get("id") or "")
-            for attr in (clf.get("attributes") or []):
-                if not isinstance(attr, dict):
-                    continue
-                type_ref = attr.get("type")
-                if not isinstance(type_ref, dict) or type_ref.get("kind") != "classifier":
-                    continue
-                type_id = str(type_ref.get("id") or "")
-                attr_name = str(attr.get("name") or "")
-                if type_id and attr_name:
-                    refs.append((clf_id, attr_name, type_id))
-        return refs
-
     def refresh(self) -> None:
-        temp = _MemStore()
-        domain_names = self._get_domain_names()
-        record_scopes = self._get_record_scopes()
-        for mount in self.repo_mounts:
-            scan_mount(
-                mount, temp,
-                domain_names=domain_names,
-                record_scopes=record_scopes,
-                attr_type_ref_fn=self._attr_type_ref_extractor,
-            )
-        with self._lock.writing():
-            self._mem.replace_from(temp)
-            # Derived indexes (entities_by_diagram) must precede the SQLite dump: the
-            # diagram FTS rows resolve each diagram's member entity names through them.
-            self._mem.rebuild_path_indexes()
-            self._db.rebuild()
-            self._bump_generation()
-            self._ready.set()
+        scan, unanswered = self._journal.begin(), False
+        try:
+            temp = _MemStore()
+            domain_names = self._get_domain_names()
+            record_scopes = self._get_record_scopes()
+            for mount in self.repo_mounts:
+                scan_mount(
+                    mount, temp,
+                    domain_names=domain_names,
+                    record_scopes=record_scopes,
+                    attr_type_ref_fn=attribute_type_refs,
+                )
+            with self._lock.writing():
+                if not self._journal.install(scan):
+                    return  # a scan that began later is in already; this picture is older than the index
+                self._mem.replace_from(temp)
+                # Derived indexes (entities_by_diagram) must precede the SQLite dump: the
+                # diagram FTS rows resolve each diagram's member entity names through them.
+                self._mem.rebuild_path_indexes()
+                self._db.rebuild()
+                self._bump_generation()
+                self._ready.set()
+                # What a write committed after this scan began: the scan may have passed it. Read under
+                # the lock, so no later write can commit between this read and the swap it repairs.
+                if since := sorted(scan.committed_since):
+                    read = self._read_changes(since)
+                    unanswered = read is None
+                    if read is not None:
+                        self._apply_changes(since, read)
+        finally:
+            self._journal.abandon(scan)
+        if unanswered:
+            self.refresh()
 
     def apply_file_changes(self, paths: list[Path]) -> ReadModelVersion:
         self._ensure_loaded()
         normalized = sorted({p.resolve() for p in paths})
         if not normalized:
             return self.read_model_version()
-        if any(p.is_dir() for p in normalized):
-            self.refresh()
-            return self.read_model_version()
-        read = read_path_changes(normalized, self.repo_mounts, domain_names=self._get_domain_names())
+        read = self._read_changes(normalized)
         if read is None:
             self.refresh()
             return self.read_model_version()
-        parsed, pictures = read
         with self._lock.writing():
-            references_before = self._mem.scratchpad_references_as_listed()
-            for kind, path, data in parsed:
-                CHANGE_APPLIERS[kind](self, path, data)
-            # The generation is the *model's* read-model validator, and neither a scratchpad nor a
-            # candidate architecture is model content: a scratchpad is not listed by `list_artifacts`,
-            # it ranks below everything in search, and its own routes are `no-cache` precisely because
-            # it changes independently of the model. A canvas saves about once a second while someone
-            # is thinking, so bumping here would invalidate every model ETag in the product at that
-            # rate, for a change almost no model reader can observe. The reads that do observe these
-            # kinds have counters of their own (`ReadDependence`): every scratchpad change, every
-            # candidate change, and one that alters a reference list.
-            kinds = {kind for kind, _path, _data in parsed}
-            if pictures or any(artifact_kind(kind).moves_model_generation for kind in kinds):
-                self._bump_generation()
-            if "scratchpad" in kinds:
-                self._scratchpad_generation += 1
-            if "candidate-architecture" in kinds:
-                self._candidate_generation += 1
-            if self._mem.scratchpad_references_as_listed() != references_before:
-                self._reference_generation += 1
+            self._apply_changes(normalized, read)
         return self.read_model_version()
+
+    def _read_changes(self, paths: list[Path]) -> PathChanges | None:
+        """*paths* read as the changes they are; None where one can only be answered by a full refresh."""
+        if any(p.is_dir() for p in paths):
+            return None
+        return read_path_changes(paths, self.repo_mounts, domain_names=self._get_domain_names())
+
+    def _apply_changes(self, paths: list[Path], read: PathChanges) -> None:
+        """Apply what `_read_changes` read of *paths*; the caller holds the write lock."""
+        self._journal.record(paths)
+        parsed, pictures = read
+        references_before = self._mem.scratchpad_references_as_listed()
+        for kind, path, data in parsed:
+            CHANGE_APPLIERS[kind](self, path, data)
+        # The generation is the *model's* read-model validator, and neither a scratchpad nor a
+        # candidate architecture is model content: a scratchpad is not listed by `list_artifacts`,
+        # it ranks below everything in search, and its own routes are `no-cache` precisely because
+        # it changes independently of the model. A canvas saves about once a second while someone
+        # is thinking, so bumping here would invalidate every model ETag in the product at that
+        # rate, for a change almost no model reader can observe. The reads that do observe these
+        # kinds have counters of their own (`ReadDependence`): every scratchpad change, every
+        # candidate change, and one that alters a reference list.
+        kinds = {kind for kind, _path, _data in parsed}
+        if pictures or any(artifact_kind(kind).moves_model_generation for kind in kinds):
+            self._bump_generation()
+        if "scratchpad" in kinds:
+            self._scratchpad_generation += 1
+        if "candidate-architecture" in kinds:
+            self._candidate_generation += 1
+        if self._mem.scratchpad_references_as_listed() != references_before:
+            self._reference_generation += 1
 
     def read_model_version(self) -> ReadModelVersion:
         self._ensure_loaded()

@@ -11,6 +11,7 @@ import uuid
 from pathlib import Path
 
 from src.domain.ontology_representation.artifact_types import DiagramRecord
+from src.infrastructure.artifact_index._attribute_type_refs import attribute_type_refs
 from src.infrastructure.artifact_index._mem_store import _MemStore
 from src.infrastructure.artifact_index._service_incremental import apply_diagram_change
 from src.infrastructure.artifact_index._sqlite_store import _SqliteStore
@@ -85,29 +86,8 @@ def _query_refs_for_type(db: _SqliteStore, type_id: str) -> list[tuple]:
     return [tuple(row) for row in rows]  # type: ignore[return-value]
 
 
-def _extractor(diag: DiagramRecord) -> list[tuple[str, str, str]]:
-    if diag.diagram_type != "datatype":
-        return []
-    refs: list[tuple[str, str, str]] = []
-    de = diag.extra.get("diagram-entities") or {}
-    for clf in (de.get("classifier") or []):
-        if not isinstance(clf, dict):
-            continue
-        clf_id = str(clf.get("id") or "")
-        for attr in (clf.get("attributes") or []):
-            if not isinstance(attr, dict):
-                continue
-            type_ref = attr.get("type")
-            if isinstance(type_ref, dict) and type_ref.get("kind") == "classifier":
-                type_id = str(type_ref.get("id") or "")
-                attr_name = str(attr.get("name") or "")
-                if type_id and attr_name:
-                    refs.append((clf_id, attr_name, type_id))
-    return refs
-
-
 def _apply(mem: _MemStore, db: _SqliteStore, diag: DiagramRecord | None, path: Path = _DIAG_PATH) -> None:
-    apply_diagram_change(path, mem, db, parsed=diag, attr_type_ref_fn=_extractor)
+    apply_diagram_change(path, mem, db, parsed=diag, attr_type_ref_fn=attribute_type_refs)
 
 
 # ── Tests ─────────────────────────────────────────────────────────────────────
