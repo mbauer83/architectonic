@@ -11,9 +11,9 @@ keywords:
 - processes
 - analysis
 diagram-type: archimate-layered
+manual-layout: true
 rendering-options:
   type_boxes: automatic
-manual-layout: true
 entity-ids-used:
 - BOB@1780656241.B33tSQ.assurance-analysis
 - BOB@1780656241.GCbVtL.grc-assessment
@@ -37,14 +37,10 @@ connection-ids-used:
 - PRC@1780656241.TfWiGw---BOB@1780656241.U1Yo1s@@archimate-access
 - PRC@1780656241.bWETd2---BOB@1780656241.f_Hz7r@@archimate-access
 - ROL@1780656241.abNYhO---PRC@1780656241.7YyhMi@@archimate-assignment
-- PRC@1780656241.7YyhMi---SRV@1780656241.ooK3YN@@archimate-realization
 - ROL@1780656241.yswDMB---PRC@1780656241.TfWiGw@@archimate-assignment
-- PRC@1780656241.TfWiGw---SRV@1780656241.ooK3YN@@archimate-realization
 - ROL@1780656241.yswDMB---PRC@1780656241.bWETd2@@archimate-assignment
-- PRC@1780656241.bWETd2---SRV@1780656241.ooK3YN@@archimate-realization
 - ROL@1780656241.yswDMB---PRC@1780656241.lXql_n@@archimate-assignment
-- PRC@1780656241.lXql_n---SRV@1780656241.ooK3YN@@archimate-realization
-last-updated: '2026-08-26T10:11:32Z'
+last-updated: '2026-12-13T10:55:04Z'
 ---
 @startuml assurance-methods---roles
 skinparam defaultTextAlignment center
@@ -146,12 +142,8 @@ PRC_lXql_n -down-> BOB_H_uAJl
 PRC_TfWiGw -down-> BOB_U1Yo1s
 PRC_bWETd2 -down-> BOB_f_Hz7r
 ROL_abNYhO --> PRC_7YyhMi
-PRC_7YyhMi ..|> SRV_ooK3YN
 ROL_yswDMB --> PRC_TfWiGw
-PRC_TfWiGw ..|> SRV_ooK3YN
 ROL_yswDMB --> PRC_bWETd2
-PRC_bWETd2 ..|> SRV_ooK3YN
 ROL_yswDMB --> PRC_lXql_n
-PRC_lXql_n ..|> SRV_ooK3YN
 
 @enduml
