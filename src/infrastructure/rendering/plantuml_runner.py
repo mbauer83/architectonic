@@ -145,7 +145,12 @@ class PlantUmlLaunch:
         )
 
     def environment(self) -> dict[str, str] | None:
-        return None if self.dot is None else {**os.environ, "GRAPHVIZ_DOT": str(self.dot)}
+        return _drawing_with(self.dot)
+
+
+def _drawing_with(dot: Path | None) -> dict[str, str] | None:
+    """The environment of a PlantUML told to lay out with *dot*; inherited unchanged where there is none."""
+    return None if dot is None else {**os.environ, "GRAPHVIZ_DOT": str(dot)}
 
 
 def single_block(source: str) -> str | None:
@@ -238,9 +243,14 @@ class PlantUmlRunner:
 
 
 def plantuml_version(jar: Path) -> tuple[int, str]:
-    """What `-version` says of *jar*, and the exit status: for the doctor, which checks the toolchain."""
+    """What `-version` says of *jar*, and the exit status: for the doctor, which checks the toolchain.
+
+    Told the Graphviz every drawing is (`find_graphviz_dot`): PlantUML's `-version` checks it, and one
+    found only beside the project, as `get-diagram-runtime` and the image install it, is not on `PATH`.
+    """
     finished = subprocess.run(  # noqa: S603 - the command is built from fixed parts above
         plantuml_command(jar, "-version"), capture_output=True, text=True, check=False,
+        env=_drawing_with(find_graphviz_dot()),
     )
     return finished.returncode, (finished.stdout + finished.stderr).strip()
 
