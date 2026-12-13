@@ -191,6 +191,54 @@ test.describe('stale-finding review after a re-run', () => {
   })
 })
 
+test.describe('a render superseded by a later one', () => {
+  test('the answer that arrives last does not replace the render asked for last', async ({ page }) => {
+    // The first execution is held until the second has been answered and drawn, then released: the order a slow
+    // first query and a quick re-run reach the page in.
+    let call = 0
+    let releaseFirst: () => void = () => {}
+    const firstHeld = new Promise<void>((resolve) => { releaseFirst = resolve })
+    let firstAnswered: () => void = () => {}
+    const firstDone = new Promise<void>((resolve) => { firstAnswered = resolve })
+    await page.route('**/api/viewpoints/execute', async (route) => {
+      call += 1
+      if (call === 1) {
+        await firstHeld
+        await route.fulfill({ json: executionResult({
+          connections: [{
+            id: 'derived::archimate-association::x', type: 'archimate-association', source: TECH_ID, target: ROOT_ID,
+            certainty: 'certain', hops: 2, via_connection_ids: [CONN_A, CONN_B],
+          }],
+        }) })
+        firstAnswered()
+        return
+      }
+      await route.fulfill({ json: executionResult({ connections: [] }) })
+    })
+
+    await page.goto('/graph/layered')
+    await page.getByRole('button', { name: 'By criteria' }).click()
+    await page.getByRole('button', { name: 'Render' }).click()
+    await expect.poll(() => call).toBe(1)
+    await page.getByRole('button', { name: 'Render' }).click()
+    await expect(page.locator('.rendered-entities')).toContainText('Tech Node')
+    await expect(page.getByRole('heading', { name: 'Derived candidates' })).toHaveCount(0)
+
+    const lateAnswer = page.waitForResponse((response) => response.url().endsWith('/api/viewpoints/execute'))
+    releaseFirst()
+    await firstDone
+    await (await lateAnswer).finished()
+    // A count of nothing is satisfied at once, so it cannot wait for the late answer to be drawn. Two frames after
+    // the page has its body are: what it shows then must still be the second render's.
+    await page.evaluate(() => new Promise<void>((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+    }))
+    await expect(page.getByRole('heading', { name: 'Derived candidates' })).toHaveCount(0)
+    await expect(page.getByText(/previously-accepted relationship/)).toHaveCount(0)
+    await expect(page.locator('.rendered-entities')).toContainText('Tech Node')
+  })
+})
+
 test.describe('motivation-support flow', () => {
   // A single goal's indirect support spanning three different domains — business (a
   // process), application (a service), and common (a function) — to prove the

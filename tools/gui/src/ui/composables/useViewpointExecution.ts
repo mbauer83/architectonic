@@ -19,6 +19,10 @@ export interface ViewpointExecutionOptions {
  * Fetches a viewpoint's fixed content and its styled repository projection together — the
  * one data source every execution representation (exploration, table, matrix, diagram)
  * builds on, so they can never disagree about what a viewpoint returned.
+ *
+ * The execution asked for last is the one shown. An earlier one still in flight when another starts is superseded:
+ * its answer, or its failure, is discarded rather than replacing the newer one when it arrives late. `execute`
+ * resolves to whether its own outcome was applied, so a caller that does more with the result can tell.
  */
 export function useViewpointExecution(svc: ViewpointExecutionReads, options: ViewpointExecutionOptions = {}) {
   const styled = options.styled ?? true
@@ -28,8 +32,10 @@ export function useViewpointExecution(svc: ViewpointExecutionReads, options: Vie
   const errorMessage = ref<string | null>(null)
   const typedError = ref<ErrorBody | null>(null)
   let lastParams: ViewpointExecutionRequest | null = null
+  let latest = 0
 
-  const execute = async (params: ViewpointExecutionRequest): Promise<void> => {
+  const execute = async (params: ViewpointExecutionRequest): Promise<boolean> => {
+    const ticket = ++latest
     lastParams = params
     loading.value = true
     errorMessage.value = null
@@ -39,21 +45,28 @@ export function useViewpointExecution(svc: ViewpointExecutionReads, options: Vie
         Effect.runPromise(svc.executeViewpoint(params)),
         styled ? Effect.runPromise(svc.executeViewpointProjection(params)) : Promise.resolve(null),
       ])
+      if (ticket !== latest) return false
       result.value = contentResult
       projection.value = projectionResult
+      return true
     } catch (reason) {
+      if (ticket !== latest) return false
       errorMessage.value = readErrorMessage(reason)
       typedError.value = readApiErrorBody(reason)
       result.value = null
       projection.value = null
+      return true
     } finally {
-      loading.value = false
+      if (ticket === latest) loading.value = false
     }
   }
 
-  const rerun = (): Promise<void> => (lastParams ? execute(lastParams) : Promise.resolve())
+  const rerun = (): Promise<boolean> => (lastParams ? execute(lastParams) : Promise.resolve(false))
 
+  /** Clears what is shown, and supersedes an execution still in flight so its answer does not reappear. */
   const clear = (): void => {
+    latest += 1
+    loading.value = false
     result.value = null
     projection.value = null
     errorMessage.value = null

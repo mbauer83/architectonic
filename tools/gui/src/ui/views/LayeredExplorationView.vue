@@ -76,7 +76,8 @@ const runRender = async (params: RenderParams): Promise<void> => {
   const previousEntities = execution.result.value?.entities ?? []
   const previousReview = review.value
   const query = buildLayeredViewQuery(params)
-  await execution.execute({ query: queryToMapping(query) })
+  // A render a later one superseded leaves the page to the later one, stale findings included.
+  if (!(await execution.execute({ query: queryToMapping(query) }))) return
   const result = execution.result.value
   if (!result) return
   if (hasRendered.value) {

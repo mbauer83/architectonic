@@ -101,8 +101,7 @@ export function useGraphViewpointExploration(
     void router.replace({ query: {
       ...withoutViewpointQuery(route.query), ...executionQuery(resolved.slug, resolved.parameters), ...pins,
     } })
-    await viewpointExecution.execute(resolved)
-    actions.populate()
+    if (await viewpointExecution.execute(resolved)) actions.populate()
   }
   const viewpointPrompt = useViewpointParameterPrompt(runViewpointExecution, viewpointDefinitions)
   const loadViewpointPopulation = (slug: string, preset?: ParameterDraft) => viewpointPrompt.run(slug, preset)
@@ -113,8 +112,7 @@ export function useGraphViewpointExploration(
     const execution = adHoc.value
     if (!execution) return
     actions.clearGraph()
-    await viewpointExecution.execute(execution.request)
-    actions.populate()
+    if (await viewpointExecution.execute(execution.request)) actions.populate()
   }
 
   /** Where a definition asks to be read somewhere other than here — a table, a matrix, a diagram. */

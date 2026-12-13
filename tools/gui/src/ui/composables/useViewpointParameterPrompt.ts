@@ -26,7 +26,7 @@ export interface ResolvedViewpointExecution {
  * plus a second ad-hoc SVG-render call).
  */
 export function useViewpointParameterPrompt(
-  onResolved: (resolved: ResolvedViewpointExecution) => void | Promise<void>,
+  onResolved: (resolved: ResolvedViewpointExecution) => void | Promise<unknown>,
   definitions: Ref<readonly ViewpointDefinitionEnvelope[]>,
 ) {
   const pendingSlug = ref<string | null>(null)

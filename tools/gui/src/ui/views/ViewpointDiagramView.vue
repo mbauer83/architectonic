@@ -144,7 +144,8 @@ const applyOverlay = (): readonly Element[] => {
 const panBy = (dx: number, dy: number) => { panZoom.tx.value += dx; panZoom.ty.value += dy }
 
 const runExecution = async (resolved: ViewpointExecutionRequest) => {
-  await execution.execute(resolved)
+  // A superseded execution leaves the picture to the one that superseded it.
+  if (!(await execution.execute(resolved))) return
   diagramLoading.value = true
   diagramError.value = null
   diagramTypedError.value = null
