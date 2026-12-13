@@ -220,7 +220,7 @@ class EntityContextRows(NamedTuple):
     """An entity's context as stored: its counts row (None when it has no connections) and its edge rows."""
 
     counts: sqlite3.Row | None
-    edges: list[sqlite3.Row]
+    edges: Sequence[Mapping[str, Any]]
 
 
 def entity_context_connection(row: Mapping[str, Any], roots: Sequence[Path]) -> EntityContextConnection:
