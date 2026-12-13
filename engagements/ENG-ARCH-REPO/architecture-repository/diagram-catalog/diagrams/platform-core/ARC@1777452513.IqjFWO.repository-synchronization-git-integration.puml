@@ -15,14 +15,14 @@ diagram-type: archimate-application
 rendering-options:
   type_boxes: automatic
 entity-ids-used:
-- EVT@1777390507.UCrh3V.architecture-repository-change-detected
-- FNC@1777409516.91ddSi.check-repository-workspace-status
-- FNC@1777390446.dxb6ru.index-repository
-- FNC@1777409516.DGBZ9H.pull-repository-changes
-- PRC@1777409515.tEdRzw.synchronize-with-remote-repository
-- EVT@1777409516.iqz9jG.workspace-conflict-detected
 - APP@1776149382.lmO0mp.gui-authoring-tool
 - APP@1777293134.tY3JIK.git-sync-service
+- EVT@1777390507.UCrh3V.architecture-repository-change-detected
+- EVT@1777409516.iqz9jG.workspace-conflict-detected
+- FNC@1777409516.91ddSi.check-repository-workspace-status
+- FNC@1777409516.DGBZ9H.pull-repository-changes
+- FNC@1777390446.dxb6ru.index-repository
+- PRC@1777409515.tEdRzw.synchronize-with-remote-repository
 connection-ids-used:
 - APP@1777293134.tY3JIK---EVT@1777390507.UCrh3V@@archimate-association
 - APP@1777293134.tY3JIK---PRC@1777409515.tEdRzw@@archimate-association
@@ -31,15 +31,12 @@ connection-ids-used:
 - FNC@1777409516.91ddSi---EVT@1777409516.iqz9jG@@archimate-triggering
 - FNC@1777409516.91ddSi---FNC@1777409516.DGBZ9H@@archimate-triggering
 - FNC@1777409516.DGBZ9H---EVT@1777390507.UCrh3V@@archimate-triggering
-- PRC@1777409515.tEdRzw---FNC@1777409516.91ddSi@@archimate-composition
 - PRC@1777409515.tEdRzw---FNC@1777409516.DGBZ9H@@archimate-composition
+- PRC@1777409515.tEdRzw---FNC@1777409516.91ddSi@@archimate-aggregation
 diagram-entities: {}
-last-updated: '2026-08-13T19:36:12Z'
+last-updated: '2026-12-13T10:52:39Z'
 ---
-@startuml
-skinparam defaultTextAlignment center
-skinparam wrapWidth 240
-skinparam maxMessageSize 240
+@startuml repository-synchronization---git-integration
 hide stereotype
 
 skinparam defaultFontName SansSerif
@@ -47,19 +44,66 @@ skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 4
 skinparam backgroundColor #FAFAFA
+skinparam defaultTextAlignment center
 
 skinparam linetype ortho
 skinparam nodesep 60
 skinparam ranksep 80
-!define Rel_Triggering(from, to, label) from --> to
-!define Rel_Realization(from, to, label) from ..|> to
-!define Rel_Realization_Up(from, to, label) from .up.|> to
-!define Rel_Serving(from, to, label) from --> to
+!define Rel_Access(from, to, label) from -[dotted]-> to
+!define Rel_Access_Up(from, to, label) from -[dotted]up-> to
+!define Rel_Access_Down(from, to, label) from -[dotted]down-> to
+!define Rel_Access_Left(from, to, label) from -[dotted]left-> to
+!define Rel_Access_Right(from, to, label) from -[dotted]right-> to
+!define Rel_Aggregation(from, to, label) from o-- to
+!define Rel_Aggregation_Up(from, to, label) from o-up- to
+!define Rel_Aggregation_Down(from, to, label) from o-down- to
+!define Rel_Aggregation_Left(from, to, label) from o-left- to
+!define Rel_Aggregation_Right(from, to, label) from o-right- to
+!define Rel_Assignment(from, to, label) from --> to
+!define Rel_Assignment_Up(from, to, label) from -up-> to
+!define Rel_Assignment_Down(from, to, label) from -down-> to
+!define Rel_Assignment_Left(from, to, label) from -left-> to
+!define Rel_Assignment_Right(from, to, label) from -right-> to
 !define Rel_Association(from, to, label) from -- to
+!define Rel_Association_Up(from, to, label) from -up- to
+!define Rel_Association_Down(from, to, label) from -down- to
 !define Rel_Association_Left(from, to, label) from -left- to
 !define Rel_Association_Right(from, to, label) from -right- to
-!define Rel_Access(from, to, label) from -[dotted]-> to
+!define Rel_Composition(from, to, label) from *-- to
+!define Rel_Composition_Up(from, to, label) from *-up- to
+!define Rel_Composition_Down(from, to, label) from *-down- to
+!define Rel_Composition_Left(from, to, label) from *-left- to
+!define Rel_Composition_Right(from, to, label) from *-right- to
+!define Rel_Flow(from, to, label) from ..> to
+!define Rel_Flow_Up(from, to, label) from .up.> to
+!define Rel_Flow_Down(from, to, label) from .down.> to
+!define Rel_Flow_Left(from, to, label) from .left.> to
+!define Rel_Flow_Right(from, to, label) from .right.> to
 !define Rel_Influence(from, to, label) from ..> to
+!define Rel_Influence_Up(from, to, label) from .up.> to
+!define Rel_Influence_Down(from, to, label) from .down.> to
+!define Rel_Influence_Left(from, to, label) from .left.> to
+!define Rel_Influence_Right(from, to, label) from .right.> to
+!define Rel_Realization(from, to, label) from ..|> to
+!define Rel_Realization_Up(from, to, label) from .up.|> to
+!define Rel_Realization_Down(from, to, label) from .down.|> to
+!define Rel_Realization_Left(from, to, label) from .left.|> to
+!define Rel_Realization_Right(from, to, label) from .right.|> to
+!define Rel_Serving(from, to, label) from --> to
+!define Rel_Serving_Up(from, to, label) from -up-> to
+!define Rel_Serving_Down(from, to, label) from -down-> to
+!define Rel_Serving_Left(from, to, label) from -left-> to
+!define Rel_Serving_Right(from, to, label) from -right-> to
+!define Rel_Specialization(from, to, label) from --|> to
+!define Rel_Specialization_Up(from, to, label) from -up-|> to
+!define Rel_Specialization_Down(from, to, label) from -down-|> to
+!define Rel_Specialization_Left(from, to, label) from -left-|> to
+!define Rel_Specialization_Right(from, to, label) from -right-|> to
+!define Rel_Triggering(from, to, label) from --> to
+!define Rel_Triggering_Up(from, to, label) from -up-> to
+!define Rel_Triggering_Down(from, to, label) from -down-> to
+!define Rel_Triggering_Left(from, to, label) from -left-> to
+!define Rel_Triggering_Right(from, to, label) from -right-> to
 skinparam rectangle<<ApplicationGrouping>> {
   BackgroundColor #DBEAEE
   BorderColor #353E41
@@ -91,32 +135,40 @@ sprite $archimate_application_component <svg xmlns="http://www.w3.org/2000/svg" 
 sprite $archimate_event <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3.1 4h5.6a3.8 3.8 0 0 1 0 8H3.1l2.1-4z"  fill="#252327" stroke="none"/></svg>
 sprite $archimate_function <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.9 11.7V5.4L8 3.1l5.1 2.3v6.3L8 9.2z"  fill="#252327" stroke="none"/></svg>
 sprite $archimate_process <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.6 4.1h6.3V2.8l4.5 5.2-4.5 5.2v-1.3H2.6z"  fill="#252327" stroke="none"/></svg>
-
-top to bottom direction
+skinparam wrapWidth 240
+skinparam maxMessageSize 240
 
 title Repository Synchronization & Git Integration
 
-rectangle "Common" <<CommonGrouping>> {
-  rectangle "<$archimate_event{scale=1.2}> Architecture Repository Change Detected\n«Application Event»" <<event>> as EVT_UCrh3V
-  rectangle "<$archimate_event{scale=1.2}> Workspace Conflict Detected\n«Application Event»" <<event>> as EVT_iqz9jG
-  rectangle "<$archimate_function{scale=1.2}> Index Repository\n«Application Function»" <<function>> as FNC_dxb6ru
+rectangle "Common" <<CommonGrouping>> as DOM_common {
   rectangle "<$archimate_process{scale=1.2}> Synchronize With Remote Repository\n«Application Process»" <<process>> as PRC_tEdRzw {
     rectangle "<$archimate_function{scale=1.2}> Check Repository Workspace Status\n«Application Function»" <<function>> as FNC_91ddSi
     rectangle "<$archimate_function{scale=1.2}> Pull Repository Changes\n«Application Function»" <<function>> as FNC_DGBZ9H
-    FNC_91ddSi -[hidden]right- FNC_DGBZ9H
   }
+  rectangle "<$archimate_event{scale=1.2}> Architecture Repository Change Detected\n«Application Event»" <<event>> as EVT_UCrh3V
+  PRC_tEdRzw -[hidden]down- EVT_UCrh3V
+
+  rectangle "<$archimate_function{scale=1.2}> Index Repository\n«Application Function»" <<function>> as FNC_dxb6ru
+
+  rectangle "<$archimate_event{scale=1.2}> Workspace Conflict Detected\n«Application Event»" <<event>> as EVT_iqz9jG
+  FNC_dxb6ru -[hidden]down- EVT_iqz9jG
+
 }
 
-rectangle "Application" <<ApplicationGrouping>> {
-  rectangle "<$archimate_application_component{scale=1.2}> GUI Authoring Tool\n«Service»" <<application_component>> as APP_lmO0mp
-  rectangle "<$archimate_application_component{scale=1.2}> Git Sync Service\n«Module»" <<application_component>> as APP_tY3JIK
+rectangle "Application" <<ApplicationGrouping>> as DOM_application {
+  rectangle "Application Components" <<ApplicationGrouping>> as GRPT_application_1 {
+    rectangle "<$archimate_application_component{scale=1.2}> GUI Authoring Tool\n«Service»" <<application_component>> as APP_lmO0mp
+    rectangle "<$archimate_application_component{scale=1.2}> Git Sync Service\n«Module»" <<application_component>> as APP_tY3JIK
+  }
+  APP_lmO0mp -[hidden]down- APP_tY3JIK
+
 }
 
 ' Connections
-APP_tY3JIK -- EVT_UCrh3V
-APP_tY3JIK -- PRC_tEdRzw
+APP_tY3JIK -up- EVT_UCrh3V
+APP_tY3JIK -up- PRC_tEdRzw
 EVT_UCrh3V --> FNC_dxb6ru
-EVT_iqz9jG -- APP_lmO0mp
+EVT_iqz9jG -down- APP_lmO0mp
 FNC_91ddSi --> EVT_iqz9jG
 FNC_91ddSi --> FNC_DGBZ9H
 FNC_DGBZ9H --> EVT_UCrh3V

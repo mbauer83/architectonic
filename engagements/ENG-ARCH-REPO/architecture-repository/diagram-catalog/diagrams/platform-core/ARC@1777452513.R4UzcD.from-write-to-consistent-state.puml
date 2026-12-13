@@ -39,12 +39,12 @@ connection-ids-used:
 - EVT@1777399929.BKj6NZ---FNC@1777390446.dxb6ru@@archimate-triggering
 - FNC@1776637537.YD31f3---PRC@1777399926.gtgYvQ@@archimate-triggering
 - FNC@1777390446.dxb6ru---FNC@1776633702.b3mOTJ@@archimate-triggering
-- PRC@1777409610.wqtZ0P---FNC@1777390460.3ZsfnT@@archimate-composition
-- PRC@1777409610.wqtZ0P---FNC@1776637537.YD31f3@@archimate-composition
-- PRC@1777409610.wqtZ0P---FNC@1777390446.dxb6ru@@archimate-composition
 - FNC@1777390446.dxb6ru---FNC@1776633702.b3mOTJ@@archimate-composition
 - FNC@1777390446.dxb6ru---FNC@1776633708.n_JYA2@@archimate-composition
+- PRC@1777409610.wqtZ0P---FNC@1776637537.YD31f3@@archimate-composition
 - PRC@1777409610.wqtZ0P---PRC@1777399926.gtgYvQ@@archimate-aggregation
+- PRC@1777409610.wqtZ0P---FNC@1777390446.dxb6ru@@archimate-aggregation
+- PRC@1777409610.wqtZ0P---FNC@1777390460.3ZsfnT@@archimate-aggregation
 authored-groupings:
 - id: g-NSNkur
   label: Write Requests
@@ -57,7 +57,7 @@ authored-groupings:
   entity-ids:
   - EVT@1777390504.hDF1Qz.artifacts-promoted
   - EVT@1777390507.UCrh3V.architecture-repository-change-detected
-last-updated: '2026-12-03T16:19:58Z'
+last-updated: '2026-12-13T10:52:28Z'
 ---
 @startuml from-write-to-consistent-state
 hide stereotype
@@ -185,11 +185,6 @@ rectangle "Common" <<CommonGrouping>> as DOM_common {
       FNC_b3mOTJ -[hidden]down- FNC_n_JYA2
     }
     rectangle "<$archimate_process{scale=1.2}> Execute Staged Write Transaction\n«Application Process»" <<process>> as PRC_gtgYvQ
-    FNC_YD31f3 -[hidden]down- PRC_gtgYvQ
-    PRC_gtgYvQ -[hidden]down- EVT_BKj6NZ
-    EVT_BKj6NZ -[hidden]down- FNC_dxb6ru
-    FNC_dxb6ru -[hidden]down- EVT_b6XB2D
-    EVT_b6XB2D -[hidden]down- FNC_3ZsfnT
   }
 
 }

@@ -31,20 +31,20 @@ connection-ids-used:
 - AIF@1786793394.ZVeJv9r---ACT@1712870400.OLWiNc@@archimate-association
 - AIF@1786793394.ZVeJv9r---ACT@1712870400.Pp8Qq8@@archimate-association
 - APP@1786793392.Ir9SkCr---AIF@1786793394.ZVeJv9r@@archimate-assignment
-- APP@1786793392.Ir9SkCr---APP@1776633694.w51oVF@@archimate-composition
 - APP@1776633694.w51oVF---PRC@1776633074.Tz_a_O@@archimate-assignment
-- APP@1786793392.Ir9SkCr---APP@1783872532.OZbaBh@@archimate-composition
 - APP@1783872532.OZbaBh---PRC@1786821070.9ybAn48@@archimate-assignment
 - APP@1786793392.Ir9SkCr---FNC@1783870976.MlO3ST@@archimate-assignment
 - JNO@1786821070.BJebiKN---FNC@1783870976.MlO3ST@@archimate-triggering
-- PRC@1786821069.1fMslbs---FNC@1783870976.MlO3ST@@archimate-composition
 - FNC@1783870976.MlO3ST---PRC@1776635640.U4aAdh@@archimate-triggering
 - PRC@1776633074.Tz_a_O---JNO@1786821070.BJebiKN@@archimate-triggering
 - PRC@1786821070.9ybAn48---JNO@1786821070.BJebiKN@@archimate-triggering
-- PRC@1786821069.1fMslbs---PRC@1776633074.Tz_a_O@@archimate-composition
-- PRC@1786821069.1fMslbs---PRC@1786821070.9ybAn48@@archimate-composition
 - ACT@1712870400.OLWiNc---ROL@1796315360.lDMHYgK@@archimate-assignment
-last-updated: '2026-12-03T16:48:46Z'
+- PRC@1786821069.1fMslbs---PRC@1786821070.9ybAn48@@archimate-composition
+- PRC@1786821069.1fMslbs---PRC@1776633074.Tz_a_O@@archimate-composition
+- APP@1786793392.Ir9SkCr---APP@1783872532.OZbaBh@@archimate-composition
+- APP@1786793392.Ir9SkCr---APP@1776633694.w51oVF@@archimate-composition
+- PRC@1786821069.1fMslbs---FNC@1783870976.MlO3ST@@archimate-aggregation
+last-updated: '2026-12-13T10:52:33Z'
 ---
 @startuml setting-up-a-workspace
 hide stereotype
@@ -179,10 +179,6 @@ rectangle "Common" <<CommonGrouping>> as DOM_common {
     rectangle "<$archimate_process{scale=1.2}> Upgrade Repository Format" <<process>> as PRC_9ybAn48
     rectangle "<$archimate_process{scale=1.2}> Initialize Workspace\n«Application Process»" <<process>> as PRC_Tz_a_O
     PRC_9ybAn48 -[hidden]right- PRC_Tz_a_O
-    PRC_Tz_a_O -[hidden]down- JNO_BJebiKN
-    JNO_BJebiKN -[hidden]down- FNC_MlO3ST
-    PRC_9ybAn48 -[hidden]down- JNO_BJebiKN
-    PRC_Tz_a_O -[hidden]down- JNO_BJebiKN
   }
 
   rectangle "<$archimate_process{scale=1.2}> Architecture Modelling & Planning\n«Business Process»" <<process>> as PRC_U4aAdh
