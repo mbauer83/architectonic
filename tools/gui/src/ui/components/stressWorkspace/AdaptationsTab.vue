@@ -53,9 +53,18 @@ const name = ref('')
 const description = ref('')
 const endState = ref('')
 const stackOn = computed(() => props.candidates.selected.value ?? props.analysis.naiveId.value)
-const stackOnName = computed(() => props.candidates.all.value.find((one) => one.id === stackOn.value)?.name ?? '')
+/**
+ * The candidate a new one stacks on, once it is known: the analysis names the naive architecture and the candidate
+ * list names it, and each is a read of its own. Until both have answered there is nothing to stack on, and a write
+ * then would carry no parent.
+ */
+const stackOnCandidate = computed(() =>
+  stackOn.value ? props.candidates.all.value.find((one) => one.id === stackOn.value) ?? null : null)
+const stackOnName = computed(() => stackOnCandidate.value?.name ?? '')
 const create = async () => {
-  const id = await props.candidates.stackOn(stackOn.value, name.value.trim(), description.value.trim())
+  const parent = stackOnCandidate.value
+  if (!parent) return
+  const id = await props.candidates.stackOn(parent.id, name.value.trim(), description.value.trim())
   if (!id) return
   if (endState.value) {
     await props.analysis.edit('adaptations', [{
@@ -116,6 +125,7 @@ const create = async () => {
         operation="candidates_create_candidate"
         class="btn btn-sm"
         data-testid="new-candidate"
+        :disabled="!stackOnCandidate"
         @click="stacking = true"
       >
         New candidate on top of {{ stackOnName }}…
@@ -147,6 +157,7 @@ const create = async () => {
         <button
           type="submit"
           class="btn btn-sm btn-primary"
+          :disabled="!stackOnCandidate"
         >
           Stack on {{ stackOnName }}
         </button>

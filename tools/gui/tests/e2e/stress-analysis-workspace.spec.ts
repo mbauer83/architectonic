@@ -503,7 +503,7 @@ test('an adaptation stacked with its core idea shows it on its card and in the i
   await page.getByTestId('new-candidate').click()
   await page.getByLabel('Name').fill('Rule set')
   await page.getByTestId('new-candidate-description').fill('Rules move out of the code into a versioned rule set.')
-  await page.getByRole('button', { name: /^Stack on/ }).click()
+  await page.getByRole('button', { name: 'Stack on Naive architecture' }).click()
   await expect.poll(async () => (await listedCandidates(request)).length).toBeGreaterThan(1)
   const stacked = ((await (await request.get('/api/candidates?limit=200')).json()) as
     { items: { id: string; parent: string | null; description: string }[] }).items
@@ -520,6 +520,39 @@ test('an adaptation stacked with its core idea shows it on its card and in the i
   await expect(page.getByTestId('adaptation-description')).toHaveText('Rules become versioned data.')
   await workspace(page, document, 'integration')
   await expect(page.getByTestId('integration-tab').locator('.chosen')).toContainText('Rules become versioned data.')
+})
+
+test('nothing is offered to stack on until the candidate it stacks on has been read', async ({ page, request }) => {
+  const { naive_candidate: naive, document } = await startAnalysis(request, 'Stress analysis — stacked once read')
+  // The analysis names the naive architecture and the list of candidates names it: held, the page knows neither.
+  // Offered while the analysis was unread, a click posted a candidate whose parent was empty, refused with 422.
+  let release = (): void => undefined
+  const held = new Promise<void>((resolve) => { release = resolve })
+  for (const read of [/\/api\/documents\/[^/?]+(\?|$)/, /\/api\/candidates(\?|$)/]) {
+    await page.route(read, async (route) => {
+      if (route.request().method() === 'GET') await held
+      await route.continue()
+    })
+  }
+  const posted: number[] = []
+  page.on('response', (response) => {
+    if (response.request().method() === 'POST' && /\/api\/candidates(\?|$)/.test(response.url())) posted.push(response.status())
+  })
+  await workspace(page, document, 'adaptations')
+  const open = page.getByTestId('new-candidate')
+  await expect(open).toBeVisible()
+  await expect(open).toBeDisabled()
+
+  release()
+  await expect(open).toHaveText('New candidate on top of Naive architecture…')
+  await open.click()
+  await page.getByLabel('Name').fill('Rule set')
+  await page.getByRole('button', { name: 'Stack on Naive architecture' }).click()
+  await expect.poll(() => posted).toEqual([200])
+  const stacked = ((await (await request.get('/api/candidates?limit=200')).json()) as
+    { items: { id: string; parent: string | null }[] }).items.find((one) => one.parent === naive.record.id)
+  candidates.unshift(stacked?.id ?? '')
+  expect(stacked).toBeDefined()
 })
 
 test('the sketch fills the screen with its band, and its menu opens where it can be seen', async ({ page, request }) => {
