@@ -16,40 +16,110 @@ test.beforeEach(async ({ context }) => {
   })
 })
 
-test('a large viewpoint diagram renders inside a bounded, resizable viewport with a working entity sidebar', async ({ page }) => {
-  // A whole-layer viewpoint over the dogfood repo, chosen for headroom under the renderer's
-  // entity ceiling rather than for size alone. `technology-usage` was here and crossed that
-  // ceiling as the model grew: the backend then refuses — correctly, and that refusal has a spec
-  // of its own below — so this one stopped being about the viewport at all and started failing
-  // for a reason it does not test.
-  await page.goto('/viewpoints/motivation/diagram')
-  await expect(page.getByText(/entities:\s*\d+/i)).toBeVisible({ timeout: 15000 })
+/** Writes *data* at *path* for real, asking until the write path's index has caught up; answers the new id. */
+const written = async (request: APIRequestContext, path: string, data: Record<string, unknown>): Promise<string> => {
+  let text = ''
+  // An element just written reaches the write path's index a moment later: asked until it has.
+  await expect.poll(async () => {
+    const answer = await request.post(path, { data: { ...data, dry_run: false } })
+    text = await answer.text()
+    return answer.ok() && (JSON.parse(text) as { wrote: boolean }).wrote
+  }, { message: text, timeout: 30_000 }).toBe(true)
+  return (JSON.parse(text) as { artifact_id: string }).artifact_id
+}
 
-  const container = page.locator('.img-container')
-  // The count arrives as soon as the query resolves; the *picture* is a PlantUML render of the
-  // whole population, which the page itself says "can take a while". The default 5 s was a budget
-  // for the wrong operation — it held only while the machine was idle, so this failed in a full
-  // suite run and passed alone.
-  await expect(container).toBeVisible({ timeout: 30_000 })
-  const containerBox = await container.boundingBox()
-  expect(containerBox).not.toBeNull()
-  // The container is clamped to a sane viewport height, never the diagram's native size.
-  expect(containerBox!.height).toBeLessThan(1000)
-
-  await expect(page.locator('.sb-title', { hasText: 'Entities' })).toBeVisible()
-
-  const firstEntity = page.locator('.ent-list .ent-item').first()
-  const entityName = (await firstEntity.textContent())?.trim()
-  await firstEntity.click()
-  await expect(page.locator('.det-name', { hasText: entityName ?? '' })).toBeVisible()
-  await expect(page.getByText('Explore in graph')).toBeVisible()
+/** A viewpoint drawn as a diagram, over the entities whose name matches *pattern* (`like`). */
+const namedViewpoint = (slug: string, pattern: string) => ({
+  definition: {
+    slug, version: 1, name: slug, representation_types: ['archimate-layered'],
+    query: {
+      query_schema: 1,
+      entity_criteria: { kind: 'group', conjunction: 'and', children: [
+        { kind: 'condition', attribute: 'name', comparator: 'like', value: pattern },
+      ] },
+      connections: { traversal: 'both' },
+    },
+    presentation: { representation: 'diagram' },
+  },
+  dry_run: false,
 })
 
-test('a diagram-representation viewpoint with only a small population still shows a usable, bounded viewport', async ({ page }) => {
-  await page.goto('/viewpoints/application-structure/diagram')
-  await expect(page.getByText(/entities:\s*\d+/i)).toBeVisible({ timeout: 15000 })
-  await expect(page.locator('.img-container')).toBeVisible({ timeout: 30_000 })
-  await expect(page.locator('.sb-title', { hasText: 'Entities' })).toBeVisible()
+test.describe('the viewport over a population the spec owns', () => {
+  /**
+   * Both populations are the spec's own, so what they render does not move with the repository. They used to read
+   * the motivation and application-structure viewpoints of the self-model, and what those drew changed as it
+   * grew. The tall one is a chain of serving relations, which lays out taller than any window; the small one
+   * is two elements.
+   */
+  const RUN = Date.now().toString(36)
+  const TALL = 'viewport-tall-e2e'
+  const SMALL = 'viewport-small-e2e'
+  const CHAIN = 10
+  const made: string[] = []
+
+  test.beforeAll(async ({ request }) => {
+    const element = async (name: string) => {
+      const id = await written(request, '/api/entities', { artifact_type: 'application-component', name })
+      made.push(id)
+      return id
+    }
+    const chain: string[] = []
+    for (let at = 1; at <= CHAIN; at += 1) chain.push(await element(`Viewport tall ${RUN} ${String(at).padStart(2, '0')}`))
+    for (let at = 1; at < chain.length; at += 1) {
+      await written(request, '/api/connections', {
+        source_entity: chain[at - 1], connection_type: 'archimate-serving', target_entity: chain[at],
+      })
+    }
+    await element(`Viewport small ${RUN} 1`)
+    await element(`Viewport small ${RUN} 2`)
+    for (const [slug, pattern] of [[TALL, `Viewport tall ${RUN}%`], [SMALL, `Viewport small ${RUN}%`]]) {
+      const saved = await request.post('/api/viewpoints', { data: namedViewpoint(slug, pattern) })
+      expect(saved.ok(), await saved.text()).toBe(true)
+    }
+  })
+
+  test.afterAll(async ({ request }) => {
+    for (const slug of [TALL, SMALL]) await request.delete(`/api/viewpoints/${slug}?dry_run=false`)
+    for (const id of made) {
+      await expect.poll(async () => (await request.delete(`/api/entities/${encodeURIComponent(id)}?dry_run=false`)).ok(),
+        { timeout: 30_000 }).toBe(true)
+    }
+  })
+
+  test('a large viewpoint diagram renders inside a bounded, resizable viewport with a working entity sidebar', async ({ page }) => {
+    await page.goto(`/viewpoints/${TALL}/diagram`)
+    await expect(page.getByText(new RegExp(`entities:\\s*${CHAIN}\\b`, 'i'))).toBeVisible({ timeout: 15000 })
+
+    const container = page.locator('.img-container')
+    // The count arrives as soon as the query resolves; the *picture* is a PlantUML render, which the page
+    // itself says "can take a while".
+    await expect(container).toBeVisible({ timeout: 30_000 })
+    const picture = container.locator('.svg-wrap svg')
+    await expect(picture).toBeVisible({ timeout: 30_000 })
+    const containerBox = await container.boundingBox()
+    expect(containerBox).not.toBeNull()
+    // The picture is taller than the window would hold, and the container is clamped to a sane viewport height
+    // rather than grown to the diagram's native size.
+    const native = await picture.evaluate((svg) => (svg as SVGSVGElement).viewBox.baseVal.height)
+    expect(native).toBeGreaterThan(900)
+    expect(containerBox!.height).toBeLessThan(Math.min(native, 1000))
+
+    await expect(page.locator('.sb-title', { hasText: 'Entities' })).toBeVisible()
+
+    const firstEntity = page.locator('.ent-list .ent-item').first()
+    const entityName = (await firstEntity.textContent())?.trim()
+    expect(entityName).toContain(`Viewport tall ${RUN}`)
+    await firstEntity.click()
+    await expect(page.locator('.det-name', { hasText: entityName ?? '' })).toBeVisible()
+    await expect(page.getByText('Explore in graph')).toBeVisible()
+  })
+
+  test('a diagram-representation viewpoint with only a small population still shows a usable, bounded viewport', async ({ page }) => {
+    await page.goto(`/viewpoints/${SMALL}/diagram`)
+    await expect(page.getByText(/entities:\s*2\b/i)).toBeVisible({ timeout: 15000 })
+    await expect(page.locator('.img-container')).toBeVisible({ timeout: 30_000 })
+    await expect(page.locator('.sb-title', { hasText: 'Entities' })).toBeVisible()
+  })
 })
 
 test('a population past the renderer ceiling says so, and says what to do instead', async ({ page }) => {
@@ -81,17 +151,6 @@ test.describe('derived connections', () => {
   const RUN = Date.now().toString(36)
   const ANCHOR = `Derived client ${RUN}`
   const made: string[] = []
-
-  const written = async (request: APIRequestContext, path: string, data: Record<string, unknown>): Promise<string> => {
-    let text = ''
-    // An element just written reaches the write path's index a moment later: asked until it has.
-    await expect.poll(async () => {
-      const answer = await request.post(path, { data: { ...data, dry_run: false } })
-      text = await answer.text()
-      return answer.ok() && (JSON.parse(text) as { wrote: boolean }).wrote
-    }, { message: text, timeout: 30_000 }).toBe(true)
-    return (JSON.parse(text) as { artifact_id: string }).artifact_id
-  }
 
   test.beforeAll(async ({ request }) => {
     const element = async (name: string) => {
