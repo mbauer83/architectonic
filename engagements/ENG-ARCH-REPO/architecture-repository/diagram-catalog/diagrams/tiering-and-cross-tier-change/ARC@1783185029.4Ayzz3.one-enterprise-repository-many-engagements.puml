@@ -48,7 +48,6 @@ connection-ids-used:
 - REQ@1712870400.kOU3al---OUT@1776629112.edEkJa@@archimate-realization
 - PRC@1712870400.0Rz5Ex---SRV@1712870400.Uv9Wx9@@archimate-realization
 - SRV@1712870400.Uv9Wx9---REQ@1712870400.Gg4Hh4@@archimate-realization
-- PRC@1712870400.0Rz5Ex---DOB@1777293141.4dO6js@@archimate-access
 - REQ@1712870400.kOU3al---OUT@1783330223.620dTh@@archimate-realization
 - OUT@1783330223.620dTh---GOL@1712870400.Lm2Bn2@@archimate-realization
 - APP@1796315360.qxZfn9U---SRV@1796315360.DK39ilG@@archimate-association
@@ -281,20 +280,6 @@ layout:
       via:
       - - 935
         - 108
-    PRC@1712870400.0Rz5Ex---DOB@1777293141.4dO6js@@archimate-access:
-      from:
-        side: right
-        at: 0.1161
-      to:
-        side: bottom
-        at: 0.2885
-      via:
-      - - 1343
-        - 82
-      - - 1343
-        - 540
-      - - 1150
-        - 540
     REQ@1712870400.kOU3al---OUT@1776629112.edEkJa@@archimate-realization:
       from:
         side: right
@@ -317,7 +302,7 @@ layout:
         - 227
       - - 573
         - 95
-last-updated: '2026-12-03T16:58:30Z'
+last-updated: '2026-12-13T13:45:57Z'
 ---
 @startuml one-enterprise-repository--many-engagements
 skinparam wrapWidth 240
@@ -536,7 +521,6 @@ REQ_Gg4Hh4 ..|> OUT_edEkJa
 REQ_kOU3al ..|> OUT_edEkJa
 PRC_0Rz5Ex ..|> SRV_Uv9Wx9
 SRV_Uv9Wx9 .up.|> REQ_Gg4Hh4
-PRC_0Rz5Ex -[dotted]down-> DOB_4dO6js
 REQ_kOU3al ..|> OUT_620dTh
 OUT_620dTh ..|> GOL_Lm2Bn2
 APP_qxZfn9U -right- SRV_DK39ilG
