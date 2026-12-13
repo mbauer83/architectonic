@@ -12,7 +12,7 @@ import { END_RUN } from '../routeQuality'
 import type { RoutedConnector } from '../routing/scene'
 import { drawnArrangement } from '../canvasArrangement'
 import {
-  bendsShown, labelAnchoredAt, labelCentre, lineEndNear, portNear, segmentMoved, straightened, tidiedRoute,
+  bendsShown, labelAnchoredAt, labelCentre, lineEndNear, lineNear, portNear, segmentMoved, straightened, tidiedRoute,
   withBendAdded, withBendRemoved, withEndAt, withRouteStated,
 } from '../canvasRouteEdits'
 
@@ -111,5 +111,32 @@ describe('a press near a line\'s end', () => {
     const courses = new Map([[0, routed.course], [1, [p(300, 300), p(400, 300)]]])
     expect(lineEndNear(courses, p(298, 118), 6)).toEqual({ line: 0, end: 'to' })
     expect(lineEndNear(courses, p(150, 200), 6)).toBeNull()
+  })
+})
+
+describe('the line a press picks', () => {
+  // Two lines four units apart, the second drawn over the first: its band covers the first's stroke.
+  const courses = new Map([
+    [0, [{ x: 0, y: 100 }, { x: 200, y: 100 }]],
+    [1, [{ x: 0, y: 104 }, { x: 200, y: 104 }]],
+    [2, [{ x: 0, y: 300 }, { x: 200, y: 300 }]],
+  ])
+
+  it('is the one running nearest the press, whichever is painted last', () => {
+    expect(lineNear(courses, { x: 50, y: 100 }, 5)).toBe(0)
+    expect(lineNear(courses, { x: 50, y: 103 }, 5)).toBe(1)
+  })
+
+  it('is none where no line runs within the band', () => {
+    expect(lineNear(courses, { x: 50, y: 200 }, 5)).toBeNull()
+  })
+
+  it('takes each of lines drawn along one another in turn, a press on the selected one picking the next', () => {
+    const along = new Map([...courses, [3, [{ x: 0, y: 100 }, { x: 120, y: 100 }]]])
+    const first = lineNear(along, { x: 50, y: 100 }, 5)
+    expect(first).toBe(0)
+    const second = lineNear(along, { x: 50, y: 100 }, 5, first)
+    expect(second).toBe(3)
+    expect(lineNear(along, { x: 50, y: 100 }, 5, second)).toBe(0)
   })
 })

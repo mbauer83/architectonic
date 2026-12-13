@@ -26,6 +26,7 @@ import CanvasLineHandles from './CanvasLineHandles.vue'
 import CanvasGuides from './CanvasGuides.vue'
 import type { PlacedPart } from '../../composables/useSurroundPlacement'
 import { withoutBends } from '../../../domain/layout/canvasSelection'
+import { LINE_BAND } from '../../../domain/layout/canvasRouteEdits'
 import { useCanvasFocus } from '../../composables/useCanvasFocus'
 import { useCanvasView } from '../../composables/useCanvasView'
 import { useShapeGesture } from '../../composables/useShapeGesture'
@@ -254,6 +255,7 @@ const shapeOrder = computed(() => pieces.value.flatMap((piece) => (piece.kind ==
             v-if="!readonly"
             class="lab-line-hit"
             :points="pointsAttribute(session.courses.value.get(piece.relation) ?? [])"
+            :stroke-width="`${LINE_BAND}px`"
           />
           <CanvasDrawn
             v-if="piece.drawn.asDrawn"
@@ -353,7 +355,7 @@ const shapeOrder = computed(() => pieces.value.flatMap((piece) => (piece.kind ==
   pointer-events: none;
 }
 /* A line is pressed along a band wider than its stroke; a label is moved by its text. */
-.lab-line-hit { fill: none; stroke: transparent; stroke-width: 10px; pointer-events: stroke; cursor: pointer; }
+.lab-line-hit { fill: none; stroke: transparent; pointer-events: stroke; cursor: pointer; }
 .lab-line-hit { vector-effect: non-scaling-stroke; }
 .lab-line-label--movable { pointer-events: bounding-box; cursor: move; }
 .lab-grip { fill: transparent; stroke: none; pointer-events: all; cursor: move; }

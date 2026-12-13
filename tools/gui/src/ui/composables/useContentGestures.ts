@@ -12,7 +12,7 @@
 import { onBeforeUnmount, ref, type Ref } from 'vue'
 import { type Side, sideInBand } from '../../domain/layout/edgeBand'
 import type { Extent } from '../../domain/layout/geometry'
-import { lineEndNear } from '../../domain/layout/canvasRouteEdits'
+import { LINE_BAND, lineEndNear, lineNear } from '../../domain/layout/canvasRouteEdits'
 import { pointOnPicture } from '../components/canvas/pointerOnPicture'
 import type { DiagramEditing } from './useDiagramEditing'
 
@@ -72,8 +72,12 @@ export function useContentGestures(
     const line = target?.closest<SVGElement>('[data-relation]')
     const svg = host.value?.querySelector('svg') ?? null
     const pixel = svg ? 1 / (svg.getScreenCTM()?.a || 1) : 1
-    const endpoint = lineEndNear(editing.session.courses.value, pointOnPicture(svg, e), NEAR_AN_END * pixel)
-    if (line || endpoint) return { kind: 'line', index: endpoint?.line ?? Number(line?.dataset.relation) }
+    const onPicture = pointOnPicture(svg, e)
+    const endpoint = lineEndNear(editing.session.courses.value, onPicture, NEAR_AN_END * pixel)
+    // The line pressed is the one running nearest the press, as the canvas picks it (`lineNear`), not whichever
+    // band was painted last.
+    const nearest = line ? lineNear(editing.session.courses.value, onPicture, LINE_BAND / 2 * pixel) : null
+    if (line || endpoint) return { kind: 'line', index: endpoint?.line ?? nearest ?? Number(line?.dataset.relation) }
     const el = elementAt(e)
     if (!el) return null
     const alias = el.dataset.alias ?? ''

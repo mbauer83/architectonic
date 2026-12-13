@@ -260,6 +260,43 @@ export const lineEndNear = (
   return found
 }
 
+/** The width on screen of a line's band, a press anywhere on which picks the line (`.lab-line-hit`). */
+export const LINE_BAND = 10
+
+/** How far *point* lies from *course*, at its nearest. */
+const distanceToCourse = (course: readonly Point[], point: Point): number => {
+  let nearest = Number.POSITIVE_INFINITY
+  for (let index = 0; index < course.length - 1; index += 1) {
+    const [start, end] = [course[index], course[index + 1]]
+    const length = distanceBetween(start, end)
+    const along = length === 0 ? 0
+      : ((point.x - start.x) * (end.x - start.x) + (point.y - start.y) * (end.y - start.y)) / length ** 2
+    const share = Math.max(0, Math.min(1, along))
+    nearest = Math.min(nearest, distanceBetween({ x: start.x + share * (end.x - start.x), y: start.y + share * (end.y - start.y) }, point))
+  }
+  return nearest
+}
+
+/**
+ * The line a press at *point* picks among those within *within* of it: the one whose course runs nearest, not
+ * the one painted last. A line's band is wider than its stroke, so a line drawn beside another, or along it,
+ * lay under the other's band and no press reached it. Where several run equally near — drawn along one
+ * another — a press on the one *selected* picks the next of them, so each is reached in turn.
+ */
+export const lineNear = (
+  courses: ReadonlyMap<number, readonly Point[]>, point: Point, within: number, selected: number | null = null,
+): number | null => {
+  const near = [...courses].flatMap(([line, course]) => {
+    const distance = course.length < 2 ? Number.POSITIVE_INFINITY : distanceToCourse(course, point)
+    return distance <= within ? [{ line, distance }] : []
+  })
+  if (near.length === 0) return null
+  const nearest = Math.min(...near.map((one) => one.distance))
+  const tied = near.filter((one) => one.distance - nearest <= within / 5).map((one) => one.line).sort((a, b) => a - b)
+  const at = selected === null ? -1 : tied.indexOf(selected)
+  return at < 0 ? near.find((one) => one.distance === nearest)!.line : tied[(at + 1) % tied.length]
+}
+
 /** *arrangement* with the line *key* stating *route*; a route that states nothing is no entry. */
 export const withRouteStated = (arrangement: Arrangement, key: string, route: Route): Arrangement => {
   const routes = new Map(arrangement.routes)

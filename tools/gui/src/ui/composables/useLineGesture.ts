@@ -19,7 +19,8 @@ import type { Route } from '../../domain/layout/orthogonal'
 import { courseOf } from '../../domain/layout/orthogonal'
 import type { End } from '../../domain/layout/canvasRouteEdits'
 import {
-  bendsShown, labelAnchoredAt, labelCentre, lineAt, lineEndNear, portNear, segmentMoved, tidiedRoute,
+  LINE_BAND, bendsShown, labelAnchoredAt, labelCentre, lineAt, lineEndNear, lineNear, portNear, segmentMoved,
+  tidiedRoute,
   wholeRoute, withBendAdded, withBendAt, withBendRemoved, withEndAt, withRouteStated,
 } from '../../domain/layout/canvasRouteEdits'
 import { MIDDLE } from '../../domain/layout/canvasLineDrawing'
@@ -93,11 +94,15 @@ export function useLineGesture(
     follow(true)
   }
 
-  /** A press on a line selects it. */
+  /** The line a press at *at* picks: the one running nearest within the band, *otherwise* where none is. */
+  const lineAtPress = (at: Point, otherwise: number | null): number | null =>
+    lineNear(session.courses.value, at, LINE_BAND / 2 * pixel.value, line.value) ?? otherwise
+
+  /** A press on a line selects it — the line running nearest the press, where bands lie over one another. */
   const pressLine = (event: PointerEvent, index: number) => {
     if (event.button !== 0) return
     event.stopPropagation()
-    select(index)
+    select(lineAtPress(pointOnPicture(svg.value, event), index))
   }
   const pressEnd = (event: PointerEvent, end: End) => {
     if (line.value !== null) begin(event, line.value, { kind: 'end', end })
@@ -208,6 +213,9 @@ export function useLineGesture(
     movingLabel.value = false
     clearTimeout(lingering)
     lingering = setTimeout(() => { guides.value = [] }, GUIDE_LINGERS_MS)
+    // A click on the selected line's stretch, where another runs as near: that one is picked, so lines drawn
+    // along one another are each reached in turn.
+    if (state && !state.start && state.drag.kind === 'segment') select(lineAtPress(state.from, line.value))
     if (!state?.start) return
     const tidy = tidied(state)
     if (tidy) {
