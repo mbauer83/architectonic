@@ -72,9 +72,11 @@ RUN .venv/bin/get-diagram-runtime --graphviz-mode source
 
 # The runtime's Java: the JDK's own runtime cut down by jlink to the modules the pinned jar uses, as jdeps
 # reads them from it. PlantUML is the only Java program the image runs.
+# The Debian package that JDK came from is recorded beside it: the runtime stage names its source in the image.
 RUN jlink --add-modules "$(jdeps --ignore-missing-deps --multi-release base --print-module-deps plantuml.jar)" \
         --strip-debug --no-man-pages --no-header-files --compress=zip-6 --output /opt/java \
-    && GRAPHVIZ_DOT=tools/graphviz/bin/dot /opt/java/bin/java -Djava.awt.headless=true -jar plantuml.jar -version
+    && GRAPHVIZ_DOT=tools/graphviz/bin/dot /opt/java/bin/java -Djava.awt.headless=true -jar plantuml.jar -version \
+    && .venv/bin/python -m src.infrastructure.bootstrap.image_source_notice jdk-origin --output /opt/java/DEBIAN-SOURCE
 
 
 # ── Stage 3: Runtime ─────────────────────────────────────────────────────────
@@ -135,11 +137,16 @@ COPY --from=builder /opt/java /opt/java
 COPY --from=builder /app/pyproject.toml /app/pyproject.toml
 # License + third-party notices ride in the image adopters receive (I-L3).
 COPY LICENSE THIRD-PARTY-NOTICES.md /app/
-# Reference copies of the licenses governing what this build assembled. Not an obligation of
-# this project (it conveys no binaries) — they are here for whoever publishes THIS image and
-# does convey them; the apt packages also carry their own under /usr/share/doc/*/copyright.
+# The licence texts of the third-party binaries this image carries. Whoever publishes the image
+# conveys those binaries, the project's own release among them; the apt packages also carry
+# their own texts under /usr/share/doc/*/copyright.
 COPY licenses/texts/ /app/licenses/texts/
 COPY src/ /app/src/
+# Where the source of each of those binaries is, written from what this build used: the Graphviz
+# release and digest, the Debian package the Java runtime was cut from, the PlantUML release, and
+# the source package of every Debian package installed above.
+RUN python -m src.infrastructure.bootstrap.image_source_notice write --jdk-origin /opt/java/DEBIAN-SOURCE \
+        --output /app/licenses/CORRESPONDING-SOURCE.md
 COPY config/ /app/config/
 # The product skills the read mounts serve over MCP (skills extension), from the directory the
 # source tree holds them in; the contributor skills in skills-contrib/ are not part of a deployment.

@@ -3,8 +3,8 @@
 
 Reads ``licenses/{python,npm,native}.json`` (produced by check_licenses.py + the
 curated native list) and renders a single top-level notices file: the project's
-own license, the corresponding-source offers for every copyleft / weak-copyleft
-bundled or invoked component (GPL/LGPL/EPL/MPL — the legally load-bearing part),
+own license, where the source of every copyleft / weak-copyleft bundled or
+invoked component is (GPL/LGPL/EPL/MPL — the legally load-bearing part),
 and the full permissive inventory per ecosystem.
 
 Usage:
@@ -105,21 +105,25 @@ def _render() -> str:
     lines.append("## Copyleft and weak-copyleft components")
     lines.append("")
     lines.append(
-        "**This project distributes source and a build recipe — it conveys none of the binaries "
-        "below.** Each arrives from its own upstream on the machine that builds: the Debian "
-        "packages via `apt-get` during `docker build`, the PlantUML jar from Maven Central via "
-        "`get-plantuml`, the Python library from PyPI via pip/uv. Those upstreams are the "
-        "distributors, and each discharges its own source duty. No corresponding-source "
-        "obligation therefore arises for Architectonic."
+        "The source repository carries none of the binaries below. A build fetches each from its own "
+        "upstream: the Debian packages through `apt-get`, the Graphviz source from its upstream release, the "
+        "PlantUML jar from Maven Central, the Python library from PyPI."
     )
     lines.append("")
     lines.append(
-        "What follows is a disclosure inventory, for two purposes: to say what a build assembles "
-        "and under what terms, and to say what becomes YOUR obligation if you redistribute the "
-        "result — see the closing section. None of these licenses reaches Architectonic's own "
-        "code, but the reason differs per component (separate-process execution, mere aggregation "
-        "in an image, an unmodified runtime import), so each states its own. Verbatim license "
-        "texts are in `licenses/texts/`."
+        "**The project also publishes the built image, and that image conveys these binaries.** Each entry "
+        "below says what its licence asks of whoever conveys it. The image carries this file, the "
+        "licence texts under `licenses/texts/`, and `licenses/CORRESPONDING-SOURCE.md`, written when the image is "
+        "built, which names the exact source of each binary in it: the Graphviz release and the SHA-256 of its "
+        "source archive, the Debian package the Java runtime was cut from, the PlantUML release, and the source "
+        "package and version of every Debian package installed."
+    )
+    lines.append("")
+    lines.append(
+        "None of these licences reaches Architectonic's own code. The reason differs per component "
+        "(separate-process execution, aggregation in an image, an unmodified runtime import), so each entry "
+        "states its own. Verbatim licence texts are in `licenses/texts/`. The closing section says what changes "
+        "for someone who publishes an image of their own."
     )
     lines.append("")
     for comp in native["components"]:
@@ -195,50 +199,43 @@ def _shipped_content_lines(content: dict) -> list[str]:
 
 
 def _redistributor_lines() -> list[str]:
-    """What publishing a BUILT image means — kept in proportion.
+    """What publishing an image of one's own means, in proportion.
 
-    Shipping unmodified distro packages in an image is ordinary practice and low-risk, and saying
-    so plainly is more useful than reciting §3 at someone. The section's job is to mark the line
-    where it stops being ordinary: modifying a copyleft component, or compiling against one.
+    The project's published image is covered by the entries above. Someone who builds and publishes their own
+    takes on the same position for it; the section marks where that stops being routine: modifying a copyleft
+    component, or compiling against one.
     """
     return [
-        "## If you publish a built image",
+        "## If you publish an image of your own",
         "",
-        "Nothing above obliges Architectonic, which conveys no binaries. If you push a built image "
-        "somewhere, you do convey them — but for this image that is **ordinary, low-risk practice**, "
-        "and the reason is worth stating rather than assuming: every copyleft component in it is an "
-        "**unmodified upstream package** whose exact version is identifiable from the image, and "
-        "whose corresponding source is permanently retrievable from the Debian archive "
-        "(`apt-get source`, snapshot.debian.org) or Maven Central. The substance of the "
-        "source-availability terms is satisfied in fact — a recipient who wants the source can get "
-        "precisely the source that built those binaries.",
+        "An image you build and publish conveys these binaries from you, as the project's image does from the "
+        "project. The Dockerfile writes `licenses/CORRESPONDING-SOURCE.md` into every image it builds, so an "
+        "unmodified build carries the same statement of where each source is, for the versions it assembled. "
+        "Every copyleft component in it is an unmodified upstream package or release whose source stays "
+        "retrievable from Debian's archive (snapshot.debian.org), the Graphviz release page or the PlantUML "
+        "release.",
         "",
-        "The formality is thinner than the substance: GPL-2.0 §3 lists three discharges (source "
-        "alongside, a written offer valid three years, or passing along an offer received — the "
-        "last only for noncommercial distribution), and a link to Debian is strictly none of them. "
-        "GPL-3.0 §6(d) explicitly permits the third-party-server route that GPL-2.0 predates. That "
-        "gap is why countless open-source images ship exactly as this one does and it has never "
-        "been anyone's problem: enforcement concerns **withheld** source, not source that is one "
-        "well-known command away.",
+        "GPL-2.0 §3 lists three ways to meet its source terms: source alongside the binary, a written offer valid "
+        "for three years, or passing on an offer received, the last only for noncommercial distribution. A pointer "
+        "to Debian's archive is not literally one of them. GPL-3.0 §6(d) does permit pointing to a server another "
+        "party operates.",
         "",
-        "Where it stops being ordinary — the cases actually worth attention:",
+        "The cases that need more than this:",
         "",
-        "- **You modify a copyleft component** (patch git, rebuild Graphviz, repackage the jar). "
-        "Then the pointer upstream is genuinely insufficient: the corresponding source is now "
-        "*yours*, and you must supply it.",
-        "- **You compile or link against one** rather than invoking it as a separate process. The "
-        "separate-process reasoning in the entries above is what keeps this project's own code out "
-        "of scope; static combination would change the answer.",
-        "- **A customer or procurement process asks formally** — for a written offer, a signed "
-        "SBOM, or an audit. That is a commercial requirement rather than a legal shift, but it is "
-        "the situation in which a formal offer earns its keep.",
+        "- **You modify a copyleft component** (patch git, change the Graphviz source, repackage the jar). The "
+        "corresponding source is then yours, and you must supply it.",
+        "- **You compile or link against one** instead of invoking it as a separate process. The separate-process "
+        "reasoning in the entries above is what keeps this project's own code out of scope; static combination "
+        "changes the answer.",
+        "- **A customer or procurement process asks formally** for a written offer, a signed SBOM or an audit.",
         "",
-        "Cheap hygiene that keeps you in the easy case: leave the copyleft packages unmodified, pin "
-        "the base image by digest so the exact source versions stay identifiable, and keep this "
-        "file and `licenses/texts/` in the image (the Dockerfile already does — the Debian packages "
-        "also carry their own texts under `/usr/share/doc/*/copyright`).",
+        "Leave the copyleft packages unmodified, pin the base image by digest so the exact source versions stay "
+        "identifiable, and keep this file, `licenses/texts/` and `licenses/CORRESPONDING-SOURCE.md` in the image. "
+        "The Dockerfile does all three; the Debian packages also carry their own texts under "
+        "`/usr/share/doc/*/copyright`.",
         "",
     ]
+
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)

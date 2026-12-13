@@ -20,17 +20,22 @@ are compatible with MIT redistribution — the stack is permissive (MIT/BSD/Apac
 few weak-copyleft components used at arm's length or unmodified, and no strong-copyleft component
 linked into the project's own code.
 
-**This project distributes source and a build recipe — it conveys no third-party binaries.** The
-Debian packages arrive via `apt-get` during `docker build`, the PlantUML jar from Maven Central via
-`get-plantuml`, the Python libraries from PyPI. Those upstreams are the distributors and each
-discharges its own source-availability duty, so no corresponding-source obligation arises here.
+The source repository carries no third-party binaries. A build fetches them: the Debian packages
+through `apt-get` during `docker build`, Graphviz from its upstream release source, the PlantUML jar
+from Maven Central, the Python libraries from PyPI.
+
+**The project also publishes the built image, and that image conveys these binaries.** It carries
+[`THIRD-PARTY-NOTICES.md`](../../THIRD-PARTY-NOTICES.md), the licence texts under `licenses/texts/`,
+and `licenses/CORRESPONDING-SOURCE.md`, written when the image is built, which names the exact source
+of every third-party binary in it: the Graphviz release and the SHA-256 of its source archive, the
+Debian package the Java runtime was cut from, the PlantUML release, and the source package and version
+of every Debian package installed.
 
 The authoritative, generated list is [`THIRD-PARTY-NOTICES.md`](../../THIRD-PARTY-NOTICES.md) at the
-repository root (shipped in the wheel and in a built image). It is a **disclosure inventory**: what
-a build assembles, under what terms, why none of it reaches Architectonic's own code — and a closing
-section on what changes if *you* publish a built image. Reference copies of the copyleft license
-texts are in [`licenses/texts/`](../../licenses/texts/) and are copied into the image for that
-reader's benefit.
+repository root (shipped in the wheel and in the image). It states what a build assembles, under what
+terms, where the published image says each copyleft component's source is, and why none of it reaches
+Architectonic's own code. Its closing section covers publishing an image of your own. Reference copies
+of the copyleft licence texts are in [`licenses/texts/`](../../licenses/texts/).
 
 ### Notable components
 
@@ -39,22 +44,21 @@ reader's benefit.
   process** (`java -jar`). Two independent reasons it does not reach project code: running a
   separate process forms no combined work, and §5's aggregate clause covers an image holding the
   jar beside MIT code.
-- **OpenJDK** (the default JRE) and **git** are GPL-2.0, apt-fetched from Debian at build time. The
-  Classpath Exception is about linking against the class libraries, which nothing here does;
-  running a program on a JRE needs no permission at all (GPLv2 §0).
-- **Graphviz** (EPL-1.0, per-Contribution weak copyleft) and the **cvss** library (LGPLv3+, an
-  ordinary runtime import from PyPI, replaceable with `pip install`) are weak-copyleft, both used
-  unmodified and neither vendored.
+- **OpenJDK** (the image's Java runtime, cut by `jlink` from Debian's JDK) and **git** are GPL-2.0,
+  from Debian. The Classpath Exception is about linking against the class libraries, which nothing
+  here does; running a program on a JRE needs no permission at all (GPLv2 §0).
+- **Graphviz** (EPL-1.0, per-Contribution weak copyleft), built unmodified from its upstream release
+  source in the image build, and the **cvss** library (LGPLv3+, an ordinary runtime import from PyPI,
+  replaceable with `pip install`) are weak-copyleft, both used unmodified and neither vendored.
 
-### If you publish a built image
+### If you publish an image of your own
 
-You then convey those binaries, and that is **ordinary, low-risk practice** for this image: every
-copyleft component in it is an unmodified upstream package whose exact version is identifiable and
-whose source is permanently retrievable from Debian (`apt-get source`, snapshot.debian.org) or Maven
-Central. It stops being ordinary if you **modify** one of them, or **compile against** one instead
-of invoking it — then the corresponding source is yours to supply. Leave them unmodified, pin the
-base image by digest, and keep the notices file in the image. The notices file's closing section
-spells this out per license family.
+You then convey those binaries, as the project does with its own image. The Dockerfile writes
+`licenses/CORRESPONDING-SOURCE.md` into every image it builds, so an unmodified build carries the same
+statement for the versions it assembled. It needs more than that if you **modify** one of the copyleft
+components, or **compile against** one instead of invoking it: the corresponding source is then yours
+to supply. Leave them unmodified, pin the base image by digest, and keep the notices file and
+`licenses/` in the image. The notices file's closing section covers this per licence family.
 
 ### Bringing your own Java runtime
 

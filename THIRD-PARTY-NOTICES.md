@@ -4,44 +4,46 @@ Architectonic is distributed under the **MIT License** (see `LICENSE`). Installi
 
 ## Copyleft and weak-copyleft components
 
-**This project distributes source and a build recipe — it conveys none of the binaries below.** Each arrives from its own upstream on the machine that builds: the Debian packages via `apt-get` during `docker build`, the PlantUML jar from Maven Central via `get-plantuml`, the Python library from PyPI via pip/uv. Those upstreams are the distributors, and each discharges its own source duty. No corresponding-source obligation therefore arises for Architectonic.
+The source repository carries none of the binaries below. A build fetches each from its own upstream: the Debian packages through `apt-get`, the Graphviz source from its upstream release, the PlantUML jar from Maven Central, the Python library from PyPI.
 
-What follows is a disclosure inventory, for two purposes: to say what a build assembles and under what terms, and to say what becomes YOUR obligation if you redistribute the result — see the closing section. None of these licenses reaches Architectonic's own code, but the reason differs per component (separate-process execution, mere aggregation in an image, an unmodified runtime import), so each states its own. Verbatim license texts are in `licenses/texts/`.
+**The project also publishes the built image, and that image conveys these binaries.** Each entry below says what its licence asks of whoever conveys it. The image carries this file, the licence texts under `licenses/texts/`, and `licenses/CORRESPONDING-SOURCE.md`, written when the image is built, which names the exact source of each binary in it: the Graphviz release and the SHA-256 of its source archive, the Debian package the Java runtime was cut from, the PlantUML release, and the source package and version of every Debian package installed.
+
+None of these licences reaches Architectonic's own code. The reason differs per component (separate-process execution, aggregation in an image, an unmodified runtime import), so each entry states its own. Verbatim licence texts are in `licenses/texts/`. The closing section says what changes for someone who publishes an image of their own.
 
 ### PlantUML — GPL-3.0-or-later
 - Version: 1.2026.3
 - Exposure: fetched from Maven Central at build time by `get-plantuml` (unmodified jar, not in this repo); present in a built image; invoked arm's-length (java -jar)
 - Source: https://github.com/plantuml/plantuml/releases/tag/v1.2026.3
 - License text: licenses/texts/GPL-3.0-or-later.txt
-- Obligation: Not conveyed by this project: the jar is not in the repository — the build downloads it from Maven Central, so upstream is the distributor to whoever builds. No GPLv3 §6 obligation arises here. Nor does the GPL reach this project's own code: PlantUML is executed as a separate process (java -jar), so no combined work is formed, and §5's aggregate paragraph independently covers a built image holding the jar beside MIT-licensed code. If YOU publish an image built from this Dockerfile you convey the jar and §6 becomes yours — see 'If you redistribute a built image' below.
+- Obligation: The project's published image conveys the jar, unmodified, so GPLv3 §6 applies to the project for that image. §6(d) permits object code offered from a network server to point to the Corresponding Source on a server another party operates, provided clear directions sit beside the object code and the source stays available: `licenses/CORRESPONDING-SOURCE.md` in the image is those directions, naming the upstream release tag. The GPL does not reach this project's own code: PlantUML runs as a separate process (java -jar), so no combined work is formed, and §5's aggregate paragraph covers an image holding the jar beside MIT-licensed code. The repository does not contain the jar; a build elsewhere downloads it from Maven Central.
 
 ### OpenJDK (a runtime cut by jlink from openjdk-21-jdk-headless via default-jdk-headless) — GPL-2.0-only WITH Classpath-exception-2.0
 - Version: 21 (Debian trixie)
 - Exposure: apt-fetched from Debian at build time into the builder stage, where jlink cuts a runtime holding only the modules the PlantUML jar uses (unmodified class libraries and JVM, fewer of them); that runtime is present in a built image under /opt/java and runs the PlantUML jar
 - Source: https://openjdk.org/ + Debian: apt-get source openjdk-21
 - License text: licenses/texts/GPL-2.0-only.txt + licenses/texts/Classpath-exception-2.0.txt
-- Obligation: Not conveyed by this project: `apt-get install` during the build fetches it from Debian, which discharges its own GPLv2 §3 duty by keeping source in the archive, so no §3 obligation arises here. The Classpath Exception is not what permits running programs on the JRE — GPLv2 §0 leaves running unrestricted — it permits linking independent modules against the class libraries; nothing here links, we execute `java` as a separate process. If YOU publish a built image you convey the JRE binary and §3 becomes yours — see 'If you redistribute a built image' below.
+- Obligation: The project's published image conveys this runtime: jlink output of the Debian JDK, with unmodified class libraries and JVM and some modules left out. GPLv2 §3 therefore applies to the project for that image. `licenses/CORRESPONDING-SOURCE.md` in the image names the Debian source package and version the runtime was cut from, which Debian keeps at snapshot.debian.org. The Classpath Exception is not what permits running programs on the JRE — GPLv2 §0 leaves running unrestricted — it permits linking independent modules against the class libraries; nothing here links, `java` runs as a separate process. A build elsewhere fetches the JDK from Debian.
 
 ### Graphviz — EPL-1.0
 - Version: 14.1.5
 - Exposure: built at image build time from the upstream release source, at the version and SHA-256 `get-diagram-runtime` pins; present in a built image under /app/tools/graphviz; invoked by PlantUML (shells out to dot); unmodified
 - Source: https://gitlab.com/graphviz/graphviz/-/releases/14.1.5
 - License text: licenses/texts/EPL-1.0.txt
-- Obligation: Built unmodified from the upstream release source in the image build. EPL-1.0 is weak copyleft scoped per Contribution — not per file, which is MPL's model. Used unmodified and invoked as a separate process, so this project contributes nothing under the EPL and no project source becomes EPL. A redistributor of a built image is the one EPL-1.0 §3(b) addresses: its object code is licensed under the EPL (licenses/texts/EPL-1.0.txt rides in the image), and its source is the upstream release named here.
+- Obligation: Built unmodified from the upstream release source in the image build, and the project's published image conveys the object code. EPL-1.0 §3 permits that under the EPL's own terms when the distribution states that the source is available and how to obtain it: `licenses/CORRESPONDING-SOURCE.md` in the image names the upstream release, its source archive and the SHA-256 the build verified, and licenses/texts/EPL-1.0.txt is in the image. EPL-1.0 is weak copyleft scoped per Contribution, not per file. Graphviz is used unmodified and invoked as a separate process, so this project contributes nothing under the EPL and no project source becomes EPL.
 
 ### git — GPL-2.0-only
 - Version: Debian trixie
 - Exposure: apt-fetched from Debian at build time; present in a built image; invoked arm's-length (separate process) for repository sync
 - Source: https://git-scm.com/ + Debian: apt-get source git
 - License text: licenses/texts/GPL-2.0-only.txt
-- Obligation: Not conveyed by this project (apt-fetched from Debian at build time), so no GPLv2 §3 obligation arises here. git is only ever executed as a separate process — no linking into project code — so its GPL does not reach this project's own sources. A redistributor of a built image conveys the binary and takes on §3.
+- Obligation: The project's published image conveys the binary, unmodified from Debian, so GPLv2 §3 applies to the project for that image; `licenses/CORRESPONDING-SOURCE.md` in the image names its Debian source package and version. git only ever runs as a separate process, with no linking into project code, so its GPL does not reach this project's own sources.
 
 ### ca-certificates — MPL-2.0 (Mozilla CA bundle) + public-domain certs
 - Version: Debian trixie
 - Exposure: apt-fetched from Debian at build time; present in a built image (TLS trust store)
 - Source: https://salsa.debian.org/debian/ca-certificates
 - License text: licenses/texts/MPL-2.0.txt
-- Obligation: Not conveyed by this project (apt-fetched from Debian at build time). The Mozilla CA bundle is MPL-2.0 (file-level weak copyleft); the remaining certificates are public domain. Unmodified and not linked, so no project file becomes MPL-covered. MPL-2.0 §3.2's source-availability duty falls on whoever conveys the Executable Form — a redistributor of a built image.
+- Obligation: The project's published image conveys it, unmodified from Debian; `licenses/CORRESPONDING-SOURCE.md` in the image names its Debian source package and version. The Mozilla CA bundle is MPL-2.0 (file-level weak copyleft); the remaining certificates are public domain. Unmodified and not linked, so no project file becomes MPL-covered. MPL-2.0 §3.2 asks whoever conveys the Executable Form to say where its source is, which that statement does.
 
 ### cvss — GNU Lesser General Public License v3 or later (LGPLv3+)
 - Version: 3.6
@@ -256,17 +258,17 @@ Not dependencies: structures and vocabularies taken from a published work and sh
 - Attribution: SecLists, Copyright (c) 2018 Daniel Miessler, licensed MIT.
 - Obligation: MIT asks that the copyright notice and the permission notice travel with copies of the work. Both are in the data file's own header, so they travel wherever the file does, and in licenses/texts/SecLists-MIT.txt.
 
-## If you publish a built image
+## If you publish an image of your own
 
-Nothing above obliges Architectonic, which conveys no binaries. If you push a built image somewhere, you do convey them — but for this image that is **ordinary, low-risk practice**, and the reason is worth stating rather than assuming: every copyleft component in it is an **unmodified upstream package** whose exact version is identifiable from the image, and whose corresponding source is permanently retrievable from the Debian archive (`apt-get source`, snapshot.debian.org) or Maven Central. The substance of the source-availability terms is satisfied in fact — a recipient who wants the source can get precisely the source that built those binaries.
+An image you build and publish conveys these binaries from you, as the project's image does from the project. The Dockerfile writes `licenses/CORRESPONDING-SOURCE.md` into every image it builds, so an unmodified build carries the same statement of where each source is, for the versions it assembled. Every copyleft component in it is an unmodified upstream package or release whose source stays retrievable from Debian's archive (snapshot.debian.org), the Graphviz release page or the PlantUML release.
 
-The formality is thinner than the substance: GPL-2.0 §3 lists three discharges (source alongside, a written offer valid three years, or passing along an offer received — the last only for noncommercial distribution), and a link to Debian is strictly none of them. GPL-3.0 §6(d) explicitly permits the third-party-server route that GPL-2.0 predates. That gap is why countless open-source images ship exactly as this one does and it has never been anyone's problem: enforcement concerns **withheld** source, not source that is one well-known command away.
+GPL-2.0 §3 lists three ways to meet its source terms: source alongside the binary, a written offer valid for three years, or passing on an offer received, the last only for noncommercial distribution. A pointer to Debian's archive is not literally one of them. GPL-3.0 §6(d) does permit pointing to a server another party operates.
 
-Where it stops being ordinary — the cases actually worth attention:
+The cases that need more than this:
 
-- **You modify a copyleft component** (patch git, rebuild Graphviz, repackage the jar). Then the pointer upstream is genuinely insufficient: the corresponding source is now *yours*, and you must supply it.
-- **You compile or link against one** rather than invoking it as a separate process. The separate-process reasoning in the entries above is what keeps this project's own code out of scope; static combination would change the answer.
-- **A customer or procurement process asks formally** — for a written offer, a signed SBOM, or an audit. That is a commercial requirement rather than a legal shift, but it is the situation in which a formal offer earns its keep.
+- **You modify a copyleft component** (patch git, change the Graphviz source, repackage the jar). The corresponding source is then yours, and you must supply it.
+- **You compile or link against one** instead of invoking it as a separate process. The separate-process reasoning in the entries above is what keeps this project's own code out of scope; static combination changes the answer.
+- **A customer or procurement process asks formally** for a written offer, a signed SBOM or an audit.
 
-Cheap hygiene that keeps you in the easy case: leave the copyleft packages unmodified, pin the base image by digest so the exact source versions stay identifiable, and keep this file and `licenses/texts/` in the image (the Dockerfile already does — the Debian packages also carry their own texts under `/usr/share/doc/*/copyright`).
+Leave the copyleft packages unmodified, pin the base image by digest so the exact source versions stay identifiable, and keep this file, `licenses/texts/` and `licenses/CORRESPONDING-SOURCE.md` in the image. The Dockerfile does all three; the Debian packages also carry their own texts under `/usr/share/doc/*/copyright`.
 
