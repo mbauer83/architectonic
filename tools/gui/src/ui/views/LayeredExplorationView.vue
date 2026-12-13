@@ -28,7 +28,8 @@ import MaterializeConnectionDialog from '../components/MaterializeConnectionDial
 import ViewpointExecutionError from '../components/ViewpointExecutionError.vue'
 
 const svc = inject(modelServiceKey)!
-const execution = useViewpointExecution(svc)
+// The view draws certainty with its own tokens and reads no styled projection, so it asks for none.
+const execution = useViewpointExecution(svc, { styled: false })
 const { nodes, edges, addNode, addEdge, applyForceLayout } = useForceGraph(() => 800, () => 600)
 
 const catalog = ref<CriteriaCatalog | null>(null)

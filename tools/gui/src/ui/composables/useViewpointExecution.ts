@@ -7,12 +7,21 @@ import type { ErrorBody } from '../../domain/schemas/errors'
 
 export type ViewpointExecutionReads = Pick<ModelService, 'executeViewpoint' | 'executeViewpointProjection'>
 
+export interface ViewpointExecutionOptions {
+  /**
+   * Whether the styled projection is fetched beside the content. A view that draws with its own styling reads no
+   * projection, and fetching one anyway is a second execution of the same query that the result then waits for.
+   */
+  readonly styled?: boolean
+}
+
 /**
  * Fetches a viewpoint's fixed content and its styled repository projection together — the
  * one data source every execution representation (exploration, table, matrix, diagram)
  * builds on, so they can never disagree about what a viewpoint returned.
  */
-export function useViewpointExecution(svc: ViewpointExecutionReads) {
+export function useViewpointExecution(svc: ViewpointExecutionReads, options: ViewpointExecutionOptions = {}) {
+  const styled = options.styled ?? true
   const result = ref<ViewpointExecutionResult | null>(null)
   const projection = ref<ViewpointProjection | null>(null)
   const loading = ref(false)
@@ -28,7 +37,7 @@ export function useViewpointExecution(svc: ViewpointExecutionReads) {
     try {
       const [contentResult, projectionResult] = await Promise.all([
         Effect.runPromise(svc.executeViewpoint(params)),
-        Effect.runPromise(svc.executeViewpointProjection(params)),
+        styled ? Effect.runPromise(svc.executeViewpointProjection(params)) : Promise.resolve(null),
       ])
       result.value = contentResult
       projection.value = projectionResult

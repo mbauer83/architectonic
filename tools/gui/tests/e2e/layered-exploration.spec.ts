@@ -55,14 +55,12 @@ const executionResult = (overrides: Partial<Record<string, unknown>> = {}) => {
 }
 
 /**
- * The styling projection is left to the real backend.
+ * No styling projection is mocked, because the page asks for none: it draws certainty with its own tokens.
  *
- * It was a four-key literal, and `ViewpointProjectionSchema` has since grown `index_generation`,
- * `stale_pin`, `scale_legends` and `rule_outcomes`. The decode then failed, `execute` and
- * `execute-projection` are awaited together, and the rejection took the whole render down — so
- * every test here rendered nothing while asserting the mock it had written. Nothing in this file
- * asserts styling, so the honest fixture is the server's own answer: a mock of a shape no test
- * reads is only a shape to keep up to date.
+ * It used to fetch the server's projection beside every execution and wait for it. The mocked content then came
+ * back at once while the projection executed the same query over the whole self-model — about 4.8 seconds for the
+ * empty criteria these tests render, against the 5-second wait of the assertion that follows a Render. Under load
+ * that wait ran out, which is how the stale-finding test below failed one run in five.
  */
 
 test.describe('layered view: quality flow', () => {
