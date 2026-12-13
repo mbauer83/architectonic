@@ -3,7 +3,7 @@
 The browser suite drives the bundled self-describing model and needs an open assurance store. On a developer
 machine the backend that has both is the developer's own, on its own port, with its own store — which a
 gate must neither address nor write. Each stage that ran the browser specs therefore assembled a scratch
-deployment by hand: a copy of the engagement repository, an empty enterprise repository, a settings
+deployment by hand: a copy of the engagement repository, an empty enterprise clone, a settings
 document, a store, the seed, imported guidance, a free port. This is that assembly, once, the way CI's
 browser job does it, with every assurance seam inside the scratch root (`fixture_workspace.assurance_child_env`)
 and the guidance cache there too: the wizard's composed domain context renders only from imported guidance,
@@ -68,7 +68,7 @@ _OF_ANOTHER_DEPLOYMENT = ("ARCH_MCP_WORKSPACE", "ARCH_TOKEN", "ARCH_TOKEN_FILE")
 
 
 def _copy_of_the_self_model(root: Path) -> tuple[Path, Path]:
-    """The engagement repository copied under *root*, beside an empty enterprise repository.
+    """The engagement repository copied under *root*, beside an empty enterprise repository with a remote.
 
     The enterprise repository holds the engagement's configuration and schemata and nothing else: a
     definition lives in one tier, and a copied `viewpoints.yaml` makes every viewpoint a duplicate across
@@ -81,6 +81,9 @@ def _copy_of_the_self_model(root: Path) -> tuple[Path, Path]:
     shutil.copy(engagement / ".arch-repo" / "config.yaml", enterprise / ".arch-repo" / "config.yaml")
     shutil.copytree(engagement / ".arch-repo" / "schemata", enterprise / ".arch-repo" / "schemata")
     (root / "arch-workspace.yaml").write_text(_WORKSPACE, encoding="utf-8")
+    # A git repository with a remote, as a deployment's enterprise clone is: promoted work goes onto a working
+    # branch of it, and a directory that is not one refuses every promotion.
+    fixture_workspace._init_git(enterprise, root / "remotes" / "enterprise.git")
     return engagement, enterprise
 
 

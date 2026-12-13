@@ -465,6 +465,11 @@ jobs:
           mkdir -p enterprise-repository/model enterprise-repository/.arch-repo
           cp engagements/ENG-ARCH-REPO/architecture-repository/.arch-repo/config.yaml enterprise-repository/.arch-repo/
           cp -r engagements/ENG-ARCH-REPO/architecture-repository/.arch-repo/schemata enterprise-repository/.arch-repo/schemata
+          # A repository of its own, as a deployment's enterprise clone is: promotion puts its work on a
+          # working branch there, and refuses where the directory is not the top of a repository.
+          git -C enterprise-repository init -q --initial-branch=main
+          git -C enterprise-repository -c user.name=CI -c user.email=ci@example.invalid add -A
+          git -C enterprise-repository -c user.name=CI -c user.email=ci@example.invalid commit -q -m "Enterprise repository as scaffolded"
 
       - name: Initialise workspace (bundled self-describing model)
         run: uv run arch-init
