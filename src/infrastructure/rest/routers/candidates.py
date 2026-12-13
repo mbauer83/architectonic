@@ -10,10 +10,6 @@ from src.infrastructure.candidates.analysis_start import document_writer, start_
 from src.infrastructure.candidates.diagram_save import diagram_writer, save_as_diagram
 from src.infrastructure.candidates.integrate import integrate_candidates
 from src.infrastructure.rest.contracts.candidates import (
-    AnalysisIncidence,
-    AnalysisProgress,
-    AnalysisStart,
-    AnalysisStarted,
     CandidateApplication,
     CandidateApply,
     CandidateComparison,
@@ -31,6 +27,12 @@ from src.infrastructure.rest.contracts.candidates import (
     CandidateSelection,
     CandidateStanding,
     IntegrationCheck,
+)
+from src.infrastructure.rest.contracts.stress_analyses import (
+    AnalysisIncidence,
+    AnalysisProgress,
+    AnalysisStart,
+    AnalysisStarted,
 )
 from src.infrastructure.rest.dependencies import runtime_catalogs_dependency
 from src.infrastructure.rest.routers import state as s
