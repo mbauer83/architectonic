@@ -135,7 +135,9 @@ const noteOf = (shape: { readonly extent: Extent; readonly findings: readonly st
 .lab-breach-hit {
   fill: none; stroke: transparent; vector-effect: non-scaling-stroke; pointer-events: stroke;
 }
-.lab-breach-note { fill: var(--paper-error-soft); stroke: var(--paper-error); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.lab-breach-note {
+  fill: var(--paper-error-soft); stroke: var(--paper-error); stroke-width: 1px; vector-effect: non-scaling-stroke;
+}
 .lab-breach-findings { pointer-events: none; }
 .lab-breach-words { fill: var(--paper-error-text, var(--paper-error)); font-family: system-ui, sans-serif; }
 </style>

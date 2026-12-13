@@ -17,8 +17,9 @@ import { relationshipTypeChoices, type RelationshipTypeChoice } from '../../doma
 import type { CanvasCommand } from '../../ports/diagramWriteBodies'
 import type { OntologyPair } from '../../domain/schemas/diagram-types'
 import type { DiagramEditing } from './useDiagramEditing'
+import type { Connecting } from './useContentGestures'
 
-type Member = { readonly alias: string; readonly id: string; readonly type: string }
+type Member = { readonly alias: string; readonly id: string; readonly type: string; readonly name?: string }
 
 /** Whether a relation drawn from one element may end on another: the ontology permits some type from the one to the
  * other, or permits none, or has not been asked yet. */
@@ -108,6 +109,19 @@ export function useCanvasRelation(
     }
   }
 
+  /** A relation being drawn, as its cue shows it: the line to the pointer, and whether the element under it may be
+   * joined — said in words, so colour never carries it alone. */
+  const cueOf = (now: Connecting | null) => {
+    if (!now) return null
+    const target = now.target
+    const verdict = target ? verdictOf(now.source, target.alias) : null
+    const named = (alias: string) => member(alias)?.name ?? alias
+    const words = !target || verdict === null ? null
+      : verdict === 'joins' ? `Connect to ${named(target.alias)}`
+        : verdict === 'refuses' ? `No relationship from ${named(now.source)} to ${named(target.alias)}` : '…'
+    return { ...now, verdict, words }
+  }
+
   /**
    * The drawn relation at *index* as the session has it: its record, the label this diagram states on it,
    * and its description and multiplicities with any pending edit over the model's. Null for a line that
@@ -191,6 +205,6 @@ export function useCanvasRelation(
 
   return {
     options, inModel, drawing, kind, label, srcCount, tgtCount, description, currentLine, pair, editLine, keep, labelOf,
-    verdictOf,
+    verdictOf, cueOf,
   }
 }

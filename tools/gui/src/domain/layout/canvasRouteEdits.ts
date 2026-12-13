@@ -274,7 +274,8 @@ const distanceToCourse = (course: readonly Point[], point: Point): number => {
     const along = length === 0 ? 0
       : ((point.x - start.x) * (end.x - start.x) + (point.y - start.y) * (end.y - start.y)) / length ** 2
     const share = Math.max(0, Math.min(1, along))
-    nearest = Math.min(nearest, distanceBetween({ x: start.x + share * (end.x - start.x), y: start.y + share * (end.y - start.y) }, point))
+    const foot = { x: start.x + share * (end.x - start.x), y: start.y + share * (end.y - start.y) }
+    nearest = Math.min(nearest, distanceBetween(foot, point))
   }
   return nearest
 }
