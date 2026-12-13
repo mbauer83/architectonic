@@ -89,8 +89,12 @@ on one port (`8000`):
 | `/mcp/assurance-read`, `/mcp/assurance-write` | Assurance MCP (gated; locked unless enabled) |
 
 The image is multi-stage: a Node stage builds the SPA, a `uv` stage resolves
-Python dependencies and fetches the pinned `plantuml.jar`, and a slim runtime
-stage carries Java, Graphviz, and the fonts the diagram renderer needs.
+Python dependencies, fetches the pinned `plantuml.jar` and builds Graphviz from its
+pinned release source (`get-diagram-runtime`), and cuts a Java runtime down to the
+modules PlantUML uses (`jlink`); a slim runtime stage carries that Java, that Graphviz,
+and the fonts the diagram renderer needs. Building the image therefore
+reaches `gitlab.com` for the Graphviz source, besides the Python, npm and Maven
+registries, and compiles it, which adds a few minutes to a build.
 
 The container runs as the unprivileged user `arch` (uid 10001), with a read-only root
 filesystem, no Linux capabilities and `no-new-privileges`. It writes only to its

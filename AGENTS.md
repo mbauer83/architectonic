@@ -75,6 +75,13 @@ guide's requirements table. So:
 - **run every tool through `uv run` or `npm run`.** A bare `ruff` is whichever one the machine has on
   `PATH` — on one box a miniconda ruff 0.8.6 against the locked 0.16.5 that CI runs — so the gate it
   reports is not CI's;
+- **Graphviz is declared in `get-diagram-runtime`**: `GRAPHVIZ_VERSION`, the one the image builds, and
+  `GRAPHVIZ_MIN_VERSION`, the oldest supported. CI's jobs install Ubuntu's, which is 14 as well. An older
+  one, such as 2.43, crashes laying out shapes 14 draws, and the renderer then draws them without
+  what GraphViz failed on and warns (`drawn_crash.RECOVERIES`), so a test about a picture's lines or
+  ordering asserts only what holds on any Graphviz;
+  `tests/architecture/test_the_image_carries_a_supported_graphviz.py` holds the image, the register and
+  the guide to the declaration;
 - **moving a toolchain is a stage of its own** — a different runtime invalidates every verdict, so it
   takes Tier 3 in full and the browser suite, not the focused tier of whatever prompted it.
 

@@ -17,7 +17,11 @@ from src.infrastructure.bootstrap.get_plantuml import PLANTUML_VERSION
 from src.infrastructure.bootstrap.get_plantuml import download as download_plantuml
 from src.infrastructure.bootstrap.project_layout import project_directory
 
+#: The Graphviz this command builds, and the release image carries.
 GRAPHVIZ_VERSION = "14.1.5"
+#: The oldest Graphviz the product supports. An older or a supported one that crashes laying a diagram out
+#: still draws it, without what it failed on and saying so (`drawn_crash.RECOVERIES`); 2.42 and 2.43 crash on
+#: shapes 14 draws.
 GRAPHVIZ_MIN_VERSION = "2.49.0"
 GRAPHVIZ_TAR_XZ_URL = (
     "https://gitlab.com/api/v4/projects/4207231/packages/generic/"

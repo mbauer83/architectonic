@@ -15,19 +15,19 @@ What follows is a disclosure inventory, for two purposes: to say what a build as
 - License text: licenses/texts/GPL-3.0-or-later.txt
 - Obligation: Not conveyed by this project: the jar is not in the repository — the build downloads it from Maven Central, so upstream is the distributor to whoever builds. No GPLv3 §6 obligation arises here. Nor does the GPL reach this project's own code: PlantUML is executed as a separate process (java -jar), so no combined work is formed, and §5's aggregate paragraph independently covers a built image holding the jar beside MIT-licensed code. If YOU publish an image built from this Dockerfile you convey the jar and §6 becomes yours — see 'If you redistribute a built image' below.
 
-### OpenJDK (openjdk-21-jre-headless via default-jre-headless) — GPL-2.0-only WITH Classpath-exception-2.0
+### OpenJDK (a runtime cut by jlink from openjdk-21-jdk-headless via default-jdk-headless) — GPL-2.0-only WITH Classpath-exception-2.0
 - Version: 21 (Debian trixie)
-- Exposure: apt-fetched from Debian at build time; present in a built image; runs the PlantUML jar
+- Exposure: apt-fetched from Debian at build time into the builder stage, where jlink cuts a runtime holding only the modules the PlantUML jar uses (unmodified class libraries and JVM, fewer of them); that runtime is present in a built image under /opt/java and runs the PlantUML jar
 - Source: https://openjdk.org/ + Debian: apt-get source openjdk-21
 - License text: licenses/texts/GPL-2.0-only.txt + licenses/texts/Classpath-exception-2.0.txt
 - Obligation: Not conveyed by this project: `apt-get install` during the build fetches it from Debian, which discharges its own GPLv2 §3 duty by keeping source in the archive, so no §3 obligation arises here. The Classpath Exception is not what permits running programs on the JRE — GPLv2 §0 leaves running unrestricted — it permits linking independent modules against the class libraries; nothing here links, we execute `java` as a separate process. If YOU publish a built image you convey the JRE binary and §3 becomes yours — see 'If you redistribute a built image' below.
 
 ### Graphviz — EPL-1.0
-- Version: Debian trixie
-- Exposure: apt-fetched from Debian at build time; present in a built image; invoked by PlantUML (shells out to dot); unmodified
-- Source: https://gitlab.com/graphviz/graphviz
+- Version: 14.1.5
+- Exposure: built at image build time from the upstream release source, at the version and SHA-256 `get-diagram-runtime` pins; present in a built image under /app/tools/graphviz; invoked by PlantUML (shells out to dot); unmodified
+- Source: https://gitlab.com/graphviz/graphviz/-/releases/14.1.5
 - License text: licenses/texts/EPL-1.0.txt
-- Obligation: Not conveyed by this project (apt-fetched from Debian at build time). EPL-1.0 is weak copyleft scoped per Contribution — not per file, which is MPL's model. Used unmodified and invoked as a separate process, so this project contributes nothing under the EPL and no project source becomes EPL. A redistributor of a built image is the one EPL-1.0 §3(b) addresses (state that source is available and how to get it).
+- Obligation: Built unmodified from the upstream release source in the image build. EPL-1.0 is weak copyleft scoped per Contribution — not per file, which is MPL's model. Used unmodified and invoked as a separate process, so this project contributes nothing under the EPL and no project source becomes EPL. A redistributor of a built image is the one EPL-1.0 §3(b) addresses: its object code is licensed under the EPL (licenses/texts/EPL-1.0.txt rides in the image), and its source is the upstream release named here.
 
 ### git — GPL-2.0-only
 - Version: Debian trixie
@@ -220,8 +220,8 @@ What follows is a disclosure inventory, for two purposes: to say what a build as
 | Component | Version | License |
 |---|---|---|
 | PlantUML | 1.2026.3 | GPL-3.0-or-later |
-| OpenJDK (openjdk-21-jre-headless via default-jre-headless) | 21 (Debian trixie) | GPL-2.0-only WITH Classpath-exception-2.0 |
-| Graphviz | Debian trixie | EPL-1.0 |
+| OpenJDK (a runtime cut by jlink from openjdk-21-jdk-headless via default-jdk-headless) | 21 (Debian trixie) | GPL-2.0-only WITH Classpath-exception-2.0 |
+| Graphviz | 14.1.5 | EPL-1.0 |
 | git | Debian trixie | GPL-2.0-only |
 | openssh-client | Debian trixie | SSH-OpenSSH (BSD-style, permissive) |
 | curl | Debian trixie | curl (MIT/X-style, permissive) |

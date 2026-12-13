@@ -2,7 +2,9 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # Architectonic — multi-stage image
 #   stage 1 (frontend) : build the Vue SPA  → /build/dist
-#   stage 2 (builder)  : resolve Python deps with uv into /app/.venv + plantuml.jar
+#   stage 2 (builder)  : resolve Python deps with uv into /app/.venv, plantuml.jar,
+#                        Graphviz built from its pinned upstream source into /app/tools/graphviz,
+#                        and a Java runtime holding only the modules PlantUML uses (/opt/java)
 #   stage 3 (runtime)  : slim image with the diagram runtime, source tree, and venv
 #
 # The runtime stage deliberately preserves the /app source layout (src/, config/,
@@ -40,9 +42,12 @@ ARG ARCH_PIP_EXTRAS="--extra cloud-archive"
 
 WORKDIR /app
 
-# Java is needed so `get-plantuml` can verify the downloaded jar runs.
+# A JDK, so `get-diagram-runtime` can verify the jar and the Graphviz it builds draw together and the
+# runtime's Java can be cut down to what PlantUML uses (below); a C toolchain and Graphviz's two
+# build-time libraries, to build it. None of them reaches the runtime.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends default-jre-headless \
+    && apt-get install -y --no-install-recommends default-jdk-headless \
+        build-essential pkg-config libexpat1-dev zlib1g-dev \
     && rm -rf /var/lib/apt/lists/*
 
 # Layer 1: dependencies only (cached unless lockfile/manifest change).
@@ -59,18 +64,31 @@ COPY config/ config/
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev ${ARCH_PIP_EXTRAS}
 
-# Fetch the pinned plantuml.jar (sibling of pyproject.toml, where the app looks).
-RUN .venv/bin/get-plantuml
+# The diagram runtime, as the product declares it: the pinned plantuml.jar (sibling of pyproject.toml,
+# where the app looks) and Graphviz at the version and source digest `get-diagram-runtime` pins, built
+# into tools/graphviz, which the renderer looks in before PATH. Debian trixie's Graphviz is 2.42, which
+# crashes laying out shapes current releases draw.
+RUN .venv/bin/get-diagram-runtime --graphviz-mode source
+
+# The runtime's Java: the JDK's own runtime cut down by jlink to the modules the pinned jar uses, as jdeps
+# reads them from it. PlantUML is the only Java program the image runs.
+RUN jlink --add-modules "$(jdeps --ignore-missing-deps --multi-release base --print-module-deps plantuml.jar)" \
+        --strip-debug --no-man-pages --no-header-files --compress=zip-6 --output /opt/java \
+    && GRAPHVIZ_DOT=tools/graphviz/bin/dot /opt/java/bin/java -Djava.awt.headless=true -jar plantuml.jar -version
 
 
 # ── Stage 3: Runtime ─────────────────────────────────────────────────────────
 FROM python:3.14-slim-trixie AS runtime
 
-# Diagram runtime (Java + Graphviz + fonts), git/ssh for repo sync, curl for health.
+# Diagram runtime (the libraries the Java and the Graphviz built above link, and fonts), git/ssh for
+# repo sync, curl for health.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        default-jre-headless \
-        graphviz \
+        libexpat1 \
+        zlib1g \
+        libfreetype6 \
+        liblcms2-2 \
+        libjpeg62-turbo \
         libfontconfig1 \
         libharfbuzz0b \
         fonts-dejavu-core \
@@ -97,7 +115,8 @@ RUN groupadd --gid ${ARCH_GID} arch \
 # PlantUML: up to three long-lived JVMs share the container's memory limit, so each gets
 # a heap ceiling, and an idle one is stopped after a minute instead of five. Both are
 # ordinary environment variables; override them in .env.
-ENV PATH="/app/.venv/bin:${PATH}" \
+ENV PATH="/app/.venv/bin:/opt/java/bin:${PATH}" \
+    JAVA_HOME=/opt/java \
     PYTHONUNBUFFERED=1 \
     HOME=/home/arch \
     ARCH_BACKEND_STATE_DIR=/app/.arch \
@@ -111,6 +130,8 @@ WORKDIR /app
 # points at /app/src, so the path layout below must match the builder's.
 COPY --from=builder /app/.venv /app/.venv
 COPY --from=builder /app/plantuml.jar /app/plantuml.jar
+COPY --from=builder /app/tools/graphviz /app/tools/graphviz
+COPY --from=builder /opt/java /opt/java
 COPY --from=builder /app/pyproject.toml /app/pyproject.toml
 # License + third-party notices ride in the image adopters receive (I-L3).
 COPY LICENSE THIRD-PARTY-NOTICES.md /app/

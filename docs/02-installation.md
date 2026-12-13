@@ -31,10 +31,16 @@ For backend ports, log paths, schemata, and storage backends, see
 | Python | 3.14 | All server and CLI components |
 | `uv` | any recent | Python environment and script runner |
 | Java | 11 | PlantUML diagram rendering and verification |
-| Graphviz | 2.49.0 | Diagram layout engine |
+| Graphviz | 2.49.0 | Diagram layout engine. 14.1.5 is what `get-diagram-runtime` builds and the Docker image carries; see the note below |
 | Node.js | 24 | Frontend development only (not needed to run) |
 | npm | 11 | Frontend development only; npm refuses to install the frontend under another major |
 | SQLCipher (system lib) | 4 | Assurance store (optional) |
+
+Graphviz crashes laying out some diagrams, and older releases crash on more of them: 2.42 and 2.43
+crash on shapes 14 draws. A diagram Graphviz crashes on is still drawn. It is drawn again without the
+right-angled lines, or without the hidden links that order its boxes, or without both, and the picture
+comes with a warning saying which. A current Graphviz crashes on fewer diagrams;
+`uv run get-diagram-runtime` builds one.
 
 ---
 
@@ -105,8 +111,8 @@ WSL2 (the default on Windows 11).
 
 ### Docker
 
-No local prerequisites beyond Docker. The image bundles Java, Graphviz, and all Python
-dependencies. See [Running in Docker](#running-in-docker).
+No local prerequisites beyond Docker. The image bundles Java, Graphviz 14.1.5 (built from its
+release source when the image is built), and all Python dependencies. See [Running in Docker](#running-in-docker).
 
 The assurance store is **not** enabled in the default image because it needs host-level
 credential storage. To use it in Docker, mount the master password as a secret file and name it

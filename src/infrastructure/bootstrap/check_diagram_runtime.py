@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from src.application.verification.artifact_verifier_syntax import find_graphviz_dot, find_plantuml_jar
+from src.infrastructure.bootstrap.get_diagram_runtime import GRAPHVIZ_MIN_VERSION
 from src.infrastructure.rendering import plantuml_runner
 
 
@@ -27,7 +28,8 @@ def _run(cmd: list[str]) -> str:  # pragma: no cover — subprocess system call,
     return (proc.stdout + proc.stderr).strip()
 
 
-def main(argv: list[str] | None = None) -> int:
+def arguments() -> argparse.ArgumentParser:
+    """What the command takes, and what it assumes where it is not told."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--jar",
@@ -37,9 +39,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--min-graphviz",
-        default="2.49.0",
-        help="Minimum supported Graphviz version (default: 2.49.0)",
+        default=GRAPHVIZ_MIN_VERSION,
+        help=f"Minimum supported Graphviz version (default: {GRAPHVIZ_MIN_VERSION})",
     )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = arguments()
     args = parser.parse_args(argv)
 
     # Resolve through find_plantuml_jar() so this command sees exactly what the renderer
