@@ -3,10 +3,11 @@
  * or by criteria, pick what kind of indirectly-connected neighbor to pull in, a
  * certainty-inclusion toggle, and a hop bound — no YAML or formula/text query input
  * anywhere. Purely a form; the parent owns execution. */
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { CriteriaCatalog, EntityDisplayInfo } from '../../domain'
 import type { GroupNode } from '../../domain/viewpointCriteria'
 import { mkGroup } from '../../domain/viewpointCriteria'
+import { selectsRoots } from '../../domain/layeredViewQuery'
 import { PRESET_DEFAULTS, type LayeredPreset } from '../views/LayeredExplorationView.helpers'
 import EntityPickerInput from './EntityPickerInput.vue'
 import CriteriaTreeBuilder from './CriteriaTreeBuilder.vue'
@@ -37,13 +38,19 @@ const addRoot = (entity: EntityDisplayInfo): void => {
 }
 const removeRoot = (id: string): void => { selectedRoots.value = selectedRoots.value.filter((r) => r.artifact_id !== id) }
 
-const canRender = () => rootMode.value === 'criteria' || selectedRoots.value.length > 0
+const rootSelection = computed(() => ({
+  rootEntityIds: selectedRoots.value.map((r) => r.artifact_id),
+  rootCriteria: rootMode.value === 'criteria' ? rootCriteria.value : null,
+}))
+// Empty criteria, or no picked elements, select nothing to start from: Render waits for a starting point.
+const canRender = computed(() => selectsRoots(rootSelection.value))
+const renderHint = computed(() =>
+  rootMode.value === 'criteria' ? 'Add a criterion to choose where the view starts.' : 'Pick elements to start from.')
 
 const render = (): void => {
-  if (!canRender()) return
+  if (!canRender.value) return
   emit('render', {
-    rootEntityIds: selectedRoots.value.map((r) => r.artifact_id),
-    rootCriteria: rootMode.value === 'criteria' ? rootCriteria.value : null,
+    ...rootSelection.value,
     neighborCriteria: neighborCriteria.value,
     includePotential: includePotential.value,
     maxHops: maxHops.value,
@@ -146,13 +153,21 @@ const render = (): void => {
       is-root
     />
 
-    <button
-      class="render-btn"
-      :disabled="!canRender()"
-      @click="render"
-    >
-      Render
-    </button>
+    <div class="render-row">
+      <button
+        class="render-btn"
+        :disabled="!canRender"
+        aria-describedby="render-hint"
+        @click="render"
+      >
+        Render
+      </button>
+      <span
+        v-if="!canRender"
+        id="render-hint"
+        class="render-hint"
+      >{{ renderHint }}</span>
+    </div>
   </div>
 </template>
 
@@ -171,6 +186,8 @@ const render = (): void => {
 .root-chip { background: var(--indigo-soft); color: var(--indigo-text); border-radius: 12px; padding: 3px 8px; font-size: 12px; display: flex; align-items: center; gap: 4px; }
 .chip-remove { border: none; background: none; cursor: pointer; color: var(--indigo-text); font-weight: 700; }
 h3 { font-size: 12.5px; margin: 10px 0 4px; color: var(--text-2); }
-.render-btn { margin-top: 10px; padding: 6px 16px; background: var(--ok); color: var(--on-accent); border: none; border-radius: 6px; font-weight: 600; cursor: pointer; }
+.render-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.render-hint { color: var(--text-2); font-size: 12px; }
+.render-btn { padding: 6px 16px; background: var(--ok); color: var(--on-accent); border: none; border-radius: 6px; font-weight: 600; cursor: pointer; }
 .render-btn:disabled { opacity: .5; cursor: not-allowed; }
 </style>

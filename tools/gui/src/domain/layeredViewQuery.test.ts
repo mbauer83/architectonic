@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildLayeredViewQuery } from './layeredViewQuery'
+import { buildLayeredViewQuery, selectsRoots } from './layeredViewQuery'
 import { mkCondition, mkGroup, literalValue } from './viewpointCriteria'
 import { queryToMapping } from './viewpointCriteriaSerialization'
 
@@ -41,5 +41,38 @@ describe('buildLayeredViewQuery', () => {
       kind: 'group', conjunction: 'and', children: [{ kind: 'condition', attribute: 'type', comparator: 'eq', value: 'business-process' }],
     })
     expect(mapped.connections).toEqual({ traversal: 'both', include_potential: true, max_hops: 2 })
+  })
+})
+
+describe('selectsRoots', () => {
+  const condition = () => ({ ...mkCondition('type', 'eq'), value: literalValue('process') })
+
+  it('selects nothing by empty criteria, which would otherwise start from every element', () => {
+    expect(selectsRoots({ rootEntityIds: [], rootCriteria: mkGroup('entity') })).toBe(false)
+  })
+
+  it('selects nothing by criteria whose only groups are empty, at any depth', () => {
+    const outer = mkGroup('entity')
+    const inner = mkGroup('entity', 'or')
+    inner.children = [mkGroup('entity')]
+    outer.children = [inner]
+    expect(selectsRoots({ rootEntityIds: [], rootCriteria: outer })).toBe(false)
+  })
+
+  it('selects by criteria that state a condition, nested or not', () => {
+    const flat = mkGroup('entity')
+    flat.children = [condition()]
+    expect(selectsRoots({ rootEntityIds: [], rootCriteria: flat })).toBe(true)
+    const outer = mkGroup('entity')
+    const inner = mkGroup('entity', 'or')
+    inner.children = [condition()]
+    outer.children = [inner]
+    expect(selectsRoots({ rootEntityIds: [], rootCriteria: outer })).toBe(true)
+  })
+
+  it('selects by picked elements only when there are some, and criteria take precedence over them', () => {
+    expect(selectsRoots({ rootEntityIds: [], rootCriteria: null })).toBe(false)
+    expect(selectsRoots({ rootEntityIds: ['ENT@a'], rootCriteria: null })).toBe(true)
+    expect(selectsRoots({ rootEntityIds: ['ENT@a'], rootCriteria: mkGroup('entity') })).toBe(false)
   })
 })

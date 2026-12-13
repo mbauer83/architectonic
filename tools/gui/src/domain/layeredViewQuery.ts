@@ -34,6 +34,18 @@ const rootEntityIdsCriteria = (ids: readonly string[]): GroupNode => {
   return group
 }
 
+/** Whether a criteria tree states anything. A group with no condition in it — at any depth — matches every element. */
+const statesACriterion = (group: GroupNode): boolean =>
+  group.children.some((child) => child.kind !== 'group' || statesACriterion(child))
+
+/**
+ * Whether a root selection chooses where the view starts. Empty criteria, or no picked elements, choose nothing:
+ * criteria with nothing in them would start from every element of the repository, which is no starting point,
+ * and an answer about all of it is more than a page can receive.
+ */
+export const selectsRoots = (selection: Pick<LayeredViewParams, 'rootEntityIds' | 'rootCriteria'>): boolean =>
+  selection.rootCriteria !== null ? statesACriterion(selection.rootCriteria) : selection.rootEntityIds.length > 0
+
 /** Builds the ad-hoc query: selected roots (by id or criteria) as the primary population,
  * one `traversal: derived` neighbor inclusion for the requested neighbor kind, and
  * `connections.traversal: both` so both the roots' own real connections and every derived

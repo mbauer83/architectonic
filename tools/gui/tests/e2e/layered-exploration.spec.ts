@@ -1,4 +1,5 @@
 import { test, expect } from './coverage-fixture'
+import type { Page } from '@playwright/test'
 
 /**
  * The layered-exploration and motivation-support flows: build an ephemeral (never saved)
@@ -33,6 +34,16 @@ const CONN_C = 'CON@test.ccc'
 const derivedRows = (rows: readonly Record<string, unknown>[]) =>
   rows.map((row) => ({ relationship_standing: null, ...row }))
 
+/**
+ * Roots by criteria, with one criterion stated. Empty criteria select nothing — they would start from every element —
+ * so Render waits for one. The root criteria builder is the page's last: the first is the neighbour kind's.
+ */
+const startFromOneCriterion = async (page: Page) => {
+  await page.getByRole('button', { name: 'By criteria' }).click()
+  await page.getByRole('button', { name: '+ Add condition' }).last().click()
+  await expect(page.getByRole('button', { name: 'Render' })).toBeEnabled()
+}
+
 const executionResult = (overrides: Partial<Record<string, unknown>> = {}) => {
   const result: Record<string, unknown> = {
     slug: null, version: null, query_schema: 1, repo_scope: 'both', executed_at: '2026-07-13T00:00:00Z',
@@ -59,8 +70,8 @@ const executionResult = (overrides: Partial<Record<string, unknown>> = {}) => {
  *
  * It used to fetch the server's projection beside every execution and wait for it. The mocked content then came
  * back at once while the projection executed the same query over the whole self-model — about 4.8 seconds for the
- * empty criteria these tests render, against the 5-second wait of the assertion that follows a Render. Under load
- * that wait ran out, which is how the stale-finding test below failed one run in five.
+ * empty criteria these tests then rendered, against the 5-second wait of the assertion that follows a Render. Under
+ * load that wait ran out, which is how the stale-finding test below failed one run in five.
  */
 
 test.describe('layered view: quality flow', () => {
@@ -145,10 +156,9 @@ test.describe('layered view: quality flow', () => {
     await page.route('**/api/viewpoints/execute', (route) => route.fulfill({ json: executionResult() }))
 
     await page.goto('/graph/layered')
-    await page.getByRole('button', { name: 'By criteria' }).click()
+    await startFromOneCriterion(page)
     // The criteria builder replaces the picker — still no free-text query input.
     await expect(page.locator('textarea')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Render' })).toBeEnabled()
     await page.getByRole('button', { name: 'Render' }).click()
     await expect(page.locator('.rendered-entities')).toContainText('Root Process')
   })
@@ -171,7 +181,7 @@ test.describe('stale-finding review after a re-run', () => {
     })
 
     await page.goto('/graph/layered')
-    await page.getByRole('button', { name: 'By criteria' }).click()
+    await startFromOneCriterion(page)
     await page.getByRole('button', { name: 'Render' }).click()
     await expect(page.locator('.rendered-entities')).toContainText('Tech Node')
 
@@ -217,7 +227,7 @@ test.describe('a render superseded by a later one', () => {
     })
 
     await page.goto('/graph/layered')
-    await page.getByRole('button', { name: 'By criteria' }).click()
+    await startFromOneCriterion(page)
     await page.getByRole('button', { name: 'Render' }).click()
     await expect.poll(() => call).toBe(1)
     await page.getByRole('button', { name: 'Render' }).click()
@@ -317,6 +327,24 @@ test.describe('motivation-support flow', () => {
       els.map((el) => el.querySelector('.decision-btn')?.textContent?.trim()))
     expect(decisions.filter((d) => d === 'Accepted')).toHaveLength(1)
     expect(decisions.filter((d) => d === 'Rejected')).toHaveLength(2)
+  })
+})
+
+test.describe('layered view: a starting point', () => {
+  test('Render waits for picked elements or a criterion, and says which', async ({ page }) => {
+    await page.goto('/graph/layered')
+    const render = page.getByRole('button', { name: 'Render' })
+    await expect(render).toBeDisabled()
+    await expect(page.getByText('Pick elements to start from.')).toBeVisible()
+
+    // Empty criteria select nothing: they used to start from every element of the repository.
+    await page.getByRole('button', { name: 'By criteria' }).click()
+    await expect(render).toBeDisabled()
+    await expect(page.getByText('Add a criterion to choose where the view starts.')).toBeVisible()
+
+    await page.getByRole('button', { name: '+ Add condition' }).last().click()
+    await expect(render).toBeEnabled()
+    await expect(page.getByText('Add a criterion to choose where the view starts.')).toHaveCount(0)
   })
 })
 
