@@ -38,11 +38,13 @@ if TYPE_CHECKING:
 
 
 def find_git_repos() -> "list[RepoSpec]":
-    """The workspace's git-backed repositories, from the cwd — see `workspace.git_repos` — including
-    those of every engagement this backend serves, not only the workspace's active one."""
-    from src.infrastructure.workspace.git_repos import configured_git_repos
+    """The git-backed repositories this backend serves — every engagement and the enterprise repository it is
+    read over, at the roots they are served from (`workspace.git_repos.served_git_repos`)."""
+    from src.infrastructure.workspace.git_repos import served_git_repos
 
-    return configured_git_repos(also=[served.name for served in _served.served()])
+    served = _served.served()
+    enterprise = next((one.enterprise_root for one in served if one.enterprise_root is not None), None)
+    return served_git_repos([one.root for one in served], enterprise)
 
 
 def _log_thread_dump(*, reason: str) -> None:

@@ -247,6 +247,15 @@ def _get_git_credentials():  # type: ignore[no-untyped-def]
     return workspace_git_credentials(Path.cwd())
 
 
+def _served_git_credentials():  # type: ignore[no-untyped-def]
+    """The credentials the remotes of what this backend serves need: the repositories its sync polls
+    (`find_git_repos`), so the two are one list. Verified up front, as `_get_git_credentials` is."""
+    from src.infrastructure.backend.arch_backend_app import find_git_repos
+    from src.infrastructure.git.git_auth import collect_verified_credentials
+
+    return collect_verified_credentials([repo.path for repo in find_git_repos()])
+
+
 def _run_daemon(args: argparse.Namespace, resolved_port: int, argv: list[str] | None) -> None:
     creds = _get_git_credentials()
     if creds is not None:
@@ -384,7 +393,7 @@ def _run_foreground(args: argparse.Namespace, parser: argparse.ArgumentParser, r
     # already is the log, so a foreground run on a terminal keeps its console.
     keep_bounded(backend_log_path(Path.cwd()), policy_from_settings())
 
-    app = _build_app(credentials=_get_git_credentials(), access=access)
+    app = _build_app(credentials=_served_git_credentials(), access=access)
     write_backend_state(port=resolved_port)
     logger.info("Backend state file written for pid=%s port=%s", os.getpid(), resolved_port)
     try:
