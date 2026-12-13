@@ -346,6 +346,29 @@ test.describe('layered view: a starting point', () => {
     await expect(render).toBeEnabled()
     await expect(page.getByText('Add a criterion to choose where the view starts.')).toHaveCount(0)
   })
+
+  // Against the real backend, not a mock: the refusal, its size and its wording are the server's. Every element as a
+  // root with potential relationships at four hops is over the 1 MB answer budget on the self-model by about half
+  // (1.5 MB measured); the page must then name its own controls, not the API's `limit` and `connection_limit`.
+  test('an answer too large to send says how to narrow it on this page', async ({ page }) => {
+    await page.goto('/graph/layered')
+    await startFromOneCriterion(page)
+    await page.getByRole('combobox', { name: 'comparator' }).last().selectOption('exists')
+    await page.getByRole('checkbox', { name: 'Include potential (uncertain' }).check()
+
+    const answer = page.waitForResponse((response) => response.url().endsWith('/api/viewpoints/execute'))
+    await page.getByRole('button', { name: 'Render' }).click()
+    const refused = await answer
+    expect(refused.status()).toBe(422)
+    expect((await refused.json()).detail.code).toBe('response_too_large')
+
+    const error = page.locator('.exec-error')
+    await expect(error.getByText('The answer is too large to show')).toBeVisible()
+    await expect(error).toContainText('Start from fewer elements')
+    await expect(error).not.toContainText('limit')
+    await expect(error).not.toContainText('setting')
+    await expect(page.locator('.rendered-entities')).toHaveCount(0)
+  })
 })
 
 // B93: the view was documented and routed, and linked from nowhere — a reader could only type its

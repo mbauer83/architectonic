@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { executionErrorDisplay, parameterNameFromField } from './viewpointExecutionErrorText'
+import { executionErrorDisplay, parameterNameFromField, QUERY_NARROWING } from './viewpointExecutionErrorText'
 import type { ErrorBody } from '../../domain/schemas/errors'
 
 /**
@@ -50,6 +50,46 @@ describe('executionErrorDisplay', () => {
     )
     expect(display.title).toBe('The traversal exceeded its budget')
     expect(display.detail).toContain('hop bound')
+    // No execution page offers a limit, so the remedy does not name one.
+    expect(display.detail).not.toMatch(/limit/)
+  })
+
+  it('names the page’s own narrowing for an exceeded traversal budget, where the page gives one', () => {
+    const display = executionErrorDisplay(
+      envelope({ code: 'traversal_time_budget_exceeded', message: 'viewpoint execution exceeded 5.0s' }),
+      'Start from fewer elements',
+    )
+    expect(display.detail).toBe('viewpoint execution exceeded 5.0s Start from fewer elements, then run it again.')
+  })
+
+  describe('an answer too large to send', () => {
+    // As the server words it: for an API caller, naming the arguments and settings that bound the answer.
+    const refused = envelope({
+      code: 'response_too_large',
+      message: "The answer is 1574764 bytes, over this operation's response budget of 1048576 bytes; ask for less "
+        + 'with limit, connection_limit. The answer is bounded by the settings viewpoints.execution_max_entities and '
+        + 'viewpoints.execution_max_connections; lower them, or pass a smaller limit.',
+      details: { budget_bytes: 1_048_576, response_bytes: 1_574_764, narrow_by: ['limit', 'connection_limit'] },
+    })
+
+    it('says how large it was and how to narrow it on the page, never by the API’s arguments or settings', () => {
+      const display = executionErrorDisplay(refused)
+      expect(display.title).toBe('The answer is too large to show')
+      expect(display.detail).toBe(
+        `The answer is 1.5 MB, more than the 1.0 MB this page can receive. ${QUERY_NARROWING}, then run it again.`,
+      )
+      expect(display.detail).not.toMatch(/limit|connection_limit|execution_max|setting/)
+    })
+
+    it('names the page’s own narrowing where the page gives one', () => {
+      expect(executionErrorDisplay(refused, 'Start from fewer elements').detail)
+        .toBe('The answer is 1.5 MB, more than the 1.0 MB this page can receive. Start from fewer elements, then run it again.')
+    })
+
+    it('still names the remedy when the sizes are absent', () => {
+      expect(executionErrorDisplay(envelope({ code: 'response_too_large', message: 'too large' })).detail)
+        .toBe(`The answer is more than this page can receive. ${QUERY_NARROWING}, then run it again.`)
+    })
   })
 
   it('reports both render bounds, so the reader knows how much to narrow by', () => {

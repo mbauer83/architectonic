@@ -8,10 +8,11 @@ import { computed } from 'vue'
 import type { ErrorBody } from '../../domain/schemas/errors'
 import { executionErrorDisplay } from '../lib/viewpointExecutionErrorText'
 
-const props = defineProps<{ typedError: ErrorBody | null; fallbackMessage: string }>()
+/** `narrowing`: how this page's own controls narrow the execution, when they are not the query's criteria. */
+const props = defineProps<{ typedError: ErrorBody | null; fallbackMessage: string; narrowing?: string }>()
 const emit = defineEmits<{ retry: [] }>()
 
-const display = computed(() => (props.typedError ? executionErrorDisplay(props.typedError) : null))
+const display = computed(() => (props.typedError ? executionErrorDisplay(props.typedError, props.narrowing) : null))
 </script>
 
 <template>

@@ -43,6 +43,11 @@ export const PRESET_DEFAULTS: Record<LayeredPreset, PresetDefaults> = {
   },
 }
 
+/** How this page's controls narrow a render, said where an answer was too large or too slow to show. */
+export const LAYERED_NARROWING =
+  'Start from fewer elements — tighter criteria or fewer picked elements — lower the hop bound, '
+  + 'or leave out potential relationships'
+
 export interface RenderNode {
   readonly id: string
   readonly label: string

@@ -17,7 +17,7 @@ import {
   initialCandidateReview, withDecision, decisionFor, candidateKeyFor, staleAcceptedFindings, clearDecision,
   type CandidateReviewState, type StaleFinding,
 } from '../../domain/derivedCandidateReview'
-import { buildRenderGraph, derivedCandidates } from './LayeredExplorationView.helpers'
+import { buildRenderGraph, derivedCandidates, LAYERED_NARROWING } from './LayeredExplorationView.helpers'
 import { certaintyDashArray, CERTAINTY_LABELS } from '../lib/viewpointStyleTokens'
 import type { CriteriaCatalog, ConnectionItemSummary, EntityItemSummary } from '../../domain'
 import type { GroupNode } from '../../domain/viewpointCriteria'
@@ -169,6 +169,7 @@ const materializeTarget = computed(() => {
       v-if="execution.errorMessage.value"
       :typed-error="execution.typedError.value"
       :fallback-message="execution.errorMessage.value"
+      :narrowing="LAYERED_NARROWING"
       @retry="retryRender"
     />
     <template v-else-if="hasRendered">

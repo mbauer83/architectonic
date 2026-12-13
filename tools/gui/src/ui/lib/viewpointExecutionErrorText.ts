@@ -64,16 +64,36 @@ const cardinality = (error: ErrorBody): ExecutionErrorDisplay => {
   return { title: 'A binding matched the wrong number of items', detail: `${error.message}${which}` }
 }
 
-export const executionErrorDisplay = (error: ErrorBody): ExecutionErrorDisplay => {
+/**
+ * How a page's own controls narrow an execution, said as the remedy for an answer too slow or too large. The default
+ * names the query, which every execution has; a page that narrows by other controls names those. Never the API's
+ * arguments (`limit`, `connection_limit`): no execution page offers them, so naming them leaves the reader nothing
+ * to do.
+ */
+export const QUERY_NARROWING = 'Narrow the query — fewer criteria, a tighter concept scope or a lower hop bound'
+
+const megabytes = (bytes: number): string => `${(bytes / 1_048_576).toFixed(1)} MB`
+
+/**
+ * `response_too_large`. The server's own message is written for an API caller — it names the arguments and settings
+ * that bound the answer — so it is not shown: the sizes are, with the page's remedy.
+ */
+const responseTooLarge = (error: ErrorBody, narrowing: string): ExecutionErrorDisplay => {
+  const details = error.details
+  const sizes =
+    details !== undefined && details !== null && 'budget_bytes' in details
+      ? `The answer is ${megabytes(details.response_bytes)}, more than the ${megabytes(details.budget_bytes)} `
+        + 'this page can receive.'
+      : 'The answer is more than this page can receive.'
+  return { title: 'The answer is too large to show', detail: `${sizes} ${narrowing}, then run it again.` }
+}
+
+export const executionErrorDisplay = (error: ErrorBody, narrowing: string = QUERY_NARROWING): ExecutionErrorDisplay => {
   if (error.code === 'validation_error') return inputRejection(error)
   if (error.code === 'traversal_time_budget_exceeded') {
-    return {
-      title: 'The traversal exceeded its budget',
-      detail:
-        `${error.message} Narrow the query — fewer criteria, a tighter concept scope, a lower hop `
-        + 'bound or a lower limit — then run it again.',
-    }
+    return { title: 'The traversal exceeded its budget', detail: `${error.message} ${narrowing}, then run it again.` }
   }
+  if (error.code === 'response_too_large') return responseTooLarge(error, narrowing)
   if (error.code === 'diagram_render_limit') return renderLimit(error)
   if (error.code === 'binding_cardinality_violation') return cardinality(error)
   return { title: 'Execution failed', detail: error.message }
