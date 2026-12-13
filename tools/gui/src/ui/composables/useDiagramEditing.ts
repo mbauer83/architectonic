@@ -130,14 +130,15 @@ export function useDiagramEditing(
     const geometry = session.geometry.value
     const now = session.state.value
     if (!geometry || !now?.byHand) return null
-    const layout = layoutOf(geometry, now.arrangement)
     const before = saved.value
     const routed = session.routes.value?.routes
-    if (!before || !routed) return layout
+    if (!before || !routed) return layoutOf(geometry, now.arrangement)
     const where = session.placement.value
     const rerouted = where ? linesRoutedAgain(geometry, where, now.arrangement.routes) : undefined
     const shown = shownRoutesOfMoved(geometry, referenceOf(before, now), now.arrangement, routed, rerouted)
-    return { ...layout, relations: { ...shown, ...layout.relations } }
+    // Written down by `layoutOf` with the rest, so the lines shown are rounded where everything else is.
+    const routes = new Map([...Object.entries(shown), ...now.arrangement.routes])
+    return layoutOf(geometry, { ...now.arrangement, routes })
   }
 
   /** The entity ids the session removed from the diagram, from the picture as drawn. */

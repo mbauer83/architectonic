@@ -21,6 +21,8 @@ import { heightOf, unionOf, widthOf } from './geometry'
 import type { DiagramLayoutSchema } from '../schemas/diagramLayout'
 import type { LayoutGeometry } from '../schemas/diagramLayoutGeometry'
 import type { Route } from './orthogonal'
+import { halfUp } from './orthogonal'
+import { fraction } from './attachment'
 import type { Arrangement } from './canvasArrangement'
 import { type PictureInSession, childrenOf, drawnArrangement } from './canvasArrangement'
 import { placementOf } from './canvasRouting'
@@ -110,10 +112,33 @@ export const arrangedBy = (geometry: LayoutGeometry, stored: StoredLayout): Arra
   return { elements, stated, routes, ...(z.size ? { z } : {}) }
 }
 
+/*
+ * The layout block states every position, size, bend and offset as a whole number and every place along a side as a
+ * fraction from 0 to 1, and refuses anything else (`layout_block.py`). The canvas works in PlantUML's picture, whose
+ * extents are fractional, and from the pointer at whatever zoom is shown, so a gesture can reach any number at all —
+ * a box snapped to the grid from a fractional edge carries the bends of the lines it holds by the same fraction.
+ * The two writers below are where the arrangement becomes the block, and the one place it is rounded, by the one
+ * rounding both languages share (`halfUp`).
+ */
 const placedAt = (extent: Extent, sized: boolean): Placed => ({
-  x: Math.round(extent.left),
-  y: Math.round(extent.top),
-  ...(sized ? { w: Math.max(1, Math.round(widthOf(extent))), h: Math.max(1, Math.round(heightOf(extent))) } : {}),
+  x: halfUp(extent.left),
+  y: halfUp(extent.top),
+  ...(sized ? { w: Math.max(1, halfUp(widthOf(extent))), h: Math.max(1, halfUp(heightOf(extent))) } : {}),
+})
+
+const whole = ([x, y]: readonly [number, number]): readonly [number, number] => [halfUp(x), halfUp(y)]
+const wholeOffset = (offset: { readonly dx: number; readonly dy: number }) =>
+  ({ dx: halfUp(offset.dx), dy: halfUp(offset.dy) })
+
+/** *route* as the layout block states one: its bends and offsets whole numbers, its places along a side fractions. */
+export const writtenRoute = (route: Route): Route => ({
+  ...route,
+  ...(route.from ? { from: { ...route.from, at: fraction(route.from.at) } } : {}),
+  ...(route.to ? { to: { ...route.to, at: fraction(route.to.at) } } : {}),
+  ...(route.via ? { via: route.via.map(whole) } : {}),
+  ...(route.label ? { label: { at: fraction(route.label.at), ...wholeOffset(route.label) } } : {}),
+  ...(route.from_text ? { from_text: wholeOffset(route.from_text) } : {}),
+  ...(route.to_text ? { to_text: wholeOffset(route.to_text) } : {}),
 })
 
 const resized = (now: Extent, drawn: Extent): boolean =>
@@ -142,7 +167,8 @@ export const layoutOf = (geometry: LayoutGeometry, arrangement: Arrangement): Ar
     const key = keys.get(alias)
     return key === undefined ? [] : [[key, value]]
   }))
-  return { elements, boxes, relations: Object.fromEntries(arrangement.routes), ...(Object.keys(z).length ? { z } : {}) }
+  const relations = Object.fromEntries([...arrangement.routes].map(([key, route]) => [key, writtenRoute(route)]))
+  return { elements, boxes, relations, ...(Object.keys(z).length ? { z } : {}) }
 }
 
 /** One entry of a layout patch: what it becomes (null removes it) and what it was read as. */
