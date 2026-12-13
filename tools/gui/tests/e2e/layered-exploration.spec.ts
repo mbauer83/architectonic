@@ -347,23 +347,31 @@ test.describe('layered view: a starting point', () => {
     await expect(page.getByText('Add a criterion to choose where the view starts.')).toHaveCount(0)
   })
 
-  // Against the real backend, not a mock: the refusal, its size and its wording are the server's. Every element as a
-  // root with potential relationships at four hops is over the 1 MB answer budget on the self-model by about half
-  // (1.5 MB measured); the page must then name its own controls, not the API's `limit` and `connection_limit`.
+  // The refusal is the server's envelope for an answer over its operation's budget (`response_too_large`), with
+  // the API's own remedy in its message. It is answered here rather than earned: whether a query is over the
+  // 1 MB budget is a fact about how large the repository is, and this spec read it off the self-model's size. The
+  // page must name its own controls, not the API's `limit` and `connection_limit`.
   test('an answer too large to send says how to narrow it on this page', async ({ page }) => {
+    const detail = {
+      code: 'response_too_large',
+      message: 'The answer is 1,572,864 bytes, over this operation\'s budget of 1,048,576; ask for less with limit, '
+        + 'connection_limit. The answer is bounded by the settings viewpoints.execution_max_entities and '
+        + 'viewpoints.execution_max_connections; lower them, or pass a smaller limit.',
+      details: { budget_bytes: 1_048_576, response_bytes: 1_572_864, narrow_by: ['limit', 'connection_limit'] },
+      request_id: '00000000000000000000000000000000',
+    }
+    await page.route('**/api/viewpoints/execute', (route) =>
+      route.fulfill({ status: 422, contentType: 'application/json', body: JSON.stringify({ detail }) }))
     await page.goto('/graph/layered')
     await startFromOneCriterion(page)
     await page.getByRole('combobox', { name: 'comparator' }).last().selectOption('exists')
     await page.getByRole('checkbox', { name: 'Include potential (uncertain' }).check()
 
-    const answer = page.waitForResponse((response) => response.url().endsWith('/api/viewpoints/execute'))
     await page.getByRole('button', { name: 'Render' }).click()
-    const refused = await answer
-    expect(refused.status()).toBe(422)
-    expect((await refused.json()).detail.code).toBe('response_too_large')
 
     const error = page.locator('.exec-error')
     await expect(error.getByText('The answer is too large to show')).toBeVisible()
+    await expect(error).toContainText('1.5 MB')
     await expect(error).toContainText('Start from fewer elements')
     await expect(error).not.toContainText('limit')
     await expect(error).not.toContainText('setting')

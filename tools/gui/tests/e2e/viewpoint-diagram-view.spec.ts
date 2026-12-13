@@ -1,3 +1,5 @@
+import type { APIRequestContext } from '@playwright/test'
+
 import { test, expect } from './coverage-fixture'
 
 /**
@@ -69,12 +71,54 @@ test('a population past the renderer ceiling says so, and says what to do instea
 })
 
 test.describe('derived connections', () => {
-  /** An entity that derived relations reach. */
-  const ANCHOR = 'Synthesize & Deliver Implementation Guidance'
+  /**
+   * The population is the spec's own, so what it renders does not move with the repository: a whole
+   * composing a part, and the part serving a client. ArchiMate derives that the whole serves the client,
+   * so the client's incoming derived relations reach the part directly and the whole by derivation, and
+   * the diagram draws that derived arrow. It used to anchor on an element of the self-model, and broke
+   * when an edit to the model changed the shape of what four hops reached.
+   */
+  const RUN = Date.now().toString(36)
+  const ANCHOR = `Derived client ${RUN}`
+  const made: string[] = []
+
+  const written = async (request: APIRequestContext, path: string, data: Record<string, unknown>): Promise<string> => {
+    let text = ''
+    // An element just written reaches the write path's index a moment later: asked until it has.
+    await expect.poll(async () => {
+      const answer = await request.post(path, { data: { ...data, dry_run: false } })
+      text = await answer.text()
+      return answer.ok() && (JSON.parse(text) as { wrote: boolean }).wrote
+    }, { message: text, timeout: 30_000 }).toBe(true)
+    return (JSON.parse(text) as { artifact_id: string }).artifact_id
+  }
+
+  test.beforeAll(async ({ request }) => {
+    const element = async (name: string) => {
+      const id = await written(request, '/api/entities', { artifact_type: 'application-component', name })
+      made.push(id)
+      return id
+    }
+    const whole = await element(`Derived whole ${RUN}`)
+    const part = await element(`Derived part ${RUN}`)
+    const client = await element(ANCHOR)
+    await written(request, '/api/connections', {
+      source_entity: whole, connection_type: 'archimate-composition', target_entity: part,
+    })
+    await written(request, '/api/connections', {
+      source_entity: part, connection_type: 'archimate-serving', target_entity: client,
+    })
+  })
+
+  test.afterAll(async ({ request }) => {
+    for (const id of made) {
+      await expect.poll(async () => (await request.delete(`/api/entities/${encodeURIComponent(id)}?dry_run=false`)).ok(),
+        { timeout: 30_000 }).toBe(true)
+    }
+  })
 
   // Mirrors the shipped `element-dependents` definition's query exactly (a single
-  // entity-id anchor parameter, `traversal: derived` incoming inclusion, `max_hops: 4`) —
-  // known to produce a small, fast, deterministic population against the dogfood repo —
+  // entity-id anchor parameter, `traversal: derived` incoming inclusion, `max_hops: 4`)
   // but with `presentation.representation: diagram` instead of `exploration`, since this
   // spec is specifically about the diagram surface's click-to-select/witness-chain UX.
   test.beforeEach(async ({ request }) => {
@@ -101,6 +145,28 @@ test.describe('derived connections', () => {
     await request.delete('/api/viewpoints/diagram-view-derived-e2e?dry_run=false')
   })
 
+  // Where GraphViz crashes laying a diagram out, the backend draws it again without what it failed on and says so
+  // in the answer's warnings (`drawn_crash.RECOVERIES`). Which shapes crash is a fact about the GraphViz installed:
+  // none found crashes 14.1, which CI and the image run, so the crash itself is held by the backend's tests through
+  // the real renderer. Here the backend's own picture of the spec's population is served with the sentence it sends
+  // after a recovery, and the page must show both: the picture, and why its lines may look different.
+  test('a picture drawn after the layout engine failed is shown with the reason', async ({ page }) => {
+    const said = 'GraphViz, the layout engine, failed to draw this diagram\'s lines at right angles, so they are drawn '
+      + 'without them'
+    await page.route('**/api/viewpoints/execute-diagram', async (route) => {
+      const response = await route.fetch()
+      const body = await response.json() as { warnings: string[] }
+      await route.fulfill({ response, json: { ...body, warnings: [...body.warnings.filter((w) => w !== said), said] } })
+    })
+    await page.goto('/viewpoints/diagram-view-derived-e2e/diagram')
+    await page.getByPlaceholder(/select an entity for anchor/i).fill(ANCHOR)
+    await page.locator('[data-result]', { hasText: ANCHOR }).first().click()
+    await page.getByRole('button', { name: 'Run' }).click()
+
+    await expect(page.locator('.svg-wrap svg')).toBeVisible({ timeout: 15000 })
+    await expect(page.locator('.diagram-warning', { hasText: said })).toBeVisible()
+  })
+
   test('a derived connection arrow is selectable and shows its witness chain in the sidebar', async ({ page }) => {
     await page.goto('/viewpoints/diagram-view-derived-e2e/diagram')
     await expect(page.getByPlaceholder(/select an entity for anchor/i)).toBeVisible()
@@ -109,7 +175,7 @@ test.describe('derived connections', () => {
     await page.locator('[data-result]', { hasText: ANCHOR }).first().click()
     await page.getByRole('button', { name: 'Run' }).click()
 
-    await expect(page.getByText(/entities:\s*\d+/i)).toBeVisible({ timeout: 15000 })
+    await expect(page.getByText(/entities:\s*2\b/i)).toBeVisible({ timeout: 15000 })
 
     // `data-certainty` (set once the style overlay applies) and `data-conn-id` (set once
     // click-to-select interactivity attaches) land via two independent async chains off the
