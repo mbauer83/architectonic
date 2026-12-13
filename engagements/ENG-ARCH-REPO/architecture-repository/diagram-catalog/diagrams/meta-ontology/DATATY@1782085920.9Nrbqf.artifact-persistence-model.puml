@@ -16,7 +16,6 @@ entity-ids-used:
 - DOB@1777239299.LeI0v-.outgoing-connections-file
 - DOB@1777239791.4Z28xK.textual-diagram-representation
 - DOB@1777241098.oTbZxl.document-markdown-file
-- DOB@1777239887.V-MgY1.yaml-artifact-frontmatter
 diagram-entities:
   classifier:
   - id: CLF@1786983687.foS-lP.artifact-id
@@ -259,14 +258,7 @@ bindings:
   correspondence_kind: represents
   target:
     entity_id: DOB@1777241098.oTbZxl.document-markdown-file
-- id: bind-CLF@1782085920.GKQcVR.frontmatter
-  subject:
-    kind: entity
-    id: CLF@1782085920.GKQcVR.frontmatter
-  correspondence_kind: represents
-  target:
-    entity_id: DOB@1777239887.V-MgY1.yaml-artifact-frontmatter
-last-updated: '2026-12-12T23:19:51Z'
+last-updated: '2026-12-13T08:25:25Z'
 ---
 @startuml Artifact Persistence Model
 title Artifact Persistence Model
