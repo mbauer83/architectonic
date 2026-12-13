@@ -15,17 +15,10 @@ import re
 from src.infrastructure.bootstrap import image_source_notice as notice
 from src.infrastructure.bootstrap.get_diagram_runtime import GRAPHVIZ_TAR_XZ_SHA256, GRAPHVIZ_VERSION
 from src.infrastructure.bootstrap.get_plantuml import PLANTUML_VERSION
+from tests.support.dockerfile_stages import stage as _stage
 from tests.support.source_paths import REPO_ROOT
 
-_DOCKERFILE = (REPO_ROOT / "Dockerfile").read_text(encoding="utf-8")
 _MODULE = "src.infrastructure.bootstrap.image_source_notice"
-
-
-def _stage(name: str) -> str:
-    """The Dockerfile's stage *name*, from its `FROM … AS name` to the next `FROM`."""
-    match = re.search(rf"^FROM\s+\S+\s+AS\s+{name}\s*$(.*?)(?=^FROM\s|\Z)", _DOCKERFILE, re.MULTILINE | re.DOTALL)
-    assert match is not None, f"the Dockerfile has no stage {name!r}"
-    return match.group(1)
 
 
 def test_the_runtime_carries_the_notices_and_the_licence_texts() -> None:

@@ -189,10 +189,10 @@ def test_the_in_image_upgrade_reads_the_settings_document_the_wrapper_derives() 
     which assurance is off whatever `.env` says, so the in-image upgrade never saw the assurance store
     of a deployment that had one.
     """
+    from tests.support.dockerfile_stages import stage
     from tests.support.source_paths import REPO_ROOT
 
-    dockerfile = (REPO_ROOT / "Dockerfile").read_text(encoding="utf-8")
-    runtime = dockerfile.split(" AS runtime", 1)[1]
+    runtime = stage("runtime")
     library = (REPO_ROOT / "docker" / "container-settings.sh").read_text(encoding="utf-8")
     wrapper = (REPO_ROOT / "docker" / "with-live-settings.sh").read_text(encoding="utf-8")
     settings = compose.CONTAINER_UPGRADE_ARGUMENTS[compose.CONTAINER_UPGRADE_ARGUMENTS.index("--settings") + 1]

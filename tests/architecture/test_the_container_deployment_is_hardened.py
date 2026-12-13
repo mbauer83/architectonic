@@ -14,11 +14,11 @@ from pathlib import PurePosixPath
 import yaml  # type: ignore[import-untyped]
 
 from src.infrastructure.rendering.plantuml_runner import MAX_HEAP_ENV, heap_ceiling
+from tests.support.dockerfile_stages import stage
 from tests.support.source_paths import REPO_ROOT
 
 _COMPOSE = yaml.safe_load((REPO_ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
 _APP = _COMPOSE["services"]["app"]
-_DOCKERFILE = (REPO_ROOT / "Dockerfile").read_text(encoding="utf-8")
 _BACKUP = (REPO_ROOT / "docker" / "backup-volumes.sh").read_text(encoding="utf-8")
 _GUIDE = (REPO_ROOT / "docs" / "reference" / "docker-compose.md").read_text(encoding="utf-8")
 
@@ -27,7 +27,7 @@ _NOT_BACKED_UP = {"arch-models", "caddy-config"}
 
 
 def _image_env(name: str) -> str:
-    match = re.search(rf"^\s*{name}=(\S+?)(?:\s*\\)?$", _DOCKERFILE.split(" AS runtime", 1)[1], re.MULTILINE)
+    match = re.search(rf"^\s*{name}=(\S+?)(?:\s*\\)?$", stage("runtime"), re.MULTILINE)
     assert match, f"the runtime stage sets no {name}"
     return match.group(1)
 
@@ -56,7 +56,7 @@ def test_the_live_settings_document_is_on_a_tmpfs() -> None:
 
 def test_every_writable_location_the_image_prepares_is_mounted() -> None:
     """A directory the image prepares for writing that compose does not mount is a read-only one."""
-    prepared = re.search(r"RUN mkdir -p ([^\n\\]+)", _DOCKERFILE.split(" AS runtime", 1)[1])
+    prepared = re.search(r"RUN mkdir -p ([^\n\\]+)", stage("runtime"))
     assert prepared
     mounted = set(_named_volumes().values()) | _tmpfs_paths()
 

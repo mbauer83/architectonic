@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from src.infrastructure.skills.catalog import CONTRIBUTOR_SKILLS, SERVED_SKILLS, read_skill, read_skills
+from tests.support.dockerfile_stages import DOCKERFILE, stage
 
 
 def _skill(root: Path, name: str, frontmatter: str, files: dict[str, bytes] | None = None) -> Path:
@@ -62,8 +63,7 @@ def test_the_product_and_contributor_skills_are_apart() -> None:
 
 def test_the_image_carries_the_served_skills_and_not_the_contributor_skills() -> None:
     """The read mounts serve `skills/` from the source tree's root, which is `/app` in the image."""
-    dockerfile = (SERVED_SKILLS.parent / "Dockerfile").read_text(encoding="utf-8")
-    runtime = dockerfile.split("AS runtime", 1)[1]
+    runtime = stage("runtime")
 
     assert f"COPY {SERVED_SKILLS.name}/ /app/{SERVED_SKILLS.name}/" in runtime
-    assert f"COPY {CONTRIBUTOR_SKILLS.name}/" not in dockerfile
+    assert f"COPY {CONTRIBUTOR_SKILLS.name}/" not in DOCKERFILE

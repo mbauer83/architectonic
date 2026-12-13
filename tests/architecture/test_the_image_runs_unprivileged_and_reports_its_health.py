@@ -11,13 +11,11 @@ import re
 from urllib.parse import urlsplit
 
 from src.config.allowed_hosts import LOOPBACK_HOSTS, AllowedHosts
-from tests.support.source_paths import REPO_ROOT
-
-_DOCKERFILE = (REPO_ROOT / "Dockerfile").read_text(encoding="utf-8")
+from tests.support.dockerfile_stages import stage
 
 
 def _runtime_stage() -> str:
-    return _DOCKERFILE.split(" AS runtime", 1)[1]
+    return stage("runtime")
 
 
 def test_the_runtime_stage_switches_to_an_unprivileged_user() -> None:

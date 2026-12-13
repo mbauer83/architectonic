@@ -18,20 +18,13 @@ from pathlib import Path
 
 from src.infrastructure.bootstrap import check_diagram_runtime
 from src.infrastructure.bootstrap.get_diagram_runtime import GRAPHVIZ_MIN_VERSION, GRAPHVIZ_VERSION
+from tests.support.dockerfile_stages import stage as _stage
 
 _ROOT = Path(__file__).resolve().parents[2]
-_DOCKERFILE = (_ROOT / "Dockerfile").read_text(encoding="utf-8")
 
 
 def _version(text: str) -> tuple[int, ...]:
     return tuple(int(part) for part in text.split("."))
-
-
-def _stage(name: str) -> str:
-    """The Dockerfile's stage *name*, from its `FROM … AS name` to the next `FROM`."""
-    match = re.search(rf"^FROM\s+\S+\s+AS\s+{name}\s*$(.*?)(?=^FROM\s|\Z)", _DOCKERFILE, re.MULTILINE | re.DOTALL)
-    assert match is not None, f"the Dockerfile has no stage {name!r}"
-    return match.group(1)
 
 
 def test_the_builder_builds_the_declared_graphviz_from_source() -> None:
