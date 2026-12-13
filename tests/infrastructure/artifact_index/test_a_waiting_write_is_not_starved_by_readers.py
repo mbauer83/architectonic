@@ -17,8 +17,15 @@ import threading
 import time
 from collections.abc import Callable
 from contextlib import AbstractContextManager
+from pathlib import Path
 
+import pytest
+
+from src.domain.ontology_representation.artifact_types import RepoMount
 from src.infrastructure.artifact_index._rwlock import _RWLock
+from src.infrastructure.artifact_index.service import ArtifactIndex
+
+from ._combined_fixtures import build_two_repo_fixture, write_entity
 
 _WAIT_S = 10.0
 
@@ -139,3 +146,59 @@ def test_readers_proceed_together_when_no_write_waits() -> None:
     for party in parties:
         party.release.set()
         party.join(_WAIT_S)
+
+
+def test_an_entity_context_read_does_not_hold_the_index_while_it_resolves_paths(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The context of an element names each of its connections by repository path, which asks the filesystem.
+
+    That was done under the index's read lock, once per connection. A waiting writer holds new readers back
+    until every read in flight has finished, so one slow context read held a write and every render behind
+    it: a picture's context reads the context of every element on it, and with several of those in flight
+    they took 12-19 s instead of under two, and the stress-analysis canvas missed its wait. Reading the
+    rows needs the lock; telling their paths does not.
+
+    The path is held mid-resolution here, and a write must still commit while it is.
+    """
+    from src.infrastructure.artifact_index import _sqlite_queries as queries  # noqa: PLC0415
+
+
+    engagement, enterprise = build_two_repo_fixture(tmp_path)
+    index = ArtifactIndex([
+        RepoMount(root=engagement, scope="engagement", engagement_label="ENG"),
+        RepoMount(root=enterprise, scope="enterprise", engagement_label="ENG"),
+    ])
+    try:
+        index.refresh()
+        connected = next(
+            entity_id for entity_id in sorted(index.entity_ids())
+            if (context := index.read_entity_context(entity_id)) is not None
+            and any(context["connections"].values())
+        )
+        resolving, resolved = threading.Event(), threading.Event()
+        original = queries.repository_path
+
+        def held_resolution(path: Path, roots: object) -> str:
+            if threading.current_thread().name == "context reader":
+                resolving.set()
+                resolved.wait(_WAIT_S)
+            return original(path, roots)  # type: ignore[arg-type]
+
+        monkeypatch.setattr(queries, "repository_path", held_resolution)
+        reader = threading.Thread(target=index.read_entity_context, args=(connected,), name="context reader")
+        reader.start()
+        assert resolving.wait(_WAIT_S), "the context read never reached a connection's path"
+
+        written = threading.Event()
+        changed = engagement / "model" / "motivation" / "requirement" / "REQ@8.engNew.engNew.md"
+        write_entity(changed, "REQ@8.engNew.engNew", "Written while a context resolves its paths")
+        writer = threading.Thread(target=lambda: (index.apply_file_changes([changed]), written.set()))
+        writer.start()
+        committed = written.wait(2.0)
+        resolved.set()
+        reader.join(_WAIT_S)
+        writer.join(_WAIT_S)
+        assert committed, "a write waited for a context read to resolve its paths under the index lock"
+    finally:
+        index.close()

@@ -4,9 +4,10 @@ import json
 import sqlite3
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, NamedTuple, cast
 
 from src.application.repository_confinement import repository_path
+from src.domain.ontology_representation.artifact_types import EntityRecord
 from src.domain.ontology_representation.specialization_values import applied_specialization_slugs
 
 from .types import (
@@ -215,6 +216,13 @@ def _direction_of(row: Mapping[str, Any]) -> ConnectionDirection:
     return cast("ConnectionDirection", bucket)
 
 
+class EntityContextRows(NamedTuple):
+    """An entity's context as stored: its counts row (None when it has no connections) and its edge rows."""
+
+    counts: sqlite3.Row | None
+    edges: list[sqlite3.Row]
+
+
 def entity_context_connection(row: Mapping[str, Any], roots: Sequence[Path]) -> EntityContextConnection:
     """One ``entity_context_edges`` row as the application's read model.
 
@@ -253,18 +261,63 @@ def entity_context_connection(row: Mapping[str, Any], roots: Sequence[Path]) -> 
     )
 
 
-def entity_context(
-    conn: sqlite3.Connection,
-    entity_id: str,
-    entity_data: dict[str, object],
-    generation: int,
-    etag: str,
-    roots: Sequence[Path],
-) -> EntityContextReadModel | None:
+def entity_context_rows(conn: sqlite3.Connection, entity_id: str) -> EntityContextRows:
+    """What an entity's context is projected from: its connection counts and its edge rows, as stored.
+
+    Read under the index lock; `entity_context` projects them after it is released, because naming each
+    connection by repository path asks the filesystem, and a read held that long holds every write.
+    """
     counts_row = conn.execute(
         "SELECT conn_in, conn_out, conn_sym FROM entity_context_stats WHERE entity_id = ?",
         (entity_id,),
     ).fetchone()
+    rows = conn.execute(
+        """
+        SELECT *
+        FROM entity_context_edges
+        WHERE entity_id = ?
+        ORDER BY direction_bucket, connection_id
+        """,
+        (entity_id,),
+    ).fetchall()
+    return EntityContextRows(counts_row, rows)
+
+
+def _entity_data(entity: EntityRecord, roots: Sequence[Path]) -> dict[str, object]:
+    """The entity half of its context read model."""
+    return {
+        "artifact_id": entity.artifact_id,
+        "artifact_type": entity.artifact_type,
+        "name": entity.name,
+        "version": entity.version,
+        "status": entity.status,
+        "domain": entity.domain,
+        "subdomain": entity.subdomain,
+        # Where the entity is filed. The context read publishes `EntityDetailResponse`, which declares
+        # this — but the projection did not produce it, and `NullsOmitted` then dropped the key, so the
+        # field was declared and absent. The edit form is driven from this payload, so it could not show
+        # an entity's own home: the control opened blank and saving would have offered to move it out.
+        "group": entity.group,
+        "last_updated": entity.last_updated,
+        "record_type": "entity",
+        "path": repository_path(entity.path, roots),
+        "content_snippet": entity.content_text[:240],
+        "keywords": list(entity.keywords),
+        "specializations": list(entity.specializations),
+        "content_text": entity.content_text,
+        "display_blocks": entity.display_blocks,
+        "extra": entity.extra,
+    }
+
+
+def entity_context(
+    stored: EntityContextRows,
+    entity: EntityRecord,
+    generation: int,
+    etag: str,
+    roots: Sequence[Path],
+) -> EntityContextReadModel:
+    counts_row = stored.counts
     counts: EntityContextCounts = {
         "conn_in": int(counts_row["conn_in"]) if counts_row is not None else 0,
         "conn_out": int(counts_row["conn_out"]) if counts_row is not None else 0,
@@ -277,19 +330,10 @@ def entity_context(
     inbound: list[EntityContextConnection] = []
     symmetric: list[EntityContextConnection] = []
     by_bucket = {"outbound": outbound, "inbound": inbound, "symmetric": symmetric}
-    rows = conn.execute(
-        """
-        SELECT *
-        FROM entity_context_edges
-        WHERE entity_id = ?
-        ORDER BY direction_bucket, connection_id
-        """,
-        (entity_id,),
-    ).fetchall()
-    for row in rows:
+    for row in stored.edges:
         by_bucket[_direction_of(row)].append(entity_context_connection(row, roots))
     return {
-        "entity": entity_data,
+        "entity": _entity_data(entity, roots),
         "connections": {"outbound": outbound, "inbound": inbound, "symmetric": symmetric},
         "counts": counts,
         "generation": generation,

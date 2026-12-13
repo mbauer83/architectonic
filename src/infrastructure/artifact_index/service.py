@@ -14,7 +14,7 @@ from src.application.artifacts._query_helpers import (
     read_entity,
 )
 from src.application.ports import Candidate
-from src.application.repository_confinement import is_enterprise_owned, is_within, repository_path
+from src.application.repository_confinement import is_enterprise_owned, is_within
 from src.domain.ontology_representation.artifact_types import (
     ALL_SEARCHABLE_KINDS,
     ArtifactSummary,
@@ -263,42 +263,20 @@ class ArtifactIndex(_ArtifactListing, _ReverseReferenceQueries, _ScratchpadNoteQ
             )
 
     def read_entity_context(self, artifact_id: str) -> EntityContextReadModel | None:
+        """The entity and its connections, read under the lock and projected after it is released.
+
+        Naming the entity and each connection by repository path asks the filesystem. Done under the lock,
+        one slow context read held a waiting write, and the write held every other reader (`_rwlock`).
+        """
         self._ensure_loaded()
         with self._lock.reading():
             entity = self._mem.entity(artifact_id)
             if entity is None:
                 return None
-            entity_data: dict[str, object] = {
-                "artifact_id": entity.artifact_id,
-                "artifact_type": entity.artifact_type,
-                "name": entity.name,
-                "version": entity.version,
-                "status": entity.status,
-                "domain": entity.domain,
-                "subdomain": entity.subdomain,
-                # Where the entity is filed. The context read publishes `EntityDetailResponse`,
-                # which declares this — but the projection did not produce it, and `NullsOmitted`
-                # then dropped the key, so the field was declared and absent. The edit form is
-                # driven from this payload, so it could not show an entity's own home: the control
-                # opened blank and saving would have offered to move the entity out of it.
-                # Where the entity is filed. The context read publishes `EntityDetailResponse`,
-                # which declares this — but the projection did not produce it, and `NullsOmitted`
-                # then dropped the key, so the field was declared and absent. The edit form is
-                # driven from this payload, so it could not show an entity's own home: the control
-                # opened blank and saving would have offered to move the entity out of it.
-                "group": entity.group,
-                "last_updated": entity.last_updated,
-                "record_type": "entity",
-                "path": repository_path(entity.path, self.repo_roots),
-                "content_snippet": entity.content_text[:240],
-                "keywords": list(entity.keywords),
-                "specializations": list(entity.specializations),
-                "content_text": entity.content_text,
-                "display_blocks": entity.display_blocks,
-                "extra": entity.extra,
-            }
             with self._db.reader() as conn:
-                return _q.entity_context(conn, artifact_id, entity_data, self._generation, self._etag, self.repo_roots)
+                stored = _q.entity_context_rows(conn, artifact_id)
+            generation, etag = self._generation, self._etag
+        return _q.entity_context(stored, entity, generation, etag, self.repo_roots)
 
     def stats(self) -> dict[str, object]:
         self._ensure_loaded()
