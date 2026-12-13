@@ -78,7 +78,7 @@ What follows is a disclosure inventory, for two purposes: to say what a build as
 | cvss | 3.6 | GNU Lesser General Public License v3 or later (LGPLv3+) |
 | defusedxml | 0.7.1 | Python Software Foundation License |
 | fastapi | 0.141.1 | MIT |
-| filelock | 4.2.9 | MIT |
+| filelock | 4.5.2 | MIT |
 | fsspec | 2026.9.0 | BSD-3-Clause |
 | greenlet | 3.5.5 | MIT AND PSF-2.0 |
 | h11 | 0.16.0 | MIT License |
