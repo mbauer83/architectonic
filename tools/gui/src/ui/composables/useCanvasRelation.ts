@@ -5,7 +5,7 @@
  * kept, it is a model change proposed to the session ("Not in the model: create it"). Or a drawn one
  * read back for editing: its stated label, and any edit already pending in the session over the model's.
  */
-import { ref, type ComputedRef, type Ref } from 'vue'
+import { ref, shallowRef, type ComputedRef, type Ref } from 'vue'
 import { Effect } from 'effect'
 import type { ModelService } from '../../application/ModelService'
 import type { PictureContext } from '../../domain'
@@ -15,9 +15,14 @@ import { relationsDrawn } from '../../domain/layout/canvasComposition'
 import { connectionTypeLabel } from '../../domain/connectionTypeLabel'
 import { relationshipTypeChoices, type RelationshipTypeChoice } from '../../domain/relationshipTypeChoices'
 import type { CanvasCommand } from '../../ports/diagramWriteBodies'
+import type { OntologyPair } from '../../domain/schemas/diagram-types'
 import type { DiagramEditing } from './useDiagramEditing'
 
 type Member = { readonly alias: string; readonly id: string; readonly type: string }
+
+/** Whether a relation drawn from one element may end on another: the ontology permits some type from the one to the
+ * other, or permits none, or has not been asked yet. */
+export type ConnectVerdict = 'joins' | 'refuses' | 'asking'
 
 export function useCanvasRelation(
   svc: ModelService, editing: DiagramEditing, context: () => PictureContext,
@@ -40,6 +45,33 @@ export function useCanvasRelation(
   const currentLine = ref('')
   const member = (alias: string) => members.value.find((e) => e.alias === alias)
 
+  /** What the ontology permits from one type to another, asked once per pair and kept: what `pair` offers, and what
+   * a relation being drawn says of the element under the pointer (`verdictOf`). */
+  const permitted = shallowRef<ReadonlyMap<string, OntologyPair>>(new Map())
+  const asked = new Map<string, Promise<OntologyPair>>()
+  const permittedBetween = (fromType: string, toType: string): Promise<OntologyPair> => {
+    const key = `${fromType} ${toType}`
+    const known = asked.get(key)
+    if (known) return known
+    const asking = Effect.runPromise(svc.getOntologyPair(fromType, toType))
+    asked.set(key, asking)
+    asking.then((answer) => { permitted.value = new Map(permitted.value).set(key, answer) }, () => asked.delete(key))
+    return asking
+  }
+
+  /** Whether a relation drawn from *source* may end on *target*: an element of the diagram the ontology permits some
+   * type of relation to, from the source's type; a box, or a pair it permits nothing between, refuses. */
+  const verdictOf = (source: string, target: string): ConnectVerdict => {
+    const [from, to] = [member(source), member(target)]
+    if (!from || !to) return 'refuses'
+    const answer = permitted.value.get(`${from.type} ${to.type}`)
+    if (!answer) {
+      void permittedBetween(from.type, to.type).catch(() => undefined)
+      return 'asking'
+    }
+    return answer.connection_types.length + answer.symmetric.length > 0 ? 'joins' : 'refuses'
+  }
+
 
   /**
    * A relation from the source to *alias*: offered first those the model holds and this diagram does not
@@ -56,8 +88,8 @@ export function useCanvasRelation(
     currentLine.value = ''
     opened()
     try {
-      const [permitted, held] = await Promise.all([
-        Effect.runPromise(svc.getOntologyPair(from.type, to.type)),
+      const [between, held] = await Promise.all([
+        permittedBetween(from.type, to.type),
         Effect.runPromise(svc.getConnectionsAmong([from.id, to.id])),
       ])
       if (ends.target.value !== alias || ends.source.value !== from.alias) return
@@ -66,8 +98,8 @@ export function useCanvasRelation(
       inModel.value = held.filter((one) => same(one.source, from.id) && same(one.target, to.id)
         && !drawn.has(stableConnectionId(one.artifact_id)))
         .map((one) => ({ id: one.artifact_id, type: one.conn_type, derived: one.relationship_standing === 'derived' }))
-      const types = [...new Set([...permitted.connection_types, ...permitted.symmetric])]
-      options.value = relationshipTypeChoices({ ...permitted, connection_types: types }, (type) => !held.some(
+      const types = [...new Set([...between.connection_types, ...between.symmetric])]
+      options.value = relationshipTypeChoices({ ...between, connection_types: types }, (type) => !held.some(
         (one) => same(one.source, from.id) && same(one.target, to.id) && one.conn_type === type)).offered
       drawing.value = inModel.value[0]?.id ?? ''
       kind.value = drawing.value ? '' : options.value[0]?.type ?? ''
@@ -159,5 +191,6 @@ export function useCanvasRelation(
 
   return {
     options, inModel, drawing, kind, label, srcCount, tgtCount, description, currentLine, pair, editLine, keep, labelOf,
+    verdictOf,
   }
 }

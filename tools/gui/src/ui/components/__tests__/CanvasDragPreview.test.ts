@@ -12,9 +12,15 @@ import type { DragPreview } from '../../composables/useShapesDrag'
 import { hasTravelled } from '../../composables/usePanGesture'
 
 let app: App | null = null
+const screenHeldBy = (value: Element | null) => {
+  Object.defineProperty(window.document, 'fullscreenElement', { value, configurable: true, writable: true })
+  window.document.dispatchEvent(new Event('fullscreenchange'))
+}
+
 afterEach(() => {
   app?.unmount()
   app = null
+  screenHeldBy(null)
   document.body.innerHTML = ''
 })
 
@@ -37,7 +43,9 @@ describe('the preview that follows a drag', () => {
     expect(ghost?.textContent).toContain('Note')
     expect(ghost?.querySelector('svg')).not.toBeNull()
     expect(ghost?.classList.contains('refused')).toBe(true)
-    expect(ghost?.style.left).toBe('108px')
+    // The shape is centred under the pointer.
+    expect(ghost?.style.left).toBe('40px')
+    expect(ghost?.style.top).toBe('24px')
     expect(reason?.textContent?.trim()).toBe('A note goes beside a lifeline')
     expect(reason?.classList.contains('says')).toBe(false)
   })
@@ -55,6 +63,14 @@ describe('the preview that follows a drag', () => {
     expect(ghost).toBeNull()
     expect(reason?.classList.contains('says')).toBe(true)
     expect(reason?.style.top).toBe('34px')
+  })
+
+  it('is drawn inside the canvas while the canvas has the screen, where the browser paints it', async () => {
+    const canvas = document.createElement('div')
+    document.body.appendChild(canvas)
+    screenHeldBy(canvas)
+    const { ghost } = await drawn({ kind: 'note', label: 'Note', x: 100, y: 50, admitted: true, reason: null })
+    expect(canvas.contains(ghost)).toBe(true)
   })
 
   it('draws nothing while nothing is dragged', async () => {

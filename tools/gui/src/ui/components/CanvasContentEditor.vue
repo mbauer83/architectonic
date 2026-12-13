@@ -160,7 +160,7 @@ const relabel = (index: number) => {
 const keepLabel = (text: string) => labelling.value && void settle(props.editing.propose([], {
   artifact_id: labelling.value.id, label: text, include_multiplicity: true,
 }))
-const { focusCanvas, up, release, moving, leave, side } = useContentGestures(
+const { focusCanvas, up, release, moving, leave, side, connecting } = useContentGestures(
   host, props.editing, source, position, gated('gesture.rename', rename), gated('line.edit', relation.editLine),
   gated('gesture.connect', (alias: string) => void relation.pair(alias)),
   gated('gesture.nest', (alias: string, target: string, x: number, y: number) => void dropped(alias, target, x, y)),
@@ -176,6 +176,18 @@ const { key, double, openMenu, boxAt } = useCanvasEditorKeys({
 })
 // Where the menus and cues open: inside the canvas while it has the screen (`useOverlayHost`).
 const overlayHost = useOverlayHost()
+/** A relation being drawn, as its cue shows it: the line to the pointer, and whether the element under it may be
+ * joined — said in words, so colour never carries it alone. */
+const connectCue = computed(() => {
+  const now = connecting.value
+  if (!now) return null
+  const target = now.target
+  const verdict = target ? relation.verdictOf(now.source, target.alias) : null
+  const words = !target || verdict === null ? null
+    : verdict === 'joins' ? `Connect to ${nameOf(target.alias)}`
+      : verdict === 'refuses' ? `No relationship from ${nameOf(now.source)} to ${nameOf(target.alias)}` : '…'
+  return { ...now, verdict, words }
+})
 </script>
 <template>
   <div
@@ -200,6 +212,7 @@ const overlayHost = useOverlayHost()
       <CanvasGestureCues
         :side="side"
         :lit="drop.lit.value"
+        :connecting="connectCue"
       />
     </Teleport>
     <p

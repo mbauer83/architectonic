@@ -7,7 +7,8 @@
  *
  * While nothing is pressed the side of the edge band under the pointer is said (`side`), which the
  * editor lights and turns the cursor to a crosshair for; while an element is dragged, the shape it is
- * over is handed on (`over`), which the editor says whether it would take it.
+ * over is handed on (`over`), which the editor says whether it would take it; and while a relation is
+ * drawn, a line runs from where the press was to the pointer, with the element under it (`connecting`).
  */
 import { onBeforeUnmount, ref, type Ref } from 'vue'
 import { type Side, sideInBand } from '../../domain/layout/edgeBand'
@@ -27,6 +28,15 @@ type Pressed =
   | { readonly kind: 'line'; readonly index: number }
   | { readonly kind: 'edge'; readonly alias: string; readonly side: Side | null; readonly at: Extent }
   | { readonly kind: 'body'; readonly alias: string; readonly at: Extent }
+
+/** A relation being drawn, on screen: from the point pressed on its source to the pointer, and the element the
+ * pointer is over that it would join, with that element's extent; none while it is over no other element. */
+export interface Connecting {
+  readonly source: string
+  readonly from: { readonly x: number; readonly y: number }
+  readonly to: { readonly x: number; readonly y: number }
+  readonly target: { readonly alias: string; readonly at: Extent } | null
+}
 
 /** The side of an element's edge band under the pointer, on screen. */
 export interface HoveredSide {
@@ -55,10 +65,13 @@ export function useContentGestures(
   let down: { alias: string; x: number; y: number; edge: boolean; travelled?: boolean } | null = null
   /** The side of an edge band the pointer is on while nothing is pressed; null elsewhere. */
   const side = ref<HoveredSide | null>(null)
+  /** The relation being drawn, while it is; null otherwise. */
+  const connecting = ref<Connecting | null>(null)
   function release() {
     clearTimeout(hold)
     if (down?.travelled && !down.edge) over(null)
     down = null
+    connecting.value = null
   }
   onBeforeUnmount(release)
 
@@ -120,6 +133,18 @@ export function useContentGestures(
       down.travelled = true
     }
     if (down.travelled && down.alias && !down.edge) over(down.alias, shapeUnder(e, down.alias))
+    if (down.travelled && down.edge) {
+      const target = elementUnder(e, down.alias)
+      connecting.value = {
+        source: down.alias, from: { x: down.x, y: down.y }, to: { x: e.clientX, y: e.clientY },
+        target: target ? { alias: target.dataset.alias ?? '', at: onScreen(target) } : null,
+      }
+    }
+  }
+  /** The element a relation drawn from *source* would join at the pointer: the shape under it, other than *source*. */
+  const elementUnder = (e: PointerEvent, source: string): SVGElement | null => {
+    const found = document.elementFromPoint(e.clientX, e.clientY)?.closest<SVGElement>('[data-alias]') ?? null
+    return found && found.dataset.alias !== source && host.value?.contains(found) ? found : null
   }
   /** The boxes *alias* is drawn in, innermost first: each grows round it as it is dragged. */
   const holdersOf = (alias: string): ReadonlySet<string> => {
@@ -143,9 +168,8 @@ export function useContentGestures(
   }
   function up(e: PointerEvent) {
     if (down?.edge) {
-      const dest = document.elementFromPoint(e.clientX, e.clientY)?.closest<SVGElement>('[data-alias]')
-        ?.dataset.alias
-      if (dest && dest !== down.alias) {
+      const dest = elementUnder(e, down.alias)?.dataset.alias
+      if (dest) {
         source.value = down.alias
         position(e.clientX, e.clientY)
         void pair(dest)
@@ -162,5 +186,5 @@ export function useContentGestures(
     press(e)
   }
   const leave = () => { side.value = null }
-  return { focusCanvas, up, release, moving, leave, side }
+  return { focusCanvas, up, release, moving, leave, side, connecting }
 }
