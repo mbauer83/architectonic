@@ -42,3 +42,9 @@ export const hiddenElements = (
 /** The relations whose two ends are over each other, each once, by its place on the picture. */
 export const overlappingEnds = (breaches: readonly Breach[]): ReadonlySet<number> =>
   new Set(breaches.filter((breach) => breach.rule === 'ends-overlap').map((breach) => breach.relation))
+
+/** Words said on the picture beside a shape, at one size on screen whatever the zoom: eleven-pixel words in a
+ * seventeen-pixel band, three pixels off the shape. The warnings' tags and the layout check's findings alike. */
+export const TAG_FONT = 11
+export const TAG_BAND = 17
+export const TAG_GAP = 3

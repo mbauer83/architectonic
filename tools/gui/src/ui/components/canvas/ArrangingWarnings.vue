@@ -10,7 +10,7 @@ import { computed } from 'vue'
 import type { Extent } from '../../../domain/layout/geometry'
 import { heightOf, widthOf } from '../../../domain/layout/geometry'
 import type { ArrangementSession } from '../../composables/useArrangementSession'
-import { hiddenElements, overlappingEnds } from './arrangingWarnings'
+import { TAG_BAND, TAG_FONT, TAG_GAP, hiddenElements, overlappingEnds } from './arrangingWarnings'
 
 /**
  * *order*: the shapes by alias, back to front, as the canvas paints them; *pixel*: one screen pixel;
@@ -66,13 +66,10 @@ const overlapping = computed((): Mark[] => {
   })
 })
 
-/** A tag's size on screen: eleven-pixel words in a seventeen-pixel band, whatever the zoom. */
-const FONT = 11
-const BAND = 17
 const tagOf = (mark: Mark) => {
-  const font = FONT * props.pixel
-  const height = BAND * props.pixel
-  const gap = 3 * props.pixel
+  const font = TAG_FONT * props.pixel
+  const height = TAG_BAND * props.pixel
+  const gap = TAG_GAP * props.pixel
   return {
     x: mark.at.x, y: mark.at.below ? mark.at.y + gap : mark.at.y - height - gap,
     width: mark.words.length * font * 0.6 + 12 * props.pixel, height, font, rx: 3 * props.pixel,

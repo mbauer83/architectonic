@@ -17,6 +17,7 @@ import type { DrawnRelation, DrawnShape, Piece } from './canvasPieces'
 import { drawnRelations, drawnShapes, pieceOf } from './canvasPieces'
 import CanvasDrawn, { one } from './CanvasDrawn'
 import ArrangingWarnings from './ArrangingWarnings.vue'
+import { overlappingEnds } from './arrangingWarnings'
 import CanvasDraftMarks from './CanvasDraftMarks.vue'
 import CanvasOutlines from './CanvasOutlines.vue'
 import CanvasBoxMarks from './CanvasBoxMarks.vue'
@@ -26,6 +27,7 @@ import CanvasLineHandles from './CanvasLineHandles.vue'
 import CanvasGuides from './CanvasGuides.vue'
 import type { PlacedPart } from '../../composables/useSurroundPlacement'
 import { withoutBends } from '../../../domain/layout/canvasSelection'
+import { findingsOn } from '../../../domain/layout/canvasBreaches'
 import { LINE_BAND } from '../../../domain/layout/canvasRouteEdits'
 import { useCanvasFocus } from '../../composables/useCanvasFocus'
 import { useCanvasView } from '../../composables/useCanvasView'
@@ -114,7 +116,7 @@ defineExpose({
   /** The element focus the keys move (`useCanvasFocus`): where it is, as announced; and the arrows on a label. */
   focus: { step: focus.step, enter: focus.enter, towards: focus.towards, selectAll: focus.selectAll },
   focusedExtent: focus.extent,
-  announced: focus.announced,
+  announced: computed(() => [focus.announced.value, ...findingsAbout(focus.focused.value)].filter(Boolean).join('. ')),
   nudgeLabel: lineGesture.nudgeLabel,
   /** Delete on a picked bend removes it, as one step; answers whether there was one. */
   removePickedBend: () => lineGesture.removePickedBend(),
@@ -170,6 +172,34 @@ const ends = (relationIndex: number): Extent[] => {
 
 const marks = computed((): BreachMark[] =>
   (props.showBreaches ? breachMarksOf(props.session.breaches.value, ends) : []))
+
+/** While the layout is checked, what each outlined shape breaks, by alias: said beside it once it is selected or
+ * the keyboard is on it, and announced with its name. */
+const findingsAbout = (alias: string | null): readonly string[] =>
+  (props.showBreaches && alias !== null ? findingsOn(props.session.breaches.value, alias, geometry.value) : [])
+/** The shapes the warnings tag as connected elements over each other (`ArrangingWarnings`), each with the
+ * bottom of the pair its tag is set below. */
+const overlapped = computed((): ReadonlyMap<string, number> => {
+  const where = placement.value
+  const relations = new Map((geometry.value?.relations ?? []).map((one) => [one.index, one]))
+  const below = new Map<string, number>()
+  for (const index of overlappingEnds(props.session.breaches.value)) {
+    const relation = relations.get(index)
+    const ends = relation ? [relation.source, relation.target] : []
+    const bottom = Math.max(...ends.map((alias) => where?.elements.get(alias)?.bottom ?? Number.NEGATIVE_INFINITY))
+    for (const alias of ends) below.set(alias, Math.max(below.get(alias) ?? bottom, bottom))
+  }
+  return below
+})
+const findingsShown = computed(() => {
+  const where = placement.value
+  const shown = new Set([...gesture.selection.value, ...(focus.focused.value === null ? [] : [focus.focused.value])])
+  return [...shown].flatMap((alias) => {
+    const extent = where?.elements.get(alias) ?? where?.boxes.get(alias)
+    const findings = findingsAbout(alias)
+    return extent && findings.length > 0 ? [{ alias, extent, findings, below: overlapped.value.get(alias) }] : []
+  })
+})
 
 /** The shapes selected, whose own outline shows it; and the lines still to be created, by their place. */
 const chosen = computed(() => new Set(gesture.selection.value))
@@ -290,6 +320,8 @@ const shapeOrder = computed(() => pieces.value.flatMap((piece) => (piece.kind ==
       v-if="showBreaches"
       :marks="marks"
       :geometry="geometry"
+      :findings="findingsShown"
+      :pixel="pixel"
     />
 
     <ArrangingWarnings
@@ -349,8 +381,9 @@ const shapeOrder = computed(() => pieces.value.flatMap((piece) => (piece.kind ==
 /* How the picture looks is PlantUML's drawing; only the canvas's own marks — grips, breaches, handles —
    are styled here. */
 .lab-canvas { display: block; width: 100%; height: auto; max-height: 85vh; }
-/* The picture is the canvas: no frame of its own, which is the page's to draw for its mode. */
-.lab-canvas { touch-action: none; user-select: none; }
+/* The picture is the canvas: no frame of its own, which is the page's to draw for its mode. What is said
+   beside a shape at its edge — a warning's tag, a finding — runs on past the picture rather than being cut. */
+.lab-canvas { touch-action: none; user-select: none; overflow: visible; }
 .lab-backdrop, .lab-surround, .lab-line, .lab-line-label, .lab-box :deep(g), .lab-element :deep(g) {
   pointer-events: none;
 }

@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Extent, Point } from '../geometry'
 import { RULE_TIERS, runIndex, runsAlong, runsAlongIn } from '../routeQuality'
-import { breachSentence, breachesOf, countByTier, distinctBreaches, tierOf } from '../canvasBreaches'
+import { breachFinding, breachSentence, breachesOf, countByTier, distinctBreaches, findingsOn, tierOf } from '../canvasBreaches'
 import { LINE_DRAWING, SHAPE_DRAWING } from './canvasDrawingFixtures'
 import type { LayoutGeometry } from '../../schemas/diagramLayoutGeometry'
 import { fullPass, placementOf, textRegions } from '../canvasRouting'
@@ -70,6 +70,28 @@ describe('the canvas breaches', () => {
     const courses = new Map([...routed.routes].map(([key, one]) => [Number(key), one.course]))
     const breaches = breachesOf(geometry, placement, courses, text, new Set(routed.unroutable.map(Number)))
     expect(countByTier(breaches).hard).toBe(0)
+  })
+})
+
+describe('what an outlined shape is told', () => {
+  const unroutable = breachesOf(geometry, placement, new Map(), text, new Set([0]))
+
+  it('says what the line breaks and what to do, on the outline of each of its ends', () => {
+    const told = 'S → T has no route that keeps every rule. Move the two elements further apart, or give the line bends by hand.'
+    expect(breachFinding(unroutable[0], geometry)).toBe(told)
+    expect(findingsOn(unroutable, 'S', geometry)).toEqual([told])
+    expect(findingsOn(unroutable, 'T', geometry)).toEqual([told])
+  })
+
+  it('tells a shape no line outlines nothing, nor of a breach marked along a stretch of line', () => {
+    const through: Point[] = [{ x: 80, y: 120 }, { x: 400, y: 120 }]
+    const crossing = breachesOf(geometry, placement, new Map([[0, through]]), text)
+    expect(findingsOn(unroutable, 'X', geometry)).toEqual([])
+    expect(findingsOn(crossing, 'S', geometry)).toEqual([])
+  })
+
+  it('says each finding once, however often it was found', () => {
+    expect(findingsOn([...unroutable, ...unroutable], 'S', geometry)).toHaveLength(1)
   })
 })
 

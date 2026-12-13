@@ -145,6 +145,18 @@ const RULE_WORDS: Readonly<Record<Rule, string>> = {
   'boxes-overlap': 'overlaps',
 }
 
+/** What to do about each rule where something can be done by hand: said after what is broken. */
+const RULE_REMEDIES: Readonly<Record<Rule, string>> = {
+  text: 'Move the line, or the element whose text it crosses, so the line runs clear of the text.',
+  'bend-at-an-end': 'Move the bend back from the arrowhead, or slide the end along its element.',
+  'runs-along': 'Move the line or one of its elements, so it no longer runs along the other line or the border.',
+  jog: 'Straighten the line, or line its two ends up.',
+  'crosses-an-element': 'Move that element out of the way, or give the line bends round it.',
+  unroutable: 'Move the two elements further apart, or give the line bends by hand.',
+  'ends-overlap': 'Move one of the two elements off the other.',
+  'boxes-overlap': 'Move one box clear of the other, or wholly inside it.',
+}
+
 const keyOf = (one: Breach): string =>
   `${one.relation}:${one.rule}:${one.at.map((point) => `${point.x},${point.y}`).join(' ')}${
     one.boxes ? `:${one.boxes.join(',')}` : ''}`
@@ -178,4 +190,23 @@ export const breachSentence = (breach: Breach, geometry: LayoutGeometry | null):
     ?? geometry?.boxes.find((one) => one.alias === alias)?.label ?? alias
   const line = relation ? `${named(relation.source)} → ${named(relation.target)}` : 'A line'
   return `${line} ${RULE_WORDS[breach.rule]}`
+}
+
+/** What a breach breaks and what to do about it, as a reader is told it on its mark (`breachSentence`). */
+export const breachFinding = (breach: Breach, geometry: LayoutGeometry | null): string =>
+  `${breachSentence(breach, geometry)}. ${RULE_REMEDIES[breach.rule]}`
+
+/**
+ * The findings that outline the shape *alias*: a line that breaks a rule as a whole — two connected elements over
+ * each other, a line no route reaches — outlines both its ends, and two boxes over each other mark each box. Each
+ * is said with what to do (`breachFinding`), once however often it was found.
+ */
+export const findingsOn = (
+  breaches: readonly Breach[], alias: string, geometry: LayoutGeometry | null,
+): readonly string[] => {
+  const ends = new Map((geometry?.relations ?? []).map((one) => [one.index, [one.source, one.target]]))
+  const outlines = (one: Breach): boolean =>
+    one.boxes ? one.boxes.includes(alias) : one.at.length < 2 && (ends.get(one.relation) ?? []).includes(alias)
+  return [...new Set(distinctBreaches(breaches).filter(({ breach }) => outlines(breach))
+    .map(({ breach }) => breachFinding(breach, geometry)))]
 }

@@ -127,7 +127,7 @@ describe('the diagram canvas', () => {
     expect(host.querySelectorAll('.lab-carried')).toHaveLength(0)
   })
 
-  it('marks a breach quietly while breaches are shown, naming it on hover, and not otherwise', async () => {
+  it('marks a breach quietly while breaches are shown, saying it and what to do on hover, and not otherwise', async () => {
     const { lab, host, shown } = await mounted()
     const drawn = drawnArrangement(geometry)
     // C put over A: two connected elements over each other, which no route can satisfy.
@@ -135,14 +135,39 @@ describe('the diagram canvas', () => {
     lab.routeEverything()
     await nextTick()
     const overlap = host.querySelector('.lab-breach-mark[data-rule="ends-overlap"]')
-    expect(overlap?.querySelector('title')?.textContent).toBe('A → C joins two elements drawn over each other')
-    // Both ends outlined, and no word set on the picture: what is broken is said on hover only.
+    expect(overlap?.querySelector('title')?.textContent)
+      .toBe('A → C joins two elements drawn over each other. Move one of the two elements off the other.')
+    // Both ends outlined, each by a band a pointer finds, and no word set on the picture until asked for.
     expect(overlap?.querySelectorAll('.lab-breach-frame')).toHaveLength(2)
+    expect(overlap?.querySelectorAll('[data-testid="layout-breach-outline"]')).toHaveLength(2)
     expect(host.querySelectorAll('.lab-breaches text')).toHaveLength(0)
 
     shown.breaches = false
     await nextTick()
     expect(host.querySelectorAll('.lab-breach-mark')).toHaveLength(0)
+  })
+
+  it('says beside an outlined shape what it breaks once the shape is selected', async () => {
+    const { lab, host } = await mounted()
+    const drawn = drawnArrangement(geometry)
+    lab.state.value = { byHand: true, arrangement: { ...drawn, elements: new Map([...drawn.elements, ['C', at(60, 50, 160, 90)]]) } }
+    lab.routeEverything()
+    await nextTick()
+    const grip = host.querySelector('[data-alias="C"] > .lab-grip')
+    if (grip === null) throw new Error('C is drawn without a grip')
+    pointer(grip, 'pointerdown', 100, 70)
+    pointer(window, 'pointerup', 100, 70)
+    await nextTick()
+
+    const note = host.querySelector('[data-testid="layout-findings"][data-alias="C"]')
+    expect(note?.getAttribute('role')).toBe('note')
+    const lines = [...note?.querySelectorAll('text') ?? []].map((line) => line.textContent?.trim() ?? '')
+    expect(lines.join(' ')).toBe('A → C joins two elements drawn over each other. Move one of the two elements off the other.')
+    // Broken between words into lines no wider than a tag reads, and set below the warning tag the overlap has.
+    expect(lines.every((line) => line.length <= 60)).toBe(true)
+    const tag = host.querySelector('[data-mark^="overlap"] .mark-tag')
+    expect(Number(note?.querySelector('rect')?.getAttribute('y'))).toBeGreaterThan(
+      Number(tag?.getAttribute('y')) + Number(tag?.getAttribute('height')))
   })
 
   it('read only, picks what is pressed, moves nothing, and draws what it holds over the picture', async () => {
