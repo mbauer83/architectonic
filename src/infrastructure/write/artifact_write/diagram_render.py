@@ -14,16 +14,14 @@ from src.domain.ontology_representation.renderer_capabilities import IconPresent
 from src.infrastructure.rendering import plantuml_runner
 from src.infrastructure.rendering.drawn_crash import drew_a_crash, is_error_picture, is_error_render
 from src.infrastructure.rendering.laid_out_rendering import (
-    DRAWN_WITHOUT_ORTHO,
     Finishing,
     NoCanvasSizeError,
     finished_picture,
     png_like_plantuml,
     stored_finishing,
-    without_ortho,
 )
 from src.infrastructure.rendering.native_svg import render_native_svg
-from src.infrastructure.rendering.puml_runtime import plantuml_picture_key
+from src.infrastructure.rendering.puml_runtime import plantuml_picture_key, recovered_from_a_crash, source_to_draw
 from src.infrastructure.rendering.puml_safety import strip_leading_puml_frontmatter, strip_startuml_name
 from src.infrastructure.rendering.svg_to_png import RasteriseFailedError
 from src.infrastructure.write.artifact_write.repository_files import write_file, write_file_bytes
@@ -178,7 +176,9 @@ def _render_diagram_png(
         return _rasterise_svg(composed.read_text(encoding="utf-8"), composed.with_suffix(".png"), warnings, failures)
 
     final = rendered_dir / f"{puml_path.stem}.png"
-    match _drawn(puml_body_for_render, "png"):
+    # What the SVG was drawn from, which said so where GraphViz crashed on the body (`source_to_draw`).
+    source, _said = source_to_draw(puml_body_for_render)
+    match _drawn(source, "png"):
         case NotDrawn(why=WhyNotDrawn.NO_PLANTUML):
             warnings.append("plantuml.jar not found; render skipped")
             return None
@@ -261,6 +261,8 @@ def _render_diagram_svg(
     key = plantuml_picture_key(puml_body_for_render, "svg")
     if (kept := DRAWN.recall(key)) is not None and not is_error_picture(kept.decode("utf-8")):
         return _write_composed(kept, puml_path, rendered_dir, warnings)
+    if DRAWN.crashed(key) and (recovered := _recovered(puml_body_for_render, warnings)) is not None:
+        return _write_composed(recovered, puml_path, rendered_dir, warnings)
 
     match _drawn(puml_body_for_render, "svg"):
         case NotDrawn(why=WhyNotDrawn.NO_PLANTUML):
@@ -272,15 +274,15 @@ def _render_diagram_svg(
         case Drawn(refusals=(first, *_)) as drawn:
             _fail(warnings, failures, f"SVG render failed: {first.message} {drawn.diagnostics[:200]}".rstrip())
             return None
-        case Drawn(picture=bytes() as picture, diagnostics=said) if drew_a_crash(picture, said, "svg"):
-            if _finishing(puml_path).laid_out is not None and (fallback := _drawn_without_ortho(puml_body_for_render)):
-                warnings.append(DRAWN_WITHOUT_ORTHO)
-                return _write_composed(fallback, puml_path, rendered_dir, warnings)
+        case Drawn(picture=bytes() as picture, diagnostics=stderr) if drew_a_crash(picture, stderr, "svg"):
+            DRAWN.keep_crash(key)
+            if (recovered := _recovered(puml_body_for_render, warnings)) is not None:
+                return _write_composed(recovered, puml_path, rendered_dir, warnings)
             _fail(
                 warnings,
                 failures,
                 "PlantUML produced an error image (layout failure), previous render kept: "
-                f"{said[:200] or 'no stderr; the failure is drawn into the picture'}",
+                f"{stderr[:200] or 'no stderr; the failure is drawn into the picture'}",
             )
             return None
         case Drawn(picture=bytes() as picture):
@@ -291,15 +293,16 @@ def _render_diagram_svg(
             return None
 
 
-def _drawn_without_ortho(render_body: str) -> bytes | None:
-    """PlantUML's picture of a laid-out diagram's prepared *render_body* drawn without ortho, where GraphViz
-    could not route it orthogonally (`without_ortho`); None where it cannot lay it out either way."""
-    unrouted = without_ortho(render_body)
-    match _drawn(unrouted, "svg"):
-        case Drawn(refusals=(), picture=bytes() as picture, diagnostics=said) if not drew_a_crash(picture, said, "svg"):
-            DRAWN.keep(plantuml_picture_key(unrouted, "svg"), picture)
-            return picture
-    return None
+def _recovered(render_body: str, warnings: list[str]) -> bytes | None:
+    """PlantUML's SVG of the first recovery of a body GraphViz crashed on, saying in *warnings* what it gave up;
+    None where GraphViz can lay out none of them (`recovered_from_a_crash`)."""
+    if (recovered := recovered_from_a_crash(render_body)) is None:
+        return None
+    source, said = recovered
+    picture = DRAWN.recall(plantuml_picture_key(source, "svg"))
+    if picture is not None:
+        warnings.append(said)
+    return picture
 
 
 def _write_composed(picture: bytes, puml_path: Path, rendered_dir: Path, warnings: list[str]) -> Path:

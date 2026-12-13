@@ -141,3 +141,40 @@ def test_a_png_render_writes_the_diagrams_own_file_and_nothing_else(tmp_path: Pa
     assert result == rendered_dir / f"{puml_path.stem}.png"
     assert result.read_bytes() == b"PNG"
     assert sorted(path.name for path in rendered_dir.iterdir()) == [f"{puml_path.stem}.png"]
+
+
+class _CrashingUnlessUnrouted:
+    """A PlantUML whose GraphViz crashes on any source still routed at right angles, silently."""
+
+    def __init__(self) -> None:
+        self.drawn: list[tuple[str, PictureFormat]] = []
+
+    def draw(self, source: str, fmt: PictureFormat, *, timeout: float = 60.0) -> Drawn:
+        del timeout
+        self.drawn.append((source, fmt))
+        if "linetype polyline" not in source:
+            return Drawn((b"<svg><text>An error has occurred!</text></svg>",))
+        return Drawn((b"PNG-unrouted" if fmt == "png" else b'<svg width="10" height="10"><rect/></svg>',))
+
+
+def test_a_written_diagram_graphviz_crashes_on_is_drawn_from_its_recovery_and_says_so(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Regression: a stored diagram GraphViz crashed on kept its previous picture and failed the write,
+    unless it stated a layout; every diagram is now drawn without what GraphViz failed on."""
+    from src.infrastructure.rendering.drawn_crash import DRAWN_WITHOUT_RIGHT_ANGLES  # noqa: PLC0415
+
+    repo_root = tmp_path / "architecture-repository"
+    puml_path = _make_diagram(repo_root)
+    plantuml = _CrashingUnlessUnrouted()
+    monkeypatch.setattr(plantuml_runner, "PLANTUML", plantuml)
+
+    warnings: list[str] = []
+    failures = diagram_render.render_diagram_outputs(puml_path, warnings)
+
+    rendered_dir = repo_root / "diagram-catalog" / "rendered"
+    assert failures == []
+    assert warnings.count(DRAWN_WITHOUT_RIGHT_ANGLES) == 1, warnings
+    assert "<rect/>" in (rendered_dir / f"{puml_path.stem}.svg").read_text(encoding="utf-8")
+    assert (rendered_dir / f"{puml_path.stem}.png").read_bytes() == b"PNG-unrouted"
+    assert all("linetype polyline" in source for source, fmt in plantuml.drawn if fmt == "png")

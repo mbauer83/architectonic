@@ -11,6 +11,12 @@ GraphViz drew it — and handed back for the same again. Only a picture is kept:
 is asked again, so a source fixed in the meantime is drawn and one still broken reports itself. A
 source that names a file (`!include`) is never kept, since the file can change under the same text.
 
+A crash is kept too, as the fact that this source crashed, and not its picture. GraphViz crashes the
+same way on the same source with the same programs, which the key names, so a source fixed in the
+meantime has another key. Kept so a body GraphViz crashes on is drawn from its recovery
+(`drawn_crash.RECOVERIES`) without being drawn and crashing again on every request: a preview of one
+measured about five seconds a request.
+
 Bounded: the few most recently drawn, which is what an editing session asks for.
 """
 
@@ -24,6 +30,9 @@ from pathlib import Path
 #: How many pictures are kept: a session arranges one diagram, read and saved over and over.
 CAPACITY = 8
 
+#: How many crashes are kept: a key each, and a body may take three before one of its recoveries draws.
+CRASHES_KEPT = 32
+
 #: The directives by which a source draws in another file, whose content the source text does not fix.
 _NAMES_A_FILE = ("!include", "!import")
 
@@ -34,6 +43,7 @@ class DrawnPictures:
     def __init__(self, capacity: int = CAPACITY) -> None:
         self._capacity = capacity
         self._kept: OrderedDict[str, bytes] = OrderedDict()
+        self._crashed: OrderedDict[str, None] = OrderedDict()
         self._lock = threading.Lock()
 
     def recall(self, key: str | None) -> bytes | None:
@@ -56,10 +66,31 @@ class DrawnPictures:
             while len(self._kept) > self._capacity:
                 self._kept.popitem(last=False)
 
+    def keep_crash(self, key: str | None) -> None:
+        """Keep that GraphViz crashed laying out what *key* names, letting the oldest go beyond `CRASHES_KEPT`."""
+        if key is None:
+            return
+        with self._lock:
+            self._crashed[key] = None
+            self._crashed.move_to_end(key)
+            while len(self._crashed) > CRASHES_KEPT:
+                self._crashed.popitem(last=False)
+
+    def crashed(self, key: str | None) -> bool:
+        """Whether GraphViz crashed laying out what *key* names when it was drawn before."""
+        if key is None:
+            return False
+        with self._lock:
+            if key not in self._crashed:
+                return False
+            self._crashed.move_to_end(key)
+            return True
+
     def forget(self) -> None:
         """Keep nothing: what a test that fakes the renderer starts from."""
         with self._lock:
             self._kept.clear()
+            self._crashed.clear()
 
 
 #: The one store this process keeps pictures in.

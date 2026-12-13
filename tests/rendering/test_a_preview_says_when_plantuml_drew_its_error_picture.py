@@ -45,7 +45,7 @@ def _body() -> str:
     return f"@startuml\nrectangle \"{uuid.uuid4().hex}\" as A\n@enduml\n"
 
 
-def test_a_crash_drawn_with_nothing_on_stderr_is_no_picture_and_a_warning(
+def test_a_crash_drawn_with_nothing_on_stderr_that_nothing_recovers_is_no_picture_and_a_warning(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     plantuml = _Answering(_CRASH_SVG)
@@ -55,7 +55,7 @@ def test_a_crash_drawn_with_nothing_on_stderr_is_no_picture_and_a_warning(
 
     assert image is None
     assert any("layout failure" in w for w in warnings)
-    assert plantuml.asked == ["svg"]
+    assert set(plantuml.asked) == {"svg"}
 
 
 def test_a_picture_that_is_the_diagram_is_answered_as_svg(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

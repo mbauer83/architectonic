@@ -1,11 +1,10 @@
-"""A diagram drawn for a layout is drawn without ortho where GraphViz cannot route it orthogonally.
+"""A diagram is drawn without ortho where GraphViz cannot route it orthogonally.
 
 GraphViz's orthogonal router crashed on nested clusters (shape-dependently: the same body without its
-icons draws) and PlantUML drew its stack trace in place of the diagram, exiting 0. Every render answers
-that picture as no picture and a warning. A picture a layout is drawn from is needed for where its boxes
-are, and the layout routes its lines, so it is drawn again without ortho and says so; a diagram drawn as
-PlantUML draws it is still refused. The fixture is a prepared body the layout routes generated and could
-not measure.
+icons draws) and PlantUML drew its stack trace in place of the diagram, exiting 0. A picture a layout is
+drawn from was the first to be drawn again without ortho, saying so; every render now is
+(`test_no_diagram_is_lost_to_a_graphviz_crash`). The fixture is a prepared body the layout routes
+generated and could not measure.
 
 Whether GraphViz crashes on it is a fact about the GraphViz installed: 2.43 does, 14.1 routes it. So the
 crash itself is shown only where it happens, and the fallback is held on every machine by a draw that
@@ -21,8 +20,12 @@ import pytest
 from src.application.plantuml_drawing import Drawn, PictureFormat
 from src.config.repo_paths import DIAGRAM_CATALOG, DIAGRAMS
 from src.infrastructure.rendering import plantuml_runner
-from src.infrastructure.rendering.drawn_crash import ERROR_IMAGE_MARKERS, LAYOUT_FAILURE, drew_a_crash
-from src.infrastructure.rendering.laid_out_rendering import DRAWN_WITHOUT_ORTHO, without_ortho
+from src.infrastructure.rendering.drawn_crash import (
+    DRAWN_WITHOUT_RIGHT_ANGLES,
+    ERROR_IMAGE_MARKERS,
+    drew_a_crash,
+    without_ortho,
+)
 from src.infrastructure.rendering.puml_runtime import render_puml_svg
 from tests.support.rendered_pictures import plantuml_available
 
@@ -60,16 +63,13 @@ def test_where_graphviz_crashes_on_the_fixture_under_ortho_it_draws_it_without()
 
 @needs_plantuml
 @pytest.mark.usefixtures("an_orthogonal_router_that_crashes")
-def test_a_picture_drawn_for_a_layout_falls_back_and_says_so_and_no_other_does(tmp_path: Path) -> None:
+def test_a_picture_falls_back_and_says_so(tmp_path: Path) -> None:
     (tmp_path / DIAGRAM_CATALOG / DIAGRAMS).mkdir(parents=True)
     body = _CRASHING.read_text(encoding="utf-8")
 
-    svg, warnings = render_puml_svg(body, tmp_path, None, for_a_layout=True)
+    svg, warnings = render_puml_svg(body, tmp_path, None)
     assert svg is not None and not drew_a_crash(svg.encode(), "", "svg")
-    assert DRAWN_WITHOUT_ORTHO in warnings
-
-    plain, said = render_puml_svg(body, tmp_path, None)
-    assert plain is None and said == [LAYOUT_FAILURE]
+    assert warnings == [DRAWN_WITHOUT_RIGHT_ANGLES]
 
 
 def test_the_unrouted_lines_are_said_last_so_they_override_the_body_and_the_includes() -> None:

@@ -1,0 +1,277 @@
+@startuml vp
+skinparam wrapWidth 240
+skinparam maxMessageSize 240
+skinparam defaultTextAlignment center
+
+title vp
+
+rectangle "Business" <<BusinessGrouping>> as DOM_business {
+  rectangle "<$archimate_business_actor{scale=1.2}> Developer" <<business_actor>> as ACT_Pp8Qq8
+
+}
+
+rectangle "Common" <<CommonGrouping>> as DOM_common {
+  rectangle "<$archimate_function{scale=1.2}> Retrieve Architectural Context\n«Application Function»" <<function>> as FNC_3seqIw
+  rectangle "<$archimate_function{scale=1.2}> Establish the Request's Principal\n«Application Function»" <<function>> as FNC_PK50VH8
+  FNC_3seqIw -[hidden]right- FNC_PK50VH8
+
+  rectangle "Events" <<CommonGrouping>> as GRPT_common_1 {
+    rectangle "<$archimate_event{scale=1.2}> Access Revoked\n«Application Event»" <<event>> as EVT_LF8cVV7
+    rectangle "<$archimate_event{scale=1.2}> Policy Set Activated\n«Application Event»" <<event>> as EVT_VeBgl4M
+  }
+  EVT_LF8cVV7 -[hidden]right- EVT_VeBgl4M
+  FNC_PK50VH8 -[hidden]down- GRPT_common_1
+
+  rectangle "Roles" <<CommonGrouping>> as GRPT_common_2 {
+    rectangle "<$archimate_role{scale=1.2}> AI Agent\n«Business Role»" <<role>> as ROL_udXPfB
+    rectangle "<$archimate_role{scale=1.2}> Developer\n«Business Role»" <<role>> as ROL_lM1u7O
+    rectangle "<$archimate_role{scale=1.2}> Author\n«Business Role»" <<role>> as ROL_deMuTj
+  }
+  ROL_udXPfB -[hidden]right- ROL_lM1u7O
+  ROL_lM1u7O -[hidden]right- ROL_deMuTj
+  GRPT_common_1 -[hidden]down- GRPT_common_2
+
+  rectangle "<$archimate_process{scale=1.2}> Reverse Architecture\n«Business Process»" <<process>> as PRC_CYgU64 {
+    rectangle "<$archimate_function{scale=1.2}> Explore System Structure\n«Application Function»" <<function>> as FNC_erPw5B
+  }
+  rectangle "<$archimate_process{scale=1.2}> Architecture Conformance Review\n«Business Process»" <<process>> as PRC_vlE_5j {
+    rectangle "<$archimate_function{scale=1.2}> Extract Architecture Baseline\n«Application Function»" <<function>> as FNC_ns4pWw
+  }
+  rectangle "<$archimate_function{scale=1.2}> Decide an Operation\n«Application Function»" <<function>> as FNC_uAVAeYY
+  rectangle "<$archimate_function{scale=1.2}> Load Guidance Content\n«Application Function»" <<function>> as FNC_MlO3ST
+  rectangle "<$archimate_process{scale=1.2}> Architecture Implementation\n«Business Process»" <<process>> as PRC_GHVpDA {
+    rectangle "<$archimate_function{scale=1.2}> Synthesize & Deliver Implementation Guidance\n«Business Function»" <<function>> as FNC_4ce2Qt
+  }
+  rectangle "<$archimate_process{scale=1.2}> Architecture Modelling & Planning\n«Business Process»" <<process>> as PRC_U4aAdh {
+    rectangle "<$archimate_function{scale=1.2}> Discover Relevant Architecture Content\n«Application Function»" <<function>> as FNC_lLdx12
+    rectangle "<$archimate_function{scale=1.2}> Author Model Artifacts\n«Business Function»" <<function>> as FNC_yuFXVJ
+    rectangle "<$archimate_function{scale=1.2}> Author Diagrams\n«Business Function»" <<function>> as FNC_uzJGYp
+    rectangle "<$archimate_function{scale=1.2}> Scope & Formulate Modelling Task\n«Business Function»" <<function>> as FNC_ErTqVT
+    FNC_yuFXVJ -[hidden]down- FNC_uzJGYp
+  }
+  rectangle "<$archimate_process{scale=1.2}> Coordinate Reads and Writes for Consistency\n«Application Process»" <<process>> as PRC_wqtZ0P {
+    rectangle "<$archimate_function{scale=1.2}> Enqueue Write Commands\n«Application Function»" <<function>> as FNC_YD31f3
+  }
+  PRC_CYgU64 -[hidden]down- PRC_vlE_5j
+  PRC_vlE_5j -[hidden]down- FNC_uAVAeYY
+  FNC_uAVAeYY -[hidden]down- FNC_MlO3ST
+  FNC_MlO3ST -[hidden]down- PRC_GHVpDA
+  PRC_GHVpDA -[hidden]down- PRC_U4aAdh
+  PRC_U4aAdh -[hidden]down- PRC_wqtZ0P
+
+}
+
+rectangle "Application" <<ApplicationGrouping>> as DOM_application {
+  rectangle "<$archimate_application_component{scale=1.2}> AI Agent Host" <<application_component>> as APP_v6AXNw
+  rectangle "<$archimate_application_component{scale=1.2}> Architecture Backend\n«Service»" <<application_component>> as APP_OYEmP1 {
+    rectangle "<$archimate_application_component{scale=1.2}> Write Request Queue\n«Module»" <<application_component>> as APP_a9k_mJ
+    rectangle "<$archimate_application_component{scale=1.2}> Authorizer\n«Module»" <<application_component>> as APP_2lH6Ty4
+    rectangle "Write Pipeline" <<grouping>> as GRP_Rc3mGTi
+    APP_2lH6Ty4 -[hidden]down- APP_a9k_mJ
+    APP_a9k_mJ -[hidden]down- GRP_Rc3mGTi
+  }
+  APP_v6AXNw -[hidden]down- APP_OYEmP1
+
+}
+
+' Connections
+ACT_Pp8Qq8 -down-> ROL_deMuTj
+ACT_Pp8Qq8 -down-> ROL_lM1u7O
+APP_a9k_mJ --> FNC_YD31f3
+APP_v6AXNw -up-> ROL_udXPfB
+APP_2lH6Ty4 --> FNC_uAVAeYY
+EVT_LF8cVV7 --> FNC_uAVAeYY
+EVT_VeBgl4M --> FNC_uAVAeYY
+FNC_lLdx12 --> FNC_yuFXVJ
+FNC_3seqIw --> FNC_lLdx12
+FNC_ns4pWw --> FNC_lLdx12
+FNC_ErTqVT --> FNC_lLdx12
+FNC_MlO3ST --> PRC_U4aAdh
+FNC_PK50VH8 --> FNC_uAVAeYY
+FNC_uAVAeYY --> FNC_lLdx12
+GRP_Rc3mGTi o-- APP_a9k_mJ
+PRC_GHVpDA o-- FNC_lLdx12
+PRC_CYgU64 o-- FNC_lLdx12
+PRC_CYgU64 o-- FNC_yuFXVJ
+PRC_CYgU64 o-- FNC_uzJGYp
+ROL_deMuTj --> PRC_U4aAdh
+ROL_udXPfB --> FNC_lLdx12
+ROL_udXPfB --> FNC_3seqIw
+ROL_udXPfB --> FNC_4ce2Qt
+ROL_udXPfB --> PRC_U4aAdh
+ROL_udXPfB --> PRC_GHVpDA
+ROL_udXPfB --> PRC_vlE_5j
+ROL_udXPfB --> PRC_CYgU64
+ROL_lM1u7O --> PRC_GHVpDA
+ACT_Pp8Qq8 -[dashed]down-> PRC_U4aAdh
+ACT_Pp8Qq8 -[dashed]-> FNC_lLdx12
+ACT_Pp8Qq8 -[dashed]-> FNC_yuFXVJ
+ACT_Pp8Qq8 -[dashed]-> FNC_uzJGYp
+ACT_Pp8Qq8 -[dashed]-> FNC_ErTqVT
+ACT_Pp8Qq8 -[dashed]down-> PRC_GHVpDA
+ACT_Pp8Qq8 -[dashed]-> FNC_4ce2Qt
+APP_OYEmP1 -[dashed]-> FNC_YD31f3
+GRP_Rc3mGTi -[dashed]-> FNC_YD31f3
+APP_OYEmP1 -[dashed]up-> FNC_uAVAeYY
+APP_OYEmP1 -[dashed]up-> FNC_PK50VH8
+APP_v6AXNw -[dashed]-> FNC_lLdx12
+APP_v6AXNw -[dashed]up-> FNC_3seqIw
+APP_v6AXNw -[dashed]-> FNC_4ce2Qt
+APP_v6AXNw -[dashed]up-> PRC_U4aAdh
+APP_v6AXNw -[dashed]-> FNC_uzJGYp
+APP_v6AXNw -[dashed]-> FNC_ErTqVT
+APP_v6AXNw -[dashed]up-> PRC_GHVpDA
+APP_v6AXNw -[dashed]up-> PRC_vlE_5j
+APP_v6AXNw -[dashed]-> FNC_ns4pWw
+APP_v6AXNw -[dashed]up-> PRC_CYgU64
+APP_v6AXNw -[dashed]-> FNC_erPw5B
+ROL_deMuTj -[dashed]-> FNC_lLdx12
+ROL_deMuTj -[dashed]-> FNC_yuFXVJ
+ROL_deMuTj -[dashed]-> FNC_uzJGYp
+ROL_udXPfB -[dashed]-> FNC_uzJGYp
+ROL_deMuTj -[dashed]-> FNC_erPw5B
+ACT_Pp8Qq8 -[dashed]-> FNC_erPw5B
+ROL_udXPfB -[dashed]-> FNC_erPw5B
+ROL_deMuTj -[dashed]-> FNC_ErTqVT
+ROL_udXPfB -[dashed]-> FNC_ErTqVT
+ROL_lM1u7O -[dashed]-> FNC_lLdx12
+ROL_udXPfB -[dashed]-> FNC_4ce2Qt
+ROL_lM1u7O -[dashed]-> FNC_4ce2Qt
+ROL_udXPfB -[dashed]-> FNC_ns4pWw
+ROL_udXPfB -[dashed]up- ACT_Pp8Qq8
+APP_v6AXNw -[dashed]up- ACT_Pp8Qq8
+APP_OYEmP1 -[dashed]up- ROL_udXPfB
+GRP_Rc3mGTi -[dashed]- ROL_udXPfB
+APP_v6AXNw -[dashed]- APP_OYEmP1
+APP_v6AXNw -[dashed]- GRP_Rc3mGTi
+FNC_uAVAeYY -[dashed]- APP_a9k_mJ
+APP_2lH6Ty4 -[dashed]- FNC_YD31f3
+APP_2lH6Ty4 -[dashed]- FNC_uzJGYp
+FNC_uAVAeYY -[dashed]- PRC_wqtZ0P
+FNC_uAVAeYY -[dashed]- FNC_YD31f3
+FNC_uAVAeYY -[dashed]- PRC_U4aAdh
+FNC_uAVAeYY -[dashed]- PRC_GHVpDA
+FNC_uAVAeYY -[dashed]- PRC_CYgU64
+FNC_uAVAeYY -[dashed]- ROL_udXPfB
+FNC_uAVAeYY -[dashed]- FNC_lLdx12
+FNC_uAVAeYY -[dashed]- FNC_uzJGYp
+PRC_CYgU64 -[dashed]- FNC_lLdx12
+PRC_CYgU64 -[dashed]- ROL_udXPfB
+FNC_YD31f3 -[dashed]-> ACT_Pp8Qq8
+GRP_Rc3mGTi -[dashed]-> APP_OYEmP1
+PRC_U4aAdh -[dashed]down-> APP_OYEmP1
+FNC_yuFXVJ -[dashed]-> GRP_Rc3mGTi
+FNC_uzJGYp -[dashed]-> GRP_Rc3mGTi
+FNC_lLdx12 -[dashed]-> GRP_Rc3mGTi
+PRC_U4aAdh -[dashed]-> GRP_Rc3mGTi
+APP_a9k_mJ -[dashed]-> APP_OYEmP1
+APP_a9k_mJ -[dashed]-> GRP_Rc3mGTi
+APP_OYEmP1 -[dashed]-> FNC_4ce2Qt
+APP_OYEmP1 -[dashed]up-> PRC_GHVpDA
+APP_OYEmP1 -[dashed]up-> PRC_CYgU64
+GRP_Rc3mGTi -[dashed]-> FNC_4ce2Qt
+GRP_Rc3mGTi -[dashed]-> PRC_GHVpDA
+GRP_Rc3mGTi -[dashed]-> PRC_CYgU64
+APP_a9k_mJ -[dashed]-> FNC_4ce2Qt
+APP_a9k_mJ -[dashed]-> ROL_udXPfB
+APP_a9k_mJ -[dashed]-> PRC_GHVpDA
+APP_a9k_mJ -[dashed]-> ROL_lM1u7O
+APP_a9k_mJ -[dashed]-> PRC_CYgU64
+PRC_wqtZ0P -[dashed]down-> APP_OYEmP1
+FNC_yuFXVJ -[dashed]-> APP_OYEmP1
+FNC_uzJGYp -[dashed]-> APP_OYEmP1
+FNC_lLdx12 -[dashed]-> APP_OYEmP1
+APP_2lH6Ty4 -[dashed]-> APP_OYEmP1
+FNC_YD31f3 -[dashed]-> APP_v6AXNw
+APP_2lH6Ty4 -[dashed]-> GRP_Rc3mGTi
+PRC_wqtZ0P -[dashed]-> FNC_4ce2Qt
+PRC_wqtZ0P -[dashed]-> ROL_udXPfB
+PRC_wqtZ0P -[dashed]-> PRC_GHVpDA
+PRC_wqtZ0P -[dashed]-> ROL_lM1u7O
+PRC_wqtZ0P -[dashed]-> PRC_CYgU64
+FNC_YD31f3 -[dashed]-> FNC_4ce2Qt
+FNC_YD31f3 -[dashed]-> ROL_udXPfB
+FNC_YD31f3 -[dashed]-> PRC_GHVpDA
+FNC_YD31f3 -[dashed]-> ROL_lM1u7O
+FNC_YD31f3 -[dashed]-> PRC_CYgU64
+ROL_deMuTj -[dashed]-> FNC_3seqIw
+ROL_deMuTj -[dashed]-> PRC_vlE_5j
+PRC_U4aAdh -[dashed]-> ROL_udXPfB
+PRC_U4aAdh -[dashed]-> FNC_3seqIw
+PRC_U4aAdh -[dashed]-> PRC_vlE_5j
+ROL_lM1u7O -[dashed]-> FNC_3seqIw
+ROL_lM1u7O -[dashed]-> PRC_vlE_5j
+PRC_GHVpDA -[dashed]-> FNC_lLdx12
+PRC_GHVpDA -[dashed]-> ROL_udXPfB
+PRC_GHVpDA -[dashed]-> FNC_3seqIw
+PRC_GHVpDA -[dashed]-> PRC_vlE_5j
+PRC_CYgU64 -[dashed]-> FNC_3seqIw
+PRC_CYgU64 -[dashed]-> PRC_vlE_5j
+ROL_udXPfB -[dashed]-> FNC_3seqIw
+ROL_udXPfB -[dashed]-> PRC_vlE_5j
+FNC_lLdx12 -[dashed]-> FNC_3seqIw
+FNC_lLdx12 -[dashed]-> PRC_vlE_5j
+ROL_deMuTj -[dashed]-> PRC_U4aAdh
+PRC_CYgU64 -[dashed]-> PRC_U4aAdh
+PRC_CYgU64 -[dashed]-> ROL_deMuTj
+ROL_deMuTj -[dashed]-> PRC_GHVpDA
+PRC_U4aAdh -[dashed]-> PRC_GHVpDA
+PRC_U4aAdh -[dashed]-> ROL_lM1u7O
+PRC_CYgU64 -[dashed]-> PRC_GHVpDA
+PRC_CYgU64 -[dashed]-> ROL_lM1u7O
+FNC_yuFXVJ -[dashed]-> FNC_4ce2Qt
+FNC_uzJGYp -[dashed]-> FNC_4ce2Qt
+FNC_uzJGYp -[dashed]-> PRC_GHVpDA
+FNC_uzJGYp -[dashed]-> ROL_lM1u7O
+FNC_uzJGYp -[dashed]-> PRC_CYgU64
+FNC_PK50VH8 -[dashed]down-> APP_v6AXNw
+PRC_U4aAdh -[dashed]-> FNC_uzJGYp
+APP_OYEmP1 -[dashed]up-> EVT_LF8cVV7
+APP_v6AXNw -[dashed]-> FNC_yuFXVJ
+APP_2lH6Ty4 -[dashed]-> FNC_lLdx12
+APP_2lH6Ty4 -[dashed]-> FNC_yuFXVJ
+APP_2lH6Ty4 -[dashed]-> FNC_4ce2Qt
+EVT_LF8cVV7 -[dashed]-> FNC_lLdx12
+EVT_LF8cVV7 -[dashed]-> FNC_yuFXVJ
+EVT_LF8cVV7 -[dashed]-> FNC_4ce2Qt
+EVT_VeBgl4M -[dashed]-> FNC_lLdx12
+EVT_VeBgl4M -[dashed]-> FNC_yuFXVJ
+EVT_VeBgl4M -[dashed]-> FNC_4ce2Qt
+FNC_3seqIw -[dashed]-> FNC_yuFXVJ
+FNC_ns4pWw -[dashed]-> FNC_yuFXVJ
+PRC_vlE_5j -[dashed]-> FNC_yuFXVJ
+FNC_ErTqVT -[dashed]-> FNC_yuFXVJ
+FNC_uAVAeYY -[dashed]-> FNC_yuFXVJ
+FNC_PK50VH8 -[dashed]-> FNC_yuFXVJ
+PRC_U4aAdh -[dashed]-> FNC_yuFXVJ
+PRC_GHVpDA -[dashed]-> FNC_yuFXVJ
+ROL_lM1u7O -[dashed]-> FNC_yuFXVJ
+PRC_CYgU64 -[dashed]-> FNC_yuFXVJ
+ROL_udXPfB -[dashed]-> FNC_yuFXVJ
+FNC_3seqIw -[dashed]-> FNC_4ce2Qt
+FNC_ns4pWw -[dashed]-> FNC_4ce2Qt
+PRC_vlE_5j -[dashed]-> FNC_4ce2Qt
+FNC_ErTqVT -[dashed]-> FNC_4ce2Qt
+FNC_lLdx12 -[dashed]-> FNC_4ce2Qt
+FNC_uAVAeYY -[dashed]-> FNC_4ce2Qt
+FNC_PK50VH8 -[dashed]-> FNC_4ce2Qt
+PRC_U4aAdh -[dashed]-> FNC_4ce2Qt
+FNC_MlO3ST -[dashed]-> FNC_4ce2Qt
+ROL_deMuTj -[dashed]-> FNC_4ce2Qt
+PRC_CYgU64 -[dashed]-> FNC_4ce2Qt
+ROL_udXPfB -[dashed]-> FNC_lLdx12
+FNC_erPw5B -[dashed]-> FNC_lLdx12
+FNC_erPw5B -[dashed]-> FNC_yuFXVJ
+FNC_erPw5B -[dashed]-> FNC_4ce2Qt
+PRC_U4aAdh -[dashed]-> FNC_lLdx12
+PRC_GHVpDA -[dashed]-> FNC_4ce2Qt
+FNC_lLdx12 -[dashed]-> FNC_yuFXVJ
+FNC_lLdx12 -[dashed]-> FNC_uzJGYp
+FNC_MlO3ST -[dashed]-> FNC_lLdx12
+FNC_MlO3ST -[dashed]-> FNC_yuFXVJ
+FNC_MlO3ST -[dashed]-> FNC_uzJGYp
+FNC_MlO3ST -[dashed]-> FNC_ErTqVT
+FNC_PK50VH8 -[dashed]-> FNC_lLdx12
+ROL_deMuTj -[dashed]-> FNC_MlO3ST
+
+@enduml

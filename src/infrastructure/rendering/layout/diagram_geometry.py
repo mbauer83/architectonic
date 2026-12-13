@@ -244,9 +244,7 @@ def geometry_response(
     try:
         svg = (
             measure_composition(puml, root, diagram_type, restyle_prepared)[1] if generated
-            else plantuml_svg(
-                puml, root, diagram_type, restyle_prepared, for_a_layout=stated_layout(frontmatter) is not None,
-            )
+            else plantuml_svg(puml, root, diagram_type, restyle_prepared)
         )
     except NotDrawn as refusal:
         raise ValueError(str(refusal)) from refusal

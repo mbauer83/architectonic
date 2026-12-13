@@ -14,15 +14,13 @@ from src.application.plantuml_pictures import DRAWN, picture_key
 from src.config.repo_paths import DIAGRAM_CATALOG, DIAGRAMS
 from src.infrastructure.diagram_type_registry import get_diagram_type
 from src.infrastructure.rendering import plantuml_runner
-from src.infrastructure.rendering.drawn_crash import LAYOUT_FAILURE, drew_a_crash
+from src.infrastructure.rendering.drawn_crash import LAYOUT_FAILURE, RECOVERIES, drew_a_crash
 from src.infrastructure.rendering.laid_out_rendering import (
     AS_DRAWN,
-    DRAWN_WITHOUT_ORTHO,
     Finishing,
     NoCanvasSizeError,
     finished_picture,
     png_like_plantuml,
-    without_ortho,
 )
 from src.infrastructure.rendering.native_svg import render_native_svg
 from src.infrastructure.rendering.plantuml_runner import render_settings
@@ -97,7 +95,6 @@ def render_puml_bytes(
     *,
     restyle_prepared: Callable[[str], str] | None = None,
     finishing: Finishing = AS_DRAWN,
-    for_a_layout: bool = False,
 ) -> tuple[bytes | None, str, list[str]]:
     """Render *puml_body* and return the image **bytes**, the media type they are, and any warnings.
 
@@ -114,9 +111,9 @@ def render_puml_bytes(
 
     *finishing* is how a stored diagram's picture is finished after PlantUML (`laid_out_rendering`): its
     relation notation corrected and, where it states a layout, composed again from it. A PNG of a picture
-    that may be redrawn so is rasterised from the finished SVG. A picture drawn for a layout — with a
-    layout in *finishing*, or *for_a_layout* where the caller composes or measures it itself — is drawn
-    without ortho where GraphViz cannot route it orthogonally (`without_ortho`).
+    that may be redrawn so is rasterised from the finished SVG. Where GraphViz crashes laying the body out,
+    what is drawn is its first recovery that GraphViz can lay out, with a warning saying what it gave up
+    (`source_to_draw`).
     """
     from src.application.puml_directive_policy import find_unsafe_puml_directives
 
@@ -145,11 +142,9 @@ def render_puml_bytes(
         # PNG to produce. Saying so in the media type is the whole reason it is returned.
         return native_svg.encode("utf-8"), "image/svg+xml", []
 
-    drawn_for_a_layout = for_a_layout or finishing.laid_out is not None
     if not finishing.redraws:
-        return (_drawn_for_a_layout if drawn_for_a_layout else _drawn_by_plantuml)(render_body, fmt)
-    plantuml_svg, _media_type, warnings = (_drawn_for_a_layout if drawn_for_a_layout else _drawn_by_plantuml)(
-        render_body, "svg")
+        return _drawn_recovering(render_body, fmt)
+    plantuml_svg, _media_type, warnings = _drawn_recovering(render_body, "svg")
     if plantuml_svg is None:
         return None, _MEDIA_TYPES[fmt], warnings
     svg, finishing_warnings = finished_picture(plantuml_svg.decode("utf-8"), finishing)
@@ -180,6 +175,8 @@ def plantuml_picture_key(render_body: str, fmt: PictureFormat) -> str | None:
 def _drawn_by_plantuml(render_body: str, fmt: PictureFormat) -> tuple[bytes | None, str, list[str]]:
     """What PlantUML draws for a prepared body, in *fmt*, with its media type and any warnings."""
     key = plantuml_picture_key(render_body, fmt)
+    if DRAWN.crashed(key):
+        return None, _MEDIA_TYPES[fmt], [LAYOUT_FAILURE]
     if (drawn := DRAWN.recall(key)) is not None:
         return drawn, _MEDIA_TYPES[fmt], []
     match plantuml_runner.PLANTUML.draw(render_body, fmt):
@@ -190,6 +187,7 @@ def _drawn_by_plantuml(render_body: str, fmt: PictureFormat) -> tuple[bytes | No
         case Drawn(refusals=(first, *_), diagnostics=said):
             return None, _MEDIA_TYPES[fmt], [f"PlantUML render failed: {first.message} {said[:300]}".rstrip()]
         case Drawn(picture=bytes() as picture, diagnostics=said) if drew_a_crash(picture, said, fmt):
+            DRAWN.keep_crash(key)
             return None, _MEDIA_TYPES[fmt], [LAYOUT_FAILURE]
         case Drawn(picture=bytes() as picture):
             DRAWN.keep(key, picture)
@@ -197,14 +195,50 @@ def _drawn_by_plantuml(render_body: str, fmt: PictureFormat) -> tuple[bytes | No
     return None, _MEDIA_TYPES[fmt], [f"PlantUML produced no {fmt.upper()} output"]
 
 
-def _drawn_for_a_layout(render_body: str, fmt: PictureFormat) -> tuple[bytes | None, str, list[str]]:
-    """What PlantUML draws for a prepared body a layout is drawn from: drawn without ortho where GraphViz
-    cannot route it orthogonally, saying so, and no picture only where it cannot draw it either way."""
-    picture, media_type, warnings = _drawn_by_plantuml(render_body, fmt)
-    if picture is not None or LAYOUT_FAILURE not in warnings:
-        return picture, media_type, warnings
-    fallback, media_type, again = _drawn_by_plantuml(without_ortho(render_body), fmt)
-    return fallback, media_type, ([DRAWN_WITHOUT_ORTHO, *again] if fallback is not None else warnings)
+def _crashes(render_body: str) -> bool:
+    """Whether GraphViz crashes laying out a prepared body: read in SVG, the one format that always says."""
+    _picture, _media_type, warnings = _drawn_by_plantuml(render_body, "svg")
+    return LAYOUT_FAILURE in warnings
+
+
+def recovered_from_a_crash(render_body: str) -> tuple[str, str] | None:
+    """For a prepared body GraphViz crashed laying out: its first recovery GraphViz can lay out
+    (`drawn_crash.RECOVERIES`) and what that gave up, or None where none can be. Its SVG is then kept
+    (`plantuml_pictures`), so drawing it costs nothing more."""
+    for recover, said in RECOVERIES:
+        if not _crashes(recovered := recover(render_body)):
+            return recovered, said
+    return None
+
+
+def source_to_draw(render_body: str) -> tuple[str, str | None]:
+    """What to draw for a prepared body, and what a reader is told of it: the body itself, or where GraphViz
+    crashes laying it out, its first recovery and what that gave up. Where none can be laid out, the body
+    itself, whose drawing then reports the crash.
+
+    For a render in a format whose picture cannot say it is a crash: the verdict is read in SVG. Each drawing
+    is kept by its source (`plantuml_pictures`), crashes included, so a body drawn in SVG before is not
+    drawn again to ask, and one that crashed is drawn from its recovery on the next request at once.
+    """
+    if not _crashes(render_body):
+        return render_body, None
+    return recovered_from_a_crash(render_body) or (render_body, None)
+
+
+def _drawn_recovering(render_body: str, fmt: PictureFormat) -> tuple[bytes | None, str, list[str]]:
+    """What PlantUML draws in *fmt* for a prepared body, or for its recovery where GraphViz crashes on it.
+
+    Every on-demand render draws through here, so no path can lose a picture to a crash another recovers
+    from. Drawn in SVG first, the one format that always says it crashed, and then in *fmt*.
+    """
+    verdict = _drawn_by_plantuml(render_body, "svg")
+    if LAYOUT_FAILURE not in verdict[2]:
+        return verdict if fmt == "svg" else _drawn_by_plantuml(render_body, fmt)
+    if (recovered := recovered_from_a_crash(render_body)) is None:
+        return None, _MEDIA_TYPES[fmt], verdict[2]
+    source, said = recovered
+    picture, media_type, warnings = _drawn_by_plantuml(source, fmt)
+    return picture, media_type, ([said, *warnings] if picture is not None else warnings)
 
 
 def render_puml_preview(
@@ -214,10 +248,8 @@ def render_puml_preview(
 ) -> tuple[str | None, list[str]]:
     """Render a diagram to an image data URL for GUI preview.
 
-    The media type comes from the render rather than from the request. Drawn as SVG, the one format in
-    which a layout crash can be recognised (`drawn_crash`), which every render then answers as no picture
-    and a warning: drawn as PNG, a crash that prints nothing to stderr reached the page as the diagram's
-    picture, with no warning.
+    The media type comes from the render rather than from the request. Drawn as SVG: drawn as PNG, a
+    crash that prints nothing to stderr once reached the page as the diagram's picture, with no warning.
     """
     image, media_type, warnings = render_puml_bytes(puml_body, repo_root, "svg", diagram_type)
     if image is None:
@@ -232,11 +264,9 @@ def render_puml_svg(
     *,
     restyle_prepared: Callable[[str], str] | None = None,
     finishing: Finishing = AS_DRAWN,
-    for_a_layout: bool = False,
 ) -> tuple[str | None, list[str]]:
-    """Render a diagram to SVG; *finishing* and *for_a_layout* as `render_puml_bytes` says."""
+    """Render a diagram to SVG; *finishing* as `render_puml_bytes` says."""
     image, _media_type, warnings = render_puml_bytes(
         puml_body, repo_root, "svg", diagram_type, restyle_prepared=restyle_prepared, finishing=finishing,
-        for_a_layout=for_a_layout,
     )
     return (None if image is None else image.decode("utf-8")), warnings

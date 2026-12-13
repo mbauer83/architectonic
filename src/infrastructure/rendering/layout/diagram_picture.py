@@ -15,7 +15,7 @@ from src.application.puml_relation_parsing import without_layout_links
 from src.domain.diagrams.diagram_type_field import diagram_type_of
 from src.domain.diagrams.layout.layout_block import Layout
 from src.domain.diagrams.layout.rendered_picture import NotReadable
-from src.infrastructure.rendering.drawn_crash import LAYOUT_FAILURE
+from src.infrastructure.rendering.drawn_crash import GAVE_UP_LAYOUT_LINKS
 from src.infrastructure.rendering.layout.first_layout import first_layout
 from src.infrastructure.rendering.layout.membership_placement import with_new_members
 from src.infrastructure.rendering.layout.plantuml_svg_reader import (
@@ -40,11 +40,16 @@ class RendererUnavailable(RuntimeError):
 
 def plantuml_svg(
     puml_body: str, repo_root: Path, diagram_type: str, restyle_prepared: Callable[[str], str] | None = None,
-    *, for_a_layout: bool = False,
 ) -> str:
-    """PlantUML's own SVG of *puml_body*, its prepared body restyled where *restyle_prepared* says, and drawn
-    as a picture a layout is drawn from is where *for_a_layout* (`render_puml_bytes`). Raises `NotDrawn`
-    with PlantUML's warnings when there is none, `RendererUnavailable` when PlantUML is absent."""
+    """PlantUML's own SVG of *puml_body*, its prepared body restyled where *restyle_prepared* says. Raises
+    `NotDrawn` with PlantUML's warnings when there is none, `RendererUnavailable` when PlantUML is absent."""
+    return _plantuml_svg_saying(puml_body, repo_root, diagram_type, restyle_prepared)[0]
+
+
+def _plantuml_svg_saying(
+    puml_body: str, repo_root: Path, diagram_type: str, restyle_prepared: Callable[[str], str] | None,
+) -> tuple[str, list[str]]:
+    """`plantuml_svg`, and the warnings the picture was drawn with."""
     from src.application.verification.artifact_verifier_syntax import find_plantuml_jar  # noqa: PLC0415
     from src.infrastructure.rendering.puml_runtime import render_puml_svg  # noqa: PLC0415 - starts the renderer
 
@@ -53,12 +58,10 @@ def plantuml_svg(
             "PlantUML is not installed for this server (plantuml.jar not found), so no diagram can be drawn "
             "or arranged here. Install it (`get-plantuml`) and retry."
         )
-    svg, warnings = render_puml_svg(
-        puml_body, repo_root, diagram_type, restyle_prepared=restyle_prepared, for_a_layout=for_a_layout,
-    )
+    svg, warnings = render_puml_svg(puml_body, repo_root, diagram_type, restyle_prepared=restyle_prepared)
     if svg is None:
         raise NotDrawn(f"PlantUML could not draw the diagram: {'; '.join(warnings)}")
-    return svg
+    return svg, warnings
 
 
 def measure_composition(
@@ -66,26 +69,21 @@ def measure_composition(
 ) -> tuple[str, str]:
     """Return the generated source and the SVG it actually drew, including any necessary rank relaxation.
 
-    Drawn for a layout, so without ortho where GraphViz cannot route it orthogonally. Where GraphViz
-    cannot lay it out even so, the one retry is without the hidden positioning constraints. Save draws
-    the recovered source.
+    Where GraphViz could lay the body out only without its hidden ordering links (`drawn_crash.RECOVERIES`),
+    the source returned is without them, so that save stores the source that draws and later renders do
+    not crash on it again.
     """
-    try:
-        return body, plantuml_svg(body, repo_root, diagram_type, restyle_prepared, for_a_layout=True)
-    except NotDrawn as refusal:
-        if LAYOUT_FAILURE not in str(refusal):
-            raise
-    body = without_layout_links(body)
-    return body, plantuml_svg(body, repo_root, diagram_type, restyle_prepared, for_a_layout=True)
+    svg, warnings = _plantuml_svg_saying(body, repo_root, diagram_type, restyle_prepared)
+    return (without_layout_links(body) if GAVE_UP_LAYOUT_LINKS.intersection(warnings) else body), svg
 
 
 def plantuml_drawing(
     puml_body: str, repo_root: Path, diagram_type: str, *, relation_text: RelationText = RelationText.LABEL_AND_ENDS,
 ) -> RenderedDrawing:
-    """PlantUML's picture of *puml_body*, read to be taken over by a layout, so drawn for one
-    (`render_puml_bytes`). Raises `NotDrawn` where it is not drawn or not readable."""
+    """PlantUML's picture of *puml_body*, read to be taken over by a layout. Raises `NotDrawn` where it is
+    not drawn or not readable."""
     drawing = read_rendered_drawing(
-        plantuml_svg(puml_body, repo_root, diagram_type, for_a_layout=True), relation_text=relation_text,
+        plantuml_svg(puml_body, repo_root, diagram_type), relation_text=relation_text,
     )
     if isinstance(drawing, NotReadable):
         raise NotDrawn(f"The diagram's picture cannot be read: {drawing.met}")
