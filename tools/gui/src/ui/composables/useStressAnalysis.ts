@@ -22,6 +22,7 @@ import { heldApartIds } from '../../domain/stressAnalysis/testSet'
 import { stableEntityId } from '../../domain/artifactId'
 import { UNNAMED_YET } from '../../domain/candidates/candidateComparison'
 import { formatEffectError, isConflict } from '../lib/errors'
+import { latestOnly } from '../lib/latestOnly'
 
 
 /** A frontmatter value as text, empty where the document has none. */
@@ -66,24 +67,44 @@ export function useStressAnalysis(svc: ModelService, documentId: () => string) {
   const hitsOf = (stressor: string): readonly string[] => idsIn(derived.value.get(stressor)?.hits)
   const missingOf = (stressor: string): readonly string[] => idsIn(derived.value.get(stressor)?.missing_elements)
 
-  /** Read the document and everything derived from it; a failure to read is thrown. */
-  const read = async (): Promise<void> => {
+  /**
+   * The reads of the analysis, one kept: a reload (on mount, after a record, a rebase or an apply) and the read after
+   * a write can overlap, and an earlier one answering last would bring back the tables a later one replaced — a row
+   * just written gone until the next read.
+   */
+  const reads = latestOnly()
+  /** The reloads, so the one asked for last is the one that ends `loading`. */
+  const reloads = latestOnly()
+
+  /**
+   * Read the document and everything derived from it, and show it unless a later read has begun since. Resolves to
+   * whether this read's outcome is the one kept; a failure is thrown only when it is.
+   */
+  const read = async (): Promise<boolean> => {
+    const current = reads.begin()
     const id = documentId()
-    document.value = await Effect.runPromise(svc.getDocument(id))
-    const [held, grid, left, judged, composed] = await Promise.all([
-      Effect.runPromise(svc.readDocumentTables(id)),
-      Effect.runPromise(svc.readAnalysisIncidence(id)),
-      Effect.runPromise(svc.readAnalysisProgress(id)),
-      Effect.runPromise(svc.readTestSet(id)),
-      naiveId.value
-        ? Effect.runPromise(svc.compareCandidate(naiveId.value, 'model'))
-        : Promise.resolve(null),
-    ])
-    tables.value = held
-    incidence.value = grid
-    progress.value = left
-    evaluation.value = judged
-    naive.value = composed
+    try {
+      const doc = await Effect.runPromise(svc.getDocument(id))
+      const naiveRef = frontmatter(doc, 'naive-candidate')
+      const [held, grid, left, judged, composed] = await Promise.all([
+        Effect.runPromise(svc.readDocumentTables(id)),
+        Effect.runPromise(svc.readAnalysisIncidence(id)),
+        Effect.runPromise(svc.readAnalysisProgress(id)),
+        Effect.runPromise(svc.readTestSet(id)),
+        naiveRef ? Effect.runPromise(svc.compareCandidate(naiveRef, 'model')) : Promise.resolve(null),
+      ])
+      if (!current()) return false
+      document.value = doc
+      tables.value = held
+      incidence.value = grid
+      progress.value = left
+      evaluation.value = judged
+      naive.value = composed
+      return true
+    } catch (failure) {
+      if (!current()) return false
+      throw failure
+    }
   }
 
   /** Read the analysis again after a write, leaving a refusal already said where it is. */
@@ -96,14 +117,14 @@ export function useStressAnalysis(svc: ModelService, documentId: () => string) {
   }
 
   const reload = async (): Promise<void> => {
+    const latestReload = reloads.begin()
     loading.value = true
     try {
-      await read()
-      error.value = null
+      if (await read()) error.value = null
     } catch (failure) {
       error.value = formatEffectError(failure)
     } finally {
-      loading.value = false
+      if (latestReload()) loading.value = false
     }
   }
 

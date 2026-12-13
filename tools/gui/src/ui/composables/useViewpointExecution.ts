@@ -4,6 +4,7 @@ import type { ModelService } from '../../application/ModelService'
 import type { ViewpointExecutionRequest, ViewpointExecutionResult, ViewpointProjection } from '../../domain'
 import { readApiErrorBody, readErrorMessage } from '../lib/errors'
 import type { ErrorBody } from '../../domain/schemas/errors'
+import { latestOnly } from '../lib/latestOnly'
 
 export type ViewpointExecutionReads = Pick<ModelService, 'executeViewpoint' | 'executeViewpointProjection'>
 
@@ -32,10 +33,10 @@ export function useViewpointExecution(svc: ViewpointExecutionReads, options: Vie
   const errorMessage = ref<string | null>(null)
   const typedError = ref<ErrorBody | null>(null)
   let lastParams: ViewpointExecutionRequest | null = null
-  let latest = 0
+  const executions = latestOnly()
 
   const execute = async (params: ViewpointExecutionRequest): Promise<boolean> => {
-    const ticket = ++latest
+    const current = executions.begin()
     lastParams = params
     loading.value = true
     errorMessage.value = null
@@ -45,19 +46,19 @@ export function useViewpointExecution(svc: ViewpointExecutionReads, options: Vie
         Effect.runPromise(svc.executeViewpoint(params)),
         styled ? Effect.runPromise(svc.executeViewpointProjection(params)) : Promise.resolve(null),
       ])
-      if (ticket !== latest) return false
+      if (!current()) return false
       result.value = contentResult
       projection.value = projectionResult
       return true
     } catch (reason) {
-      if (ticket !== latest) return false
+      if (!current()) return false
       errorMessage.value = readErrorMessage(reason)
       typedError.value = readApiErrorBody(reason)
       result.value = null
       projection.value = null
       return true
     } finally {
-      if (ticket === latest) loading.value = false
+      if (current()) loading.value = false
     }
   }
 
@@ -65,7 +66,7 @@ export function useViewpointExecution(svc: ViewpointExecutionReads, options: Vie
 
   /** Clears what is shown, and supersedes an execution still in flight so its answer does not reappear. */
   const clear = (): void => {
-    latest += 1
+    executions.supersede()
     loading.value = false
     result.value = null
     projection.value = null
