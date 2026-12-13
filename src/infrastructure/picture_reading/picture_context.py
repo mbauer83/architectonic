@@ -151,15 +151,11 @@ def hop_suggestions(
     groups: list[dict[str, Any]] = []
     for hop in range(1, max(max_hops, 0) + 1):
         next_frontier: set[str] = set()
+        # The neighbours by id, which is all a hop needs. Each element's whole context — every connection
+        # projected, its file named by path — was read for this, and with several pictures read at once that
+        # made a one-second read take ten.
         for entity_id in frontier:
-            context = repo.read_entity_context(entity_id)
-            if context is None:
-                continue
-            for bucket in ("outbound", "inbound", "symmetric"):
-                for conn in context["connections"][bucket]:
-                    other_id = str(conn["other_entity_id"])
-                    if other_id not in visited:
-                        next_frontier.add(other_id)
+            next_frontier.update(repo.find_neighbors(entity_id, max_hops=1).get("1", ()))
         next_frontier.difference_update(visited)
         if not next_frontier:
             break
