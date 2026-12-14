@@ -117,6 +117,10 @@ def _paragraphs(lines: Sequence[Sequence[_Word]]) -> list[list[_Word]]:
     return paragraphs
 
 
+_FITS = 1e-6
+"""How far over its room a line may be measured and still fit: float rounding, not ink."""
+
+
 def _wrapped(paragraphs: Sequence[Sequence[_Word]], room: float, space: float, taken_first: float) -> list[list[_Word]]:
     """Each paragraph broken into lines no wider than *room*; the first line gives *taken_first* to the glyph."""
     wrapped: list[list[_Word]] = []
@@ -126,7 +130,8 @@ def _wrapped(paragraphs: Sequence[Sequence[_Word]], room: float, space: float, t
         for word in paragraph:
             budget = room - (taken_first if not wrapped else 0.0)
             needed = word.width + (space if line else 0.0)
-            if line and used + needed > budget:
+            # A run that just fits stays on its line: a width measured from that run holds it, rounding aside.
+            if line and used + needed > budget + _FITS:
                 wrapped.append(line)
                 line, used, needed = [], 0.0, word.width
             line.append(word)

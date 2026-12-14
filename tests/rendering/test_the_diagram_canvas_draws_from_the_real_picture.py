@@ -31,7 +31,7 @@ from src.infrastructure.rendering.layout.plantuml_svg_reader import (
     RenderedDrawing,
     read_rendered_drawing,
 )
-from src.infrastructure.rendering.layout.shape_drawing import fitted_box, resized_element
+from src.infrastructure.rendering.layout.shape_drawing import fitted_box, least_heights, resized_element
 from src.infrastructure.rendering.stated_aliases import aliases_stated_at
 from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers.diagrams.router import router as diagrams_router
@@ -288,3 +288,19 @@ def test_an_element_sized_to_each_least_height_keeps_every_word_inside_it(model:
                 for rise, fall in _words_down(group):
                     assert least.top <= rise + 0.01 and fall <= least.bottom + 0.01, (name, alias, height, rise, fall)
     assert offered > 0
+
+
+@pytest.mark.parametrize("step", range(0, 400, 7))
+def test_a_label_offered_the_width_of_its_one_line_is_set_on_one_line(step: int) -> None:
+    """A width `least_heights` offers is measured from a run of words, so the label set at it must keep that run on
+    one line. Compared without allowance, the sum of the run's widths came out a rounding error over the room the
+    same widths made, the run broke, and the one-line pair was never offered: a two-word label drawn on one line
+    was refused the height PlantUML drew it at."""
+    first, second = 30.0 + step * 0.0137, 7.0 + step * 0.0291
+    group = ElementTree.fromstring(
+        '<g xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="200" height="40"/>'
+        f'<text x="20.13" y="25.3" font-size="12" textLength="{first}">Word</text>'
+        f'<text x="{20.13 + first + 3.8145}" y="25.3" font-size="12" textLength="{second}">A</text></g>'
+    )
+    pairs = least_heights(group, Extent(0, 0, 200, 40))
+    assert pairs is not None and len(pairs) == 2, pairs
