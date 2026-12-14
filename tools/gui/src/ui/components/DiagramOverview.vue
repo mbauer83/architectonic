@@ -10,6 +10,11 @@
  * not at all while the whole picture is in the window. Its shape follows the picture's
  * (`overviewShapeOf`).
  *
+ * Over a part of the picture it covers, it gives way: while the pointer is on it and something the picture draws
+ * lies beneath — an element, a line, a label — it fades and lets presses through, so a right-click, a press or a drag
+ * reaches that part. Over the open paper beneath it, it stays the map, and a press there moves the window. The rule
+ * names nothing the picture draws: anything in the picture under the pointer but the picture's own `<svg>` counts.
+ *
  * The copy is taken again a moment after the picture stops changing — a re-render, an arrangement
  * dropped — not on every frame of a drag, which would cost the drag its frame budget.
  */
@@ -77,6 +82,35 @@ const drawnMarks = computed(() => props.marks.map((mark) => ({ ...mark, at: mark
 
 const svg = ref<SVGSVGElement | null>(null)
 let dragging = false
+
+/** Whether the overview is giving way to a part of the picture under the pointer. */
+const givingWay = ref(false)
+/** Something the picture draws at a point of the screen, under whatever this overview is. */
+const drawnBeneath = (x: number, y: number): boolean => {
+  const beneath = document.elementsFromPoint(x, y).find((element) => !root.value?.contains(element))
+  return Boolean(beneath && props.picture?.contains(beneath) && beneath.tagName.toLowerCase() !== 'svg')
+}
+const track = (event: PointerEvent) => {
+  if (dragging || !needed.value || !root.value) { givingWay.value = false; return }
+  const at = root.value.getBoundingClientRect()
+  const inside = event.clientX >= at.left && event.clientX <= at.right
+    && event.clientY >= at.top && event.clientY <= at.bottom
+  givingWay.value = inside && drawnBeneath(event.clientX, event.clientY)
+}
+const leave = () => { givingWay.value = false }
+// The pointer is followed on the window the overview sits in: while it gives way it receives nothing itself.
+let tracked: HTMLElement | null = null
+watch(() => root.value?.parentElement ?? null, (host) => {
+  tracked?.removeEventListener('pointermove', track, true)
+  tracked?.removeEventListener('pointerleave', leave)
+  tracked = host
+  host?.addEventListener('pointermove', track, { capture: true, passive: true })
+  host?.addEventListener('pointerleave', leave)
+}, { immediate: true, flush: 'post' })
+onBeforeUnmount(() => {
+  tracked?.removeEventListener('pointermove', track, true)
+  tracked?.removeEventListener('pointerleave', leave)
+})
 const moveTo = (event: PointerEvent) => {
   const matrix = svg.value?.getScreenCTM()
   if (!matrix || !svg.value) return
@@ -96,10 +130,11 @@ const press = (event: PointerEvent) => {
     v-show="needed"
     ref="root"
     class="diagram-overview"
-    :class="shape?.kind"
+    :class="[shape?.kind, { 'giving-way': givingWay }]"
     :style="shape ? { width: `${shape.width}px`, height: `${shape.height}px` } : undefined"
     aria-hidden="true"
     data-testid="diagram-overview"
+    :data-giving-way="givingWay || undefined"
     @mousedown.stop
     @pointerdown.stop
     @dblclick.stop
@@ -159,6 +194,8 @@ const press = (event: PointerEvent) => {
 /* Shown while the reader is at the canvas: the pointer over it, or the keyboard inside it. */
 .viewport-host:hover > .diagram-overview,
 .viewport-host:focus-within > .diagram-overview { opacity: 1; pointer-events: auto; }
+/* Giving way to the part beneath: faint, and every press goes to the picture. */
+.viewport-host > .diagram-overview.giving-way { opacity: 0.15; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .diagram-overview { transition: none; } }
 @media print { .diagram-overview { display: none !important; } }
 .diagram-overview svg { display: block; width: 100%; height: 100%; cursor: pointer; touch-action: none; }
