@@ -200,7 +200,10 @@ const press = (event: PointerEvent) => {
 @media print { .diagram-overview { display: none !important; } }
 .diagram-overview svg { display: block; width: 100%; height: 100%; cursor: pointer; touch-action: none; }
 .ov-paper { fill: var(--paper); }
-.ov-picture { pointer-events: none; }
+/* The copy is a picture, never a target. It keeps the classes of what it copies, and with them an edit canvas's
+   rule that a grip and a box's body take presses (`pointer-events: all`), which a value inherited from here does not
+   outrank: faded, the overview still caught a press wherever its copy drew one. */
+.ov-picture, .ov-picture :deep(*) { pointer-events: none !important; }
 .ov-reached { fill: var(--paper-accent); fill-opacity: 0.55; }
 .ov-selected {
   fill: var(--paper-accent); stroke: var(--paper-handle); stroke-width: 2px; vector-effect: non-scaling-stroke;

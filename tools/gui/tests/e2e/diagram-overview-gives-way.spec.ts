@@ -26,6 +26,19 @@ const diagram = ownedDiagram({
   },
 })
 const SHOTS = process.env.E2E_SHOTS
+// The same three, two of them in a box of the diagram's own: the box is drawn large in the overview's copy too.
+const boxed = ownedDiagram({
+  diagram_type: 'archimate-layered',
+  name: 'Overview gives way to a box',
+  entity_ids: [
+    'FNC@1777399927.g3H3mK.apply-operations-to-staging', 'FNC@1777399927.6PI0kV.verify-staged-repository',
+    'FNC@1777399928.tRAV0x.commit-staged-repository',
+  ],
+  authored_groupings: [{
+    label: 'Review',
+    'entity-ids': ['FNC@1777399927.6PI0kV.verify-staged-repository', 'FNC@1777399928.tRAV0x.commit-staged-repository'],
+  }],
+})
 
 const overview = (page: Page) => page.getByTestId('diagram-overview')
 const element = (page: Page) =>
@@ -82,4 +95,80 @@ test('over open paper, the overview stays the map and a press there moves the wi
   await page.mouse.click(corner.x, corner.y)
   await expect.poll(async () => (await page.getByTestId('overview-window').boundingBox())?.x).not.toBe(before?.x)
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/overview-stays-the-map.png` })
+})
+
+// Owner walk 3, item 11: the overview faded over an element, but a left-click did not reach it. Only a right-click
+// was asked of it.
+test('over an element, a left-click under the faded overview selects the element', async ({ page }) => {
+  const at = await underTheOverview(page)
+  await page.mouse.move(at.x - 5, at.y)
+  await page.mouse.move(at.x, at.y)
+  await expect(overview(page)).toHaveAttribute('data-giving-way', 'true')
+  const window = await page.getByTestId('overview-window').boundingBox()
+  await page.mouse.click(at.x, at.y)
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/left-click-under-the-overview.png` })
+  await expect(element(page)).toHaveAttribute('data-selected', '')
+  // The click went to the element, not to the map: the window did not move.
+  expect(await page.getByTestId('overview-window').boundingBox()).toEqual(window)
+})
+
+test('reading the diagram, a left-click under the faded overview selects the element', async ({ page }) => {
+  await page.goto(`/diagrams/${encodeURIComponent(diagram.id())}`)
+  const picture = page.locator('.svg-wrap svg')
+  await expect(picture).toBeVisible({ timeout: 30_000 })
+  const host = (await page.getByTestId('diagram-canvas-host').boundingBox())!
+  await page.mouse.move(host.x + host.width / 2, host.y + host.height / 2)
+  for (let step = 0; step < 3; step += 1) await page.mouse.wheel(0, -300)
+  await expect(overview(page)).toBeVisible()
+  const map = (await overview(page).boundingBox())!
+  const target = page.locator('.svg-wrap svg [data-entity-id^="FNC@1777399928.tRAV0x"]').first()
+  const box = (await target.boundingBox())!
+  const from = { x: host.x + 20, y: host.y + 60 }
+  const by = { x: map.x + map.width / 2 - (box.x + box.width / 2), y: map.y + map.height / 2 - (box.y + box.height / 2) }
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(from.x + by.x, from.y + by.y, { steps: 8 })
+  await page.mouse.up()
+  const moved = (await target.boundingBox())!
+  const at = { x: moved.x + moved.width / 2, y: moved.y + moved.height / 2 }
+  await page.mouse.move(at.x - 5, at.y)
+  await page.mouse.move(at.x, at.y)
+  await expect(overview(page)).toHaveAttribute('data-giving-way', 'true')
+  await page.mouse.click(at.x, at.y)
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/left-click-under-the-overview-reading.png` })
+  await expect(page.getByTestId('reader-subject')).toHaveText('Commit Staged Repository')
+})
+
+// The overview's copy of an edit canvas kept the canvas's classes, and with them its rule that a shape's grip and a
+// box's body take presses: faded, the overview still caught a press wherever its small copy drew one, and the
+// release went to the map. A box, drawn large, covered most of it.
+test('over a box, a left-click under the faded overview selects the box', async ({ page }) => {
+  await page.goto(`/diagrams/${encodeURIComponent(boxed.id())}`)
+  await page.getByTestId('diagram-edit').click()
+  const canvas = page.getByTestId('layout-lab-canvas')
+  await expect(canvas.locator('g.lab-element').first()).toBeVisible({ timeout: 30_000 })
+  const box = canvas.locator('g.lab-box[data-alias^="GRPA_"], g.lab-box[data-alias^="GRPE_"]')
+  const host = (await page.getByTestId('diagram-canvas-host').boundingBox())!
+  await page.mouse.move(host.x + host.width / 2, host.y + host.height / 2)
+  for (let step = 0; step < 3; step += 1) await page.mouse.wheel(0, -300)
+  await expect(overview(page)).toBeVisible()
+  const map = (await overview(page).boundingBox())!
+  const body = (await box.locator('.lab-body').boundingBox())!
+  const spot = { x: body.x + 10, y: body.y + body.height - 10 }
+  const by = { x: map.x + map.width / 2 - spot.x, y: map.y + map.height / 2 - spot.y }
+  const from = { x: host.x + 20, y: host.y + 60 }
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down({ button: 'middle' })
+  await page.mouse.move(from.x + by.x, from.y + by.y, { steps: 8 })
+  await page.mouse.up({ button: 'middle' })
+  const at = { x: map.x + map.width / 2, y: map.y + map.height / 2 }
+  await page.mouse.move(at.x - 5, at.y)
+  await page.mouse.move(at.x, at.y)
+  await expect(overview(page)).toHaveAttribute('data-giving-way', 'true')
+  // Nothing of the overview is under the pointer while it gives way.
+  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('[data-testid="diagram-overview"]')
+    === null, at)).toBe(true)
+  await page.mouse.click(at.x, at.y)
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/left-click-on-a-box-under-the-overview.png` })
+  await expect(box).toHaveAttribute('data-selected', '')
 })
