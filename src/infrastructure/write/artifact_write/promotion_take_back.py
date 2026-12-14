@@ -129,12 +129,10 @@ def rejected_promotions_of(repo: ArtifactRepository, notice: TakeBackSubject) ->
 
 
 def _held_references(engagement_root: Path) -> dict[str, EntityRecord]:
-    """Every reference the engagement holds now, by the enterprise artifact it stands for."""
-    index = shared_artifact_index(engagement_root)
-    index.refresh()
-    return references_by_target(
-        ArtifactRepository(index, scope=UNRESTRICTED).list_entities(artifact_type=GLOBAL_ARTIFACT_REFERENCE_TYPE)
-    )
+    """Every reference the engagement holds now, by the enterprise artifact it stands for, as its index holds
+    them: every write tells the index of the files it changed, and a sync of the checkout refreshes it."""
+    repo = ArtifactRepository(shared_artifact_index(engagement_root), scope=UNRESTRICTED)
+    return references_by_target(repo.list_entities(artifact_type=GLOBAL_ARTIFACT_REFERENCE_TYPE))
 
 
 def take_back_promotions(
@@ -148,6 +146,9 @@ def take_back_promotions(
     if engagement_root is None or enterprise_root is None:
         raise ValueError("Taking a promotion back needs an engagement and an enterprise repository.")
 
+    # The act reads the engagement as it stands on disk, as every whole-tree act does, a file written beside the
+    # product included; the reads that list and offer take-backs read the index as it is kept.
+    shared_artifact_index(engagement_root).refresh()
     held_references = _held_references(engagement_root)
     promotions = rejected_promotions(notice, held_references)
     report.skipped.extend(promotions.skipped)
@@ -176,7 +177,7 @@ def take_back_promotions(
                 report.taken_back.append(taken)
             else:
                 report.skipped.append({"artifact_id": matched.artifact_id, "reason": taken})
-        notify_paths_changed([engagement_root, enterprise_root])
+        notify_paths_changed(act.held.altered())
         report.verification_errors = _introduced(act)
         report.notice_dismissed = not report.verification_errors and all(
             rejected_as == "promotion" and subject_of(change) in act.answered
@@ -199,13 +200,11 @@ def _introduced(act: Act) -> list[str]:
     if not after:
         return []
     done = act.held.current()
-    act.held.restore()
-    notify_paths_changed([act.engagement_root, act.enterprise_root])
+    notify_paths_changed(act.held.restore())
     try:
         before = _errors(act)
     finally:
-        act.held.put(done)
-        notify_paths_changed([act.engagement_root, act.enterprise_root])
+        notify_paths_changed(act.held.put(done))
     return [error for error in after if error not in before]
 
 
@@ -217,8 +216,7 @@ def _errors(act: Act) -> list[str]:
 
 
 def _undo(act: Act) -> None:
-    act.held.restore()
-    notify_paths_changed([act.engagement_root, act.enterprise_root])
+    notify_paths_changed(act.held.restore())
 
 
 def _take_back(promotion: RejectedPromotion, act: Act, report: TakeBackReport) -> None:
