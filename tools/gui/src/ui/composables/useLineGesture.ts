@@ -79,6 +79,10 @@ export function useLineGesture(
     if (index !== line.value) bend.value = null
     labelPicked.value = false
     line.value = index
+    // Its handles are read from the routed line. A picture still arranged automatically keeps PlantUML's lines
+    // unrouted, so one is routed now, as taking it over would route it: every line stays where PlantUML drew it
+    // and nothing is taken over before a drag.
+    if (index !== null && session.routes.value === null) session.routeEverything()
     if (index !== null) onPick()
   }
   const clear = () => select(null)

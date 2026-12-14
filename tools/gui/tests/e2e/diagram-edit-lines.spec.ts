@@ -101,6 +101,28 @@ const aLineWith = async (canvas: Locator, corners: number): Promise<string> => {
   throw new Error(`no line with ${corners} corners`)
 }
 
+test('an arrow selected on a picture arranged automatically shows its handles at once', async ({ page }) => {
+  // A diagram drawn as PlantUML lays it out: no element has been moved, nothing taken over.
+  await page.goto(`/diagrams/${encodeURIComponent('ARC@1777452513.R4UzcD.from-write-to-consistent-state')}`)
+  await page.getByTestId('diagram-edit').click()
+  const canvas = page.getByTestId('layout-lab-canvas')
+  await expect(canvas.locator('g.lab-element').first()).toBeVisible({ timeout: 30_000 })
+  const automatic = page.getByTestId('automatic-arrange')
+  const wasAutomatic = await automatic.isChecked()
+  const line = await aLineWith(canvas, 1)
+  await canvas.locator(`g.lab-line[data-relation="${line}"]`).scrollIntoViewIfNeeded()
+  const [x, y] = await middleOf(canvas, line)
+  await page.mouse.click(x, y)
+  const handles = canvas.locator('.lab-line-handles')
+  await expect(handles).toBeVisible()
+  await expect(handles.locator('.lab-line-handles__end')).toHaveCount(2)
+  await expect(handles.locator('.lab-line-handles__segment').first()).toBeAttached()
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/arrow-handles-on-automatic-picture.png` })
+  // Selecting is not a change: the picture is arranged as it was.
+  expect(await automatic.isChecked()).toBe(wasAutomatic)
+  await expect(page.getByText('No changes')).toBeVisible()
+})
+
 test('a moved element\'s lines follow it while dragged, and once dropped no other line runs through it', async ({ page }) => {
   const canvas = await open(page)
   await byHand(page, canvas)
