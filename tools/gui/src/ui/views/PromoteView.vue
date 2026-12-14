@@ -279,9 +279,24 @@ onUnmounted(() => {
           </li>
         </ul>
       </div>
+      <p
+        class="result-next"
+        data-testid="promotion-next-step"
+      >
+        The promotion is on the enterprise working branch and is not saved yet. Save it and submit it for
+        review from <RouterLink to="/changes">
+          Proposed changes
+        </RouterLink>.
+      </p>
       <div class="step-actions">
-        <button
+        <RouterLink
           class="btn btn--primary"
+          to="/changes"
+        >
+          Save and submit for review
+        </RouterLink>
+        <button
+          class="btn"
           @click="workflow.restart"
         >
           Promote another artifact
@@ -350,6 +365,7 @@ onUnmounted(() => {
 .btn--ghost:hover { background: var(--hover); }
 .error-msg { margin-top: 12px; color: var(--danger); font-size: 13px; white-space: pre-wrap; }
 .result-section { margin-top: 14px; }
+.result-next { margin-top: 14px; font-size: 13px; }
 .id-list { list-style: none; display: flex; flex-direction: column; gap: 3px; }
 .mono { font-family: monospace; font-size: 12px; }
 </style>

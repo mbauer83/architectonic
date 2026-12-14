@@ -14,25 +14,17 @@
  * there is always something to open, and a submission waiting on review is
  * exactly the situation in which there is nothing left to do.
  */
-import { computed, ref } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
-import type { EnterpriseSyncStatus, SyncAuthority, UpstreamStanding } from '../../domain'
-import { reduceCluster, type ClusterAction } from './SyncStatusCluster.helpers'
+import { computed, inject, ref } from 'vue'
+import { RouterLink } from 'vue-router'
+import { ACTION_LABELS, type ClusterAction } from './SyncStatusCluster.helpers'
+import { enterpriseWorkflowKey } from '../keys'
 import { useMayReview } from '../composables/useMayReview'
 import { attentionWords, useChangeAttention } from '../composables/useChangeAttention'
 
-type SaveMode = 'engagement-save' | 'enterprise-save' | 'enterprise-submit' | 'enterprise-withdraw'
-
-const props = defineProps<{
-  authorityKnown: boolean
-  authority: SyncAuthority | null
-  enterprise: EnterpriseSyncStatus | null
-  engagementDirty: boolean
-  engagementUpstream: UpstreamStanding | null
-}>()
-const emit = defineEmits<{ openSaveDialog: [mode: SaveMode] }>()
-
-const router = useRouter()
+// The workflow is the app shell's, read once there; this menu is one of the surfaces offering its verbs.
+const workflow = inject(enterpriseWorkflowKey)!
+const model = workflow.model
+const enterprise = workflow.enterprise
 const mayReview = useMayReview()
 const attention = useChangeAttention({ watching: true })
 const waiting = computed(() => attentionWords(attention.openReviews.value, attention.rejections.value))
@@ -44,25 +36,6 @@ const toggleMenu = () => {
 }
 const menuButton = ref<HTMLButtonElement | null>(null)
 
-const model = computed(() =>
-  reduceCluster({
-    authorityKnown: props.authorityKnown,
-    authority: props.authority,
-    enterprise: props.enterprise,
-    engagementDirty: props.engagementDirty,
-    engagementUpstream: props.engagementUpstream,
-  }),
-)
-
-const ACTION_LABELS: Record<ClusterAction, string> = {
-  engagement_save: 'Save engagement changes',
-  enterprise_save: 'Save enterprise changes',
-  enterprise_submit: 'Submit for review',
-  enterprise_discard_local: 'Discard working branch',
-  enterprise_discard_pending: 'Discard submission',
-  promote: 'Promote to enterprise…',
-}
-
 const menuActions = computed<ClusterAction[]>(() => [
   ...(model.value.engagementSaveAvailable ? (['engagement_save'] as const) : []),
   ...model.value.actions,
@@ -72,24 +45,7 @@ const hasActions = computed(() => menuActions.value.length > 0)
 
 const runAction = (action: ClusterAction) => {
   menuOpen.value = false
-  switch (action) {
-    case 'engagement_save':
-      emit('openSaveDialog', 'engagement-save')
-      break
-    case 'enterprise_save':
-      emit('openSaveDialog', 'enterprise-save')
-      break
-    case 'enterprise_submit':
-      emit('openSaveDialog', 'enterprise-submit')
-      break
-    case 'enterprise_discard_local':
-    case 'enterprise_discard_pending':
-      emit('openSaveDialog', 'enterprise-withdraw')
-      break
-    case 'promote':
-      void router.push('/promote')
-      break
-  }
+  workflow.run(action)
 }
 
 const closeMenu = () => {

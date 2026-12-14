@@ -25,6 +25,31 @@ export type ClusterAction =
 
 export type ClusterTone = 'ok' | 'info' | 'warn' | 'error' | 'muted'
 
+/** What a verb opens: the one dialog that saves, submits or discards (`SaveChangesDialog`). */
+export type SaveMode = 'engagement-save' | 'enterprise-save' | 'enterprise-submit' | 'enterprise-withdraw'
+
+/** Each verb as every surface that offers it names it: the header's Changes menu and Proposed changes. */
+export const ACTION_LABELS: Record<ClusterAction, string> = {
+  engagement_save: 'Save engagement changes',
+  enterprise_save: 'Save enterprise changes',
+  enterprise_submit: 'Submit for review',
+  enterprise_discard_local: 'Discard working branch',
+  enterprise_discard_pending: 'Discard submission',
+  promote: 'Promote to enterprise…',
+}
+
+/** The dialog a verb opens, or null for the one verb that is a destination (`promote`). */
+export const saveModeFor = (action: ClusterAction): SaveMode | null => {
+  switch (action) {
+    case 'engagement_save': return 'engagement-save'
+    case 'enterprise_save': return 'enterprise-save'
+    case 'enterprise_submit': return 'enterprise-submit'
+    case 'enterprise_discard_local':
+    case 'enterprise_discard_pending': return 'enterprise-withdraw'
+    case 'promote': return null
+  }
+}
+
 export interface ClusterModel {
   /** The status in a few words: what the pill shows, whole. */
   presentation: string
@@ -110,7 +135,7 @@ const _lifecycleRow = (enterprise: EnterpriseSyncStatus): LifecycleRow => {
             tone: 'error',
             offered: [],
           }
-        : { presentation: 'Awaiting review', detail: 'Submitted for review; open or merge its pull request on the platform.', tone: 'info', offered: ['enterprise_discard_pending'] }
+        : { presentation: 'Awaiting review', detail: 'Submitted for review: an enterprise maintainer decides it under Changes → Reviews, or merges its pull request on the platform.', tone: 'info', offered: ['enterprise_discard_pending'] }
   }
 }
 

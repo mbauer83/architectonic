@@ -3,6 +3,8 @@ import type { ModelService } from '../application/ModelService'
 import type { ReviewRepository } from '../ports/ReviewRepository'
 import type { Permission } from '../domain/permissions'
 import type { GitCredentialAnswer, GitCredentialRequest } from './lib/gitCredentials'
+import type { EnterpriseSyncStatus } from '../domain'
+import type { ClusterAction, ClusterModel } from './components/SyncStatusCluster.helpers'
 
 /** Ask the person for a git credential a remote refused an operation for; null when they cancel.
  *  Provided once by the app shell, which owns the one dialog that asks (`useGitCredentialPrompt`). */
@@ -29,3 +31,14 @@ export const permissionsKey: InjectionKey<ComputedRef<Can>> = Symbol('permission
 /** Whether the backend runs in admin mode, read once by the app shell (`useSyncCoordination`). It names
  * which write a control performs (`useArtifactWrites`); whether that write may be done is `useCan`'s. */
 export const adminModeKey: InjectionKey<Readonly<Ref<boolean>>> = Symbol('adminMode')
+
+/** The enterprise workflow as the app shell reads it: where the working branch stands, which verbs it offers
+ *  (`reduceCluster`), and running one, which opens the one dialog that saves, submits or discards. Provided
+ *  once by the app shell and read by every surface that offers the verbs — the header's Changes menu and
+ *  Proposed changes — so a page never offers a verb the menu would refuse. */
+export interface EnterpriseWorkflow {
+  readonly model: ComputedRef<ClusterModel>
+  readonly enterprise: ComputedRef<EnterpriseSyncStatus | null>
+  readonly run: (action: ClusterAction) => void
+}
+export const enterpriseWorkflowKey: InjectionKey<EnterpriseWorkflow> = Symbol('enterpriseWorkflow')

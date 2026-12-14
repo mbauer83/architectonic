@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { EnterpriseSyncStatus, SyncAuthority } from '../../../domain'
-import { reduceCluster, type ClusterInput } from '../SyncStatusCluster.helpers'
+import { ACTION_LABELS, reduceCluster, saveModeFor, type ClusterAction, type ClusterInput } from '../SyncStatusCluster.helpers'
 
 const openAuthority = (denied: string[] = []): SyncAuthority => ({
   block_kind: 'none',
@@ -249,5 +249,16 @@ describe('standing against the remote', () => {
   it('tells the engagement standing when no enterprise is configured', () => {
     const model = reduceCluster(input({ enterprise: null, engagementUpstream: standing(4, 0) }))
     expect(model.standing).toEqual(['Engagement clone: 4 commit(s) ahead of origin/main, not published.'])
+  })
+})
+
+describe('saveModeFor', () => {
+  it('opens the one dialog for every verb but promote, which is a destination', () => {
+    const verbs = Object.keys(ACTION_LABELS) as ClusterAction[]
+    expect(verbs.filter((verb) => saveModeFor(verb) === null)).toEqual(['promote'])
+    expect(saveModeFor('enterprise_save')).toBe('enterprise-save')
+    expect(saveModeFor('enterprise_submit')).toBe('enterprise-submit')
+    expect(saveModeFor('enterprise_discard_local')).toBe('enterprise-withdraw')
+    expect(saveModeFor('enterprise_discard_pending')).toBe('enterprise-withdraw')
   })
 })

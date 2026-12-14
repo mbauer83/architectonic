@@ -42,6 +42,13 @@ without opening anything else.
 
 ![Proposed changes: a draft change on the current version of its artifact, showing the proposed summary beside the enterprise wording, and a submitted change whose artifact has moved on, offering to bring it onto the current version](../media/proposed-changes.png)
 
+A promotion is not a change: it writes the promoted artifacts onto the enterprise working branch. While
+that branch holds anything, **Proposed changes** shows where it stands above the list, with the step it
+needs next. **Save enterprise changes** commits what the branch holds, and **Submit for review**
+publishes it to the enterprise remote, where an enterprise maintainer reviews it
+([Reviewing proposed changes](reviewing-changes.md)). The same actions are in the **Changes** menu. A
+completed promotion links to this page.
+
 An artifact carrying changes is marked wherever it is read. The marker says which fields are
 proposed and whether anyone upstream has been asked yet — a read never silently blends a proposal
 into the enterprise baseline.

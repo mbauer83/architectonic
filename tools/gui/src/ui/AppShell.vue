@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { RouterView, useRoute, useRouter } from 'vue-router'
-import { inject, provide, ref, watch } from 'vue'
-import { adminModeKey, gitCredentialPromptKey, modelServiceKey, permissionsKey, toastKey } from './keys'
+import { computed, inject, provide, ref, watch } from 'vue'
+import {
+  adminModeKey, enterpriseWorkflowKey, gitCredentialPromptKey, modelServiceKey, permissionsKey, toastKey,
+} from './keys'
 import type { ShowToast, ToastAction } from './keys'
 import NavBar from './components/NavBar.vue'
 import AccessBar from './components/AccessBar.vue'
@@ -12,8 +14,7 @@ import { useGitCredentialPrompt } from './composables/useGitCredentialPrompt'
 import { useSyncCoordination } from './composables/useSyncCoordination'
 import { useAccess } from './composables/useAccess'
 import { ACCOUNT_ADDRESSES } from './router/accountAddresses'
-
-type SaveMode = 'engagement-save' | 'enterprise-save' | 'enterprise-submit' | 'enterprise-withdraw'
+import { reduceCluster, saveModeFor, type ClusterAction, type SaveMode } from './components/SyncStatusCluster.helpers'
 
 const svc = inject(modelServiceKey)!
 /** A page whose route declares it a work area — tables beside a canvas — takes the window's width, not the reading column's. */
@@ -39,9 +40,22 @@ provide(permissionsKey, can)
 provide(adminModeKey, adminMode)
 provide(toastKey, addToast)
 
+// The enterprise workflow, read once here and offered wherever its verbs are: the header's Changes menu and
+// Proposed changes. Running a verb opens the one dialog below; `promote` is a destination, not a dialog.
+const router = useRouter()
+const workflowModel = computed(() => reduceCluster({
+  authorityKnown: authorityKnown.value, authority: authority.value, enterprise: entStatus.value,
+  engagementDirty: engDirty.value, engagementUpstream: engUpstream.value,
+}))
+const runWorkflowAction = (action: ClusterAction) => {
+  const mode = saveModeFor(action)
+  if (mode === null) void router.push('/promote')
+  else saveDialogMode.value = mode
+}
+provide(enterpriseWorkflowKey, { model: workflowModel, enterprise: entStatus, run: runWorkflowAction })
+
 // A refused action: the access state has been read again and the page redraws from it; the toast says
 // so in one line and leads to the roles that explain it.
-const router = useRouter()
 const { refusals } = useAccess()
 watch(refusals, () => {
   addToast('Not allowed: your roles here have changed.', 'warn', 8000, {
@@ -54,14 +68,7 @@ provide(gitCredentialPromptKey, credentialPrompt.ask)
 </script>
 
 <template>
-  <NavBar
-    :eng-dirty="engDirty"
-    :eng-upstream="engUpstream"
-    :ent-status="entStatus"
-    :authority-known="authorityKnown"
-    :authority="authority"
-    @open-save-dialog="saveDialogMode = $event"
-  />
+  <NavBar />
 
   <AccessBar />
 

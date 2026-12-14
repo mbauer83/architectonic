@@ -120,7 +120,7 @@ const buildSaveEffect = (): Effect.Effect<string, RepoError, never> => {
           reviewUrl.value = res.review_url ?? null
           return res.already_submitted
           ? `Already submitted on branch ${res.branch ?? branchName.value ?? 'unknown'}`
-          : `Branch ${res.branch ?? 'unknown'} ready — open a pull request to merge into the enterprise repository`
+          : `Branch ${res.branch ?? 'unknown'} submitted for review`
         },
       )
     case 'enterprise-withdraw':
@@ -226,7 +226,8 @@ const execute = async () => {
             v-else-if="mode === 'enterprise-submit'"
             class="result-hint"
           >
-            Open a pull request from this branch in your enterprise repository's platform to complete the review.
+            An enterprise maintainer reviews it under <strong>Changes → Reviews</strong>, or merges it on the
+            enterprise repository's git platform.
           </div>
         </div>
 

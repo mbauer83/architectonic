@@ -18,6 +18,7 @@ import { Effect } from 'effect'
 import { modelServiceKey } from '../keys'
 import ChangeNotices from '../components/ChangeNotices.vue'
 import BrokenReferenceCleanup from '../components/BrokenReferenceCleanup.vue'
+import EnterpriseBranchPanel from '../components/EnterpriseBranchPanel.vue'
 import { useGitCredentialRetry } from '../composables/useGitCredentialPrompt'
 import type { ChangeSummary } from '../../domain/schemas/changes'
 import {
@@ -116,6 +117,7 @@ onMounted(load)
       Proposed changes
     </h1>
     <ChangeNotices />
+    <EnterpriseBranchPanel />
     <p class="changes-intro">
       Edits to artifacts owned by the enterprise repository. They are held here until they are
       accepted upstream — this repository has nowhere to write them.

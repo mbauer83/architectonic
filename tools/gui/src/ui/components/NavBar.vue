@@ -14,20 +14,8 @@ import PreferencesMenu from './PreferencesMenu.vue'
 import PlanMenu from './PlanMenu.vue'
 import AccountMenu from './AccountMenu.vue'
 import { ADMINISTRATION_ADDRESSES } from '../router/accountAddresses'
-import type { EnterpriseSyncStatus, SearchHit, SyncAuthority, UpstreamStanding } from '../../domain'
+import type { SearchHit } from '../../domain'
 import { readErrorMessage } from '../lib/errors'
-
-type SaveMode = 'engagement-save' | 'enterprise-save' | 'enterprise-submit' | 'enterprise-withdraw'
-
-defineProps<{
-  engDirty: boolean
-  engUpstream: UpstreamStanding | null
-  entStatus: EnterpriseSyncStatus | null
-  authorityKnown: boolean
-  authority: SyncAuthority | null
-}>()
-
-const emit = defineEmits<{ openSaveDialog: [mode: SaveMode] }>()
 
 const svc = inject(modelServiceKey)!
 const route = useRoute()
@@ -179,12 +167,6 @@ onMounted(async () => {
       <SyncStatusCluster
         v-if="!administering"
         class="nav__status"
-        :authority-known="authorityKnown"
-        :authority="authority"
-        :enterprise="entStatus"
-        :engagement-dirty="engDirty"
-        :engagement-upstream="engUpstream"
-        @open-save-dialog="emit('openSaveDialog', $event)"
       />
       <form
         v-if="!administering"
