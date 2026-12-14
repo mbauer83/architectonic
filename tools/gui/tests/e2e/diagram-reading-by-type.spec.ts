@@ -166,6 +166,54 @@ test('past a merge, an activity reaches the steps whose lines run into it, on th
   await expect(page.locator('svg line[style*="stroke-width:1"]:not(.reading-lit):not(.reading-dim)')).toHaveCount(0)
 })
 
+/**
+ * Where a line the reading leaves at full strength ends in shapes it dimmed, each as "x,y": an arrow that leads
+ * nowhere. A shape is a step's box or diamond; an end lying in none (a merge diamond, a bar) is not asked about.
+ */
+const linesIntoDimmed = (page: Page, picture: string): Promise<string[]> => page.locator(picture).first().evaluate((svg) => {
+  const dimmed = (from: Element): boolean => {
+    for (let at: Element | null = from; at && at !== svg; at = at.parentElement) if (at.classList.contains('reading-dim')) return true
+    return false
+  }
+  const shapes = [...svg.querySelectorAll<SVGGraphicsElement>('rect, polygon, ellipse')]
+    .map((shape) => ({ shape, box: shape.getBBox() })).filter(({ box }) => box.width > 6 && box.height > 6)
+  const lines = [...svg.querySelectorAll<SVGLineElement>('line[style*="stroke-width:1"]')].filter((line) => !dimmed(line))
+  const ends = lines.flatMap((line) => [[line.x1, line.y1], [line.x2, line.y2]].map(([x, y]) => ({ x: x.baseVal.value, y: y.baseVal.value })))
+  return ends.filter((end) => {
+    const under = shapes.filter(({ box }) =>
+      end.x >= box.x - 6 && end.x <= box.x + box.width + 6 && end.y >= box.y - 6 && end.y <= box.y + box.height + 6)
+    return under.length > 0 && under.every(({ shape }) => dimmed(shape))
+  }).map((end) => `${Math.round(end.x)},${Math.round(end.y)}`)
+})
+
+/** Selects each of the picture's steps in turn and answers, by step, the lines that lead from it to nothing shown. */
+const arrowsToNowhere = async (page: Page, picture: string): Promise<string[]> => {
+  const stops = page.locator(`${picture} [data-reading-stop]`)
+  const found: string[] = []
+  for (let index = 0; index < await stops.count(); index += 1) {
+    const stop = stops.nth(index)
+    await stop.click({ force: true })
+    const name = (await stop.getAttribute('aria-label'))?.split(', ')[0] ?? `stop ${index}`
+    await expect(page.locator(`${picture} .reading-dim`).first()).toBeAttached()
+    for (const end of await linesIntoDimmed(page, picture)) found.push(`${name}: ${end}`)
+  }
+  return found
+}
+
+test('every line a reach leaves at full strength ends at a step it shows, on the page and in the file', async ({ page }, testInfo) => {
+  for (const diagram of [merging, activity]) {
+    await open(page, diagram.id())
+    // At one step either way, as the panel opens: a lit line into a faded step read as an arrow leading nowhere.
+    expect(await arrowsToNowhere(page, '.svg-wrap svg')).toEqual([])
+    const answer = await page.request.get(`/api/diagrams/${encodeURIComponent(diagram.id())}/portable`)
+    expect(answer.ok()).toBe(true)
+    const path = testInfo.outputPath(`${diagram.id().split('.')[1]}.html`)
+    writeFileSync(path, await answer.body())
+    await page.goto(`file://${path}`)
+    expect(await arrowsToNowhere(page, '.pr-canvas svg')).toEqual([])
+  }
+})
+
 test('where the type declares no reading, the panel is not offered and the note says so', async ({ page }) => {
   // The catalogue answering that a sequence offers none: the sidebar asks the declaration, not the type's name.
   await page.route('**/api/diagram-types', async (route) => {
