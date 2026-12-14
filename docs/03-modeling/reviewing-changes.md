@@ -109,8 +109,8 @@ You can accept several times. What is left stays open.
 An entity is decided together with the relations it owns. Accepting the entity while one of its
 relations stays open would leave that relation stated nowhere once the rest is rejected: `main` would
 hold the entity without it, and the proposing engagement holds only a reference to the entity, which
-cannot own a relation. So the acceptance is refused, naming each such relation, and the dialog offers
-three ways on:
+cannot own a relation. So the acceptance is refused, naming each such relation by its two ends, and
+the dialog offers three ways on:
 
 - **Accept the relations too** — the relations are checked, with the entities at their other ends;
 - **Leave both for the rejection** — the entity, and anything else the relation needs, is unchecked;

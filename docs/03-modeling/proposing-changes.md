@@ -148,9 +148,12 @@ the notice names in one act:
 - every relation that named the reference names the artifact again, and the reference is removed;
 - the artifact leaves the enterprise checkout where its working branch still holds it.
 
-The button first shows what would be restored and where, and writes only when you confirm. Both
-repositories are verified as a whole, and a finding the act would introduce stops it with nothing
-changed. A relation whose target the engagement no longer holds is named as not restored, and so
+The button first shows what would be restored and where, with the number of relations each
+artifact states again, and writes only when you confirm. While it works, the button is disabled and
+says so; this holds for every long act on promotion and review: promoting, saving, submitting,
+accepting, rejecting, taking back and removing broken references. Both repositories are verified
+as a whole, and a finding the act would introduce stops it with nothing changed. A relation whose
+target the engagement no longer holds is named as not restored, and so
 is a rejected relation whose owning entity was accepted — the reviewer dropped it — because the
 engagement holds only a reference to that entity, which cannot own a relation.
 
@@ -170,7 +173,14 @@ promotions are not taken back stays at the top of **Proposed changes**, marked a
 with **Take back into this engagement**; it goes once they are taken back. Over REST and MCP the
 take-back accepts the notice's id whether the notice is shown or not, and the notice list names
 such notices when asked with `with_take_back_left` (each with `shown: false`). This lasts as long as
-the deployment holds the decision record (`reviews.decision_retention_days`).
+the deployment holds the decision record (`reviews.decision_retention_days`). Every notice says
+whether anything on it is left to take back (`take_back_left`).
+
+A rejection concerns only the promotions made before it was decided. Once its promotions are taken
+back, the notice offers nothing more, and promoting the artifact again does not change that: the new
+promotion is not the rejected one. A take-back of a notice with nothing left is refused, over REST
+with a 409 and over MCP with a `conflict` error, and the GUI says that nothing is left to take
+back.
 
 The cleanup of broken references removes the engagement's references to an enterprise artifact the
 enterprise no longer holds, with the relations that name them. In the GUI it is **Check for broken
