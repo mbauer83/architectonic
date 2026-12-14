@@ -246,3 +246,45 @@ def test_an_element_sized_to_its_least_width_keeps_every_word_inside_it(model: R
                 assert narrowest.left <= start + 0.01 and end <= narrowest.right + 0.01, (name, alias, start, end)
             assert least <= drawn.width + 0.01, (name, alias)
     assert offered > 0
+
+
+def _words_down(group: Element) -> list[tuple[float, float]]:
+    """Where each word of a drawn element's label rises to and falls to: its font's height about its baseline."""
+    return [
+        (float(text.get("y") or 0) - 0.8 * float(text.get("font-size") or 12),
+         float(text.get("y") or 0) + 0.2 * float(text.get("font-size") or 12))
+        for text in group.iter() if text.tag.endswith("text") and (text.text or "").strip("  \t\n")
+    ]
+
+
+def test_an_element_sized_to_each_least_height_keeps_every_word_inside_it(model: RenderedModel) -> None:
+    """The pair: the least height the canvas is offered at each width (`least_heights`) and the label the composer
+    sets again at that size (`resized_element`). Before, the canvas floored a resize at 24 units down whatever the
+    width, so a box narrowed to its longest word and lowered set its label across its outline."""
+    offered = 0
+    for name, scene in model.scenes.items():
+        drawing = read_rendered_drawing(scene.svg)
+        assert isinstance(drawing, RenderedDrawing)
+        rows = {str(row["alias"]): row for row in _rows(_geometry(model, name), "elements")}
+        for alias, element in drawing.picture.elements.items():
+            pairs = rows[alias].get("least_heights")
+            if pairs is None:
+                continue
+            offered += 1
+            assert isinstance(pairs, list) and pairs, (name, alias)
+            widths = [width for width, _ in pairs]
+            heights = [height for _, height in pairs]
+            assert widths[0] == rows[alias]["least_width"], (name, alias)
+            assert widths == sorted(widths) and heights == sorted(heights, reverse=True), (name, alias, pairs)
+            # The label as PlantUML drew it fits the drawn size, so the drawn size is never refused.
+            held = [height for width, height in pairs if width <= element.extent.width + 0.01]
+            assert held and held[-1] <= element.extent.height + 0.01, (name, alias, pairs, element.extent)
+            drawn = element.extent
+            for width, height in pairs:
+                least = Extent(drawn.left, drawn.top, drawn.left + width, drawn.top + height)
+                group = resized_element(drawing.shapes[alias], drawn, least)
+                for start, end in _words_across(group):
+                    assert least.left <= start + 0.01 and end <= least.right + 0.01, (name, alias, width, start, end)
+                for rise, fall in _words_down(group):
+                    assert least.top <= rise + 0.01 and fall <= least.bottom + 0.01, (name, alias, height, rise, fall)
+    assert offered > 0

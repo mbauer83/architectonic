@@ -76,6 +76,9 @@ const GeometryElementSchema = Schema.Struct({
   /** The narrowest it may be sized: its longest word, and its first word after its glyph, padded as its
    * label is when it is set again. Absent where it has no label. */
   least_width: Schema.optional(Schema.Number),
+  /** The least height it may be sized to by width: (width, height) pairs, narrowest first, from `least_width`;
+   * between two the narrower holds. Its label's lines at that width, padded above and below. */
+  least_heights: Schema.optional(Schema.Array(Schema.Tuple(Schema.Number, Schema.Number))),
   drawing: DrawingNodeSchema,
 })
 

@@ -74,6 +74,11 @@ class GeometryElementContract(NullsOmitted):
     #: The narrowest it may be sized, in picture units: its longest word, and its first word after its glyph,
     #: with the padding either side its label keeps when it is set again. Null where it has no label.
     least_width: float | None = None
+    #: The least height it may be sized to by width, in picture units: (width, height) pairs, narrowest first,
+    #: from `least_width` to the width that sets its label on the fewest lines; at a width between two pairs the
+    #: narrower holds. Its label's lines at that width, with its padding above and below. Null where it has no
+    #: label, and for a class card.
+    least_heights: list[tuple[float, float]] | None = None
     drawing: DrawingNodeContract
 
 

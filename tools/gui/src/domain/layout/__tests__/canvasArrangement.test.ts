@@ -114,6 +114,38 @@ describe('the canvas arrangement', () => {
     expect(resizedExtent(at(20, 40, 120, 80), 'w', 200, 200, leastSizeOf(worded, 'A'))).toEqual(at(53, 40, 120, 80))
   })
 
+  describe('an element whose label sets on more lines as it narrows (least_heights)', () => {
+    // Its label sets on four lines at 60 across, two at 90 and one at 150: 64, 36 and 22 down with its padding.
+    const worded = {
+      ...geometry,
+      elements: geometry.elements.map((one) => (one.alias === 'A'
+        ? { ...one, least_width: 60, least_heights: [[60, 64], [90, 36], [150, 22]] as [number, number][] } : one)),
+    }
+    const least = leastSizeOf(worded, 'A')
+
+    it('is not lowered below the lines its width sets its label on', () => {
+      // 100 across holds the label on two lines: 36 down, whatever the drag asks.
+      expect(resizedExtent(at(0, 0, 100, 80), 's', 0, -200, least)).toEqual(at(0, 0, 100, 36))
+      // Wide enough for one line, it still keeps the least any element keeps.
+      expect(resizedExtent(at(0, 0, 200, 80), 'n', 0, 200, least)).toEqual(at(0, 56, 200, 80))
+    })
+
+    it('is not narrowed past the width its height holds the label at', () => {
+      // 40 down holds two lines, which need 90 across; at 70 down, four lines fit and 60 is the floor.
+      expect(resizedExtent(at(0, 0, 200, 40), 'e', -300, 0, least)).toEqual(at(0, 0, 90, 40))
+      expect(resizedExtent(at(0, 0, 200, 70), 'w', 300, 0, least)).toEqual(at(140, 0, 200, 70))
+    })
+
+    it('taken in by a corner, keeps the width the drag reaches and grows down to hold the label there', () => {
+      expect(resizedExtent(at(0, 0, 200, 40), 'se', -130, -30, least)).toEqual(at(0, 0, 70, 64))
+      expect(resizedExtent(at(0, 0, 200, 40), 'nw', 300, 300, least)).toEqual(at(140, -24, 200, 40))
+    })
+
+    it('keeps a width its height cannot hold the label at where no wider width would either', () => {
+      expect(resizedExtent(at(0, 0, 200, 20), 'e', -50, 0, least)).toEqual(at(0, 0, 200, 20))
+    })
+  })
+
 })
 
 describe('the canvas picture as the router sees it', () => {

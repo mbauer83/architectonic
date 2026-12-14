@@ -52,7 +52,7 @@ from src.infrastructure.rendering.layout.plantuml_svg_reader import (
     relation_text_for,
 )
 from src.infrastructure.rendering.layout.relation_identities import DrawnAs, relation_keys_by_index
-from src.infrastructure.rendering.layout.shape_drawing import least_width
+from src.infrastructure.rendering.layout.shape_drawing import least_heights, least_width
 from src.infrastructure.rendering.layout.svg_markup import drawn_extent
 from src.infrastructure.rendering.stated_aliases import aliases_stated_at
 from src.infrastructure.write.artifact_write.parse_existing import ParsedDiagram
@@ -88,6 +88,8 @@ def _element(element: DrawnElement, diagram: LaidOutDiagram, drawing: RenderedDr
         "outside_label": _extent(padded(label)) if outside and label is not None else None,
         # The narrowest it may be sized: a resize sets its label again a word at a time and never breaks one.
         "least_width": least_width(drawing.shapes[element.alias], element.extent),
+        # And the least height at each width: narrower, the label is set on more lines.
+        "least_heights": least_heights(drawing.shapes[element.alias], element.extent),
         "drawing": node_of(drawing.shapes[element.alias]),
     }
 

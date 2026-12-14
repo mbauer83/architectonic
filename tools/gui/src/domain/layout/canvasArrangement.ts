@@ -38,12 +38,37 @@ const TITLE_ROOM = 24
 /** The smallest an element may be resized to, either way. */
 export const SMALLEST_ELEMENT = 24
 
+/**
+ * The least size a shape may be resized to: *across* and *down* either way, and for an element with a label, the
+ * least height at each width (`least_heights`, the composer's: narrowest first, the narrower pair holding between
+ * two), since a narrower element sets its label on more lines.
+ */
+export interface LeastSize {
+  readonly across: number
+  readonly down: number
+  readonly heights?: readonly (readonly [number, number])[]
+}
+
 /** The least size *alias* may be resized to, across and down: a box its contents hold open (`fittedBoxes`); an
- * element no narrower than its longest word and glyph (A-02.08), whose label is never broken inside a word. */
-export const leastSizeOf = (geometry: LayoutGeometry, alias: string): { across: number; down: number } => {
+ * element no narrower than its longest word and glyph (A-02.08), whose label is never broken inside a word, and
+ * never lower than the lines its width sets its label on. */
+export const leastSizeOf = (geometry: LayoutGeometry, alias: string): LeastSize => {
   if (geometry.boxes.some((box) => box.alias === alias)) return { across: 1, down: 1 }
   const element = geometry.elements.find((one) => one.alias === alias)
-  return { across: Math.max(SMALLEST_ELEMENT, element?.least_width ?? 0), down: SMALLEST_ELEMENT }
+  return { across: Math.max(SMALLEST_ELEMENT, element?.least_width ?? 0), down: SMALLEST_ELEMENT,
+    heights: element?.least_heights }
+}
+
+/** The least height *least* allows at *width*: the last pair no wider than it. */
+const leastDownAt = (least: LeastSize, width: number): number =>
+  Math.max(least.down, ...(least.heights ?? []).filter(([across]) => across <= width + 1e-6).slice(-1)
+    .map(([, down]) => down))
+
+/** The least width *least* allows at *height*: the narrowest pair it holds; where it holds none, *otherwise*. */
+const leastAcrossAt = (least: LeastSize, height: number, otherwise: number): number => {
+  if (!least.heights?.length) return least.across
+  const held = least.heights.find(([, down]) => down <= height + 1e-6)
+  return Math.max(least.across, held ? held[0] : otherwise)
 }
 
 export const translated = (extent: Extent, dx: number, dy: number): Extent => ({
@@ -219,14 +244,19 @@ export const HANDLES: readonly Handle[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw'
 
 /**
  * *start* with the edges *handle* names dragged by (dx, dy), never smaller than *least* either way — or, given
- * one size each way (`leastSizeOf`), than that across and down.
+ * a least size (`leastSizeOf`), than that across and down, and never lower than its label needs at the width the
+ * drag leaves. A handle that moves only a side keeps the height, so it stops at the width that height holds the
+ * label at; one that moves the top or bottom takes the width as it is first.
  */
 export const resizedExtent = (
-  start: Extent, handle: Handle, dx: number, dy: number, least: number | { across: number; down: number },
+  start: Extent, handle: Handle, dx: number, dy: number, least: number | LeastSize,
 ): Extent => {
-  const { across, down } = typeof least === 'number' ? { across: least, down: least } : least
+  const size: LeastSize = typeof least === 'number' ? { across: least, down: least } : least
+  const sideOnly = !handle.includes('n') && !handle.includes('s')
+  const across = sideOnly ? leastAcrossAt(size, start.bottom - start.top, widthOf(start)) : size.across
   const left = handle.includes('w') ? Math.min(start.left + dx, start.right - across) : start.left
   const right = handle.includes('e') ? Math.max(start.right + dx, start.left + across) : start.right
+  const down = leastDownAt(size, right - left)
   const top = handle.includes('n') ? Math.min(start.top + dy, start.bottom - down) : start.top
   const bottom = handle.includes('s') ? Math.max(start.bottom + dy, start.top + down) : start.bottom
   return { left, top, right, bottom }

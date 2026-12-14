@@ -15233,6 +15233,11 @@ export interface components {
             key?: string;
             /** Label */
             label: string;
+            /** Least Heights */
+            least_heights?: [
+                number,
+                number
+            ][];
             /** Least Width */
             least_width?: number;
             outside_label?: components["schemas"]["ExtentContract"];

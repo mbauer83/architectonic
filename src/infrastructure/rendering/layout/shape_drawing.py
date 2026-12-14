@@ -204,6 +204,38 @@ def least_width(group: Element, drawn: Extent) -> float | None:
     return max(widest, first) + 2 * label.padding
 
 
+def least_heights(group: Element, drawn: Extent) -> list[tuple[float, float]] | None:
+    """The least height the element drawn in *group* at *drawn* may be sized to, by its width: a pair (width,
+    height) for `least_width` and for each wider width at which `resized_element` sets the label on fewer lines,
+    the height being those lines with the padding `least_width` keeps either side, kept above and below. At a
+    width between two pairs the narrower one holds. None where it has no label, and for a class card, whose
+    compartments are kept rather than set again.
+
+    A narrower element sets its label on more lines, so a height that held it at one width can cut it at another.
+    """
+    label = _label(group, drawn)
+    narrowest = least_width(group, drawn)
+    if label is None or narrowest is None or dividing_lines(group, drawn):
+        return None
+    paragraphs = _paragraphs(label.lines)
+    # The line count changes only where a run of a paragraph's words just fits: those widths, and the narrowest.
+    widths = {narrowest}
+    for index, paragraph in enumerate(paragraphs):
+        for start in range(len(paragraph)):
+            run = 0.0
+            for count, word in enumerate(paragraph[start:]):
+                run += word.width + (label.space if count else 0.0)
+                lead = label.glyph_room if index == 0 and start == 0 else 0.0
+                widths.add(run + lead + 2 * label.padding)
+    pairs: list[tuple[float, float]] = []
+    for width in sorted(one for one in widths if one >= narrowest):
+        lines = len(_wrapped(paragraphs, width - 2 * label.padding, label.space, label.glyph_room))
+        height = lines * label.line_height + 2 * label.padding
+        if not pairs or height < pairs[-1][1]:
+            pairs.append((width, height))
+    return pairs
+
+
 def resized_element(group: Element, drawn: Extent, to: Extent) -> Element:
     """An element's drawing at the size *to* states: outline stretched, glyph carried, label set again — or, for a
     class card, its compartments kept (`card_drawing`)."""
