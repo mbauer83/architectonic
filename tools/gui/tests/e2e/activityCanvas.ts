@@ -22,10 +22,16 @@ export const openEditor = async (page: Page): Promise<Locator> => {
 export const label = (editor: Locator, text: RegExp): Locator =>
   editor.locator('.svg-wrap svg a').filter({ hasText: text }).first()
 
+/**
+ * Right-click a point of a target, the point brought to the middle of the window first: a tall picture scrolled
+ * only into view can leave its top under the page's sticky header, where a press reaches the header instead.
+ */
 export const rightClick = async (page: Page, target: Locator, dx = 0.5, dy = 0.5): Promise<void> => {
   await target.scrollIntoViewIfNeeded()
-  const box = await target.boundingBox()
-  if (!box) throw new Error('not drawn')
+  const first = await target.boundingBox()
+  if (!first) throw new Error('not drawn')
+  await page.evaluate((y) => window.scrollBy(0, y - window.innerHeight / 2), first.y + first.height * dy)
+  const box = (await target.boundingBox())!
   await page.mouse.click(box.x + box.width * dx, box.y + box.height * dy, { button: 'right' })
 }
 
