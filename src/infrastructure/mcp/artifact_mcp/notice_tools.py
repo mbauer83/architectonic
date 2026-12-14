@@ -8,11 +8,12 @@ from typing import Any
 
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
-from src.application.modeling.change_notices import notice_position, notice_row
+from src.application.modeling.change_notices import notice_position
 from src.application.response_shaping import page_body, project_page
 from src.domain.paging import PageRequest, page_after
 from src.infrastructure.enterprise_review.change_notice_store import (
     NoSuchNotice,
+    NothingToTakeBack,
     clear_notice,
     listed_notices,
     take_back_notice,
@@ -29,7 +30,8 @@ _LIST_DESCRIPTION = (
     "(rejected_as 'change' for a recorded change, 'promotion' for a promoted artifact). A notice goes when "
     "dismissed (artifact_clear_change_notice) or when it expires (expires_at); the rejected changes keep the "
     "reason in their own records. with_take_back_left=true also lists each dismissed or expired notice whose "
-    "promotions can still be taken back, with shown false."
+    "promotions can still be taken back, with shown false. take_back_left says whether any promotion a notice "
+    "names can still be taken back (artifact_take_back_promotions)."
 )
 
 _CLEAR_DESCRIPTION = (
@@ -51,7 +53,9 @@ _TAKE_BACK_DESCRIPTION = (
     "'recorded' | 'history' | 'enterprise_path', relations_restored, stand_ins_removed, not_restored with the "
     "reason for each), skipped with the reason for each, verification_errors, any of which undoes the act, and "
     "notice_dismissed: true where every artifact the notice names is taken back, so the notice goes with the "
-    "act (in a dry run: would go) and need not be dismissed."
+    "act (in a dry run: would go) and need not be dismissed. Refused with 'conflict' where the notice names "
+    "promotions and none is left to take back (take_back_left false in artifact_list_change_notices): each was "
+    "taken back already, or the engagement holds the artifact by a later promotion."
 )
 
 
@@ -73,15 +77,15 @@ def artifact_list_change_notices(
 ) -> dict[str, Any]:
     request = PageRequest(page_size("artifact_list_change_notices", limit), cursor)
     listed = listed_notices(_repo(repo_root), _engagement(), with_take_back_left=with_take_back_left)
-    cut = page_after(listed, key=lambda one: notice_position(one[0]), limit=request.limit, cursor=request.cursor)
+    cut = page_after(listed, key=lambda one: notice_position(one.notice), limit=request.limit, cursor=request.cursor)
     return project_page(
-        {**page_body(cut), "items": [notice_row(notice, shown=shown) for notice, shown in cut.items]}, fields,
+        {**page_body(cut), "items": [one.row() for one in cut.items]}, fields,
     )
 
 
 def artifact_clear_change_notice(notice_id: str, *, repo_root: str | None = None) -> dict[str, Any]:
     try:
-        return notice_row(clear_notice(_repo(repo_root), _engagement(), notice_id))
+        return clear_notice(_repo(repo_root), _engagement(), notice_id).row()
     except NoSuchNotice as missing:
         return failure("not_found", "notice_id", str(missing))
 
@@ -94,6 +98,8 @@ def artifact_take_back_promotions(
         return take_back_notice(_repo(repo_root), _engagement(), notice_id, dry_run=dry_run).row()
     except NoSuchNotice as missing:
         return failure("not_found", "notice_id", str(missing))
+    except NothingToTakeBack as nothing:
+        return failure("conflict", "notice_id", str(nothing))
     except ValueError as refused:
         return failure("validation_error", "notice_id", str(refused))
 

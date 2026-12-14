@@ -12,7 +12,7 @@ import type { ChangeNotice } from '../../../domain/schemas/reviews'
 import type { ReviewRepository } from '../../../ports/ReviewRepository'
 
 const NOTICE: ChangeNotice = {
-  notice_id: '20261208T112044Z-8c21', shown: true, review_id: '20261208-091402', decided_by: 'r.hahn',
+  notice_id: '20261208T112044Z-8c21', shown: true, take_back_left: true, review_id: '20261208-091402', decided_by: 'r.hahn',
   decided_at: '2026-12-08T11:20:44.000Z', reason: 'The ledger is being remodelled.', expires_at: '2027-03-08T11:20:44Z',
   changes: [
     { kind: 'entity', artifact_id: 'APP@1.a', name: 'Settlement', rejected_as: 'change' },
@@ -111,6 +111,17 @@ describe('the notice of a rejection', () => {
       await settle()
     }
   }
+
+  it('offers nothing to take back once its promotions were taken back, and says so', async () => {
+    listed.items = [{ ...NOTICE, shown: false, take_back_left: false }]
+    listed.takeBackLeft = true
+    const shown = await mounted()
+
+    expect(shown.querySelector('[data-testid="take-back-ask"]')).toBeNull()
+    expect(shown.querySelector('[data-testid="change-notice-nothing-to-take-back"]')?.textContent)
+      .toContain('Nothing on this notice is left to take back')
+    expect(shown.textContent).not.toContain('its promotions can still be taken back')
+  })
 
   it('offers no dismissal and names no expiry once a take-back has dismissed it', async () => {
     const shown = await mounted()

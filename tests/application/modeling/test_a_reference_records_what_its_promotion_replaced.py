@@ -25,6 +25,7 @@ _FULL = {
 _RECORDED = PromotionProvenance(
     path="projects/payments/model/application/application-component/APP@1.Src.source.md",
     commit="4f0c2d1e9a7b4c6d8e0f1a2b3c4d5e6f7a8b9c0d",
+    promoted_at="2026-12-14T15:33:17.345Z",
     relations=(
         RelationOriginal("downgrade", _FULL, stand_in="archimate-association"),
         RelationOriginal("leave_behind", {"connection_type": "archimate-flow", "target_entity": "APP@2.B.b"}),
@@ -70,3 +71,14 @@ def test_a_relation_the_record_cannot_read_is_left_out_and_the_rest_is_kept() ->
     read = promotion_provenance({PROMOTED_FROM: stated})
 
     assert read is not None and read.relations == _RECORDED.relations
+
+
+def test_a_promotion_is_before_a_rejection_decided_after_it_and_not_one_decided_before() -> None:
+    """A rejection can only be of a promotion made before it; a reference written later is of a later one."""
+    from datetime import UTC, datetime
+
+    made = _through_a_reference_file(_RECORDED)
+    assert made is not None
+    assert made.made_before(datetime(2026, 12, 14, 15, 36, 0, tzinfo=UTC))
+    assert not made.made_before(datetime(2026, 12, 14, 15, 33, 17, 300_000, tzinfo=UTC)), "to the millisecond"
+    assert PromotionProvenance(path="a.md").made_before(datetime(2000, 1, 1, tzinfo=UTC)), "unsaid: taken as before"

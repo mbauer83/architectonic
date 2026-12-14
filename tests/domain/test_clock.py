@@ -52,6 +52,7 @@ def test_epoch_independent_of_local_timezone() -> None:
 def test_frozen_now_pins_every_reader_to_one_instant() -> None:
     with clock.frozen_now("2026-07-24T09:15:00Z"):
         assert clock.utc_now_iso() == "2026-07-24T09:15:00Z"
+        assert clock.utc_now_iso_millis() == "2026-07-24T09:15:00.000Z"
         assert clock.utc_now_compact() == "20260724T091500Z"
         assert clock.epoch_seconds() == int(clock.epoch_from_iso("2026-07-24T09:15:00Z"))
 

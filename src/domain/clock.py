@@ -7,7 +7,8 @@ of the host machine's timezone or locale.
 Guarantees:
   * ``epoch_seconds()`` returns POSIX seconds (UTC by definition — independent of
     ``TZ``).
-  * ``utc_now_iso()`` returns a UTC ISO-8601 instant with a trailing ``Z``.
+  * ``utc_now_iso()`` returns a UTC ISO-8601 instant with a trailing ``Z``; ``utc_now_iso_millis()`` the same
+    to the millisecond.
   * ``utc_now_compact()`` returns a filename-safe UTC stamp (``YYYYMMDDTHHMMSSZ``).
 
 Never use ``time.localtime``, ``datetime.now()`` without a tzinfo, ``mktime`` or
@@ -73,6 +74,13 @@ def epoch_seconds() -> int:
 def utc_now_iso() -> str:
     """Return the current UTC instant as ``YYYY-MM-DDTHH:MM:SSZ``."""
     return time.strftime(_ISO_FORMAT, time.gmtime(_now()))
+
+
+def utc_now_iso_millis() -> str:
+    """Return the current UTC instant as ``YYYY-MM-DDTHH:MM:SS.mmmZ``: for stamps two acts within one second
+    must be ordered by."""
+    now = _now()
+    return time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(now)) + f".{int(now * 1000) % 1000:03d}Z"
 
 
 def utc_now_compact() -> str:

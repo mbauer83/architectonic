@@ -37,6 +37,12 @@ class TakeBackSubject(Protocol):
     @property
     def rejected(self) -> tuple[tuple[DecidedChange, RejectedAs], ...]: ...
 
+    @property
+    def rejected_at(self) -> datetime | None:
+        """When its promotions stopped being on their way to `main`: a reference written later is of a later
+        promotion, not one of these. None where every reference held now is the subject's."""
+        ...
+
 
 @dataclass(frozen=True, slots=True)
 class ChangeNotice:
@@ -58,6 +64,10 @@ class ChangeNotice:
     def tip(self) -> str:
         """The tip of the rejected branch: what the reviewer decided on."""
         return self.decision.tip
+
+    @property
+    def rejected_at(self) -> datetime:
+        return _decided_at(self.decision)
 
 
 def rejections(
@@ -89,11 +99,13 @@ def _decided_at(decision: DecisionRecord) -> datetime:
     return datetime.fromisoformat(decision.decided_at.replace("Z", "+00:00"))
 
 
-def notice_row(notice: ChangeNotice, *, shown: bool = True) -> dict[str, object]:
-    """A notice as both surfaces answer it, and whether it is still shown (not dismissed, not expired)."""
+def notice_row(notice: ChangeNotice, *, shown: bool, take_back_left: bool) -> dict[str, object]:
+    """A notice as both surfaces answer it, whether it is still shown (not dismissed, not expired), and whether
+    any promotion it names can still be taken back."""
     decision = notice.decision
     return {
-        "notice_id": notice.notice_id, "shown": shown, "review_id": decision.review_id,
+        "notice_id": notice.notice_id, "shown": shown, "take_back_left": take_back_left,
+        "review_id": decision.review_id,
         "decided_by": decision.decided_by,
         "decided_at": decision.decided_at, "reason": decision.reason,
         "expires_at": notice.expires_at.strftime("%Y-%m-%dT%H:%M:%SZ"),

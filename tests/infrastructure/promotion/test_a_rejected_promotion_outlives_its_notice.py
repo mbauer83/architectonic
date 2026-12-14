@@ -95,7 +95,7 @@ def test_a_dismissed_notice_is_taken_back_the_same_way_on_rest_and_mcp(relations
     again = mcp.artifact_take_back_promotions(
         notice.notice_id, dry_run=False, repo_root=str(engagement), enterprise_root=str(enterprise),
     )
-    assert (again["executed"], again["taken_back"]) == (False, []), "nothing is left to take back"
+    assert again["error"]["code"] == "conflict", "nothing is left to take back"
 
 
 def test_the_list_names_a_dismissed_notice_while_its_promotions_can_come_back(

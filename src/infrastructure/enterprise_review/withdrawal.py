@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import asdict, dataclass, field
+from datetime import datetime
 from pathlib import Path
 
 from src.application.artifacts.query import ArtifactRepository
@@ -44,6 +45,11 @@ class WithdrawnBranch:
     @property
     def subject_id(self) -> str:
         return self.branch
+
+    @property
+    def rejected_at(self) -> datetime | None:
+        """None: a branch is withdrawn now, and every reference held for what it carries is its own."""
+        return None
 
 
 @dataclass(slots=True)

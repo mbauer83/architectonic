@@ -25,6 +25,11 @@ class ChangeNoticeResponse(Closed):
     shown: bool = Field(
         description="False for a dismissed or expired notice listed because its promotions can still be taken back.",
     )
+    take_back_left: bool = Field(
+        description="Whether any promotion the notice names can still be taken back. False once each was taken "
+                    "back, or where the engagement holds the artifact by a later promotion: a take-back is "
+                    "then refused (409).",
+    )
     review_id: str
     decided_by: str
     decided_at: str

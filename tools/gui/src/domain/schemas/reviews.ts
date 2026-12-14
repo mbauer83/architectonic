@@ -146,6 +146,9 @@ export const ChangeNoticeSchema = Schema.Struct({
   notice_id: Schema.String,
   /** False for a dismissed or expired notice, listed because its promotions can still be taken back. */
   shown: Schema.Boolean,
+  /** Whether any promotion the notice names can still be taken back: false once each was taken back, or where
+   *  the engagement holds the artifact by a later promotion. */
+  take_back_left: Schema.Boolean,
   review_id: Schema.String,
   decided_by: Schema.String,
   decided_at: Schema.String,

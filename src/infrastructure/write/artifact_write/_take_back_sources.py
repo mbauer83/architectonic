@@ -23,6 +23,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
@@ -120,7 +121,9 @@ def rejected_promotions(notice: TakeBackSubject, held: Mapping[str, EntityRecord
     A rejected relation comes back with its owner, from the branch's relations file. Where its owner does not
     come back — the owner was accepted, and the engagement holds only a reference to it, which cannot own a
     directed relation — it is named among the skipped with the reason: never passed over in silence."""
-    by_short = {stable_id(target): record for target, record in held.items()}
+    by_short = {
+        stable_id(target): record for target, record in held.items() if _written_for(record, notice.rejected_at)
+    }
     promoted = [change for change, rejected_as in notice.rejected if rejected_as == "promotion"]
     matched = {
         subject: found for change in promoted
@@ -137,7 +140,10 @@ def rejected_promotions(notice: TakeBackSubject, held: Mapping[str, EntityRecord
         reason = (
             "the enterprise repository already held it: the rejection was of a change to it, and its "
             "reference still stands for the artifact" if change.status != "added"
-            else "this engagement holds no reference to it: it was taken back already, or not promoted from here"
+            else (
+                "this engagement holds no reference to it from that promotion: it was taken back already, "
+                "promoted again since, or not promoted from here"
+            )
             if reference is None else None
         )
         if reason is None and reference is not None:
@@ -151,6 +157,13 @@ def rejected_promotions(notice: TakeBackSubject, held: Mapping[str, EntityRecord
         for change in promoted if change.key.kind == "relation" and subject_of(change) not in restored
     )
     return RejectedPromotions(tuple(added), tuple(matched.values()), tuple(skipped))
+
+
+def _written_for(reference: EntityRecord, rejected_at: datetime | None) -> bool:
+    """Whether `reference` can stand for a promotion rejected at `rejected_at`: it was written before then. One
+    written later is of a later promotion of the same artifact, which is not the rejection's to take back."""
+    recorded = promotion_provenance(reference.extra)
+    return rejected_at is None or recorded is None or recorded.made_before(rejected_at)
 
 
 #: Why a rejected relation whose owner was not rejected with it is not restored.

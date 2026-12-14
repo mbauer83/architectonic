@@ -13,12 +13,13 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
 from src.application.artifacts.query import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
-from src.application.modeling.change_notices import ChangeNotice, is_shown, rejections
+from src.application.modeling.change_notices import ChangeNotice, is_shown, notice_row, rejections
 from src.application.modeling.proposal_standing import proposal_target
 from src.application.modeling.proposed_change import PROPOSED_CHANGE_TYPE
 from src.application.modeling.review_units import DecisionRecord
@@ -43,6 +44,33 @@ class NoSuchNotice(LookupError):
     """No rejection of this engagement's work the decision records hold has the id asked for."""
 
 
+class NothingToTakeBack(Exception):
+    """The notice names promotions, and none of them can be taken back any more: each was taken back already,
+    or the engagement holds the artifact again by a later promotion. Decided here, once, for every surface:
+    the act refuses (`take_back_notice`), and a listed notice says so (`ListedNotice.take_back_left`)."""
+
+    def __init__(self, notice_id: str) -> None:
+        super().__init__(
+            f"Nothing on notice '{notice_id}' is left to take back: its promotions were taken back into this "
+            "engagement already, or the engagement holds the artifact by a later promotion."
+        )
+        self.notice_id = notice_id
+
+
+@dataclass(frozen=True, slots=True)
+class ListedNotice:
+    """A notice as it is listed: whether it is still shown, and whether any of its promotions can still be
+    taken back."""
+
+    notice: ChangeNotice
+    shown: bool
+    take_back_left: bool
+
+    def row(self) -> dict[str, object]:
+        """The notice as every surface answers it."""
+        return notice_row(self.notice, shown=self.shown, take_back_left=self.take_back_left)
+
+
 def held_notices(repo: ArtifactRepository, engagement: str | None) -> tuple[ChangeNotice, ...]:
     """Every rejection of this engagement's work the decision records still hold, shown or not."""
     enterprise = repo.enterprise_root
@@ -65,15 +93,14 @@ def shown_notices(
 
 def listed_notices(
     repo: ArtifactRepository, engagement: str | None, *, with_take_back_left: bool,
-) -> tuple[tuple[ChangeNotice, bool], ...]:
-    """The notices shown, each with `True`; and where `with_take_back_left`, also each rejection no longer shown
-    whose promotions can still be taken back, with `False`. In the order decided."""
+) -> tuple[ListedNotice, ...]:
+    """The notices shown; and where `with_take_back_left`, also each rejection no longer shown whose promotions
+    can still be taken back. In the order decided."""
     shown = _is_shown_to(repo, None)
-    return tuple(
-        (notice, is_shown_now) for notice in held_notices(repo, engagement)
-        if (is_shown_now := shown(notice))
-        or (with_take_back_left and references_awaiting_take_back(repo, notice))
-    )
+    listed = (ListedNotice(notice, shown(notice), _take_back_left(repo, notice)) for notice in held_notices(
+        repo, engagement,
+    ))
+    return tuple(one for one in listed if one.shown or (with_take_back_left and one.take_back_left))
 
 
 def shown_notice(repo: ArtifactRepository, engagement: str | None, notice_id: str) -> ChangeNotice:
@@ -92,12 +119,12 @@ def held_notice(repo: ArtifactRepository, engagement: str | None, notice_id: str
     return held
 
 
-def clear_notice(repo: ArtifactRepository, engagement: str | None, notice_id: str) -> ChangeNotice:
+def clear_notice(repo: ArtifactRepository, engagement: str | None, notice_id: str) -> ListedNotice:
     """Dismiss a notice for the engagement, answering it as it was; `NoSuchNotice` where none is shown.
     Dismissing is display: a promotion the notice names can still be taken back (`take_back_notice`)."""
     shown = shown_notice(repo, engagement, notice_id)
     _dismiss(repo, notice_id)
-    return shown
+    return ListedNotice(shown, True, _take_back_left(repo, shown))
 
 
 def take_back_notice(
@@ -106,8 +133,11 @@ def take_back_notice(
     """Take the rejected promotions of the rejection under `notice_id` back — its notice shown, dismissed or
     expired — and dismiss the notice where that leaves nothing on it: a notice whose every artifact is the
     engagement's again has nothing to tell. A notice that also names a rejected change, or a promotion that
-    could not be taken back, stays."""
-    report = take_back_promotions(repo, held_notice(repo, engagement, notice_id), dry_run=dry_run)
+    could not be taken back, stays. `NothingToTakeBack` where the notice names promotions and none is left."""
+    notice = held_notice(repo, engagement, notice_id)
+    if _names_a_promotion(notice) and not _take_back_left(repo, notice):
+        raise NothingToTakeBack(notice_id)
+    report = take_back_promotions(repo, notice, dry_run=dry_run)
     if report.executed and report.notice_dismissed:
         _dismiss(repo, notice_id)
     return report
@@ -134,6 +164,15 @@ def awaiting_take_back_in(
     is served under a name and by its directory otherwise: for a command given two directories."""
     repo = ArtifactRepository(combined_artifact_index(engagement_root, enterprise_root), scope=UNRESTRICTED)
     return awaiting_take_back(repo, engagement or engagement_id_from_repo_root(engagement_root))
+
+
+def _names_a_promotion(notice: ChangeNotice) -> bool:
+    return any(rejected_as == "promotion" for _change, rejected_as in notice.rejected)
+
+
+def _take_back_left(repo: ArtifactRepository, notice: ChangeNotice) -> bool:
+    """Whether any promotion `notice` names can still be taken back: the one rule the act and the list read."""
+    return _names_a_promotion(notice) and bool(references_awaiting_take_back(repo, notice))
 
 
 def _engagement_root(repo: ArtifactRepository) -> Path | None:

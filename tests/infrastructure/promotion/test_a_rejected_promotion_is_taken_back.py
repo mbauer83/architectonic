@@ -211,7 +211,7 @@ def test_a_notice_goes_with_the_take_back_that_leaves_nothing_on_it(relations_wo
     again = mcp.artifact_take_back_promotions(
         notice.notice_id, repo_root=str(engagement), enterprise_root=str(enterprise),
     )
-    assert again["taken_back"] == [] and not again["executed"], "the rejection is held, with nothing left on it"
+    assert again["error"]["code"] == "conflict", "the rejection is held, with nothing left on it to take back"
 
 
 def test_a_notice_stays_while_something_it_names_is_not_taken_back(relations_workspace, tmp_path: Path) -> None:

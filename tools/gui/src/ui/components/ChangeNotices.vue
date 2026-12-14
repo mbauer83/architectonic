@@ -4,7 +4,8 @@
  * of the change list, until the engagement dismisses it (for everyone here) or it expires. The rejected
  * changes keep the reason in their own records after the notice goes. A dismissed or expired notice whose
  * promotions can still be taken back stays listed, marked as no longer shown, until they are: dismissing is
- * housekeeping and does not end taking back.
+ * housekeeping and does not end taking back. Whether anything is left to take back is the server's answer
+ * (`take_back_left`); a notice whose promotions were all taken back says so and offers nothing.
  */
 import { inject, onMounted, ref } from 'vue'
 import { Effect } from 'effect'
@@ -92,19 +93,27 @@ onMounted(() => { void load() })
       Promotions: {{ named(notice, 'promotion') }}
     </p>
     <NoticeTakeBack
-      v-if="named(notice, 'promotion')"
+      v-if="named(notice, 'promotion') && (notice.take_back_left || gone.has(notice.notice_id))"
       :notice-id="notice.notice_id"
       @taken-back="takenBack(notice, $event)"
     />
     <p
-      v-if="dismissable(notice) && named(notice, 'promotion')"
+      v-if="named(notice, 'promotion') && !notice.take_back_left && !gone.has(notice.notice_id)"
+      class="change-notice__line"
+      data-testid="change-notice-nothing-to-take-back"
+    >
+      Nothing on this notice is left to take back: its promotions were taken back into this engagement, or the
+      engagement holds them again by a later promotion.
+    </p>
+    <p
+      v-if="dismissable(notice) && notice.take_back_left"
       class="change-notice__expiry"
       data-testid="change-notice-take-back-stays"
     >
       Dismissing or expiry hides this notice; its promotions can still be taken back here until they are.
     </p>
     <p
-      v-if="!notice.shown && !gone.has(notice.notice_id)"
+      v-if="!notice.shown && notice.take_back_left && !gone.has(notice.notice_id)"
       class="change-notice__expiry"
     >
       This notice is no longer shown; its promotions can still be taken back.

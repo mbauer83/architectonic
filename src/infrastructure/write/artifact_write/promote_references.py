@@ -17,6 +17,7 @@ from src.application.artifacts.query import ArtifactRepository
 from src.application.modeling.promotion_provenance import PromotionProvenance
 from src.application.repository_confinement import is_within
 from src.application.verification.artifact_verifier import ArtifactRegistry
+from src.domain.clock import utc_now_iso_millis
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.git.git_repository_state import current_commit
 from src.infrastructure.verification.verifier_factory import build_artifact_verifier
@@ -100,13 +101,14 @@ def replace_promoted_with_references(
     """Replace every artifact `plan` promoted with a reference to the enterprise's, and answer each by outcome
     (`result.replacements`): one that fails is named and stays an original, and the others are still
     replaced. Run again — a promotion of the same selection — it completes what is left."""
-    promoted_on = current_commit(engagement_root) or ""
+    promoted_on, promoted_at = current_commit(engagement_root) or "", utc_now_iso_millis()
     held_here = engagement_files(engagement_root)
     for owed in _owed(plan, eng_repo, resolutions):
         try:
             reference = _replace_artifact_with_gar(
                 owed.artifact_id, engagement_root, eng_repo, registry, held_here, result, owed.kind,
-                name=owed.name, promoted_on=promoted_on, leaving=owed.leaving, stands_for=owed.stands_for,
+                name=owed.name, promoted_on=promoted_on, promoted_at=promoted_at, leaving=owed.leaving,
+                stands_for=owed.stands_for,
             )
         except Exception as exc:  # noqa: BLE001 — each artifact's failure is answered, and the rest still replaced
             reason = str(exc) or type(exc).__name__
@@ -150,6 +152,7 @@ def _replace_artifact_with_gar(
     *,
     name: str | None = None,
     promoted_on: str = "",
+    promoted_at: str = "",
     leaving: Sequence[LeavingRelation] = (),
     stands_for: str | None = None,
 ) -> str | None:
@@ -174,7 +177,7 @@ def _replace_artifact_with_gar(
         global_artifact_entity_type=entity_subtype,
         provenance=PromotionProvenance(
             path=src.relative_to(eng_root).as_posix(), commit=promoted_on,
-            relations=tuple(one.original() for one in leaving),
+            relations=tuple(one.original() for one in leaving), promoted_at=promoted_at,
         ),
         dry_run=False,
     )

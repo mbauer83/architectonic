@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Literal, get_args
 
 from src.application.modeling.enterprise_reference import PROMOTED_FROM
@@ -30,7 +31,7 @@ RelationOutcome = Literal["rehome", "downgrade", "leave_behind"]
 #: What a caller may state for a directed relation; `rehome` is never stated, it follows from the type.
 RelationChoice = Literal["downgrade", "leave_behind"]
 
-_PATH, _COMMIT, _RELATIONS = "path", "commit", "relations"
+_PATH, _COMMIT, _RELATIONS, _AT = "path", "commit", "relations", "promoted-at"
 _OUTCOME, _STAND_IN, _TYPE, _TARGET = "outcome", "stand-in", "type", "target"
 
 #: The fields of a relation as the write path reads one section, by the name the record gives each.
@@ -77,11 +78,26 @@ class RelationOriginal:
 @dataclass(frozen=True, slots=True)
 class PromotionProvenance:
     """Where a promoted artifact lay in the engagement, on which commit of the engagement it was promoted
-    (empty where the engagement is not under git), and the relations that did not go along."""
+    (empty where the engagement is not under git), when (to the millisecond, `YYYY-MM-DDTHH:MM:SS.mmmZ`; empty
+    where a reference was written before this was recorded), and the relations that did not go along.
+
+    When matters to a rejection: it can only be of a promotion made before it was decided. A reference written
+    later is of a later promotion of the same artifact, which that rejection has nothing to take back of."""
 
     path: str
     commit: str = ""
     relations: tuple[RelationOriginal, ...] = field(default_factory=tuple)
+    promoted_at: str = ""
+
+    def made_before(self, moment: datetime) -> bool:
+        """Whether the promotion was made before `moment`; one that does not say when is taken to have been."""
+        if not self.promoted_at:
+            return True
+        try:
+            made = datetime.fromisoformat(self.promoted_at.replace("Z", "+00:00"))
+        except ValueError:
+            return True
+        return made < moment
 
 
 def provenance_frontmatter(provenance: PromotionProvenance) -> dict[str, object]:
@@ -89,6 +105,8 @@ def provenance_frontmatter(provenance: PromotionProvenance) -> dict[str, object]
     stated: dict[str, object] = {_PATH: provenance.path}
     if provenance.commit:
         stated[_COMMIT] = provenance.commit
+    if provenance.promoted_at:
+        stated[_AT] = provenance.promoted_at
     if provenance.relations:
         stated[_RELATIONS] = [_relation_row(one) for one in provenance.relations]
     return {PROMOTED_FROM: stated}
@@ -103,7 +121,7 @@ def promotion_provenance(fields: Mapping[str, object]) -> PromotionProvenance | 
     relations = (_relation(row) for row in rows if isinstance(row, Mapping)) if isinstance(rows, list) else ()
     return PromotionProvenance(
         path=path, commit=str(stated.get(_COMMIT) or ""),
-        relations=tuple(one for one in relations if one is not None),
+        relations=tuple(one for one in relations if one is not None), promoted_at=str(stated.get(_AT) or ""),
     )
 
 

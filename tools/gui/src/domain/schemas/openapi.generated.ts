@@ -3038,7 +3038,8 @@ export interface paths {
          *     it lay in the engagement, with the relations it had, name it again wherever its reference was named, and
          *     remove the reference. Both
          *     repositories are verified whole; a finding the act introduced undoes all of it. Where the act leaves
-         *     nothing else on the notice, the notice is dismissed with it (`notice_dismissed`).
+         *     nothing else on the notice, the notice is dismissed with it (`notice_dismissed`). Refused (409) where the
+         *     notice names promotions and none is left to take back (`take_back_left` false).
          */
         post: operations["changes_take_back_promotions"];
         delete?: never;
@@ -9625,6 +9626,11 @@ export interface components {
              * @description False for a dismissed or expired notice listed because its promotions can still be taken back.
              */
             shown: boolean;
+            /**
+             * Take Back Left
+             * @description Whether any promotion the notice names can still be taken back. False once each was taken back, or where the engagement holds the artifact by a later promotion: a take-back is then refused (409).
+             */
+            take_back_left: boolean;
         };
         /**
          * ChangeRebasedResponse
