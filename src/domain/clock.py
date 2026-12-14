@@ -27,6 +27,7 @@ import calendar
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime
 
 _ISO_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 _COMPACT_FORMAT = "%Y%m%dT%H%M%SZ"
@@ -79,8 +80,14 @@ def utc_now_iso() -> str:
 def utc_now_iso_millis() -> str:
     """Return the current UTC instant as ``YYYY-MM-DDTHH:MM:SS.mmmZ``: for stamps two acts within one second
     must be ordered by."""
-    now = _now()
-    return time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(now)) + f".{int(now * 1000) % 1000:03d}Z"
+    return iso_millis(datetime.fromtimestamp(_now(), UTC))
+
+
+def iso_millis(moment: datetime) -> str:
+    """`moment` in UTC as ``YYYY-MM-DDTHH:MM:SS.mmmZ``, the one form of a stamp ordered to the millisecond: a
+    promotion's and a decision's are compared with each other."""
+    at = moment.astimezone(UTC)
+    return at.strftime("%Y-%m-%dT%H:%M:%S.") + f"{at.microsecond // 1000:03d}Z"
 
 
 def utc_now_compact() -> str:

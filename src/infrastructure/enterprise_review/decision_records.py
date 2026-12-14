@@ -33,6 +33,7 @@ from src.application.modeling.review_units import (
     change_kind,
     change_status,
 )
+from src.domain.clock import iso_millis
 from src.domain.yaml_documents import parse_yaml
 from src.infrastructure.git._git_command import ask_origin, commit_with_identity, push_to_origin, run_repo_git
 from src.infrastructure.git.git_repository_state import commit_of
@@ -218,4 +219,4 @@ def decided_now(now: datetime | None = None) -> tuple[datetime, str]:
     """The moment a decision is made, and how its record writes it: to the millisecond, because the records are
     ordered by it and an accept and the rejection of the rest can be made within one second."""
     moment = now or datetime.now(UTC)
-    return moment, moment.strftime("%Y-%m-%dT%H:%M:%S.") + f"{moment.microsecond // 1000:03d}Z"
+    return moment, iso_millis(moment)

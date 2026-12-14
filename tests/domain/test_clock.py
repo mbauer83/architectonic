@@ -88,3 +88,15 @@ def test_iso_is_utc_not_local() -> None:
     if hasattr(time, "tzset"):
         time.tzset()  # restore the process default for subsequent tests
     assert west == east == "2023-11-14T22:13:20Z"
+
+
+def test_a_millisecond_stamp_is_written_in_one_form_wherever_the_moment_comes_from() -> None:
+    """A promotion's stamp and a decision's are compared with each other, so they are written by one formatter."""
+    from datetime import UTC, datetime, timedelta, timezone  # noqa: PLC0415
+
+    from src.infrastructure.enterprise_review.decision_records import decided_now  # noqa: PLC0415
+
+    moment = datetime(2026, 12, 14, 15, 33, 17, 345_678, tzinfo=UTC)
+    assert clock.iso_millis(moment) == "2026-12-14T15:33:17.345Z"
+    assert clock.iso_millis(moment.astimezone(timezone(timedelta(hours=2)))) == "2026-12-14T15:33:17.345Z"
+    assert decided_now(moment)[1] == clock.iso_millis(moment)
