@@ -76,13 +76,9 @@ const onDefaultStyleChange = (capability: string, token: string) => {
         @mode-change="onModeChange(index, $event)"
       />
     </div>
-    <div class="add-row">
-      <AddButton
-        @click="addRule"
-      >
-        + Add style rule
-      </AddButton>
-    </div>
+    <AddButton @click="addRule">
+      + Add style rule
+    </AddButton>
 
     <div class="card">
       <b>Default style (fallback when no rule matches)</b>
