@@ -29,7 +29,7 @@ body {
 .pr-picture:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .pr-canvas { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
 .pr-picture svg { display: block; max-width: none; }
-.pr-picture g, .pr-picture [data-reading-stop] { cursor: pointer; }
+.pr-picture g { cursor: pointer; }
 .svg-wrap .svg-selected :is(polygon, rect, path, ellipse):not([data-reading-flow]) {
   stroke: var(--paper-accent) !important; stroke-width: 2.5 !important;
 }

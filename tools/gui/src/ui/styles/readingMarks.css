@@ -10,5 +10,7 @@
   .svg-wrap .reading-dim > :not(g):not(title), .svg-wrap :not(g).reading-dim { transition: none; }
 }
 /* Keyboard focus on an element: the product's ring (2 px, offset), apart from the selection's outline. */
+/* A stop is what a click or a key selects — on an activity a step's link, not a group — so it says so. */
+.svg-wrap [data-reading-stop] { cursor: pointer; }
 .svg-wrap [data-reading-stop]:focus { outline: none; }
 .svg-wrap [data-reading-stop]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
