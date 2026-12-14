@@ -4,7 +4,7 @@
  * is drawn *with* is PlantUML's own drawing (`canvasShapeDrawing`, `canvasLineDrawing`).
  */
 import type { Extent, Point } from '../../../domain/layout/geometry'
-import { centreOf } from '../../../domain/layout/geometry'
+import { centreOf, extentAround, grownTo, heightOf, widthOf } from '../../../domain/layout/geometry'
 import type { Handle } from '../../../domain/layout/canvasArrangement'
 import { HANDLES } from '../../../domain/layout/canvasArrangement'
 import type { Breach } from '../../../domain/layout/canvasBreaches'
@@ -82,11 +82,8 @@ const OUTLINE_GAP = 3
  */
 export const outlineOf = (extent: Extent, pixel: number): Extent => {
   const gap = OUTLINE_GAP * pixel
-  const least = LEAST_MARK_PIXELS * pixel
-  const middle = centreOf(extent)
-  const half = (side: number): number => Math.max(side + 2 * gap, least) / 2
-  const [across, down] = [half(extent.right - extent.left), half(extent.bottom - extent.top)]
-  return { left: middle.x - across, top: middle.y - down, right: middle.x + across, bottom: middle.y + down }
+  const off = { left: extent.left - gap, top: extent.top - gap, right: extent.right + gap, bottom: extent.bottom + gap }
+  return grownTo(off, LEAST_MARK_PIXELS * pixel)
 }
 
 /**
@@ -94,10 +91,7 @@ export const outlineOf = (extent: Extent, pixel: number): Extent => {
  * least size. None where the band is long enough to be seen as it is.
  */
 export const outlineOfShortBand = (at: readonly Point[], pixel: number): Extent | null => {
-  if (at.length < 2) return null
-  const xs = at.map((point) => point.x)
-  const ys = at.map((point) => point.y)
-  const stretch = { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) }
-  const long = Math.max(stretch.right - stretch.left, stretch.bottom - stretch.top)
-  return long >= LEAST_MARK_PIXELS * pixel ? null : outlineOf(stretch, pixel)
+  const stretch = at.length < 2 ? null : extentAround(at)
+  if (!stretch) return null
+  return Math.max(widthOf(stretch), heightOf(stretch)) >= LEAST_MARK_PIXELS * pixel ? null : outlineOf(stretch, pixel)
 }

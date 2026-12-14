@@ -1,5 +1,5 @@
 import type { Extent } from '../../domain/layout/geometry'
-import { heightOf, unionOf, widthOf } from '../../domain/layout/geometry'
+import { grownTo, heightOf, unionOf, widthOf } from '../../domain/layout/geometry'
 import { drawnExtentOf } from './svgExtent'
 
 /**
@@ -75,13 +75,7 @@ export const windowShowsAll = (window: Extent, picture: Extent): boolean =>
  * A mark at a size that survives the overview's scale: never smaller than *least* picture units each
  * way, centred where the element is.
  */
-export const markExtent = (extent: Extent, least: number): Extent => {
-  const width = Math.max(widthOf(extent), least)
-  const height = Math.max(heightOf(extent), least)
-  const x = (extent.left + extent.right) / 2
-  const y = (extent.top + extent.bottom) / 2
-  return { left: x - width / 2, top: y - height / 2, right: x + width / 2, bottom: y + height / 2 }
-}
+export const markExtent = (extent: Extent, least: number): Extent => grownTo(extent, least)
 
 /** What a picture draws: a canvas's own marked drawing where it names one, else every drawn child. */
 const DRAWING = '[data-picture-drawing]'

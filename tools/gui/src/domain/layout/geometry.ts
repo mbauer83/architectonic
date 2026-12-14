@@ -60,6 +60,15 @@ export const shrunkBy = (extent: Extent, margin: number): Extent | null => {
   return widthOf(inner) > 0 && heightOf(inner) > 0 ? inner : null
 }
 
+/** *extent* grown about its middle to at least *least* either way: a mark that stays findable however small its
+ * subject is drawn. */
+export const grownTo = (extent: Extent, least: number): Extent => {
+  const middle = centreOf(extent)
+  const across = Math.max(widthOf(extent), least) / 2
+  const down = Math.max(heightOf(extent), least) / 2
+  return { left: middle.x - across, top: middle.y - down, right: middle.x + across, bottom: middle.y + down }
+}
+
 /** Whether two extents share some area: touching along a side or at a corner is not overlapping. */
 export const overlaps = (one: Extent, other: Extent): boolean =>
   one.left < other.right && other.left < one.right && one.top < other.bottom && other.top < one.bottom
