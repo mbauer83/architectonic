@@ -9,6 +9,7 @@ import { useQuery } from '../composables/useQuery'
 import { useMutation } from '../composables/useMutation'
 import { useGitCredentialRetry } from '../composables/useGitCredentialPrompt'
 import EnterpriseWithdrawConfirmation from './EnterpriseWithdrawConfirmation.vue'
+import ActionButton from './ActionButton.vue'
 import { withdrawnMessage } from './withdrawnMessage'
 
 type DialogMode =
@@ -67,15 +68,16 @@ const title = computed(() => {
 const entStatus = computed(() => props.syncStatus?.enterprise ?? null)
 const branchName = computed(() => entStatus.value?.branch ?? null)
 
-const confirmLabel = computed(() => {
-  if (saveMutation.running.value) {
-    switch (props.mode) {
-      case 'engagement-save': return 'Saving…'
-      case 'enterprise-save': return 'Saving…'
-      case 'enterprise-submit': return 'Submitting…'
-      case 'enterprise-withdraw': return 'Discarding…'
-    }
+/** What the confirming button says while the act is under way (`ActionButton`'s busy state). */
+const workingLabel = computed(() => {
+  switch (props.mode) {
+    case 'enterprise-submit': return 'Submitting…'
+    case 'enterprise-withdraw': return 'Discarding…'
+    default: return 'Saving…'
   }
+})
+
+const confirmLabel = computed(() => {
   switch (props.mode) {
     case 'engagement-save': return 'Save & Commit'
     case 'enterprise-save': return 'Save & Commit'
@@ -318,15 +320,16 @@ const execute = async () => {
         >
           {{ saveMutation.result.value ? 'Close' : 'Cancel' }}
         </button>
-        <button
+        <ActionButton
           v-if="!saveMutation.result.value"
-          class="btn"
-          :class="mode === 'enterprise-withdraw' ? 'btn--danger' : 'btn--primary'"
+          :variant="mode === 'enterprise-withdraw' ? 'danger' : 'primary'"
+          :busy="saveMutation.running.value"
+          :busy-label="workingLabel"
           :disabled="!canSubmit"
           @click="execute"
         >
           {{ confirmLabel }}
-        </button>
+        </ActionButton>
       </div>
     </div>
   </div>

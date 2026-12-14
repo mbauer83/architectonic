@@ -10,17 +10,20 @@ import { Effect } from 'effect'
 import { reviewRepositoryKey } from '../keys'
 import type { TakeBackOutcome, TakenBackPromotion } from '../../domain/schemas/reviews'
 import { counted } from '../../domain/countedNoun'
+import ActionButton from './ActionButton.vue'
 
 const props = defineProps<{ noticeId: string }>()
 const emit = defineEmits<{ takenBack: [noticeDismissed: boolean] }>()
 
 const repo = inject(reviewRepositoryKey)!
 const outcome = ref<TakeBackOutcome | null>(null)
-const busy = ref(false)
+/** Which run is under way, if any: asking what taking back would do, or doing it. */
+const running = ref<'asking' | 'taking' | null>(null)
+const busy = computed(() => running.value !== null)
 const failed = ref('')
 
 const run = async (dryRun: boolean): Promise<void> => {
-  busy.value = true
+  running.value = dryRun ? 'asking' : 'taking'
   failed.value = ''
   try {
     outcome.value = await Effect.runPromise(repo.takeBackPromotions(props.noticeId, { dryRun }))
@@ -28,7 +31,7 @@ const run = async (dryRun: boolean): Promise<void> => {
   } catch (error) {
     failed.value = error instanceof Error ? error.message : String(error)
   } finally {
-    busy.value = false
+    running.value = null
   }
 }
 
@@ -52,15 +55,16 @@ const places: Record<string, string> = {
     class="notice-take-back"
     data-testid="notice-take-back"
   >
-    <button
-      v-if="outcome === null"
-      type="button"
-      data-testid="take-back-ask"
-      :disabled="busy"
-      @click="run(true)"
-    >
-      Take back into this engagement
-    </button>
+    <p v-if="outcome === null">
+      <ActionButton
+        data-testid="take-back-ask"
+        :busy="running === 'asking'"
+        busy-label="Checking what taking back would do…"
+        @click="run(true)"
+      >
+        Take back into this engagement
+      </ActionButton>
+    </p>
     <template v-if="outcome !== null">
       <p class="notice-take-back__head">
         {{ outcome.executed ? 'Taken back into this engagement:' : 'Taking back would restore:' }}
@@ -110,22 +114,26 @@ const places: Record<string, string> = {
           ? 'Nothing else is left on this notice, so it is dismissed.'
           : 'Nothing else is left on this notice: taking back dismisses it.' }}
       </p>
-      <p v-if="proposed">
-        <button
-          type="button"
+      <p
+        v-if="proposed"
+        class="notice-take-back__actions"
+      >
+        <ActionButton
+          variant="primary"
           data-testid="take-back-confirm"
+          :busy="running === 'taking'"
+          busy-label="Taking back…"
           :disabled="busy || !mayConfirm"
           @click="run(false)"
         >
           Take back
-        </button>
-        <button
-          type="button"
+        </ActionButton>
+        <ActionButton
           :disabled="busy"
           @click="outcome = null"
         >
           Cancel
-        </button>
+        </ActionButton>
       </p>
     </template>
     <p
@@ -144,5 +152,5 @@ const places: Record<string, string> = {
 .notice-take-back__list { margin: 0; padding-left: 1.2rem; }
 .notice-take-back__skipped { color: var(--muted); }
 .notice-take-back__errors { color: var(--danger, var(--text)); margin: 0; }
-.notice-take-back button + button { margin-left: 0.5rem; }
+.notice-take-back__actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.3rem; }
 </style>

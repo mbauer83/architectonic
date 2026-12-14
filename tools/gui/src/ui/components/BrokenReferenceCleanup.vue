@@ -13,22 +13,25 @@ import type { BrokenReferenceCleanup } from '../../domain/schemas/reviews'
 import { counted } from '../../domain/countedNoun'
 import { useCan } from '../composables/usePermissions'
 import { readErrorMessage } from '../lib/errors'
+import ActionButton from './ActionButton.vue'
 
 const repo = inject(reviewRepositoryKey)!
 const may = useCan('connections_cleanup_broken_references')
 const outcome = ref<BrokenReferenceCleanup | null>(null)
-const busy = ref(false)
+/** Which run is under way, if any: asking what cleaning up would remove, or removing it. */
+const running = ref<'asking' | 'removing' | null>(null)
+const busy = computed(() => running.value !== null)
 const failed = ref('')
 
 const run = async (dryRun: boolean): Promise<void> => {
-  busy.value = true
+  running.value = dryRun ? 'asking' : 'removing'
   failed.value = ''
   try {
     outcome.value = await Effect.runPromise(repo.cleanUpBrokenReferences({ dryRun }))
   } catch (error) {
     failed.value = readErrorMessage(error)
   } finally {
-    busy.value = false
+    running.value = null
   }
 }
 
@@ -49,16 +52,18 @@ const heading = computed(() => {
   >
     <p class="reference-cleanup__lead">
       References to what the enterprise no longer holds, and the relations naming them.
-      <button
+      <ActionButton
         v-if="!proposed"
-        type="button"
+        small
         data-testid="cleanup-ask"
-        :disabled="busy || !may.allowed"
+        :busy="running === 'asking'"
+        busy-label="Checking…"
+        :disabled="!may.allowed"
         :title="may.allowed ? undefined : may.reason"
         @click="run(true)"
       >
         Check for broken references…
-      </button>
+      </ActionButton>
     </p>
     <template v-if="outcome !== null">
       <p class="reference-cleanup__head">
@@ -98,23 +103,27 @@ const heading = computed(() => {
           {{ error }}
         </li>
       </ul>
-      <p v-if="proposed">
-        <button
+      <p
+        v-if="proposed"
+        class="reference-cleanup__actions"
+      >
+        <ActionButton
           v-if="outcome.broken_grfs.length > 0"
-          type="button"
+          variant="danger"
           data-testid="cleanup-confirm"
+          :busy="running === 'removing'"
+          busy-label="Removing…"
           :disabled="busy || !may.allowed"
           @click="run(false)"
         >
           Remove {{ broken }}
-        </button>
-        <button
-          type="button"
+        </ActionButton>
+        <ActionButton
           :disabled="busy"
           @click="outcome = null"
         >
           {{ outcome.broken_grfs.length > 0 ? 'Cancel' : 'Close' }}
-        </button>
+        </ActionButton>
       </p>
     </template>
     <p
@@ -131,7 +140,8 @@ const heading = computed(() => {
 .reference-cleanup { font-size: 0.9rem; display: grid; gap: 0.2rem; margin: 0.75rem 0; }
 .reference-cleanup p { margin: 0; }
 .reference-cleanup__lead { color: var(--muted); }
-.reference-cleanup__lead button { margin-left: 0.5rem; }
+.reference-cleanup__lead .btn { margin-left: 0.5rem; }
+.reference-cleanup__actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.3rem; }
 .reference-cleanup__list { margin: 0; padding-left: 1.2rem; }
 .reference-cleanup__kept { color: var(--muted); }
 .reference-cleanup__errors { color: var(--danger, var(--text)); margin: 0; }

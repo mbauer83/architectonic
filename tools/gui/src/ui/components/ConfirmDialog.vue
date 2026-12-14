@@ -7,6 +7,7 @@
  * The caller says what is asked in the slot and names the act; it decides what happens on `confirm`.
  */
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import ActionButton from './ActionButton.vue'
 
 const props = withDefaults(defineProps<{
   title: string
@@ -15,12 +16,13 @@ const props = withDefaults(defineProps<{
   destructive?: boolean
   /** The act cannot be made now; the confirming button is disabled. */
   blocked?: boolean
+  /** The act is under way: the confirming button is disabled and says it is working (`ActionButton`). */
   busy?: boolean
 }>(), { destructive: false, blocked: false, busy: false })
 
 const emit = defineEmits<{ confirm: [], cancel: [] }>()
 
-const cancelButton = ref<HTMLButtonElement | null>(null)
+const cancelButton = ref<InstanceType<typeof ActionButton> | null>(null)
 const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
 
 const onKey = (event: KeyboardEvent): void => {
@@ -30,7 +32,7 @@ const onKey = (event: KeyboardEvent): void => {
 onMounted(async () => {
   document.addEventListener('keydown', onKey)
   await nextTick()
-  cancelButton.value?.focus()
+  ;(cancelButton.value?.$el as HTMLButtonElement | undefined)?.focus()
 })
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKey)
@@ -52,23 +54,20 @@ onBeforeUnmount(() => {
       <h2>{{ props.title }}</h2>
       <slot />
       <div class="actions dialog__actions">
-        <button
+        <ActionButton
           ref="cancelButton"
-          type="button"
-          class="btn"
           @click="emit('cancel')"
         >
           Cancel
-        </button>
-        <button
-          type="button"
-          class="btn"
-          :class="props.destructive ? 'btn--danger' : 'btn--primary'"
-          :disabled="props.blocked || props.busy"
+        </ActionButton>
+        <ActionButton
+          :variant="props.destructive ? 'danger' : 'primary'"
+          :disabled="props.blocked"
+          :busy="props.busy"
           @click="emit('confirm')"
         >
           {{ props.confirmLabel }}
-        </button>
+        </ActionButton>
       </div>
     </div>
   </div>

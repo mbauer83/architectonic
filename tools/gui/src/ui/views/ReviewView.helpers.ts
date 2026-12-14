@@ -91,6 +91,10 @@ export const refusalOf = (failure: unknown): ReviewRefusal => {
   return { code: body.code, message: body.message, concerns: reviewRefusalDetails(body)?.concerns ?? [] }
 }
 
-/** A concern as the refusal lists it. */
-export const concernLine = (concern: ReviewConcern): string =>
-  concern.artifact_id ? `${concern.artifact_id}: ${concern.said}` : concern.said
+/** A concern as the refusal lists it: the change by the name the review gives it, and its kind, where the
+ *  review holds it; by its id otherwise. */
+export const concernLine = (concern: ReviewConcern, changes: readonly ReviewedChange[] = []): string => {
+  if (!concern.artifact_id) return concern.said
+  const named = changes.find((one) => one.kind === concern.kind && one.artifact_id === concern.artifact_id)
+  return named ? `${named.name} (${named.kind}): ${concern.said}` : `${concern.artifact_id}: ${concern.said}`
+}

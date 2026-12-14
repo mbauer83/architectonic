@@ -7,6 +7,7 @@ import PromotionArtifactGroup from '../components/PromotionArtifactGroup.vue'
 import PromotionLeavingRelations from '../components/PromotionLeavingRelations.vue'
 import PromotionPlanSummary from '../components/PromotionPlanSummary.vue'
 import PromotionNextStep from '../components/PromotionNextStep.vue'
+import ActionButton from '../components/ActionButton.vue'
 import { usePromotionWorkflow } from '../composables/usePromotionWorkflow'
 import { artifactKindLabel } from '../composables/promotionShared'
 
@@ -122,7 +123,8 @@ onUnmounted(() => {
       </p>
     </div>
 
-    <template v-if="workflow.step.value === 'review'">
+    <!-- The set stays on screen while it is promoted, its button saying that it is working. -->
+    <template v-if="workflow.step.value === 'review' || workflow.step.value === 'execute'">
       <div class="review-grid">
         <div class="card">
           <div class="plan-header">
@@ -211,13 +213,15 @@ onUnmounted(() => {
             {{ workflow.executeError.value }}
           </div>
           <div class="step-actions">
-            <button
-              class="btn btn--primary"
-              :disabled="!workflow.canExecute.value || workflow.executeMutation.running.value || workflow.planQuery.loading.value"
+            <ActionButton
+              variant="primary"
+              :busy="workflow.executeMutation.running.value"
+              busy-label="Promoting…"
+              :disabled="!workflow.canExecute.value || workflow.planQuery.loading.value"
               @click="workflow.execute"
             >
-              {{ workflow.executeMutation.running.value ? 'Promoting…' : `Promote ${workflow.promotionTargetCount.value} ${workflow.promotionTargetCount.value === 1 ? 'artifact' : 'artifacts'} →` }}
-            </button>
+              {{ `Promote ${workflow.promotionTargetCount.value} ${workflow.promotionTargetCount.value === 1 ? 'artifact' : 'artifacts'} →` }}
+            </ActionButton>
           </div>
         </div>
 

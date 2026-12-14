@@ -78,8 +78,11 @@ describe('how a review is said', () => {
 
     expect(refusal).toEqual({ code: 'relation_split', message: 'Accepting an entity takes the relations it owns.',
       concerns })
-    expect(refusal.concerns.map(concernLine))
+    expect(refusal.concerns.map((one) => concernLine(one)))
       .toEqual(['A---B@@archimate-aggregation: owned by Alpha, which is chosen', 'main moved'])
+    const named = [{ kind: 'relation', artifact_id: 'A---B@@archimate-aggregation', name: 'Alpha → Beta' }]
+    expect(concernLine(refusal.concerns[0], named as unknown as ReviewedChange[]))
+      .toBe('Alpha → Beta (relation): owned by Alpha, which is chosen')
   })
 
   it('says anything that is not a typed refusal as it came', () => {

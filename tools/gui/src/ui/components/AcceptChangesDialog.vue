@@ -10,6 +10,7 @@
  */
 import { computed, onMounted, ref } from 'vue'
 import ConfirmDialog from './ConfirmDialog.vue'
+import ActionButton from './ActionButton.vue'
 import type { AcceptOutcome, DecidedChangeSummary, Review } from '../../domain/schemas/reviews'
 import { keyOf } from '../../domain/reviewSelection'
 import { type ReviewRefusal, changesCount, concernLine, refusalOf } from '../views/ReviewView.helpers'
@@ -102,7 +103,7 @@ const confirm = async (): Promise<void> => {
           v-for="concern in refusal.concerns"
           :key="concernLine(concern)"
         >
-          {{ concernLine(concern) }}
+          {{ concernLine(concern, review.changes) }}
         </li>
       </ul>
       <div
@@ -110,36 +111,26 @@ const confirm = async (): Promise<void> => {
         class="accept__split"
         data-testid="accept-relation-split"
       >
-        <button
-          type="button"
-          class="btn"
-          @click="emit('acceptToo', splitKeys)"
-        >
+        <ActionButton @click="emit('acceptToo', splitKeys)">
           Accept the relations too
-        </button>
-        <button
-          type="button"
-          class="btn"
-          @click="emit('leaveBoth', splitKeys)"
-        >
+        </ActionButton>
+        <ActionButton @click="emit('leaveBoth', splitKeys)">
           Leave both for the rejection
-        </button>
-        <button
-          type="button"
-          class="btn btn--danger"
+        </ActionButton>
+        <ActionButton
+          variant="danger"
+          :busy="busy"
           @click="dropThem"
         >
           Drop the relations
-        </button>
+        </ActionButton>
       </div>
-      <button
+      <ActionButton
         v-else
-        type="button"
-        class="btn"
         @click="emit('reload')"
       >
         Reload
-      </button>
+      </ActionButton>
     </div>
     <template v-if="preview && !refusal">
       <h3>You chose</h3>
@@ -191,8 +182,9 @@ const confirm = async (): Promise<void> => {
 
 <style scoped>
 .accept__refusal { color: var(--danger-text, var(--warn-text)); }
+.accept__refusal ul { margin: 0.4rem 0; padding-left: 1.2rem; }
 .accept__note { display: grid; gap: 0.25rem; }
-.accept__split { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+.accept__split { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.5rem 0; }
 .accept__says { color: var(--muted); font-size: 0.85rem; }
 h3 { font-size: 0.9rem; margin: 0.5rem 0 0.25rem; }
 </style>

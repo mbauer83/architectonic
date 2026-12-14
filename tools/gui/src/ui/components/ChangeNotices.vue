@@ -13,6 +13,7 @@ import { reviewRepositoryKey } from '../keys'
 import type { ChangeNotice } from '../../domain/schemas/reviews'
 import { useChangeAttention } from '../composables/useChangeAttention'
 import NoticeTakeBack from './NoticeTakeBack.vue'
+import ActionButton from './ActionButton.vue'
 import { counted } from '../../domain/countedNoun'
 
 const repo = inject(reviewRepositoryKey)!
@@ -67,15 +68,15 @@ onMounted(() => { void load() })
         v-if="!notice.shown"
         class="change-notice__hidden"
       >· dismissed or expired</span>
-      <button
+      <ActionButton
         v-if="dismissable(notice)"
-        type="button"
         class="change-notice__dismiss"
-        :disabled="dismissing === notice.notice_id"
+        small
+        :busy="dismissing === notice.notice_id"
         @click="dismiss(notice)"
       >
         Dismiss
-      </button>
+      </ActionButton>
     </p>
     <blockquote class="change-notice__reason">
       {{ notice.reason }}
