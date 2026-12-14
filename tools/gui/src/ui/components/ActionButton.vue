@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+
 /**
  * The application's button for an act, and how it says the act is under way: the one face (`.btn` and its
  * variants, from the shared stylesheet) and the one busy state. While `busy`, the button is disabled, marked
@@ -18,14 +20,19 @@ const props = withDefaults(defineProps<{
   busyLabel?: string
   disabled?: boolean
 }>(), { variant: 'default', small: false, busy: false, busyLabel: 'Working…', disabled: false })
+
+const face = computed(() => ({
+  'btn--primary': props.variant === 'primary',
+  'btn--danger': props.variant === 'danger',
+  'btn--small': props.small,
+}))
 </script>
 
 <template>
   <button
     type="button"
     class="btn"
-    :class="{ 'btn--primary': props.variant === 'primary', 'btn--danger': props.variant === 'danger',
-              'btn--small': props.small }"
+    :class="face"
     :disabled="props.disabled || props.busy"
     :aria-busy="props.busy || undefined"
   >
