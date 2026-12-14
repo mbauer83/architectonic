@@ -14,7 +14,9 @@ import { useReading } from './useReading'
 export interface ReaderSelection {
   readonly selectedIds: Ref<readonly string[]>
   readonly nodeElements: Ref<ReadonlyMap<string, readonly Element[]>>
-  readonly edgeElements: Ref<ReadonlyMap<string, readonly Element[]>>
+  /** The lines of every relation a reading walks (`readingLinesOf`). */
+  readonly readingLines: Readonly<Ref<ReadonlyMap<string, readonly Element[]>>>
+  readonly inkElements: Ref<readonly Element[]>
   readonly svgContainer: Ref<HTMLElement | null>
 }
 
@@ -105,22 +107,22 @@ export function useDiagramReader(options: {
     }
   })
 
-  watch([reached, reading, flow, selection.nodeElements, selection.edgeElements], () => {
+  watch([reached, reading, flow, selection.nodeElements, selection.readingLines, selection.inkElements], () => {
     const svg = selection.svgContainer.value?.querySelector('svg')
     if (!svg) return
     if (!reading.value && !whole.value) {
-      paintReading(svg, selection.nodeElements.value, selection.edgeElements.value, null)
+      paintReading(svg, selection.nodeElements.value, selection.readingLines.value, null)
       return
     }
     const flowOf = flow.value && new Map([...flow.value].map(([id, relation]): [string, FlowOf] =>
       [id, { directed: relation.directed, target: selection.nodeElements.value.get(relation.target) ?? [] }]))
     // The whole diagram's flow dims nothing: every element and every relation drawn is part of it.
     const paint = whole.value
-      ? { lit: new Set(selection.nodeElements.value.keys()), relations: new Set(selection.edgeElements.value.keys()),
+      ? { lit: new Set(selection.nodeElements.value.keys()), relations: new Set(selection.readingLines.value.keys()),
           flow: flowOf }
       : { lit: new Set([...focus.value, ...reached.value.incoming, ...reached.value.outgoing]),
           relations: reached.value.relations, flow: flowOf }
-    paintReading(svg, selection.nodeElements.value, selection.edgeElements.value, paint)
+    paintReading(svg, selection.nodeElements.value, selection.readingLines.value, paint, selection.inkElements.value)
   }, { flush: 'post' })
 
   return {

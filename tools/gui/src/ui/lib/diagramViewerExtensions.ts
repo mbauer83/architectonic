@@ -56,6 +56,17 @@ export interface DiagramMapContext {
 export interface DiagramElementMap {
   nodes: Map<string, Element[]>
   edges: Map<string, Element[]>
+  /**
+   * The lines of the relations a reading walks that no stated connection is: an activity's flow from an arm's
+   * end, drawn in the place of the merge edge the arm falls through to (`drawnActivityFlows`). Keyed by the
+   * reading's id for it; the same lines are the merge edge's in `edges`, which is what selecting one selects.
+   */
+  walked?: Map<string, Element[]>
+  /**
+   * What the picture draws that is no relation's — an activity's line from its start, into a stop it implies.
+   * Nothing selects it and no reading reaches it; a reading fades it with everything else it does not reach.
+   */
+  ink?: Element[]
 }
 
 /** An anchor of a rendered picture that opens another stored diagram (a sequence reference's name, OD-ref). */
@@ -106,6 +117,10 @@ const elementMaps = new Map<string, MapElements>()
 export const registerElementMap = (diagramType: string, map: MapElements): void => {
   elementMaps.set(diagramType, map)
 }
+
+/** The lines of every relation a reading of *map*'s picture can walk: the stated connections' and the walked. */
+export const readingLinesOf = (map: Pick<DiagramElementMap, 'edges' | 'walked'>): Map<string, Element[]> =>
+  (map.walked?.size ? new Map([...map.edges, ...map.walked]) : map.edges)
 
 /** The element map of a picture of *diagramType*: its type's own where it declares one, else the default. */
 export const resolveElementMap = (

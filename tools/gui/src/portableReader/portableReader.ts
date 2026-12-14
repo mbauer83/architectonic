@@ -43,7 +43,7 @@ const start = (): void => {
   const reading = portableReadingFrom(data.textContent ?? '{}')
   const terms = document.querySelector('.pr-terms')?.textContent ?? ''
 
-  const { nodes, edges, relations, ends } = readPortablePicture(svg, reading)
+  const { nodes, edges, ink, relations, ends } = readPortablePicture(svg, reading)
   for (const anchor of Array.from(svg.querySelectorAll<SVGAElement>('a'))) neutralizeSentinelLink(anchor)
 
   // The window: the picture on a canvas that moves under it, the picture sized to the scale it is shown at.
@@ -98,7 +98,7 @@ const start = (): void => {
       ? new Map(relations.flatMap((relation): [string, FlowOf][] => (reached.relations.has(relation.id)
         ? [[relation.id, { directed: relation.directed, target: nodes.get(relation.target) ?? [] }]] : [])))
       : null
-    paintReading(svg, nodes, edges, selected.length > 0 ? { lit, relations: reached.relations, flow } : null)
+    paintReading(svg, nodes, edges, selected.length > 0 ? { lit, relations: reached.relations, flow } : null, ink)
     for (const [id, elements] of nodes) {
       for (const element of elements) element.classList.toggle('svg-selected', selected.includes(id))
     }

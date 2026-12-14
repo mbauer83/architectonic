@@ -14,7 +14,8 @@ import { describe, expect, it } from 'vitest'
 import { reachOf } from '../../../../domain/diagramReading'
 import { activityReading, drawnActivityFlows, mergedFlowId, type ActivityFlow } from '../activityDrawnFlows'
 import { paintReading } from '../../../lib/diagramReadingPaint'
-import { activityMapElements, UNDECLARED_STROKES } from '../activityElementMapping'
+import { activityMapElements } from '../activityElementMapping'
+import { readingLinesOf } from '../../../lib/diagramViewerExtensions'
 
 const flow = (artifact_id: string, conn_type: string, source: string, target: string): ActivityFlow =>
   ({ artifact_id, conn_type, source, target })
@@ -73,7 +74,9 @@ const idOf = (name: string): string => context.entities.find((entity) => entity.
 const FOLLOWS = { reach: '', flow: false, follows: ['step-flow', 'step-then', 'step-else'] }
 
 describe('reading past a merge on a real picture', () => {
-  const { nodes, edges } = activityMapElements(svg(), { entities: context.entities, connections: context.connections })
+  const map = activityMapElements(svg(), { entities: context.entities, connections: context.connections })
+  const { nodes } = map
+  const edges = readingLinesOf(map)
   const read = activityReading({ entities: context.entities, connections: context.connections, undirected: new Set() },
     FOLLOWS)
 
@@ -96,21 +99,28 @@ describe('reading past a merge on a real picture', () => {
     }
   })
 
-  it('matches every line into the merge to a flow drawn there', () => {
+  it('matches every line into the merge to a flow drawn there, and files them all under the merge edge', () => {
     const merged = read.relations.filter((relation) => relation.target === idOf('Ship parcel'))
     expect(merged).toHaveLength(2)
     for (const relation of merged) expect(edges.get(relation.id)?.length ?? 0).toBeGreaterThan(0)
+    // Selecting a line into the merge selects the connection the diagram states: the decision's merge edge.
+    const mergeEdge = context.connections.find((one) => one.conn_type === 'step-flow'
+      && one.source === idOf('In stock?') && one.target === idOf('Ship parcel'))!
+    const filed = new Set(map.edges.get(mergeEdge.artifact_id))
+    for (const relation of merged) for (const line of edges.get(relation.id)!) expect(filed.has(line)).toBe(true)
   })
 
   it('steps back every stroke a reading does not cross, the ones no flow is drawn along included', () => {
     const picture = svg()
     const map = activityMapElements(picture, { entities: context.entities, connections: context.connections })
-    expect(map.edges.get(UNDECLARED_STROKES)?.length ?? 0).toBeGreaterThan(0)
+    expect(map.ink?.length ?? 0).toBeGreaterThan(0)
+    // No relation is named for them: nothing that walks the relations, or selects one, meets them.
+    expect([...map.edges.keys()].every((id) => context.connections.some((one) => one.artifact_id === id))).toBe(true)
     const selection = [idOf('Ship parcel')]
     const reached = reachOf(selection, read.relations, { incoming: 1, outgoing: 1 })
     paintReading(picture, map.nodes, map.edges, {
       lit: new Set([...selection, ...reached.incoming, ...reached.outgoing]), relations: reached.relations, flow: null,
-    })
+    }, map.ink)
     const strokes = [...picture.querySelectorAll('line[style*="stroke-width:1"]')]
     expect(strokes.length).toBeGreaterThan(0)
     for (const stroke of strokes) expect(stroke.getAttribute('class') ?? '').toMatch(/reading-(lit|dim)/)

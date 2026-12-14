@@ -9,7 +9,7 @@
  * markup (`readerPanel` writes text).
  */
 import type { ReadingOffer } from '../domain/schemas/diagram-types'
-import { type DiagramMapContext, resolveElementMap } from '../ui/lib/diagramViewerExtensions'
+import { type DiagramMapContext, readingLinesOf, resolveElementMap } from '../ui/lib/diagramViewerExtensions'
 import { type PictureReading, type PictureReadingSource, pictureReadingOf } from '../ui/lib/pictureReadings'
 import { declaredPortableRelations } from './portableRelations'
 import { registerPortableTypes } from './portableTypes'
@@ -133,5 +133,6 @@ export const readPortablePicture = (svg: SVGSVGElement, reading: PortableReading
     ? NOTHING_TO_FOLLOW
     : pictureReadingOf(reading.diagram_type, pictureSourceOf(reading), reading.reading)
   const relations = declaredPortableRelations(reading.diagram_type, read.relations, context, found) ?? read.relations
-  return { ...found, relations, ends: read.ends }
+  // The file selects no connection: its lines are only ever read, so they are every line a reading walks.
+  return { nodes: found.nodes, edges: readingLinesOf(found), ink: found.ink ?? [], relations, ends: read.ends }
 }

@@ -92,7 +92,7 @@ export function activityMapElements(svgRoot: SVGSVGElement, ctx: DiagramMapConte
     nodes.set(target.artifactId, elements)
   }
 
-  return { nodes, edges: mapActivityFlows(svgRoot, ctx, nodes) }
+  return { nodes, ...mapActivityFlows(svgRoot, ctx, nodes) }
 }
 
 type Point = readonly [number, number]
@@ -194,26 +194,25 @@ const mapUnlabelled = (svg: Element, places: readonly PicturePlace[], nodes: Map
   }
 }
 
-/** Where the element map files the strokes no declared flow is drawn along: a relation no reading reaches. */
-export const UNDECLARED_STROKES = 'activity:undeclared-strokes'
-
 function mapActivityFlows(svg: SVGSVGElement, context: DiagramMapContext,
-  nodes: Map<string, Element[]>): Map<string, Element[]> {
+  nodes: Map<string, Element[]>): Pick<DiagramElementMap, 'edges' | 'walked' | 'ink'> {
   const edges = new Map<string, Element[]>()
-  if (!context.connections.length) return edges
+  const walked = new Map<string, Element[]>()
+  if (!context.connections.length) return { edges }
   const ids = buildAliasToId(context.entities)
   const stated = context.connections.flatMap((connection) => {
     const source = ids.get(connection.source_alias ?? '')
     const target = ids.get(connection.target_alias ?? '')
     if (!source || !target || !('conn_type' in connection) || typeof connection.conn_type !== 'string') return []
-    return [{ artifact_id: connection.artifact_id, conn_type: connection.conn_type, source, target }]
+    return [{ artifact_id: connection.artifact_id, conn_type: connection.conn_type, source, target, of: connection.artifact_id }]
   })
   const kinds = new Map(context.entities.map((entity) => [entity.artifact_id, entity.artifact_type]))
   // The picture's places are read from the flows as stated; its lines are matched to the flows as drawn.
   const placed = stated.map(({ artifact_id, conn_type, source, target }) =>
     ({ id: artifact_id, connection: conn_type, source, target }))
-  const links = drawnActivityFlows(stated, (id) => kinds.get(id)).map(({ artifact_id, conn_type, source, target }) =>
-    ({ id: artifact_id, connection: conn_type, source, target }))
+  // Each drawn flow keeps the stated one it is drawn for (`of`): a merge edge's, from every arm's end.
+  const links = drawnActivityFlows(stated, (id) => kinds.get(id)).map(({ artifact_id, conn_type, source, target, of }) =>
+    ({ id: artifact_id, connection: conn_type, source, target, of }))
   const entities = context.entities.map((entity) =>
     ({ id: entity.artifact_id, kind: entity.artifact_type,
       fields: { entity_id: entity.display_alias || entity.artifact_id } }))
@@ -244,15 +243,17 @@ function mapActivityFlows(svg: SVGSVGElement, context: DiagramMapContext,
     for (const head of heads) {
       if ([...route].some((segment) => segment.ends.some((point) => inside(point, head.box)))) ink.push(head.element)
     }
-    edges.set(link.id, ink)
+    // Its lines are the stated connection's, which selecting one of them selects; a flow drawn in a merge edge's
+    // place is walked by a reading under an id of its own.
+    edges.set(link.of, [...new Set([...edges.get(link.of) ?? [], ...ink])])
+    if (link.id !== link.of) walked.set(link.id, ink)
   }
   // The strokes no flow is drawn along — from the start, to an implicit stop — step back with whatever a
   // reading does not reach, rather than stand at full strength against the steps they meet.
   const matched = new Set([...edges.values()].flat())
-  const loose = [...segments.map((segment) => segment.element), ...heads.map((head) => head.element)]
+  const ink = [...segments.map((segment) => segment.element), ...heads.map((head) => head.element)]
     .filter((element) => !matched.has(element))
-  if (loose.length > 0) edges.set(UNDECLARED_STROKES, loose)
-  return edges
+  return { edges, walked, ink }
 }
 
 /** Declare the activity element map: for the diagram page and for a portable file's reader alike. */

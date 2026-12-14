@@ -11,7 +11,7 @@ import type { RepoError } from '../../ports/ModelRepository'
 import type { NotFoundError } from '../../domain'
 import type { MarkdownError } from '../../application/MarkdownService'
 import type { DrilldownTarget } from '../views/DiagramDetailView.helpers'
-import { lookupViewerExtension, resolveElementMap, neutralizeSentinelLink } from '../lib/diagramViewerExtensions'
+import { lookupViewerExtension, neutralizeSentinelLink, readingLinesOf, resolveElementMap } from '../lib/diagramViewerExtensions'
 import { addConnectionHitAreas } from '../lib/svgHitAreas'
 import { clearOnBackgroundClick } from '../lib/diagramBackgroundClick'
 
@@ -55,6 +55,8 @@ export function useDiagramSvgSelection(options: {
   const svgContainer = ref<HTMLElement | null>(null)
   const svgNodeElems = ref(new Map<string, Element[]>())
   const svgEdgeElems = ref(new Map<string, Element[]>())
+  const svgWalked = ref(new Map<string, Element[]>())
+  const svgInk = ref<Element[]>([])
   const prevHighlighted = ref<Element[]>([])
   let hoveredElems: Element[] = []
   const selectedConnectionGroup = ref<SVGGElement | null>(null)
@@ -273,6 +275,8 @@ export function useDiagramSvgSelection(options: {
     setHovered(null)
     svgNodeElems.value = new Map()
     svgEdgeElems.value = new Map()
+    svgWalked.value = new Map()
+    svgInk.value = []
     const svgEl = svgContainer.value?.querySelector('svg')
     if (!svgEl || !diagramEntities.value.length) { markSelected(); return }
 
@@ -282,7 +286,7 @@ export function useDiagramSvgSelection(options: {
     // composable only consumes the resulting maps, never the diagram type's SVG conventions
     // directly.
     const rawDiagramEntities = detail.value?.diagram_entities
-    const { nodes, edges } = resolveElementMap(detail.value?.diagram_type, svgEl, {
+    const { nodes, edges, walked, ink } = resolveElementMap(detail.value?.diagram_type, svgEl, {
       entities: diagramEntities.value,
       connections: diagramConnections.value,
       diagramEntities: typeof rawDiagramEntities === 'object' && rawDiagramEntities !== null
@@ -366,6 +370,8 @@ export function useDiagramSvgSelection(options: {
       }
     }
     svgEdgeElems.value = edges
+    svgWalked.value = walked ?? new Map()
+    svgInk.value = ink ?? []
   }
 
   // The picture is mapped as an element, so a new element is mapped whatever it holds: the same picture
@@ -396,6 +402,10 @@ export function useDiagramSvgSelection(options: {
     /** What each selectable entity and connection is drawn as, once the picture is mapped. */
     nodeElements: svgNodeElems,
     edgeElements: svgEdgeElems,
+    /** The lines of every relation a reading walks: the connections' and those it walks in their place. */
+    readingLines: computed(() => readingLinesOf({ edges: svgEdgeElems.value, walked: svgWalked.value })),
+    /** What the picture draws that is no relation's: faded by every reading. */
+    inkElements: svgInk,
     setHovered,
     selectedConnection,
     selectedSubPart,

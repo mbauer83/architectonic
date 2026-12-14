@@ -33,6 +33,15 @@ describe('marking a reading on the picture', () => {
     expect(svg.querySelectorAll('[data-reading-flow]')).toHaveLength(0)
   })
 
+  it('fades the ink that is no relation\'s whenever a reading is shown, and leaves it be when none is', () => {
+    const { svg, nodes, edges } = picture()
+    const ink = [svg.querySelector('#c rect')!]
+    paintReading(svg, nodes, edges, { lit: new Set(['C']), relations: new Set(), flow: null }, ink)
+    expect(ink[0].classList.contains('reading-dim')).toBe(true)
+    paintReading(svg, nodes, edges, null, ink)
+    expect(ink[0].classList.contains('reading-dim')).toBe(false)
+  })
+
   it('keeps a shared stroke reached when any relation that uses it is reached', () => {
     const { svg, nodes, at } = picture()
     const shared = at('ab')[0].querySelector('path')!

@@ -8,7 +8,7 @@
  * by the spelling of a type's name. Which types the reader is built with is `portableTypes`' to say.
  */
 import type { ReadingRelation } from '../domain/diagramReading'
-import type { DiagramElementMap, DiagramMapContext } from '../ui/lib/diagramViewerExtensions'
+import { type DiagramElementMap, type DiagramMapContext, readingLinesOf } from '../ui/lib/diagramViewerExtensions'
 
 /** The relations a reach walks, given the ones the page's reading walks and what the picture's map found. */
 export type ReadDrawnRelations = (
@@ -30,4 +30,4 @@ export const declaredPortableRelations = (
 
 /** Only the relations the picture draws a line of their own for: a flow drawn into a heading is not walked. */
 export const drawnAsLines: ReadDrawnRelations = (read, _context, found) =>
-  read.filter((relation) => found.edges.has(relation.id))
+  read.filter((relation) => readingLinesOf(found).has(relation.id))

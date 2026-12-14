@@ -62,16 +62,21 @@ export const clearReading = (svg: SVGSVGElement): void => {
   for (const overlay of Array.from(svg.querySelectorAll(`[${FLOW}]`))) overlay.remove()
 }
 
-/** Mark *svg* for a reading, replacing whatever an earlier one marked; null clears it. */
+/**
+ * Mark *svg* for a reading, replacing whatever an earlier one marked; null clears it. *ink* is what the picture
+ * draws that is no relation's (`DiagramElementMap.ink`): no reading reaches it, so every reading fades it.
+ */
 export const paintReading = (
   svg: SVGSVGElement,
   nodes: ReadonlyMap<string, readonly Element[]>,
   edges: ReadonlyMap<string, readonly Element[]>,
   paint: ReadingPaint | null,
+  ink: readonly Element[] = [],
 ): void => {
   clearReading(svg)
   if (!paint) return
   svg.classList.add('reading-on')
+  for (const element of ink) element.classList.add('reading-dim')
   for (const [id, elements] of nodes) {
     if (!paint.lit.has(id)) for (const element of elements) element.classList.add('reading-dim')
   }
