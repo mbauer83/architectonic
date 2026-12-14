@@ -90,8 +90,10 @@ class TestTheVocabularyStaysExhaustive:
         )
 
     def test_the_proposal_intent_is_the_eighth(self) -> None:
+        """The ninth is `enterprise_review`: a decision on a review, gated by role and not by admin mode."""
         assert "enterprise_proposal" in get_args(MutationIntent)
-        assert len(get_args(MutationIntent)) == 8
+        assert get_args(MutationIntent)[-2:] == ("enterprise_review", "maintenance")
+        assert len(get_args(MutationIntent)) == 9
 
 
 class TestTheTargetShapeIsItsOwn:

@@ -71,17 +71,17 @@ def _close_changes_the_fetch_may_have_brought_in() -> None:
 
 
 def _compact_review_decisions_when_due() -> None:
-    """On the deployment holding authority over the enterprise repository, compact the review decisions once a
-    day (`decision_compaction`). Never fatal, for the reason the sweep above gives."""
+    """On a deployment that can carry out reviews, compact the review decisions once a day
+    (`decision_compaction`). Never fatal, for the reason the sweep above gives."""
     from src.infrastructure.enterprise_review.authority import (  # noqa: PLC0415
-        NoEnterpriseAuthority,
+        ReviewNotPossibleHere,
         reviewed_repository,
     )
     from src.infrastructure.enterprise_review.decision_compaction import compact_when_due  # noqa: PLC0415
 
     try:
         compact_when_due(reviewed_repository())
-    except NoEnterpriseAuthority:
+    except ReviewNotPossibleHere:
         return
     except Exception:  # noqa: BLE001 — a poll must not fail over a compaction
         logger.exception("Could not compact the review decisions after fetch")
@@ -325,9 +325,23 @@ async def ent_pending(
     if behind != state.commits_behind:
         enterprise_sync_state.record_commits_behind(root, behind)
 
-    if not await promotion_merged(sync, root):
+    if not (await promotion_merged(sync, root) or await asyncio.to_thread(review_closed_by_rejection, root, state)):
         return
     await ent_switch_to_main(sync, root, state)
+
+
+def review_closed_by_rejection(root: Path, state: enterprise_sync_state.EnterpriseSyncState) -> bool:
+    """Whether the submitted branch's review was closed by a rejection of the tip this deployment submitted.
+
+    `main` then never carries the whole branch, so waiting for it (`promotion_merged`) waited for good: what was
+    accepted is on `main`, and what was rejected is the engagement's notice, taken back from the decided tip. A
+    rejection of an earlier tip says nothing about a resubmission."""
+    from src.infrastructure.enterprise_review.decision_records import rejected_at  # noqa: PLC0415
+    from src.infrastructure.enterprise_review.reviews import review_id_of  # noqa: PLC0415
+
+    if not state.branch or not state.branch_tip:
+        return False
+    return rejected_at(root, review_id_of(state.branch), state.branch_tip)
 
 
 async def promotion_merged(sync: GitSyncManager, root: Path) -> bool:

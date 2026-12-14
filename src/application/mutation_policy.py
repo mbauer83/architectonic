@@ -7,9 +7,11 @@ Decides every mutation request against an immutable authorization snapshot:
   relative and symlink spellings of anything else are rejected). Resolution and
   containment are `repository_confinement`'s, the one owner of where a location
   a client names may lead.
-* Promotion — including enterprise save, submit, and discard — is the only
-  enterprise write outside admin mode; admin mode enables direct enterprise
-  authoring exclusively through the admin operations surface.
+* Promotion — including enterprise save, submit, and discard — and a decision on a
+  review are the enterprise writes outside admin mode; admin mode enables direct
+  enterprise authoring exclusively through the admin operations surface. A review
+  decision is the `enterprise-maintainer` role's, which the policy engine decides;
+  no deployment flag gates it.
 * Read-only denies all external repository intents; maintenance/recovery is
   always allowed.
 * Health is reason- and action-aware (``denied_intents``): remote-connectivity
@@ -50,9 +52,10 @@ _AGGREGATE_FAULTS: frozenset[SyncHealthReason] = frozenset(
     {"state_file_corrupt", "repository_uninitialized"}
 )
 
-_ENTERPRISE_WORKFLOW_INTENTS: frozenset[MutationIntent] = frozenset(
-    {"promotion", "enterprise_save", "enterprise_submit", "enterprise_discard", "enterprise_proposal"}
-)
+_ENTERPRISE_WORKFLOW_INTENTS: frozenset[MutationIntent] = frozenset({
+    "promotion", "enterprise_save", "enterprise_submit", "enterprise_discard", "enterprise_proposal",
+    "enterprise_review",
+})
 
 
 def denied_intents(reason: SyncHealthReason, target: MutationTarget) -> frozenset[MutationIntent]:
@@ -68,7 +71,8 @@ def denied_intents(reason: SyncHealthReason, target: MutationTarget) -> frozense
         # already been pushed. Drafting does not — `propose`, `revise` and withdrawing a draft take
         # `engagement_authoring`, which this function never denies, so an author keeps their draft
         # through a fetch failure the way local commits stay available as the recovery path.
-        denied: set[MutationIntent] = {"promotion", "enterprise_submit", "enterprise_proposal"}
+        # `enterprise_review` likewise: an accept pushes to `main` and every decision is pushed to its record.
+        denied: set[MutationIntent] = {"promotion", "enterprise_submit", "enterprise_proposal", "enterprise_review"}
         if isinstance(target, DiscardWrite) and target.pending_remote:
             denied.add("enterprise_discard")
         return frozenset(denied)
@@ -112,7 +116,7 @@ def _authorize_target(snapshot: AuthorizationSnapshot, request: MutationRequest)
             if isinstance(source_decision, MutationDenied):
                 return source_decision
             return _check_enterprise_root(snapshot, destination)
-        case ("enterprise_save" | "enterprise_submit"), RepositoryWrite(root=root):
+        case ("enterprise_save" | "enterprise_submit" | "enterprise_review"), RepositoryWrite(root=root):
             return _check_enterprise_root(snapshot, root)
         case "enterprise_discard", DiscardWrite(root=root):
             return _check_enterprise_root(snapshot, root)

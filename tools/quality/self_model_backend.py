@@ -57,7 +57,10 @@ engagements:
     {ENGAGEMENT}:
       local: {_ENGAGEMENT_REPOSITORY}
 enterprise:
-  local: enterprise-repository
+  git:
+    url: "{{enterprise_remote}}"
+    branch: main
+    path: enterprise-repository
 """
 #: The guidance CI's browser job imports: the committed settings' default source.
 _COMMITTED_SETTINGS = REPO_ROOT / "config" / "settings.yaml"
@@ -80,7 +83,10 @@ def _copy_of_the_self_model(root: Path) -> tuple[Path, Path]:
     (enterprise / ".arch-repo").mkdir()
     shutil.copy(engagement / ".arch-repo" / "config.yaml", enterprise / ".arch-repo" / "config.yaml")
     shutil.copytree(engagement / ".arch-repo" / "schemata", enterprise / ".arch-repo" / "schemata")
-    (root / "arch-workspace.yaml").write_text(_WORKSPACE, encoding="utf-8")
+    # Declared a clone of its remote, as a deployment's enterprise repository is, so the backend polls it: the
+    # poll is what reconciles a submitted branch with the decisions taken on it.
+    remote = str((root / "remotes" / "enterprise.git").resolve())
+    (root / "arch-workspace.yaml").write_text(_WORKSPACE.format(enterprise_remote=remote), encoding="utf-8")
     # A git repository with a remote, as a deployment's enterprise clone is: promoted work goes onto a working
     # branch of it, and a directory that is not one refuses every promotion.
     fixture_workspace._init_git(enterprise, root / "remotes" / "enterprise.git")

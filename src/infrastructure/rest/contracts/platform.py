@@ -17,6 +17,16 @@ from src.infrastructure.git.enterprise_sync_state import EnterpriseSyncStatus
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
 
+class MissingReviewCapabilityResponse(Closed):
+    """What this deployment lacks to carry out a review of the enterprise repository, and how it is provided.
+
+    The same capability and remedy a review operation's `not_configured` refusal names (`authority`)."""
+
+    capability: str
+    remedy: str
+    message: str
+
+
 class ServerInfoResponse(Closed):
     """Which roots this backend serves, and whether it will accept writes.
 
@@ -28,6 +38,9 @@ class ServerInfoResponse(Closed):
     read_only: bool
     engagement_root: str | None
     enterprise_root: str | None
+    #: What this deployment lacks to carry out a review, or null where it can. Who may review is the
+    #: `enterprise-maintainer` role's, which this does not say.
+    review_capability_missing: MissingReviewCapabilityResponse | None
 
 
 class AllocatedIdentifierResponse(Closed):

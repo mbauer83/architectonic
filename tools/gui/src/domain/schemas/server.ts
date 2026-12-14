@@ -1,10 +1,19 @@
 import { Schema } from 'effect'
 
+/** What a deployment lacks to carry out a review of the enterprise repository, and how it is provided. */
+export const MissingReviewCapabilitySchema = Schema.Struct({
+  capability: Schema.String,
+  remedy: Schema.String,
+  message: Schema.String,
+})
+export type MissingReviewCapability = typeof MissingReviewCapabilitySchema.Type
+
 export const ServerInfoSchema = Schema.Struct({
   admin_mode: Schema.Boolean,
   read_only: Schema.Boolean,
   engagement_root: Schema.NullOr(Schema.String),
   enterprise_root: Schema.NullOr(Schema.String),
+  review_capability_missing: Schema.NullOr(MissingReviewCapabilitySchema),
 })
 export type ServerInfo = typeof ServerInfoSchema.Type
 

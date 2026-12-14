@@ -114,6 +114,15 @@ def recorded_decisions(repo: Path) -> tuple[DecisionRecord, ...]:
     return tuple(sorted((r for r in records if r is not None), key=lambda r: (r.decided_at, r.decision_id)))
 
 
+def rejected_at(repo: Path, review_id: str, tip: str) -> bool:
+    """Whether a rejection is recorded on `review_id` as it was read at `tip`. A rejection decides everything
+    still open on a review, so after one nothing of the submission at that tip is in front of a reviewer."""
+    return any(
+        record.review_id == review_id and record.tip == tip and record.verdict == "reject"
+        for record in recorded_decisions(repo)
+    )
+
+
 def _read_at(repo: Path, commit: str, path: str) -> DecisionRecord | None:
     rc, out, _ = run_repo_git(repo, "show", f"{commit}:{path}")
     return read(out) if rc == 0 else None
@@ -172,9 +181,24 @@ def _push_with(
     """Commit `files` in a worktree — on top of the branch, or as a new root — and push it to the branch."""
     parent = commit_of(repo, DECISIONS_REF) if keep_existing else None
     start = parent or commit_of(repo, "HEAD") or "HEAD"
+    # A new root is committed on a branch of its own in the worktree, which outlives the worktree unless deleted.
+    orphan = f"arch-decisions-{secrets.token_hex(4)}" if parent is None else None
+    try:
+        pushed = _commit_and_push(repo, start, orphan, files, message=message, lease=lease)
+    finally:
+        if orphan is not None:
+            run_repo_git(repo, "branch", "-D", orphan)
+    if pushed:
+        fetch_decisions(repo)
+    return pushed
+
+
+def _commit_and_push(
+    repo: Path, start: str, orphan: str | None, files: Mapping[str, str], *, message: str, lease: str | None,
+) -> bool:
     with rehearsal_worktree(repo, start_point=start) as worktree:
-        if parent is None:
-            run_repo_git(worktree.path, "checkout", "-q", "--orphan", f"arch-decisions-{secrets.token_hex(4)}")
+        if orphan is not None:
+            run_repo_git(worktree.path, "checkout", "-q", "--orphan", orphan)
             run_repo_git(worktree.path, "rm", "-rq", "--cached", "--ignore-unmatch", ".")
             run_repo_git(worktree.path, "clean", "-fdxq")
         for path, text in files.items():
@@ -187,8 +211,6 @@ def _push_with(
             return False
         lease_arguments = (f"--force-with-lease=refs/heads/{DECISIONS_BRANCH}:{lease}",) if lease is not None else ()
         rc, _, _ = push_to_origin(worktree.path, *lease_arguments, "origin", f"HEAD:refs/heads/{DECISIONS_BRANCH}")
-    if rc == 0:
-        fetch_decisions(repo)
     return rc == 0
 
 

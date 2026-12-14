@@ -1,8 +1,8 @@
 """MCP tools for the review of what engagements propose to the enterprise repository.
 
 The same operations as `GET /api/reviews` and its siblings, under the same role check and with the same
-refusals: answered on the deployment that holds authority over the enterprise repository, to an enterprise
-maintainer, and refused in band as `not_configured` anywhere else.
+refusals: answered to an enterprise maintainer on a deployment that can carry a review out, and refused in band as
+`not_configured`, naming what is missing, on one that cannot (`authority`).
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from src.application.modeling.review_read import review_detail_row, review_list_
 from src.application.modeling.review_refusal import ReviewRefused
 from src.application.response_shaping import page_body, project_page
 from src.domain.paging import PageRequest, page_after
-from src.infrastructure.enterprise_review.authority import NoEnterpriseAuthority, reviewed_repository
+from src.infrastructure.enterprise_review.authority import ReviewNotPossibleHere, reviewed_repository
 from src.infrastructure.enterprise_review.decision_rows import accept_row, chosen_changes, reject_row
 from src.infrastructure.enterprise_review.review_accept import accept_changes
 from src.infrastructure.enterprise_review.review_reject import reject_changes
@@ -31,8 +31,9 @@ _LIST_REVIEWS_DESCRIPTION = (
     "List the reviews of the enterprise repository with anything left to decide: each working branch an "
     "engagement published, as last fetched, oldest submission first, with who proposed it, how many of its "
     "changes stand where (open, moved_upstream, accepted, rejected, upstream), and per change what main says "
-    "beside what the branch would make it say. Answered on the deployment that holds authority over the "
-    "enterprise repository, to an enterprise maintainer; anywhere else it is refused."
+    "beside what the branch would make it say. Answered to an enterprise maintainer (the enterprise-maintainer "
+    "role; on an installation without accounts, its one user) on a deployment whose enterprise repository is a "
+    "clone with an origin remote; elsewhere refused as not_configured, naming the missing capability and remedy."
 )
 
 _READ_REVIEW_DESCRIPTION = (
@@ -46,16 +47,16 @@ _READ_REVIEW_DESCRIPTION = (
 def _authority() -> Path | dict[str, object]:
     try:
         return reviewed_repository()
-    except NoEnterpriseAuthority as elsewhere:
-        return not_configured(elsewhere.capability, elsewhere.remedy, str(elsewhere))
+    except ReviewNotPossibleHere as missing:
+        return not_configured(missing.capability, missing.remedy, str(missing))
 
 
 def artifact_list_reviews(
     *, limit: int | None = None, cursor: str | None = None, fields: list[str] | None = None,
     repo_root: str | None = None,
 ) -> dict[str, Any]:
-    """`repo_root` is accepted as on every tool and not read: reviews are read in the enterprise repository the
-    deployment holds authority over."""
+    """`repo_root` is accepted as on every tool and not read: reviews are read in the deployment's enterprise
+    repository."""
     del repo_root
     root = _authority()
     if not isinstance(root, Path):

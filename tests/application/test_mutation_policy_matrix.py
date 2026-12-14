@@ -200,9 +200,9 @@ class TestDeniedIntentsProjection:
         _, enterprise = roots
         local = denied_intents(reason, DiscardWrite(enterprise, pending_remote=False))
         pending = denied_intents(reason, DiscardWrite(enterprise, pending_remote=True))
-        assert local == frozenset({"promotion", "enterprise_submit", "enterprise_proposal"})
+        assert local == frozenset({"promotion", "enterprise_submit", "enterprise_proposal", "enterprise_review"})
         assert pending == frozenset(
-            {"promotion", "enterprise_submit", "enterprise_proposal", "enterprise_discard"}
+            {"promotion", "enterprise_submit", "enterprise_proposal", "enterprise_review", "enterprise_discard"}
         )
 
     @pytest.mark.parametrize("reason", AGGREGATE_FAULTS)
@@ -212,7 +212,7 @@ class TestDeniedIntentsProjection:
         assert denied == frozenset(
             {
                 "promotion", "enterprise_save", "enterprise_submit", "enterprise_discard",
-                "enterprise_proposal",
+                "enterprise_proposal", "enterprise_review",
             }
         )
 

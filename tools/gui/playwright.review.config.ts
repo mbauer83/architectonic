@@ -1,11 +1,11 @@
 import { defineConfig, devices } from '@playwright/test'
 
 /**
- * The browser suite for the Review page, on a deployment that holds authority over the enterprise repository.
+ * The browser suite for the Review page, on a deployment that can carry out reviews of the enterprise repository.
  *
- * A configuration of its own because the Review page is answered only in admin mode and only when an
- * engagement has published a working branch to the enterprise remote — neither of which the default suite's
- * backend on :8000 is. `tests/review/startBackend.ts` starts `tools/quality/review_backend.py` on a free port
+ * A configuration of its own because the Review page holds something only when an engagement has published a
+ * working branch to the enterprise remote, which the default suite's backend on :8000 has not, and because the
+ * run decides it. `tests/review/startBackend.ts` starts `tools/quality/review_backend.py` on a free port
  * over a throwaway workspace with one review open, and stops it afterwards. Each run decides that review, so
  * the run is one spec, in order.
  *

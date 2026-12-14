@@ -1,4 +1,4 @@
-"""The reviews of the enterprise repository, on the deployment that holds authority over it.
+"""The reviews of the enterprise repository, on a deployment that can carry them out (`authority`).
 
 An enterprise maintainer reads here what engagements have proposed: each review with anything left to decide,
 and per change where it stands, what it needs, and per field what `main` says beside what the branch would make
@@ -16,7 +16,7 @@ from src.application.modeling.review_read import review_detail_row, review_list_
 from src.application.modeling.review_refusal import ReviewRefused
 from src.application.response_shaping import page_body
 from src.domain.paging import page_after
-from src.infrastructure.enterprise_review.authority import NoEnterpriseAuthority, reviewed_repository
+from src.infrastructure.enterprise_review.authority import ReviewNotPossibleHere, reviewed_repository
 from src.infrastructure.enterprise_review.decision_rows import accept_row, chosen_changes, refusal_details, reject_row
 from src.infrastructure.enterprise_review.review_accept import accept_changes
 from src.infrastructure.enterprise_review.review_reject import reject_changes
@@ -39,18 +39,18 @@ from src.infrastructure.rest.routers._paging import PageQuery
 from src.infrastructure.rest.routers.state import authorized_write
 
 router = APIRouter()
-ELSEWHERE = error_response("This deployment holds no authority over the enterprise repository")
+ELSEWHERE = error_response("This deployment cannot carry out a review: the details name what is missing")
 
 
 def authority() -> Path:
     """The enterprise checkout reviews are decided in, or the `not_configured` refusal every review route gives."""
     try:
         return reviewed_repository()
-    except NoEnterpriseAuthority as elsewhere:
+    except ReviewNotPossibleHere as missing:
         # A statement about this deployment, which nothing in the request can change: `not_configured`.
-        raise ApiError(409, "not_configured", str(elsewhere), NotConfiguredDetails(
-            capability=elsewhere.capability, remedy=elsewhere.remedy,
-        )) from elsewhere
+        raise ApiError(409, "not_configured", str(missing), NotConfiguredDetails(
+            capability=missing.capability, remedy=missing.remedy,
+        )) from missing
 
 
 @router.get("/api/reviews", tags=[TAG_CHANGES], summary="List the open reviews of the enterprise repository",

@@ -9,6 +9,7 @@ unconditionally enforce ``assert_engagement_write_root``).
 
 from __future__ import annotations
 
+import dataclasses
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
@@ -82,12 +83,16 @@ def _require_admin() -> None:
 def server_info(request: Request) -> dict[str, Any]:
     """Return server configuration including admin-mode and read-only status. Where the repositories are
     on the server's disk is said to system administrators only; anyone else is answered null."""
+    from src.infrastructure.enterprise_review.authority import served_review_capability  # noqa: PLC0415
+
     shown = caller_administers_the_deployment(request)
+    missing = served_review_capability()
     return {
         "admin_mode": s.is_admin_mode(),
         "read_only": s.is_read_only(),
         "engagement_root": str(r) if shown and (r := s.maybe_engagement_root()) else None,
         "enterprise_root": str(r) if shown and (r := s.maybe_enterprise_root()) else None,
+        "review_capability_missing": dataclasses.asdict(missing) if missing is not None else None,
     }
 
 

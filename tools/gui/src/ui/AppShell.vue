@@ -2,7 +2,8 @@
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { computed, inject, provide, ref, watch } from 'vue'
 import {
-  adminModeKey, enterpriseWorkflowKey, gitCredentialPromptKey, modelServiceKey, permissionsKey, toastKey,
+  adminModeKey, enterpriseWorkflowKey, gitCredentialPromptKey, modelServiceKey, permissionsKey,
+  reviewCapabilityKey, toastKey,
 } from './keys'
 import type { ShowToast, ToastAction } from './keys'
 import NavBar from './components/NavBar.vue'
@@ -32,12 +33,13 @@ const addToast: ShowToast = (message, type = 'info', durationMs = 4000, action) 
 }
 
 const {
-  adminMode, readOnly, authorityKnown, authority, can,
+  adminMode, reviewCapability, readOnly, authorityKnown, authority, can,
   syncStatus, engDirty, engUpstream, entStatus, loadSyncStatus,
 } = useSyncCoordination(svc, addToast)
 
 provide(permissionsKey, can)
 provide(adminModeKey, adminMode)
+provide(reviewCapabilityKey, reviewCapability)
 provide(toastKey, addToast)
 
 // The enterprise workflow, read once here and offered wherever its verbs are: the header's Changes menu and

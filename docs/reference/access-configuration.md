@@ -619,10 +619,11 @@ items that record none, as do `assurance_list_analyses` and `assurance_list_node
 ### Reviewing proposed enterprise changes
 
 An engagement proposes a change to promoted content by submitting it, which publishes a review branch on
-the enterprise remote ([Proposing changes](../03-modeling/proposing-changes.md)). The deployment that
-serves the enterprise repository in admin mode lists those branches for review. Reading them takes the
+the enterprise remote ([Proposing changes](../03-modeling/proposing-changes.md)). A deployment whose
+enterprise repository is a clone of that remote lists those branches for review. Reading them takes the
 role `enterprise-maintainer`, given in every engagement like a clearance; giving it on one engagement or
-a space is refused. No reader, writer or admin role reaches the review, wherever it is given.
+a space is refused. No reader, writer or admin role reaches the review, wherever it is given, and
+running the backend with `--admin-mode` does not grant it.
 
 Being a system administrator does not reach the review either, as it does not reach the assurance store.
 A system administrator who reviews is given `enterprise-maintainer` like anyone else, and may give it to
@@ -632,10 +633,23 @@ gave themselves the role and when, in the same notice as a clearance someone giv
 
 `GET /api/reviews` and the MCP tool `artifact_list_reviews` list the open review branches as the
 deployment last fetched them. For each artifact a branch adds, changes or removes, they give its name and,
-field by field, what `main` says beside what the branch would make it say. On a deployment that does not
-serve the enterprise repository in admin mode both answer that it reviews nothing (409). Reading one
-review, accepting and rejecting take the same role and are answered on the same deployment;
-[Reviewing proposed changes](../03-modeling/reviewing-changes.md) describes them.
+field by field, what `main` says beside what the branch would make it say. Reading one review,
+accepting and rejecting take the same role; [Reviewing proposed changes](../03-modeling/reviewing-changes.md)
+describes them.
+
+A deployment that cannot carry a review out answers every review operation with `not_configured` (409
+over REST, in band over MCP), naming the capability it lacks and how to provide it:
+
+| `capability` | What is missing | Remedy |
+| --- | --- | --- |
+| `enterprise-mount` | No enterprise repository is served | Name its clone under `enterprise.local` in `arch-workspace.yaml`, or start the backend with `--enterprise-root` |
+| `enterprise-clone` | The enterprise repository is not a git clone | Clone the enterprise remote at its configured location |
+| `enterprise-remote` | The clone has no `origin` remote | Add the remote the engagements publish to as `origin` |
+
+`GET /admin/api/server-info` gives the same answer as `review_capability_missing`, or `null` where reviews
+can be carried out; the GUI offers **Reviews** from it, and names what is missing to a holder of the
+role. A credential the remote asks for when a decision is pushed is asked for as any push asks for one
+(`git_credentials_required`).
 
 &nbsp;
 

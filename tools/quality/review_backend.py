@@ -1,11 +1,11 @@
-"""A fixture backend holding authority over the enterprise repository, with one review open, for a browser run.
+"""A fixture backend that can carry out reviews of the enterprise repository, with one review open, for a browser run.
 
-The Review page is answered only on a deployment that serves the enterprise repository in admin mode, and only
-when an engagement has published a working branch to its remote. This builds a throwaway workspace, publishes a
-working branch to the fixture's enterprise remote as a proposing deployment would (two added requirements and a
-relation between them, and a third requirement standing alone, the commit naming the engagement and the
-proposer), serves it in admin mode on a free
-port, prints one line of JSON saying where it is, and serves until its standard input closes.
+The Review page is answered on a deployment whose enterprise repository is a clone with a remote, to an enterprise
+maintainer, and holds something only when an engagement has published a working branch to that remote. This builds
+a throwaway workspace, publishes a working branch to the fixture's enterprise remote as a proposing deployment would
+(two added requirements and a relation between them, and a third requirement standing alone, the commit naming the
+engagement and the proposer), serves it — not in admin mode, which reviewing does not need — on a free port, prints
+one line of JSON saying where it is, and serves until its standard input closes.
 
     uv run python tools/quality/review_backend.py
     {"base_url": "http://127.0.0.1:41873", "review_id": "20261208-091402", ...}
@@ -79,7 +79,7 @@ def main(argv: list[str] | None = None) -> int:
     argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0]).parse_args(argv)
     signal.signal(signal.SIGTERM, _stop)
     with tempfile.TemporaryDirectory(prefix="arch-fixture-") as directory, fixture_backend(
-        Path(directory), admin_mode=True, grow=publish_a_review,
+        Path(directory), grow=publish_a_review,
     ) as backend:
         print(json.dumps({
             "base_url": backend.base_url, "port": backend.port, "review_id": REVIEW_ID,

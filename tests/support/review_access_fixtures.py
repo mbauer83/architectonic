@@ -1,4 +1,4 @@
-"""A deployment holding authority over the enterprise repository, serving accounts, with one review open.
+"""An ordinary deployment, serving accounts, whose enterprise clone has a remote, with one review open.
 
 `mia` holds `enterprise-maintainer`; `sam` is a system administrator without it; `wendy` writes the engagement
 on the deployment. The review is a submitted change to a promoted requirement.
@@ -43,7 +43,8 @@ def reviewing(submission_workspace, tmp_path: Path, monkeypatch: pytest.MonkeyPa
         served.identity, maintainer.id, name="agent",
         scope=TokenScope(engagements=frozenset({ENGAGEMENT}), write=True), now=NOW,
     )
-    state.init_state(repo, engagement, reviewer, admin_mode=True)
+    # Not in admin mode: a review is the role's to decide, and this deployment can carry it out (`authority`).
+    state.init_state(repo, engagement, reviewer, admin_mode=False)
     # Attributed as the backend attributes each job: by the deployment's accounts (`arch_backend`).
     monkeypatch.setattr(mutation_executor_registry, "_installed_executor", build_workspace_mutation_executor(
         mutation_executor_registry._DynamicWorkspaceSnapshots(), attribution=served.access.attribution_of,

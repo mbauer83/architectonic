@@ -17131,6 +17131,20 @@ export interface components {
             root_id: string;
         };
         /**
+         * MissingReviewCapabilityResponse
+         * @description What this deployment lacks to carry out a review of the enterprise repository, and how it is provided.
+         *
+         *     The same capability and remedy a review operation's `not_configured` refusal names (`authority`).
+         */
+        MissingReviewCapabilityResponse: {
+            /** Capability */
+            capability: string;
+            /** Message */
+            message: string;
+            /** Remedy */
+            remedy: string;
+        };
+        /**
          * ModelRefPatchWire
          * @description A reference into the model, as a caller sends one.
          *
@@ -20560,6 +20574,7 @@ export interface components {
             enterprise_root: string | null;
             /** Read Only */
             read_only: boolean;
+            review_capability_missing: components["schemas"]["MissingReviewCapabilityResponse"] | null;
         };
         /** SessionListResponse */
         SessionListResponse: {
@@ -40703,7 +40718,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description This deployment holds no authority over the enterprise repository */
+            /** @description This deployment cannot carry out a review: the details name what is missing */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -40772,7 +40787,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description This deployment holds no authority over the enterprise repository */
+            /** @description This deployment cannot carry out a review: the details name what is missing */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -40863,7 +40878,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description This deployment holds no authority over the enterprise repository */
+            /** @description This deployment cannot carry out a review: the details name what is missing */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -40972,7 +40987,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description This deployment holds no authority over the enterprise repository */
+            /** @description This deployment cannot carry out a review: the details name what is missing */
             409: {
                 headers: {
                     [name: string]: unknown;

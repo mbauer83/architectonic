@@ -23,6 +23,7 @@ const REJECTED = {
   id: 'ART@1796315360.2eJSLpY.engagement-and-space-isolation-test-suite',
   name: 'Engagement and Space Isolation Test Suite',
 }
+const REASON = 'Isolation is tested per engagement; the enterprise does not hold engagement test suites.'
 const SHOTS = process.env.E2E_LOOP_SHOTS
 
 const shoot = async (page: Page, name: string) => {
@@ -68,5 +69,59 @@ test.describe.serial('from a promotion to a decided review', () => {
     await shoot(page, '04-submitted')
     await dialog.getByText('Close', { exact: true }).click()
     await expect(panel.getByTestId('enterprise-branch-state')).toHaveText('Awaiting review')
+  })
+
+  test('its one user reviews it without admin mode: accepts one artifact and rejects the other', async ({ page }) => {
+    await page.goto('/changes')
+    await page.getByRole('button', { name: /Changes/ }).click()
+    await expect(page.getByTestId('reviews-waiting')).toHaveText('1 open')
+    await shoot(page, '05-changes-menu-reviews')
+    await page.getByRole('menuitem', { name: /Reviews/ }).click()
+
+    const row = page.getByTestId('review-row')
+    await expect(row).toContainText('ENG-ARCH-REPO')
+    await row.getByRole('link', { name: 'Review →' }).click()
+    await expect(page.getByTestId('review-detail')).toBeVisible()
+
+    await page.getByTestId('review-change').filter({ hasText: ACCEPTED.name }).getByRole('checkbox').click()
+    await page.getByTestId('review-accept').click()
+    const accept = page.getByRole('dialog')
+    await expect(accept).toContainText('the repository verifies', { timeout: 60_000 })
+    await shoot(page, '06-accept-dialog')
+    await accept.getByRole('button', { name: /^Accept \d+ changes?$/ }).click()
+    await expect(page.getByTestId('review-status')).toContainText('accepted into main', { timeout: 60_000 })
+
+    await page.getByTestId('review-reject').click()
+    const reject = page.getByRole('dialog')
+    await expect(reject).toContainText(REJECTED.name)
+    await page.getByTestId('reject-reason').fill(REASON)
+    await reject.getByRole('button', { name: /^Reject \d+ changes?$/ }).click()
+    await expect(page.getByText('Every change in this set has been decided.')).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByTestId('review-history')).toContainText(REASON)
+    await shoot(page, '07-review-decided')
+  })
+
+  test('the engagement is shown the rejection and takes the rejected artifact back', async ({ page }) => {
+    await page.goto('/changes')
+    const notice = page.getByTestId('change-notice')
+    await expect(notice).toContainText(REASON, { timeout: 90_000 })
+    await expect(notice).toContainText(REJECTED.name)
+    await shoot(page, '08-rejection-notice')
+
+    await notice.getByTestId('take-back-ask').click()
+    await expect(notice.getByTestId(`taken-back-${REJECTED.id}`)).toBeVisible({ timeout: 60_000 })
+    await shoot(page, '09-take-back-plan')
+    await notice.getByTestId('take-back-confirm').click()
+    await expect(notice.getByText('Taken back into this engagement:')).toBeVisible({ timeout: 60_000 })
+    await shoot(page, '10-taken-back')
+    // The review is closed by the rejection: the next poll returns the enterprise checkout to main, and nothing
+    // is left on the working branch.
+    await expect(page.getByTestId('enterprise-branch-panel')).toHaveCount(0, { timeout: 120_000 })
+
+    await page.goto(`/entities/${encodeURIComponent(REJECTED.id)}`)
+    await expect(page.getByRole('heading', { name: REJECTED.name })).toBeVisible()
+    await page.goto(`/entities/${encodeURIComponent(ACCEPTED.id)}`)
+    await expect(page.getByRole('heading', { name: ACCEPTED.name })).toBeVisible()
+    await shoot(page, '11-accepted-artifact')
   })
 })

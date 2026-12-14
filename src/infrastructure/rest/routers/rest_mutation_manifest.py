@@ -117,10 +117,10 @@ REST_MUTATION_MANIFEST: dict[str, MutationIntent] = {
     # draft touches nothing upstream, but the intent is the operation's, not the argument's.
     "changes_rebase_change": "enterprise_proposal",
     "changes_submit_changes": "enterprise_proposal",
-    # Decided on the deployment that holds authority over the enterprise repository, in admin mode: an accept
-    # commits to its `main` and both record the decision on its remote.
-    "changes_accept_changes": _ADMIN_INTENT,
-    "changes_reject_changes": _ADMIN_INTENT,
+    # An accept commits to the enterprise `main` and both record the decision on its remote. Who decides is the
+    # `enterprise-maintainer` role's, through the policy engine; no deployment flag gates it.
+    "changes_accept_changes": "enterprise_review",
+    "changes_reject_changes": "enterprise_review",
     "promotion_execute_promotion": "promotion",
     # The inverse of a promotion over the same two roots: the engagement gets the artifact back and the
     # enterprise checkout stops holding it.

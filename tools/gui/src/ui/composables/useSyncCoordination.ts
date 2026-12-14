@@ -3,7 +3,7 @@ import { Effect } from 'effect'
 import type { ModelService } from '../../application/ModelService'
 import type { SyncStatus } from '../../domain'
 import { permissionOf } from '../../domain/permissions'
-import type { Can } from '../keys'
+import type { Can, ReviewCapability } from '../keys'
 import { readErrorMessage } from '../lib/errors'
 import { onServerEvent, type ServerEventListener } from '../lib/serverEvents'
 import {
@@ -37,6 +37,7 @@ type SyncStatusLease = { tabId: string; expiresAt: number }
  */
 export function useSyncCoordination(svc: ModelService, addToast: Toast) {
   const adminMode = ref(false)
+  const reviewCapability = ref<ReviewCapability>({ known: false, missing: null })
   const readOnly = ref(false)
   const writeBlocked = ref(false)
   const serverInfoKnown = ref(false)
@@ -179,6 +180,7 @@ export function useSyncCoordination(svc: ModelService, addToast: Toast) {
     void Effect.runPromise(svc.getServerInfo())
       .then((info) => {
         adminMode.value = info.admin_mode
+        reviewCapability.value = { known: true, missing: info.review_capability_missing }
         readOnly.value = info.read_only
         serverInfoKnown.value = true
       })
@@ -259,6 +261,7 @@ export function useSyncCoordination(svc: ModelService, addToast: Toast) {
 
   return {
     adminMode,
+    reviewCapability,
     readOnly,
     authorityKnown,
     authority,

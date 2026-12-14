@@ -41,6 +41,7 @@ WORKFLOW_ACTIONS = (
     "enterprise_discard_local",
     "enterprise_discard_pending",
     "enterprise_proposal",
+    "enterprise_review",
     "maintenance",
 )
 
@@ -73,6 +74,8 @@ def _request_for(action: str, snapshot: AuthorizationSnapshot) -> MutationReques
             if engagement is None or enterprise is None:
                 return None
             return MutationRequest("enterprise_proposal", ProposalWrite(engagement, enterprise))
+        case "enterprise_review":
+            return MutationRequest("enterprise_review", RepositoryWrite(enterprise)) if enterprise else None
         case "maintenance":
             return MutationRequest("maintenance", RepositoryWrite(engagement)) if engagement else None
     return None

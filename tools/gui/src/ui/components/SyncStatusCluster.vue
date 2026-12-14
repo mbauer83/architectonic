@@ -18,14 +18,15 @@ import { computed, inject, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ACTION_LABELS, type ClusterAction } from './SyncStatusCluster.helpers'
 import { enterpriseWorkflowKey } from '../keys'
-import { useMayReview } from '../composables/useMayReview'
+import { useReviewStanding } from '../composables/useMayReview'
 import { attentionWords, useChangeAttention } from '../composables/useChangeAttention'
 
 // The workflow is the app shell's, read once there; this menu is one of the surfaces offering its verbs.
 const workflow = inject(enterpriseWorkflowKey)!
 const model = workflow.model
 const enterprise = workflow.enterprise
-const mayReview = useMayReview()
+const reviewStanding = useReviewStanding()
+const mayReview = computed(() => reviewStanding.value.kind === 'open')
 const attention = useChangeAttention({ watching: true })
 const waiting = computed(() => attentionWords(attention.openReviews.value, attention.rejections.value))
 const waitingCount = computed(() => (mayReview.value ? attention.openReviews.value : 0) + attention.rejections.value)
@@ -140,6 +141,17 @@ const closeMenu = () => {
             data-testid="reviews-waiting"
           >{{ waiting.reviews }}</span>
         </RouterLink>
+        <div
+          v-else-if="reviewStanding.kind === 'unavailable'"
+          class="cluster__menu-item cluster__menu-item--unavailable"
+          role="menuitem"
+          aria-disabled="true"
+          data-testid="reviews-unavailable"
+          :title="reviewStanding.missing.remedy"
+        >
+          Reviews
+          <span class="cluster__menu-reason">{{ reviewStanding.missing.message }} {{ reviewStanding.missing.remedy }}</span>
+        </div>
         <a
           v-if="enterprise?.review_url"
           class="cluster__menu-item"
@@ -204,4 +216,7 @@ const closeMenu = () => {
 .cluster__menu { position: absolute; right: 0; top: calc(100% + 6px); min-width: 220px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: 4px 0; z-index: 60; }
 .cluster__menu-item { display: block; width: 100%; box-sizing: border-box; text-decoration: none; padding: 8px 14px; border: none; background: none; cursor: pointer; text-align: left; font-size: 13px; color: var(--text); white-space: nowrap; }
 .cluster__menu-item:hover { background: var(--soft); color: var(--accent-strong); }
+.cluster__menu-item--unavailable { cursor: default; color: var(--muted); white-space: normal; max-width: 320px; }
+.cluster__menu-item--unavailable:hover { background: none; color: var(--muted); }
+.cluster__menu-reason { display: block; margin-top: 2px; font-size: 12px; }
 </style>

@@ -12,8 +12,11 @@ accepted here.
 
 ## Who reviews, and where
 
-Reviews are answered by the deployment that serves the enterprise repository in admin mode. Any
-other deployment answers that it reviews nothing.
+Reviews are answered by any deployment that can carry a decision out: its enterprise repository is a
+clone with an `origin` remote, the one the engagements publish to, because an acceptance is pushed to
+`main` there. A deployment that cannot answers each review operation with what it lacks and how to
+provide it ([Reviewing proposed enterprise changes](../reference/access-configuration.md#reviewing-proposed-enterprise-changes)).
+Admin mode plays no part in it.
 
 Reading and deciding a review takes the deployment role `enterprise-maintainer`. No reader, writer
 or admin role reaches it, and neither does being a system administrator; see
@@ -21,7 +24,8 @@ or admin role reaches it, and neither does being a system administrator; see
 On an installation without accounts the one user reviews.
 
 **Changes** in the header holds the **Reviews** entry for those who may review, with the number of
-reviews that have anything left to decide.
+reviews that have anything left to decide. Where the deployment cannot carry a review out, a holder of
+the role sees the entry with what is missing instead.
 
 &nbsp;
 

@@ -122,23 +122,19 @@ def _enterprise_proposal(arguments: ToolArguments) -> MutationRequest:
 
 
 def _review_decision(arguments: ToolArguments) -> MutationRequest:
-    """A decision on a review commits to the enterprise repository's `main` under admin authority."""
-    return MutationRequest("enterprise_admin_authoring", RepositoryWrite(_configured_enterprise_root()))
+    """A decision on a review commits to the enterprise repository's `main`: the review intent, which no deployment
+    flag gates. Who may decide is the policy engine's (`enterprise-maintainer`); whether it can be carried out here
+    is `authority`'s, asked first (`_without_review_capability`)."""
+    return MutationRequest("enterprise_review", RepositoryWrite(_configured_enterprise_root()))
 
 
-def _without_enterprise_authority() -> dict[str, object] | None:
-    """The `not_configured` refusal of a review decision on a deployment holding no enterprise authority."""
-    from src.infrastructure.enterprise_review.authority import (  # noqa: PLC0415
-        NoEnterpriseAuthority,
-        reviewed_repository,
-    )
+def _without_review_capability() -> dict[str, object] | None:
+    """The `not_configured` refusal of a review decision on a deployment that cannot carry one out."""
+    from src.infrastructure.enterprise_review.authority import served_review_capability  # noqa: PLC0415
     from src.infrastructure.mcp.execution_failure import not_configured  # noqa: PLC0415
 
-    try:
-        reviewed_repository()
-    except NoEnterpriseAuthority as elsewhere:
-        return not_configured(elsewhere.capability, elsewhere.remedy, str(elsewhere))
-    return None
+    missing = served_review_capability()
+    return None if missing is None else not_configured(missing.capability, missing.remedy, missing.message)
 
 
 def _maintenance(arguments: ToolArguments) -> MutationRequest:
@@ -148,7 +144,7 @@ def _maintenance(arguments: ToolArguments) -> MutationRequest:
 
 _ENGAGEMENT_ROW = MutationToolManifestRow(intents=("engagement_authoring",), build_request=_engagement_authoring)
 _REVIEW_DECISION_ROW = MutationToolManifestRow(
-    intents=("enterprise_admin_authoring",), build_request=_review_decision, unavailable=_without_enterprise_authority,
+    intents=("enterprise_review",), build_request=_review_decision, unavailable=_without_review_capability,
 )
 
 MUTATION_TOOL_MANIFEST: dict[str, MutationToolManifestRow] = {

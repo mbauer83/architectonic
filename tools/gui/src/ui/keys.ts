@@ -4,6 +4,7 @@ import type { ReviewRepository } from '../ports/ReviewRepository'
 import type { Permission } from '../domain/permissions'
 import type { GitCredentialAnswer, GitCredentialRequest } from './lib/gitCredentials'
 import type { EnterpriseSyncStatus } from '../domain'
+import type { MissingReviewCapability } from '../domain/schemas/server'
 import type { ClusterAction, ClusterModel } from './components/SyncStatusCluster.helpers'
 
 /** Ask the person for a git credential a remote refused an operation for; null when they cancel.
@@ -42,3 +43,11 @@ export interface EnterpriseWorkflow {
   readonly run: (action: ClusterAction) => void
 }
 export const enterpriseWorkflowKey: InjectionKey<EnterpriseWorkflow> = Symbol('enterpriseWorkflow')
+
+/** Whether this deployment can carry out a review of the enterprise repository, as `/admin/api/server-info` said:
+ *  `known` false until it has, `missing` null where it can. Who may review is the role's (`useMayReview`). */
+export interface ReviewCapability {
+  readonly known: boolean
+  readonly missing: MissingReviewCapability | null
+}
+export const reviewCapabilityKey: InjectionKey<Readonly<Ref<ReviewCapability>>> = Symbol('reviewCapability')

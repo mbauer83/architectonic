@@ -28,6 +28,7 @@ MutationIntent = Literal[
     "enterprise_submit",
     "enterprise_discard",
     "enterprise_proposal",
+    "enterprise_review",
     "maintenance",
 ]
 
