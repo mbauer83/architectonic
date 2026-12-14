@@ -74,6 +74,22 @@ describe('taking a rejected promotion back from its notice', () => {
     expect(takenBack).toBe(0)
   })
 
+  it('says an artifact owned no relations, or that none came back, and never reads as a loss when none was', async () => {
+    const [promotion] = OUTCOME.taken_back
+    answer = { ...OUTCOME, taken_back: [{ ...promotion, relations_restored: [], not_restored: [] }] }
+    const none = await mounted()
+    await click(none, 'take-back-ask')
+    expect(none.textContent).toContain('it owned no relations to restore')
+    expect(none.textContent).not.toContain('0 relations')
+    app?.unmount(); host.remove()
+
+    answer = { ...OUTCOME, taken_back: [{ ...promotion, relations_restored: [] }] }
+    const lost = await mounted()
+    await click(lost, 'take-back-ask')
+    expect(lost.textContent).toContain('no relation restored')
+    expect(lost.textContent).toContain('its target is gone')
+  })
+
   it('writes on confirmation and says so', async () => {
     const shown = await mounted()
 

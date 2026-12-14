@@ -127,6 +127,25 @@ def test_each_outcome_is_undone_by_name(relations_workspace, tmp_path: Path) -> 
     assert len(taken.stand_ins_removed) == 2, "the re-homed relation and the association that stood for another"
 
 
+def test_every_relation_the_restored_entity_states_is_counted_as_restored(relations_workspace, tmp_path: Path) -> None:
+    """Owner walk 3: "Activity Diagram" and its relation were rejected together, and the take-back said "0
+    relations restored" while the relation was back. A relation that went along comes back from the rejected
+    branch's own relations file, and that path named none of what it restored."""
+    _client, engagement, _enterprise, repo = relations_workspace
+    notice = _promote_and_have_it_rejected(
+        relations_workspace, tmp_path, {DIRECTED: "downgrade", OTHER_DIRECTED: "leave_behind"},
+    )
+
+    (taken,) = take_back_promotions(repo, notice, dry_run=False).taken_back
+
+    stated = {
+        connection_id(PROMOTED, str(one["target_entity"]), str(one["connection_type"]))
+        for one in owned_relations(engagement)[PROMOTED]
+    }
+    assert set(taken.relations_restored) == stated, "each relation it states again is named, once"
+    assert len(taken.relations_restored) == len(stated)
+
+
 def test_a_dry_run_says_what_would_happen_and_changes_nothing(relations_workspace, tmp_path: Path) -> None:
     _client, engagement, enterprise, repo = relations_workspace
     notice = _promote_and_have_it_rejected(

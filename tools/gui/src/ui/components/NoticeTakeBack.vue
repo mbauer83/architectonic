@@ -8,7 +8,7 @@
 import { computed, inject, ref } from 'vue'
 import { Effect } from 'effect'
 import { reviewRepositoryKey } from '../keys'
-import type { TakeBackOutcome } from '../../domain/schemas/reviews'
+import type { TakeBackOutcome, TakenBackPromotion } from '../../domain/schemas/reviews'
 import { counted } from '../../domain/countedNoun'
 
 const props = defineProps<{ noticeId: string }>()
@@ -35,6 +35,12 @@ const run = async (dryRun: boolean): Promise<void> => {
 const proposed = computed(() => outcome.value !== null && !outcome.value.executed)
 const mayConfirm = computed(() =>
   proposed.value && outcome.value!.taken_back.length > 0 && outcome.value!.verification_errors.length === 0)
+/** What became of an artifact's relations, said so that none reads as lost when none was: each relation it
+ *  states again is counted, and each that could not be restored is listed beneath with the reason. */
+const relationsSaid = (one: TakenBackPromotion): string => {
+  if (one.relations_restored.length > 0) return `${counted(one.relations_restored.length, 'relation')} restored`
+  return one.not_restored.length > 0 ? 'no relation restored' : 'it owned no relations to restore'
+}
 const places: Record<string, string> = {
   recorded: 'where it lay', history: 'where the engagement\'s history holds it',
   enterprise_path: 'where the enterprise repository held it',
@@ -66,7 +72,7 @@ const places: Record<string, string> = {
           :data-testid="`taken-back-${one.artifact_id}`"
         >
           <strong>{{ one.name }}</strong> to <code>{{ one.restored_to }}</code> ({{ places[one.origin] }})
-          · {{ counted(one.relations_restored.length, 'relation') }} restored
+          · {{ relationsSaid(one) }}
           <ul v-if="one.not_restored.length > 0">
             <li
               v-for="lost in one.not_restored"

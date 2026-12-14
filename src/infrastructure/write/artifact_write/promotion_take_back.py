@@ -34,7 +34,7 @@ from src.application.modeling.change_notices import ChangeNotice, RejectedAs, Ta
 from src.application.modeling.enterprise_reference import GLOBAL_ARTIFACT_REFERENCE_TYPE, references_by_target
 from src.application.modeling.review_units import DecidedChange
 from src.application.verification.artifact_verifier import ArtifactRegistry
-from src.domain.artifact_id import stable_id
+from src.domain.artifact_id import connection_id, stable_id
 from src.domain.ontology_representation.artifact_types import EntityRecord
 from src.domain.repository.connection_declaration import ConnectionDeclaration
 from src.infrastructure.artifact_index import notify_paths_changed, shared_artifact_index
@@ -242,8 +242,14 @@ def _restore_relations(
             not_restored(taken, declaration.conn_type, declaration.target_id, "its target is not in this engagement")
 
         named_here = rewrite_outgoing(on_branch, resolve_target=act.in_engagement, on_leaving=lost)
-        if parse_outgoing_text(named_here).connections:
+        went_along = parse_outgoing_text(named_here).connections
+        if went_along:
             write_file(relations, named_here)
+        # The relations that went along come back as the branch states them: each is restored, and named so.
+        taken.relations_restored.extend(
+            connection_id(taken.artifact_id, str(one["target_entity"]), str(one["connection_type"]))
+            for one in went_along
+        )
 
     recorded = promotion.provenance
     if recorded is not None:
