@@ -5,7 +5,7 @@ import type { PictureBox, PicturePlace } from '../../../domain/canvasPicture'
 import { buildAliasToId } from '../../lib/diagramAliases'
 import { shapeBoxOf } from '../../lib/svgShapeBox'
 import { drawnActivityFlows } from './activityDrawnFlows'
-import { readActivityPicture } from './activityPicture'
+import { barsIn, readActivityPicture } from './activityPicture'
 
 /** A step's attached note as stored in the diagram-entities payload. */
 export type StepNote = { side: string; text: string }
@@ -180,7 +180,13 @@ const activityLanes = (places: readonly PicturePlace[]): PictureBox[] =>
   places.filter((place) => place.kind === 'swimlane' && places.some((other) =>
     other.node === place.node && other.box.height < place.box.height)).map((place) => place.box)
 
-/** Place the unlabelled fork and end shapes using the activity picture reader's result. */
+const enclosed = (inner: PictureBox, outer: PictureBox): boolean => inner !== outer
+  && inside([inner.x, inner.y], outer) && inside([inner.x + inner.width, inner.y + inner.height], outer)
+
+/**
+ * Place the unlabelled fork and end shapes using the activity picture reader's result. An end is its ring and the
+ * dot inside it: the dot is where a click on its middle lands, and it fades with the ring.
+ */
 const mapUnlabelled = (svg: Element, places: readonly PicturePlace[], nodes: Map<string, Element[]>): void => {
   const shapes = [...svg.querySelectorAll('rect, ellipse')]
   for (const place of places) {
@@ -190,7 +196,10 @@ const mapUnlabelled = (svg: Element, places: readonly PicturePlace[], nodes: Map
       return box?.x === place.box.x && box.y === place.box.y
         && box.width === place.box.width && box.height === place.box.height
     })
-    if (found) nodes.set(place.node, [found])
+    if (!found) continue
+    const dots = place.kind === 'end' ? shapes.filter((shape) => shape.tagName.toLowerCase() === 'ellipse'
+      && shape !== found && enclosed(shapeBoxOf(shape) ?? place.box, place.box)) : []
+    nodes.set(place.node, [found, ...dots])
   }
 }
 
@@ -228,13 +237,17 @@ function mapActivityFlows(svg: SVGSVGElement, context: DiagramMapContext,
     return box ? [{ element, box }] : []
   })
   const named = new Set([...nodes.values()].flat())
-  // PlantUML draws the implicit merge and else-if diamonds without a sentinel. They join their
-  // incoming and outgoing strokes, while a diamond named by a sentinel terminates a relation.
-  const junctions = [...svg.querySelectorAll('polygon[style]')].flatMap((element) => {
+  // PlantUML draws the implicit merge and else-if diamonds without a sentinel, and the bar a fork's arms join at
+  // without one. They join their incoming and outgoing strokes, while a shape named by a sentinel, or a fork's own
+  // bar, terminates a relation.
+  const diamonds = [...svg.querySelectorAll('polygon[style]')].filter((element) => element.getAttribute('style')
+    ?.split(';').some((declaration) => declaration.trim() === 'stroke-width:0.5'))
+  const junctions = [...diamonds, ...barsIn(svg)].flatMap((element) => {
     const box = shapeBoxOf(element)
-    return box && !named.has(element) && element.getAttribute('style')?.split(';')
-      .some((declaration) => declaration.trim() === 'stroke-width:0.5') ? [{ element, box, ends: [] }] : []
+    return box && !named.has(element) ? [{ element, box, ends: [] }] : []
   })
+  // The start, and a stop the picture implies: circles no node is drawn as.
+  const terminals = [...svg.querySelectorAll('ellipse')].filter((element) => !named.has(element))
   const joins = joinedSegments(segments, junctions, activityLanes(places))
   for (const link of links) {
     const target = boxes.get(link.target) ?? []
@@ -252,9 +265,11 @@ function mapActivityFlows(svg: SVGSVGElement, context: DiagramMapContext,
     if (link.id !== link.of) walked.set(link.id, ink)
   }
   // The strokes no flow is drawn along — from the start, to an implicit stop — step back with whatever a
-  // reading does not reach, rather than stand at full strength against the steps they meet.
+  // reading does not reach, rather than stand at full strength against the steps they meet; and so do the start,
+  // the stop, and a junction no flow is drawn through.
   const matched = new Set([...edges.values()].flat())
-  const ink = [...segments.map((segment) => segment.element), ...heads.map((head) => head.element)]
+  const ink = [...segments.map((segment) => segment.element), ...heads.map((head) => head.element),
+    ...junctions.map((junction) => junction.element), ...terminals]
     .filter((element) => !matched.has(element))
   return { edges, walked, ink }
 }

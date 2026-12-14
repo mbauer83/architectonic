@@ -1,0 +1,136 @@
+{
+ "entities": [
+  {
+   "artifact_id": "ACT@1797278542.LbIwDAe.probe-fork-svg#action/pack",
+   "artifact_type": "action",
+   "display_alias": "pack",
+   "name": "Pack parcel"
+  },
+  {
+   "artifact_id": "ACT@1797278542.LbIwDAe.probe-fork-svg#action/bill",
+   "artifact_type": "action",
+   "display_alias": "bill",
+   "name": "Send bill"
+  },
+  {
+   "artifact_id": "ACT@1797278542.LbIwDAe.probe-fork-svg#action/ship",
+   "artifact_type": "action",
+   "display_alias": "ship",
+   "name": "Ship parcel"
+  },
+  {
+   "artifact_id": "ACT@1797278542.LbIwDAe.probe-fork-svg#swimlane/shop",
+   "artifact_type": "swimlane",
+   "display_alias": "shop",
+   "name": "Shop"
+  },
+  {
+   "artifact_id": "ACT@1797278542.LbIwDAe.probe-fork-svg#action/take",
+   "artifact_type": "action",
+   "display_alias": "take",
+   "name": "Take order"
+  },
+  {
+   "artifact_id": "ACT@1797278542.LbIwDAe.probe-fork-svg#end/done",
+   "artifact_type": "end",
+   "display_alias": "done",
+   "name": "done"
+  },
+  {
+   "artifact_id": "ACT@1797278542.LbIwDAe.probe-fork-svg#fork/split",
+   "artifact_type": "fork",
+   "display_alias": "split",
+   "name": "split"
+  }
+ ],
+ "connections": [
+  {
+   "artifact_id": "ACT@1797278542.LbIwDAe.probe-fork-svg#conn/b1",
+   "source": "ACT@1797278542.LbIwDAe.probe-fork-svg#fork/split",
+   "target": "ACT@1797278542.LbIwDAe.probe-fork-svg#action/pack",
+   "source_alias": "split",
+   "target_alias": "pack",
+   "conn_type": "step-fork-branch"
+  },
+  {
+   "artifact_id": "ACT@1797278542.LbIwDAe.probe-fork-svg#conn/b2",
+   "source": "ACT@1797278542.LbIwDAe.probe-fork-svg#fork/split",
+   "target": "ACT@1797278542.LbIwDAe.probe-fork-svg#action/bill",
+   "source_alias": "split",
+   "target_alias": "bill",
+   "conn_type": "step-fork-branch"
+  },
+  {
+   "artifact_id": "ACT@1797278542.LbIwDAe.probe-fork-svg#conn/f1",
+   "source": "ACT@1797278542.LbIwDAe.probe-fork-svg#action/take",
+   "target": "ACT@1797278542.LbIwDAe.probe-fork-svg#fork/split",
+   "source_alias": "take",
+   "target_alias": "split",
+   "conn_type": "step-flow"
+  },
+  {
+   "artifact_id": "ACT@1797278542.LbIwDAe.probe-fork-svg#conn/f2",
+   "source": "ACT@1797278542.LbIwDAe.probe-fork-svg#action/ship",
+   "target": "ACT@1797278542.LbIwDAe.probe-fork-svg#end/done",
+   "source_alias": "ship",
+   "target_alias": "done",
+   "conn_type": "step-flow"
+  },
+  {
+   "artifact_id": "ACT@1797278542.LbIwDAe.probe-fork-svg#conn/in-bill",
+   "source": "ACT@1797278542.LbIwDAe.probe-fork-svg#action/bill",
+   "target": "ACT@1797278542.LbIwDAe.probe-fork-svg#swimlane/shop",
+   "source_alias": "bill",
+   "target_alias": "shop",
+   "conn_type": "step-in-lane"
+  },
+  {
+   "artifact_id": "ACT@1797278542.LbIwDAe.probe-fork-svg#conn/in-done",
+   "source": "ACT@1797278542.LbIwDAe.probe-fork-svg#end/done",
+   "target": "ACT@1797278542.LbIwDAe.probe-fork-svg#swimlane/shop",
+   "source_alias": "done",
+   "target_alias": "shop",
+   "conn_type": "step-in-lane"
+  },
+  {
+   "artifact_id": "ACT@1797278542.LbIwDAe.probe-fork-svg#conn/in-pack",
+   "source": "ACT@1797278542.LbIwDAe.probe-fork-svg#action/pack",
+   "target": "ACT@1797278542.LbIwDAe.probe-fork-svg#swimlane/shop",
+   "source_alias": "pack",
+   "target_alias": "shop",
+   "conn_type": "step-in-lane"
+  },
+  {
+   "artifact_id": "ACT@1797278542.LbIwDAe.probe-fork-svg#conn/in-ship",
+   "source": "ACT@1797278542.LbIwDAe.probe-fork-svg#action/ship",
+   "target": "ACT@1797278542.LbIwDAe.probe-fork-svg#swimlane/shop",
+   "source_alias": "ship",
+   "target_alias": "shop",
+   "conn_type": "step-in-lane"
+  },
+  {
+   "artifact_id": "ACT@1797278542.LbIwDAe.probe-fork-svg#conn/in-split",
+   "source": "ACT@1797278542.LbIwDAe.probe-fork-svg#fork/split",
+   "target": "ACT@1797278542.LbIwDAe.probe-fork-svg#swimlane/shop",
+   "source_alias": "split",
+   "target_alias": "shop",
+   "conn_type": "step-in-lane"
+  },
+  {
+   "artifact_id": "ACT@1797278542.LbIwDAe.probe-fork-svg#conn/in-take",
+   "source": "ACT@1797278542.LbIwDAe.probe-fork-svg#action/take",
+   "target": "ACT@1797278542.LbIwDAe.probe-fork-svg#swimlane/shop",
+   "source_alias": "take",
+   "target_alias": "shop",
+   "conn_type": "step-in-lane"
+  },
+  {
+   "artifact_id": "ACT@1797278542.LbIwDAe.probe-fork-svg#conn/m1",
+   "source": "ACT@1797278542.LbIwDAe.probe-fork-svg#fork/split",
+   "target": "ACT@1797278542.LbIwDAe.probe-fork-svg#action/ship",
+   "source_alias": "split",
+   "target_alias": "ship",
+   "conn_type": "step-flow"
+  }
+ ]
+}

@@ -126,3 +126,69 @@ describe('reading past a merge on a real picture', () => {
     for (const stroke of strokes) expect(stroke.getAttribute('class') ?? '').toMatch(/reading-(lit|dim)/)
   })
 })
+
+/**
+ * `fixtures/fork-join.svg` is a real render (PlantUML 1.2026.3) of `fixtures/fork-join.json`: "Take order" flows into
+ * the fork "split", whose arms Pack parcel and Send bill join at a bar no node names, before Ship parcel and the end
+ * "done". The arms' lines ran into the join bar and on from it unmatched, so a reach across the fork's merge edge
+ * lit neither; the bar, the start and the end's inner dot stood at full strength whatever was read.
+ */
+const forkContext = JSON.parse(readFileSync(resolve(here, 'fixtures/fork-join.json'), 'utf8')) as typeof context
+const forkSvg = (): SVGSVGElement => new DOMParser().parseFromString(
+  readFileSync(resolve(here, 'fixtures/fork-join.svg'), 'utf8'), 'image/svg+xml').documentElement as unknown as SVGSVGElement
+const forkId = (alias: string): string => forkContext.entities.find((entity) => entity.display_alias === alias)
+  ?.artifact_id ?? ''
+const FORK_FOLLOWS = { ...FOLLOWS, follows: ['step-flow', 'step-fork-branch'] }
+
+describe('reading through a fork\'s join bar on a real picture', () => {
+  const read = activityReading({ entities: forkContext.entities, connections: forkContext.connections,
+    undirected: new Set() }, FORK_FOLLOWS)
+  const paintedFrom = (alias: string): SVGSVGElement => {
+    const picture = forkSvg()
+    const map = activityMapElements(picture, { entities: forkContext.entities, connections: forkContext.connections })
+    const selection = [forkId(alias)]
+    const reached = reachOf(selection, read.relations, { incoming: 1, outgoing: 1 })
+    paintReading(picture, map.nodes, readingLinesOf(map), {
+      lit: new Set([...selection, ...reached.incoming, ...reached.outgoing]), relations: reached.relations, flow: null,
+    }, map.ink)
+    return picture
+  }
+  const bars = (picture: SVGSVGElement) => [...picture.querySelectorAll('rect[fill="#555555"]')]
+
+  it('matches each arm\'s line through the join bar to the flow drawn from its end', () => {
+    const map = activityMapElements(forkSvg(), { entities: forkContext.entities, connections: forkContext.connections })
+    const lines = readingLinesOf(map)
+    const merged = read.relations.filter((relation) => relation.target === forkId('ship'))
+    expect(merged.map((relation) => relation.source).sort()).toEqual([forkId('pack'), forkId('bill')].sort())
+    for (const relation of merged) {
+      const ink = lines.get(relation.id) ?? []
+      expect(ink.length, relation.id).toBeGreaterThan(0)
+      // The run goes through the join bar, which is part of it.
+      expect(ink.some((element) => element.tagName === 'rect'), relation.id).toBe(true)
+    }
+  })
+
+  it('lights the join bar with the arms read across it, and fades it when none is', () => {
+    const across = paintedFrom('ship')
+    const [, join] = bars(across)
+    expect(join.getAttribute('class')).toContain('reading-lit')
+    const before = paintedFrom('take')
+    expect(bars(before)[1].getAttribute('class')).toContain('reading-dim')
+  })
+
+  it('fades the start always, and an end with its inner dot unless the end is reached', () => {
+    const picture = paintedFrom('take')
+    const circles = [...picture.querySelectorAll('ellipse')]
+    expect(circles.length).toBe(3)
+    for (const circle of circles) expect(circle.getAttribute('class') ?? '', circle.outerHTML).toContain('reading-dim')
+    const reached = paintedFrom('ship')
+    const [start, ...end] = [...reached.querySelectorAll('ellipse')]
+    expect(start.getAttribute('class')).toContain('reading-dim')
+    for (const part of end) expect(part.getAttribute('class') ?? '').not.toContain('reading-dim')
+  })
+
+  it('makes the end\'s inner dot part of the end, so a click on its middle selects it', () => {
+    const map = activityMapElements(forkSvg(), { entities: forkContext.entities, connections: forkContext.connections })
+    expect(map.nodes.get(forkId('done'))?.map((element) => element.getAttribute('rx'))).toEqual(['11', '6'])
+  })
+})

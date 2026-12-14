@@ -62,6 +62,54 @@ const merging = ownedDiagram({
   },
 })
 
+// A decision in a lane of its own, its arms in others, no merge flow stated: the self-model's promotion activity.
+const LANED = { a1: 'author', a2: 'backend', a3: 'verifier', d1: 'verifier', a4: 'backend', a5: 'author', a6: 'backend' }
+const laned = ownedDiagram({
+  diagram_type: 'activity',
+  name: 'Reading an activity across lanes',
+  diagram_entities: {
+    swimlane: [{ id: 'author', label: 'Author' }, { id: 'backend', label: 'Backend' }, { id: 'verifier', label: 'Verifier' }],
+    action: [
+      { id: 'a1', label: 'Select work' }, { id: 'a2', label: 'Resolve conflicts' }, { id: 'a3', label: 'Check schemata' },
+      { id: 'a4', label: 'Promote work' }, { id: 'a5', label: 'Submit for review' }, { id: 'a6', label: 'Block promotion' },
+    ],
+    decision: [{ id: 'd1', condition: 'Schemata agree?', then_label: 'yes', else_label: 'no' }],
+    _connections: [
+      ...Object.entries(LANED).map(([step, lane]) => ({ id: `in-${step}`, conn_type: 'step-in-lane', source: step, target: lane })),
+      { id: 'f1', conn_type: 'step-flow', source: 'a1', target: 'a2' },
+      { id: 'f2', conn_type: 'step-flow', source: 'a2', target: 'a3' },
+      { id: 'f3', conn_type: 'step-flow', source: 'a3', target: 'd1' },
+      { id: 't1', conn_type: 'step-then', source: 'd1', target: 'a4' },
+      { id: 'f4', conn_type: 'step-flow', source: 'a4', target: 'a5' },
+      { id: 'e1', conn_type: 'step-else', source: 'd1', target: 'a6' },
+    ],
+  },
+})
+
+// A fork whose arms join before the step it flows on to, and an end of its own.
+const forked = ownedDiagram({
+  diagram_type: 'activity',
+  name: 'Reading an activity through a fork',
+  diagram_entities: {
+    swimlane: [{ id: 'shop', label: 'Shop' }],
+    action: [
+      { id: 'take', label: 'Take order' }, { id: 'pack', label: 'Pack parcel' }, { id: 'bill', label: 'Send bill' },
+      { id: 'ship', label: 'Ship parcel' },
+    ],
+    fork: [{ id: 'split' }],
+    end: [{ id: 'done' }],
+    _connections: [
+      ...['take', 'split', 'pack', 'bill', 'ship', 'done'].map((step) =>
+        ({ id: `in-${step}`, conn_type: 'step-in-lane', source: step, target: 'shop' })),
+      { id: 'f1', conn_type: 'step-flow', source: 'take', target: 'split' },
+      { id: 'b1', conn_type: 'step-fork-branch', source: 'split', target: 'pack' },
+      { id: 'b2', conn_type: 'step-fork-branch', source: 'split', target: 'bill' },
+      { id: 'm1', conn_type: 'step-flow', source: 'split', target: 'ship' },
+      { id: 'f2', conn_type: 'step-flow', source: 'ship', target: 'done' },
+    ],
+  },
+})
+
 const open = async (page: Page, id: string) => {
   await page.goto(`/diagrams/${encodeURIComponent(id)}`)
   await expect(page.locator('.svg-wrap svg')).toBeVisible({ timeout: 30_000 })
@@ -167,50 +215,80 @@ test('past a merge, an activity reaches the steps whose lines run into it, on th
 })
 
 /**
- * Where a line the reading leaves at full strength ends in shapes it dimmed, each as "x,y": an arrow that leads
- * nowhere. A shape is a step's box or diamond; an end lying in none (a merge diamond, a bar) is not asked about.
+ * What a reading of the picture gets wrong, each as "what: x,y". A line the reading leaves at full strength that
+ * ends in shapes it dimmed is an arrow leading nowhere. A step it shows, other than the one selected, that no
+ * full-strength line reaches stands apart from the reach that found it. And the shapes no step owns — PlantUML's
+ * start and stop circles, its merge diamonds and join bars — stand at full strength exactly where a full-strength
+ * line meets them: never lit beside faded lines, never faded under a lit one.
  */
-const linesIntoDimmed = (page: Page, picture: string): Promise<string[]> => page.locator(picture).first().evaluate((svg) => {
+const misreadings = (page: Page, picture: string): Promise<string[]> => page.locator(picture).first().evaluate((svg) => {
   const dimmed = (from: Element): boolean => {
     for (let at: Element | null = from; at && at !== svg; at = at.parentElement) if (at.classList.contains('reading-dim')) return true
     return false
   }
+  const selected = (shape: Element): boolean => shape.classList.contains('svg-selected')
+  type Box = { x: number, y: number, width: number, height: number }
+  const near = (end: { x: number, y: number }, box: Box): boolean =>
+    end.x >= box.x - 6 && end.x <= box.x + box.width + 6 && end.y >= box.y - 6 && end.y <= box.y + box.height + 6
+  const at = ({ x, y }: { x: number, y: number }) => `${Math.round(x)},${Math.round(y)}`
   const shapes = [...svg.querySelectorAll<SVGGraphicsElement>('rect, polygon, ellipse')]
-    .map((shape) => ({ shape, box: shape.getBBox() })).filter(({ box }) => box.width > 6 && box.height > 6)
-  const lines = [...svg.querySelectorAll<SVGLineElement>('line[style*="stroke-width:1"]')].filter((line) => !dimmed(line))
-  const ends = lines.flatMap((line) => [[line.x1, line.y1], [line.x2, line.y2]].map(([x, y]) => ({ x: x.baseVal.value, y: y.baseVal.value })))
-  return ends.filter((end) => {
-    const under = shapes.filter(({ box }) =>
-      end.x >= box.x - 6 && end.x <= box.x + box.width + 6 && end.y >= box.y - 6 && end.y <= box.y + box.height + 6)
-    return under.length > 0 && under.every(({ shape }) => dimmed(shape))
-  }).map((end) => `${Math.round(end.x)},${Math.round(end.y)}`)
+    .map((shape) => ({ shape, box: shape.getBBox() }))
+    .filter(({ shape, box }) => Math.max(box.width, box.height) > 6 && box.width > 0 && box.height > 0
+      && !(shape.getAttribute('style') ?? '').includes('stroke:none'))
+  const steps = shapes.filter(({ shape }) => shape.hasAttribute('data-reading-stop'))
+  const unowned = shapes.filter(({ shape }) => !shape.closest('[data-reading-stop], [data-entity-id]')
+    && (shape.tagName === 'ellipse' || (shape.getAttribute('style') ?? '').includes('stroke-width:0.5')
+      || Math.min(shape.getBBox().width, shape.getBBox().height) <= 8))
+  const ends = (lines: SVGLineElement[]) => lines.flatMap((line) => [[line.x1, line.y1], [line.x2, line.y2]]
+    .map(([x, y]) => ({ x: x.baseVal.value, y: y.baseVal.value })))
+  const all = [...svg.querySelectorAll<SVGLineElement>('line[style*="stroke-width:1"]')]
+  const lit = ends(all.filter((line) => !dimmed(line)))
+  const found: string[] = []
+  for (const end of lit) {
+    const under = [...steps, ...shapes].filter(({ box }) => near(end, box))
+    if (under.length > 0 && under.every(({ shape }) => dimmed(shape))) found.push(`lit line into faded: ${at(end)}`)
+  }
+  for (const { shape, box } of steps) {
+    if (!dimmed(shape) && !selected(shape) && !lit.some((end) => near(end, box))) found.push(`shown step with no lit line: ${at(box)}`)
+  }
+  for (const { shape, box } of unowned) {
+    const met = lit.some((end) => near(end, box))
+    if (met === dimmed(shape)) found.push(`${shape.tagName} ${met ? 'faded under a lit line' : 'lit beside faded lines'}: ${at(box)}`)
+  }
+  return found
 })
 
-/** Selects each of the picture's steps in turn and answers, by step, the lines that lead from it to nothing shown. */
-const arrowsToNowhere = async (page: Page, picture: string): Promise<string[]> => {
+/** Selects each of the picture's steps in turn and answers, by step, what its reading gets wrong. */
+const misreadSteps = async (page: Page, picture: string): Promise<string[]> => {
   const stops = page.locator(`${picture} [data-reading-stop]`)
   const found: string[] = []
   for (let index = 0; index < await stops.count(); index += 1) {
     const stop = stops.nth(index)
+    const label = await stop.getAttribute('aria-label') ?? ''
+    // A lane is followed by nothing: its reading fades every line, and so has none to get wrong.
+    if (label.includes(', swimlane,')) continue
     await stop.click({ force: true })
-    const name = (await stop.getAttribute('aria-label'))?.split(', ')[0] ?? `stop ${index}`
-    await expect(page.locator(`${picture} .reading-dim`).first()).toBeAttached()
-    for (const end of await linesIntoDimmed(page, picture)) found.push(`${name}: ${end}`)
+    const name = label.split(', ')[0] || `stop ${index}`
+    // A click at the middle of what draws a step selects it: an end's inner dot took the click and selected nothing.
+    await expect(page.locator(`${picture} .reading-dim`).first(), `${name} is read when clicked`).toBeAttached()
+    for (const wrong of await misreadings(page, picture)) found.push(`${name}: ${wrong}`)
   }
   return found
 }
 
-test('every line a reach leaves at full strength ends at a step it shows, on the page and in the file', async ({ page }, testInfo) => {
-  for (const diagram of [merging, activity]) {
+test('a reach lights the lines and shapes between the steps it shows, and only those, on the page and in the file', async ({ page }, testInfo) => {
+  for (const diagram of [forked, laned, merging, activity]) {
     await open(page, diagram.id())
-    // At one step either way, as the panel opens: a lit line into a faded step read as an arrow leading nowhere.
-    expect(await arrowsToNowhere(page, '.svg-wrap svg')).toEqual([])
+    // At one step either way, as the panel opens: a lit line into a faded step read as an arrow leading nowhere, a
+    // fork's arms ran into its join bar at full strength while their lines from the bar on stayed faded, and the
+    // start, the stop and every merge diamond stood at full strength whatever the reach.
+    expect.soft(await misreadSteps(page, '.svg-wrap svg'), diagram.id()).toEqual([])
     const answer = await page.request.get(`/api/diagrams/${encodeURIComponent(diagram.id())}/portable`)
     expect(answer.ok()).toBe(true)
     const path = testInfo.outputPath(`${diagram.id().split('.')[1]}.html`)
     writeFileSync(path, await answer.body())
     await page.goto(`file://${path}`)
-    expect(await arrowsToNowhere(page, '.pr-canvas svg')).toEqual([])
+    expect.soft(await misreadSteps(page, '.pr-canvas svg'), path).toEqual([])
   }
 })
 

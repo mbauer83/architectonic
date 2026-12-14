@@ -63,11 +63,15 @@ const bands = (svg: Element, headers: readonly PicturePlace[]): PicturePlace[] =
   })
 }
 
+/** Every bar the picture draws: a fork's own, and the join its arms run into, which no node names. */
+export const barsIn = (svg: Element): Element[] =>
+  [...svg.querySelectorAll('rect')].filter((rect) => rect.getAttribute('fill') === '#555555')
+
 /** Where an unlabelled node (a fork's bar, an end's circle) is drawn: the first unclaimed shape below what flows in. */
 const unlabelled = (
   svg: Element, content: StructureContent, placed: ReadonlyMap<string, PictureBox>,
 ): PicturePlace[] => {
-  const bars = [...svg.querySelectorAll('rect')].filter((rect) => rect.getAttribute('fill') === '#555555')
+  const bars = barsIn(svg)
   const circles = [...svg.querySelectorAll('ellipse')].filter((one) => num(one, 'rx') === 11)
   const claimed = new Set<Element>()
   return content.nodes.filter((node) => node.kind === 'fork' || node.kind === 'end').flatMap((node) => {
