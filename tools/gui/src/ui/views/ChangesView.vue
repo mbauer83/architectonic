@@ -22,17 +22,8 @@ import EnterpriseBranchPanel from '../components/EnterpriseBranchPanel.vue'
 import { useGitCredentialRetry } from '../composables/useGitCredentialPrompt'
 import type { ChangeSummary } from '../../domain/schemas/changes'
 import {
-  canBeRebased,
-  changeSubjectRoute,
-  changedFieldsLabel,
-  conditionExplanation,
-  divergenceKey,
-  isLive,
-  isLongValue,
-  rebaseOutcomeMessage,
-  stateExplanation,
-  submitLabel,
-  submittableIds,
+  canBeRebased, changeSubjectRoute, changedFieldsLabel, conditionExplanation, divergenceKey, isLive, isLongValue,
+  rebaseOutcomeMessage, stateExplanation, submitLabel, submittableIds,
 } from './ChangesView.helpers'
 
 const svc = inject(modelServiceKey)!

@@ -18,7 +18,8 @@ import { ACCOUNT_ADDRESSES } from './router/accountAddresses'
 import { reduceCluster, saveModeFor, type ClusterAction, type SaveMode } from './components/SyncStatusCluster.helpers'
 
 const svc = inject(modelServiceKey)!
-/** A page whose route declares it a work area — tables beside a canvas — takes the window's width, not the reading column's. */
+/** A page whose route declares it a work area — tables beside a canvas — takes the window's width, not the reading
+ *  column's. */
 const route = useRoute()
 const saveDialogMode = ref<SaveMode | null>(null)
 

@@ -73,7 +73,9 @@ const verbs = computed<ClusterAction[]>(() => workflow.model.value.actions.filte
   margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px;
   background: var(--surface);
 }
-.branch-panel__title { margin: 0 0 6px; font-size: 14px; font-weight: 600; display: flex; gap: 10px; align-items: baseline; }
+.branch-panel__title {
+  margin: 0 0 6px; font-size: 14px; font-weight: 600; display: flex; gap: 10px; align-items: baseline;
+}
 .branch-panel__state { font-size: 12px; font-weight: 600; color: var(--muted); }
 .branch-panel__text { margin: 0 0 10px; font-size: 13px; color: var(--text-2); }
 .branch-panel__actions { display: flex; gap: 8px; flex-wrap: wrap; }

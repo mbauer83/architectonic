@@ -31,7 +31,8 @@ export const DRAWN_HERE = 'Drawn here'
 export const NOTHING_REACHED = 'Nothing within this reach.'
 
 /** How many a selection reaches each way, as the list's heading counts them. */
-export const reachedCount = (incoming: number, outgoing: number): string => `${incoming} incoming · ${outgoing} outgoing`
+export const reachedCount = (incoming: number, outgoing: number): string =>
+  `${incoming} incoming · ${outgoing} outgoing`
 
 /** The zoom cluster's buttons: the glyph each shows, and the name and tooltip it is given. */
 export const ZOOM_WORDS = {

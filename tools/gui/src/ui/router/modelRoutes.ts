@@ -47,8 +47,16 @@ export const modelRoutes: RouteRecordRaw[] = [
   { path: ROUTE_TEMPLATES.reviewList, component: () => import('../views/ReviewsView.vue') },
   { path: ROUTE_TEMPLATES.reviewDetail, component: () => import('../views/ReviewView.vue') },
   { path: ROUTE_TEMPLATES.candidateList, component: () => import('../views/CandidateArchitecturesView.vue') },
-  { path: ROUTE_TEMPLATES.candidateCompare, component: () => import('../views/CandidateComparisonView.vue'), meta: WORK_AREA },
-  { path: ROUTE_TEMPLATES.candidateDetail, component: () => import('../views/CandidateArchitectureView.vue'), meta: WORK_AREA },
+  {
+    path: ROUTE_TEMPLATES.candidateCompare,
+    component: () => import('../views/CandidateComparisonView.vue'),
+    meta: WORK_AREA,
+  },
+  {
+    path: ROUTE_TEMPLATES.candidateDetail,
+    component: () => import('../views/CandidateArchitectureView.vue'),
+    meta: WORK_AREA,
+  },
   { path: ROUTE_TEMPLATES.documentList, component: () => import('../views/DocumentsView.vue') },
   { path: ROUTE_TEMPLATES.documentCreate, component: () => import('../views/DocumentCreateView.vue') },
   {
@@ -57,7 +65,11 @@ export const modelRoutes: RouteRecordRaw[] = [
     props: () => ({ axis: 'document-collection' }),
   },
   { path: ROUTE_TEMPLATES.documentDetail, component: () => import('../views/DocumentDetailView.vue') },
-  { path: ROUTE_TEMPLATES.stressAnalysisWorkspace, component: () => import('../views/StressWorkspaceView.vue'), meta: WORK_AREA },
+  {
+    path: ROUTE_TEMPLATES.stressAnalysisWorkspace,
+    component: () => import('../views/StressWorkspaceView.vue'),
+    meta: WORK_AREA,
+  },
   { path: ROUTE_TEMPLATES.stressAnalysisStart, component: () => import('../views/StressStartView.vue') },
   { path: '/search', component: SearchView },
   { path: ROUTE_TEMPLATES.diagramList, component: DiagramsView },

@@ -204,15 +204,18 @@ function mapActivityFlows(svg: SVGSVGElement, context: DiagramMapContext,
     const source = ids.get(connection.source_alias ?? '')
     const target = ids.get(connection.target_alias ?? '')
     if (!source || !target || !('conn_type' in connection) || typeof connection.conn_type !== 'string') return []
-    return [{ artifact_id: connection.artifact_id, conn_type: connection.conn_type, source, target, of: connection.artifact_id }]
+    return [{
+      artifact_id: connection.artifact_id, conn_type: connection.conn_type, source, target, of: connection.artifact_id,
+    }]
   })
   const kinds = new Map(context.entities.map((entity) => [entity.artifact_id, entity.artifact_type]))
   // The picture's places are read from the flows as stated; its lines are matched to the flows as drawn.
   const placed = stated.map(({ artifact_id, conn_type, source, target }) =>
     ({ id: artifact_id, connection: conn_type, source, target }))
   // Each drawn flow keeps the stated one it is drawn for (`of`): a merge edge's, from every arm's end.
-  const links = drawnActivityFlows(stated, (id) => kinds.get(id)).map(({ artifact_id, conn_type, source, target, of }) =>
-    ({ id: artifact_id, connection: conn_type, source, target, of }))
+  const links = drawnActivityFlows(stated, (id) => kinds.get(id))
+    .map(({ artifact_id, conn_type, source, target, of }) =>
+      ({ id: artifact_id, connection: conn_type, source, target, of }))
   const entities = context.entities.map((entity) =>
     ({ id: entity.artifact_id, kind: entity.artifact_type,
       fields: { entity_id: entity.display_alias || entity.artifact_id } }))

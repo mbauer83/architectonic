@@ -150,7 +150,9 @@ const closeMenu = () => {
           :title="reviewStanding.missing.remedy"
         >
           Reviews
-          <span class="cluster__menu-reason">{{ reviewStanding.missing.message }} {{ reviewStanding.missing.remedy }}</span>
+          <span class="cluster__menu-reason">
+            {{ reviewStanding.missing.message }} {{ reviewStanding.missing.remedy }}
+          </span>
         </div>
         <a
           v-if="enterprise?.review_url"

@@ -7,8 +7,8 @@ import type { RepoError } from '../../ports/ModelRepository'
 import { useQuery } from '../composables/useQuery'
 import { renderMatrixMarkdown } from '../lib/matrixMarkdown'
 import {
-  arrangedOnTheArrangingCanvas, buildDrilldownByEntityId, byDomainTypeAndName, c4NavigationOf, diagramNeedsSvg,
-  editRouteFor, editsOnCanvas, isADifferentDiagram, matrixHtmlOf, offersAutomaticLayout, viewportHint, ARRANGING_CREATES,
+  ARRANGING_CREATES, arrangedOnTheArrangingCanvas, buildDrilldownByEntityId, byDomainTypeAndName, c4NavigationOf,
+  diagramNeedsSvg, editRouteFor, editsOnCanvas, isADifferentDiagram, matrixHtmlOf, offersAutomaticLayout, viewportHint,
 } from './DiagramDetailView.helpers'
 import { membershipOf } from '../../domain/layout/diagramMembership'
 import DrilldownMenu from '../components/DrilldownMenu.vue'

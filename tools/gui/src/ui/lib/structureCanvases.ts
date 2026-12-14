@@ -18,6 +18,7 @@ import type { PartCommand } from '../../ports/diagramWriteBodies'
 import type { DiagramDrawnLine, DiagramPartFinding } from '../../domain/schemas/diagramParts'
 import type { DiagramStructure } from '../../domain/schemas/diagramStructure'
 import type { StructureContent } from '../../domain/structureOffers'
+import type { CreateWays } from './canvasCreateHint'
 
 /** Where on the picture a menu is asked for: the node under the pointer, the insertion point, both, or neither. */
 export interface CanvasWhere {
@@ -200,3 +201,7 @@ export const registerStructureCanvas = (diagramType: string, canvas: StructureCa
 /** A type's canvas, or null where it registered none. */
 export const structureCanvasFor = (diagramType: string | null | undefined): StructureCanvas | null =>
   (diagramType ? canvases.get(diagramType) : undefined) ?? null
+
+/** Every structure canvas creates by the same openers (CC-B5): right-click, the keys at the selection, the hover
+ *  "+", and the Shapes panel. */
+export const STRUCTURE_CREATES: CreateWays = { keys: ['N', 'Shift+F10'], plus: true, shapes: true }

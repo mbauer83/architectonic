@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import type { PictureContext } from '../../domain'
 import { canvasMembers } from '../../domain/layout/canvasComposition'
 import { modelServiceKey, toastKey } from '../keys'
@@ -30,6 +30,7 @@ import CanvasNestTarget from './CanvasNestTarget.vue'
 import { useDiagramTypeCapabilities } from '../composables/useDiagramTypeCapabilities'
 import { isOnALine } from './lineMenuPlace'
 import { useCanvasEditorKeys } from '../composables/useCanvasEditorKeys'
+import { useViewportPaperMenu } from '../composables/useViewportPaperMenu'
 import { isGroupingBox } from '../../domain/layout/canvasBoxes'
 import CanvasBoxMenu from './CanvasBoxMenu.vue'
 import CanvasLabelForm from './CanvasLabelForm.vue'
@@ -149,22 +150,7 @@ function menu(event: MouseEvent) {
   const inContainer = box?.alias === source.value && (event.target as Element).classList.contains('lab-body')
   mode.value = onSelection ? 'selection' : selected.value && !inContainer ? 'element' : 'create'
 }
-/*
- * The paper is as large as the drawing, and the viewport it is shown in is larger: an empty or small picture leaves
- * most of the canvas outside it. A right-click on that open paper is a right-click on the picture's paper, so the
- * viewport hands it to the menu here — never one on the viewport's own controls, which are elements of their own.
- */
-const viewportPaper = (event: MouseEvent) => {
-  const viewport = event.currentTarget as HTMLElement
-  const target = event.target as Element
-  if (target === viewport || (target.parentElement === viewport && target.contains(host.value))) menu(event)
-}
-let viewport: HTMLElement | null = null
-onMounted(() => {
-  viewport = host.value?.closest<HTMLElement>('.viewport-host') ?? null
-  viewport?.addEventListener('contextmenu', viewportPaper)
-})
-onBeforeUnmount(() => viewport?.removeEventListener('contextmenu', viewportPaper))
+useViewportPaperMenu(host, menu)
 // A line's menu belongs to the line it was opened on: another line picked, or none, closes it.
 watch(() => props.line, () => { if (mode.value === 'line') close() })
 /** The relation whose label is typed in place (02·5); null while none is. */
