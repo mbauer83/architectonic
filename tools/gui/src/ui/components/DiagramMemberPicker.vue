@@ -198,7 +198,12 @@ const choose = (row: Discovered<EntityDisplayInfo>) => {
 </template>
 
 <style scoped>
-.member-picker { display: grid; gap: .35rem; max-height: 24rem; overflow: auto; padding: .75rem; }
+/* Capped in a page's flow; a panel of bounded height lifts the cap and the picker takes the height it is left
+   (`--panel-list-cap`, `styles/shared.css`). */
+.member-picker {
+  display: grid; align-content: start; gap: .35rem; max-height: var(--panel-list-cap, 24rem); overflow: auto;
+  padding: .75rem; flex: 1 1 auto; min-height: 0;
+}
 .mp-search { width: 100%; box-sizing: border-box; }
 h4 {
   margin: .4rem 0 0; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;

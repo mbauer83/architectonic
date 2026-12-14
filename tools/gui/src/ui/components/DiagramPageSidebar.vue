@@ -2,7 +2,8 @@
 /**
  * The diagram page's panel beside the canvas: the entity list with its find field, the selection's
  * detail, and above them what the mode leads with — the reader's panel in view mode, the picker of
- * what to add in edit mode. Docked over the canvas in fullscreen (`FullscreenDock`).
+ * what to add in edit mode. Docked over the canvas in fullscreen (`FullscreenDock`): there in view mode once
+ * something is selected, and in edit mode while the edit panel is open, as it is beside the canvas.
  *
  * Choosing an element in the list *finds* it in view mode — selects it and moves the window to it
  * (owner, Q21); in edit mode the list only selects, since the canvas's own selection is the shapes.
@@ -52,7 +53,7 @@ const choose = (id: string) => {
   <FullscreenDock
     :fullscreen-host="fullscreenHost"
     :is-fullscreen="isFullscreen"
-    :revealed="selection.hasSelection.value"
+    :revealed="editing ? edit.panel.open.value : selection.hasSelection.value"
   >
     <DiagramEntitySidebar
       :list-folded="reader.reading.value"

@@ -234,7 +234,7 @@ onMounted(openCanvas)
       </div>
       <aside
         v-if="panelOpen && context"
-        class="sketch-panel card"
+        class="sketch-panel card bounded-panel"
         aria-label="Add from model"
       >
         <CandidateSeed
@@ -280,10 +280,10 @@ onMounted(openCanvas)
   position: relative; overflow: hidden; background: var(--paper); border: 1px solid var(--accent);
   box-shadow: inset 0 2px 0 var(--accent); border-radius: 8px; height: 100%;
 }
-/* The panel floats over the canvas's right edge, so the picture keeps the pane's whole width. */
+/* The panel floats over the canvas's right edge, below its controls, so the picture keeps the pane's whole width. */
 .sketch-body { position: relative; flex: 1; min-height: 240px; }
 .sketch-panel {
-  position: absolute; top: 8px; right: 8px; bottom: 8px; width: min(280px, 45%); overflow: auto; z-index: 2;
+  position: absolute; top: 44px; right: 8px; bottom: 8px; width: min(280px, 45%); overflow: auto; z-index: 2;
   box-shadow: 0 4px 14px rgb(0 0 0 / 14%);
 }
 .svg-wrap :deep(svg) { display: block; max-width: none; }
