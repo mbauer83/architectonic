@@ -8,7 +8,6 @@
  * trusted: a part that is not the shape it should be is left out, and nothing in it is ever written as
  * markup (`readerPanel` writes text).
  */
-import type { ReadingRelation } from '../domain/diagramReading'
 import type { ReadingOffer } from '../domain/schemas/diagram-types'
 import { type DiagramMapContext, resolveElementMap } from '../ui/lib/diagramViewerExtensions'
 import { type PictureReading, type PictureReadingSource, pictureReadingOf } from '../ui/lib/pictureReadings'
@@ -103,10 +102,6 @@ export const portableReadingFrom = (json: string): PortableReading => {
 export const flowOfferedBy = (reading: PortableReading, reducedMotion: boolean): boolean =>
   !reducedMotion && reading.reading?.flow === true
 
-/** The relations the reach walks: the ones the picture draws, each with whether its type has a direction. */
-export const readingRelations = (reading: PortableReading): ReadingRelation[] =>
-  reading.relations.map(({ artifact_id, source, target, directed }) => ({ id: artifact_id, source, target, directed }))
-
 /** What the picture's element map is resolved from: the same context the diagram page resolves it from. */
 export const mapContextOf = (reading: PortableReading): DiagramMapContext => ({
   entities: reading.elements,
@@ -115,7 +110,7 @@ export const mapContextOf = (reading: PortableReading): DiagramMapContext => ({
 })
 
 /** What the page's reading of a picture is made from, as the file states it. */
-const pictureSourceOf = (reading: PortableReading): PictureReadingSource => ({
+export const pictureSourceOf = (reading: PortableReading): PictureReadingSource => ({
   entities: reading.elements,
   connections: reading.relations,
   diagramEntities: { ...reading.diagram_entities },
@@ -127,18 +122,16 @@ const NOTHING_TO_FOLLOW: PictureReading = { relations: [], ends: new Set() }
 /**
  * Match the file's picture and data before walking its relations: the element map is read as the diagram's type
  * declares it (`resolveElementMap`), and what a reach walks as the diagram page reads it (`pictureReadingOf`),
- * by the reading the type offers — unless the type declares how its portable picture is read instead
+ * by the reading the type offers — narrowed where the type declares which of those its portable picture draws
  * (`declaredPortableRelations`). Nothing is walked where the type offers no reading.
  */
 export const readPortablePicture = (svg: SVGSVGElement, reading: PortableReading) => {
   registerPortableTypes()
   const context = mapContextOf(reading)
   const found = resolveElementMap(reading.diagram_type, svg, context)
-  const declared = declaredPortableRelations(reading.diagram_type, readingRelations(reading), context, found)
   const read = reading.reading === null
     ? NOTHING_TO_FOLLOW
-    : declared !== null
-      ? { relations: declared, ends: NOTHING_TO_FOLLOW.ends }
-      : pictureReadingOf(reading.diagram_type, pictureSourceOf(reading), reading.reading)
-  return { ...found, relations: read.relations, ends: read.ends }
+    : pictureReadingOf(reading.diagram_type, pictureSourceOf(reading), reading.reading)
+  const relations = declaredPortableRelations(reading.diagram_type, read.relations, context, found) ?? read.relations
+  return { ...found, relations, ends: read.ends }
 }

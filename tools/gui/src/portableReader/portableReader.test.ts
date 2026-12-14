@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { mapContextOf, portableReadingFrom, readingRelations } from './portableReading'
+import { pictureReadingOf } from '../ui/lib/pictureReadings'
+import { mapContextOf, pictureSourceOf, portableReadingFrom } from './portableReading'
 
 /**
  * The reader a portable file carries (B101). It runs where no sanitiser and no served policy reaches, so
@@ -37,7 +38,8 @@ describe('reading a portable file', () => {
   })
 
   it('walks each drawn relation in its model direction, or both ways without one', () => {
-    expect(readingRelations(portableReadingFrom(data))).toEqual([
+    const reading = portableReadingFrom(data)
+    expect(pictureReadingOf(reading.diagram_type, pictureSourceOf(reading), reading.reading).relations).toEqual([
       { id: 'C1', source: 'APP@1.a', target: 'APP@1.b', directed: true },
       { id: 'C2', source: 'APP@1.a', target: 'APP@1.b', directed: false },
     ])

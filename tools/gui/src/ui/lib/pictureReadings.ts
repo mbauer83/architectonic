@@ -37,7 +37,8 @@ export interface PictureReading {
   readonly ends: ReadonlySet<string>
 }
 
-export type ReadPicture = (source: PictureReadingSource) => PictureReading
+/** How a type reads its pictures, given what the diagram states and the reading its type offers. */
+export type ReadPicture = (source: PictureReadingSource, offer: ReadingOffer | null | undefined) => PictureReading
 
 const readings = new Map<string, ReadPicture>()
 
@@ -49,7 +50,7 @@ export const registerPictureReading = (diagramType: string, read: ReadPicture): 
 const NO_ENDS: ReadonlySet<string> = new Set()
 
 /** The relations the diagram states, each with whether its type has a direction — those *follows* names, or all. */
-const statedRelations = (source: PictureReadingSource, follows: readonly string[] | null): PictureReading => ({
+export const statedRelations = (source: PictureReadingSource, follows: readonly string[] | null): PictureReading => ({
   relations: source.connections
     .filter((connection) => follows === null || follows.includes(connection.conn_type))
     .map((connection) => ({
@@ -64,5 +65,5 @@ export const pictureReadingOf = (
   diagramType: string | null | undefined, source: PictureReadingSource, offer: ReadingOffer | null | undefined,
 ): PictureReading => {
   const own = diagramType ? readings.get(diagramType) : undefined
-  return own ? own(source) : statedRelations(source, offer?.follows ?? null)
+  return own ? own(source, offer) : statedRelations(source, offer?.follows ?? null)
 }

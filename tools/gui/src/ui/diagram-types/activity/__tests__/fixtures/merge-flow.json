@@ -1,0 +1,136 @@
+{
+ "entities": [
+  {
+   "artifact_id": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#decision/stock",
+   "artifact_type": "decision",
+   "display_alias": "stock",
+   "name": "In stock?"
+  },
+  {
+   "artifact_id": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#action/pack",
+   "artifact_type": "action",
+   "display_alias": "pack",
+   "name": "Pack parcel"
+  },
+  {
+   "artifact_id": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#action/receive",
+   "artifact_type": "action",
+   "display_alias": "receive",
+   "name": "Receive order"
+  },
+  {
+   "artifact_id": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#action/refuse",
+   "artifact_type": "action",
+   "display_alias": "refuse",
+   "name": "Refuse order"
+  },
+  {
+   "artifact_id": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#action/ship",
+   "artifact_type": "action",
+   "display_alias": "ship",
+   "name": "Ship parcel"
+  },
+  {
+   "artifact_id": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#swimlane/shop",
+   "artifact_type": "swimlane",
+   "display_alias": "shop",
+   "name": "Shop"
+  },
+  {
+   "artifact_id": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#action/wrap",
+   "artifact_type": "action",
+   "display_alias": "wrap",
+   "name": "Wrap gift"
+  }
+ ],
+ "connections": [
+  {
+   "artifact_id": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#conn/e1",
+   "source": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#decision/stock",
+   "target": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#action/refuse",
+   "source_alias": "stock",
+   "target_alias": "refuse",
+   "conn_type": "step-else"
+  },
+  {
+   "artifact_id": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#conn/f1",
+   "source": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#action/receive",
+   "target": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#decision/stock",
+   "source_alias": "receive",
+   "target_alias": "stock",
+   "conn_type": "step-flow"
+  },
+  {
+   "artifact_id": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#conn/f2",
+   "source": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#action/pack",
+   "target": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#action/wrap",
+   "source_alias": "pack",
+   "target_alias": "wrap",
+   "conn_type": "step-flow"
+  },
+  {
+   "artifact_id": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#conn/in-pack",
+   "source": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#action/pack",
+   "target": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#swimlane/shop",
+   "source_alias": "pack",
+   "target_alias": "shop",
+   "conn_type": "step-in-lane"
+  },
+  {
+   "artifact_id": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#conn/in-receive",
+   "source": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#action/receive",
+   "target": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#swimlane/shop",
+   "source_alias": "receive",
+   "target_alias": "shop",
+   "conn_type": "step-in-lane"
+  },
+  {
+   "artifact_id": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#conn/in-refuse",
+   "source": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#action/refuse",
+   "target": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#swimlane/shop",
+   "source_alias": "refuse",
+   "target_alias": "shop",
+   "conn_type": "step-in-lane"
+  },
+  {
+   "artifact_id": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#conn/in-ship",
+   "source": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#action/ship",
+   "target": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#swimlane/shop",
+   "source_alias": "ship",
+   "target_alias": "shop",
+   "conn_type": "step-in-lane"
+  },
+  {
+   "artifact_id": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#conn/in-stock",
+   "source": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#decision/stock",
+   "target": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#swimlane/shop",
+   "source_alias": "stock",
+   "target_alias": "shop",
+   "conn_type": "step-in-lane"
+  },
+  {
+   "artifact_id": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#conn/in-wrap",
+   "source": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#action/wrap",
+   "target": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#swimlane/shop",
+   "source_alias": "wrap",
+   "target_alias": "shop",
+   "conn_type": "step-in-lane"
+  },
+  {
+   "artifact_id": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#conn/m1",
+   "source": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#decision/stock",
+   "target": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#action/ship",
+   "source_alias": "stock",
+   "target_alias": "ship",
+   "conn_type": "step-flow"
+  },
+  {
+   "artifact_id": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#conn/t1",
+   "source": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#decision/stock",
+   "target": "ACT@1797226944.Ta8j6Ii.reading-past-a-merge#action/pack",
+   "source_alias": "stock",
+   "target_alias": "pack",
+   "conn_type": "step-then"
+  }
+ ]
+}

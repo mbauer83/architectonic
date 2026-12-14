@@ -5,10 +5,11 @@
  * The reader's counterpart of `ui/diagram-types/index.ts`. It registers from the types' own modules and not
  * through their `register()`, which brings each type's editor with it: the file carries one script, without Vue.
  *
- * A sequence is read by the diagram page's own reading (`sequenceReading`): the file carries the placements
- * and the activation fields it follows. An activity and a data-type picture walk only the relations drawn as
- * lines of their own.
+ * A sequence and an activity are read by the diagram page's own readings (`sequenceReading`,
+ * `activityReading`): the file carries the placements, activation fields and flows they follow. An activity and
+ * a data-type picture walk only the relations drawn as lines of their own.
  */
+import { registerActivityReading } from '../ui/diagram-types/activity/activityDrawnFlows'
 import { registerActivityElementMap } from '../ui/diagram-types/activity/activityElementMapping'
 import { registerC4ElementMaps } from '../ui/diagram-types/c4/c4ElementMapping'
 import { registerDatatypeElementMap } from '../ui/diagram-types/datatype/datatypePicture'
@@ -21,6 +22,7 @@ export const registerPortableTypes = (): void => {
   registerSequenceElementMap()
   registerSequenceReading()
   registerActivityElementMap()
+  registerActivityReading()
   registerDatatypeElementMap()
   registerPortableRelations('activity', drawnAsLines)
   registerPortableRelations('datatype', drawnAsLines)

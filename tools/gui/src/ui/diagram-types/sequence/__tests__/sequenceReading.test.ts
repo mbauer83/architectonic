@@ -27,7 +27,7 @@ const SOURCE: PictureReadingSource = {
 }
 
 const reached = (from: string, reach: Reach) => {
-  const read = sequenceReading(SOURCE)
+  const read = sequenceReading(SOURCE, null)
   const result = reachOf([id(from)], read.relations, reach, read.ends)
   const local = (ids: readonly string[]) => ids.map((one) => one.split('#')[1])
   return { incoming: local(result.incoming), outgoing: local(result.outgoing) }

@@ -10,6 +10,7 @@
  *
  * On diagrams of its own.
  */
+import { writeFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { writeToBroadcast } from './fixtures/sequenceWriteToBroadcast'
 import { ownedDiagram } from './ownedDiagram'
@@ -34,6 +35,29 @@ const activity = ownedDiagram({
       { id: 'f2', conn_type: 'step-then', source: 'stock', target: 'pack' },
       { id: 'f3', conn_type: 'step-else', source: 'stock', target: 'refuse' },
       { id: 'f4', conn_type: 'step-flow', source: 'pack', target: 'invoice' },
+    ],
+  },
+})
+
+// "In stock?" merges into "Ship parcel" by its own flow: PlantUML draws the lines into it from the arms' ends.
+const MERGE_STEPS = ['receive', 'stock', 'pack', 'wrap', 'refuse', 'ship']
+const merging = ownedDiagram({
+  diagram_type: 'activity',
+  name: 'Reading an activity past a merge',
+  diagram_entities: {
+    swimlane: [{ id: 'shop', label: 'Shop' }],
+    action: [
+      { id: 'receive', label: 'Receive order' }, { id: 'pack', label: 'Pack parcel' }, { id: 'wrap', label: 'Wrap gift' },
+      { id: 'refuse', label: 'Refuse order' }, { id: 'ship', label: 'Ship parcel' },
+    ],
+    decision: [{ id: 'stock', condition: 'In stock?', then_label: 'yes', else_label: 'no' }],
+    _connections: [
+      ...MERGE_STEPS.map((step) => ({ id: `in-${step}`, conn_type: 'step-in-lane', source: step, target: 'shop' })),
+      { id: 'f1', conn_type: 'step-flow', source: 'receive', target: 'stock' },
+      { id: 't1', conn_type: 'step-then', source: 'stock', target: 'pack' },
+      { id: 'f2', conn_type: 'step-flow', source: 'pack', target: 'wrap' },
+      { id: 'e1', conn_type: 'step-else', source: 'stock', target: 'refuse' },
+      { id: 'm1', conn_type: 'step-flow', source: 'stock', target: 'ship' },
     ],
   },
 })
@@ -112,6 +136,34 @@ test('an activity is read along the flow from a step, never to its lane, with no
   await page.locator('.svg-wrap svg text', { hasText: 'Refuse' }).first().click()
   await expect(page.getByTestId('reader-subject')).toHaveText('Refuse order')
   await expect(drawn(page)).toContainText('1 incoming · 0 outgoing')
+})
+
+test('past a merge, an activity reaches the steps whose lines run into it, on the page and in its file', async ({ page }, testInfo) => {
+  await open(page, merging.id())
+  await page.locator('.svg-wrap svg text', { hasText: 'Ship' }).first().click()
+  await expect(page.getByTestId('reader-subject')).toHaveText('Ship parcel')
+  // Before, the one step reached was the decision above the merge, and the two lines into it led from dimmed steps.
+  await expect(drawn(page)).toContainText('2 incoming · 0 outgoing')
+  for (const step of ['Wrap gift', 'Refuse order']) await expect(reached(page, 'Incoming')).toContainText(step)
+  await expect(reached(page, 'Incoming')).not.toContainText('In stock?')
+  for (const step of ['Wrap', 'Refuse']) {
+    await expect(page.locator('.svg-wrap svg a', { hasText: step }).first()).not.toHaveClass(/reading-dim/)
+  }
+  // No stroke stands at full strength unless the reach crossed it.
+  await expect(page.locator('.svg-wrap svg line[style*="stroke-width:1"]:not(.reading-lit):not(.reading-dim)'))
+    .toHaveCount(0)
+  await shot(page, 'reading-activity-merge')
+
+  const answer = await page.request.get(`/api/diagrams/${encodeURIComponent(merging.id())}/portable`)
+  expect(answer.ok()).toBe(true)
+  const path = testInfo.outputPath('merge.html')
+  writeFileSync(path, await answer.body())
+  await page.goto(`file://${path}`)
+  await page.locator('[data-reading-stop][aria-label^="Ship parcel"]').first().click({ force: true })
+  const leadsHere = page.locator('#pr-panel .pr-list').first()
+  await expect(leadsHere).toContainText('(2)')
+  for (const step of ['Wrap gift', 'Refuse order']) await expect(leadsHere).toContainText(step)
+  await expect(page.locator('svg line[style*="stroke-width:1"]:not(.reading-lit):not(.reading-dim)')).toHaveCount(0)
 })
 
 test('where the type declares no reading, the panel is not offered and the note says so', async ({ page }) => {
