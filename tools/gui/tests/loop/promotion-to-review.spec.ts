@@ -114,9 +114,9 @@ test.describe.serial('from a promotion to a decided review', () => {
     await notice.getByTestId('take-back-confirm').click()
     await expect(notice.getByText('Taken back into this engagement:')).toBeVisible({ timeout: 60_000 })
     await shoot(page, '10-taken-back')
-    // The review is closed by the rejection: the next poll returns the enterprise checkout to main, and nothing
-    // is left on the working branch.
-    await expect(page.getByTestId('enterprise-branch-panel')).toHaveCount(0, { timeout: 120_000 })
+    // The review is closed by the rejection: the take-back returns the enterprise checkout to main itself, without
+    // waiting for the next poll, and nothing is left on the working branch.
+    await expect(page.getByTestId('enterprise-branch-panel')).toHaveCount(0, { timeout: 15_000 })
 
     await page.goto(`/entities/${encodeURIComponent(REJECTED.id)}`)
     await expect(page.getByRole('heading', { name: REJECTED.name })).toBeVisible()

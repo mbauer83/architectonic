@@ -110,7 +110,8 @@ def test_taking_back_leaves_the_engagement_as_it_was_before_the_promotion(
     assert owned_relations(engagement) == relations_before
     assert (engagement / _ENTITY).read_text(encoding="utf-8") == entity_before
     assert reference_to(engagement, PROMOTED) is None
-    assert taken.removed_from_enterprise_checkout and not (enterprise / _ENTITY).exists()
+    assert not taken.removed_from_enterprise_checkout, "the checkout left the rejected branch for main"
+    assert not (enterprise / _ENTITY).exists()
     assert collect_verification_errors(engagement, include_diagrams=True) == []
     assert collect_verification_errors(enterprise, include_diagrams=True) == []
 
@@ -251,3 +252,43 @@ def test_a_notice_stays_while_something_it_names_is_not_taken_back(relations_wor
     assert [one["artifact_id"] for one in done["skipped"]] == [LEFT_BEHIND_END]
     assert done["notice_dismissed"] is False
     assert _shown(client) == [notice.notice_id]
+
+
+def test_a_take_back_leaves_the_enterprise_checkout_clean_on_main(relations_workspace, tmp_path: Path) -> None:
+    """Owner walk 3: right after a take-back the branch panel said "Manual recovery needed" until the next poll.
+    The rejection had closed the review, and the take-back removed the artifact from the checkout while it still
+    stood on the rejected branch: a submitted branch with unsaved edits. The checkout leaves a review the
+    rejection closed first, as the poll leaves it, and nothing is then removed from a branch under review."""
+    from src.infrastructure.git import enterprise_sync_state
+    from src.infrastructure.git.git_repository_state import current_branch, has_uncommitted_changes
+
+    client, _engagement, enterprise, _repo = relations_workspace
+    notice = _promote_and_have_it_rejected(
+        relations_workspace, tmp_path, {DIRECTED: "downgrade", OTHER_DIRECTED: "leave_behind"},
+    )
+    submitted = enterprise_sync_state.load(enterprise)
+    assert submitted.is_pending() and current_branch(enterprise) == submitted.branch, "the poll has not run"
+
+    done = client.post(f"/api/change-notices/{notice.notice_id}/take-back", json={"dry_run": False}).json()
+
+    assert done["executed"], done
+    assert current_branch(enterprise) == "main"
+    assert not has_uncommitted_changes(enterprise), git(enterprise, "status", "--short")
+    assert enterprise_sync_state.load(enterprise).is_synced()
+    assert submitted.branch not in git(enterprise, "branch", "--list")
+    assert not (enterprise / _ENTITY).exists()
+
+
+def test_a_dry_run_says_nothing_is_removed_from_a_checkout_that_will_leave_the_branch(
+    relations_workspace, tmp_path: Path,
+) -> None:
+    """The dry run answers what the act does: the checkout returns to `main`, which never held the artifact."""
+    _client, _engagement, _enterprise, repo = relations_workspace
+    notice = _promote_and_have_it_rejected(
+        relations_workspace, tmp_path, {DIRECTED: "downgrade", OTHER_DIRECTED: "leave_behind"},
+    )
+
+    (asked,) = take_back_promotions(repo, notice, dry_run=True).taken_back
+    (done,) = take_back_promotions(repo, notice, dry_run=False).taken_back
+
+    assert asked.removed_from_enterprise_checkout is done.removed_from_enterprise_checkout is False

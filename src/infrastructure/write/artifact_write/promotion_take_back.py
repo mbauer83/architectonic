@@ -12,7 +12,10 @@ notice, or a withdrawn branch (`TakeBackSubject`) — in one act:
   returns;
 * every relation that names the reference names the artifact again (`retarget_outgoing_references`, the one
   reader of a relation's target);
-* the reference is removed, and the artifact leaves the enterprise checkout where that still holds it.
+* the reference is removed, and the artifact leaves the enterprise checkout where that still holds it. Where the
+  rejection closed the review the checkout was submitted from, the checkout first leaves that branch for `main`,
+  through the lifecycle the background poll leaves it by (`leave_a_review_the_rejection_closed`): a submitted
+  branch is no one's to edit, and an edit there left it dirty — "manual recovery" — until the poll came.
 
 A promotion of an entity the enterprise already held one like is taken back from the engagement's own history
 instead (`_take_back_matched`). Which promotions a notice's take-back concerns is `rejected_promotions`'s.
@@ -38,6 +41,10 @@ from src.domain.artifact_id import connection_id, stable_id
 from src.domain.ontology_representation.artifact_types import EntityRecord
 from src.domain.repository.connection_declaration import ConnectionDeclaration
 from src.infrastructure.artifact_index import notify_paths_changed, shared_artifact_index
+from src.infrastructure.git.enterprise_branch_lifecycle import (
+    a_rejection_closed_the_review,
+    leave_a_review_the_rejection_closed,
+)
 from src.infrastructure.git.git_history_reads import text_at
 from src.infrastructure.write.artifact_write._promote_file_ops import retarget_outgoing_references, rewrite_outgoing
 from src.infrastructure.write.artifact_write._take_back_matched import take_back_matched
@@ -146,6 +153,14 @@ def take_back_promotions(
     if engagement_root is None or enterprise_root is None:
         raise ValueError("Taking a promotion back needs an engagement and an enterprise repository.")
 
+    # A rejection that closed the review leaves the checkout on a branch no one edits any more: it leaves for
+    # `main` as the poll would, before the act, so nothing is removed from the rejected branch to leave it dirty.
+    # A dry run answers as if it had (`act.leaving_the_branch`), and leaves it where it is.
+    leaving_the_branch = a_rejection_closed_the_review(enterprise_root)
+    if leaving_the_branch and not dry_run:
+        leave_a_review_the_rejection_closed(enterprise_root)
+        leaving_the_branch = False
+
     # The act reads the engagement as it stands on disk, as every whole-tree act does, a file written beside the
     # product included; the reads that list and offer take-backs read the index as it is kept.
     shared_artifact_index(engagement_root).refresh()
@@ -167,6 +182,7 @@ def take_back_promotions(
             stable_id(one.artifact_id) for one in (*promotions.added, *promotions.matched)
         ),
         held=Held(engagement_root),
+        leaving_the_branch=leaving_the_branch,
     )
     try:
         for promotion in promotions.added:
@@ -277,7 +293,10 @@ def _restore_relations(
 
 def _leave_the_enterprise_checkout(promotion: RejectedPromotion, act: Act) -> bool:
     """Remove the artifact from the enterprise checkout where its working branch still holds it: the
-    engagement owns it again, and one artifact is not held on both tiers."""
+    engagement owns it again, and one artifact is not held on both tiers. Nothing where the checkout is leaving
+    the branch for `main`, which never held it."""
+    if act.leaving_the_branch:
+        return False
     paths = [promotion.enterprise_path]
     if promotion.change.key.kind == "entity":
         paths.append(relations_path(promotion.enterprise_path))

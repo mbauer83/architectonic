@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from src.infrastructure.git import enterprise_sync_state
+from src.infrastructure.git.enterprise_branch_lifecycle import leave_a_decided_branch, review_closed_by_rejection
 from src.infrastructure.git.fetch_attempts import FetchDeferred, Fetched, FetchFailed
 from src.infrastructure.git.git_repository_state import content_is_upstream
 from src.infrastructure.git.git_sync import (
@@ -330,20 +331,6 @@ async def ent_pending(
     await ent_switch_to_main(sync, root, state)
 
 
-def review_closed_by_rejection(root: Path, state: enterprise_sync_state.EnterpriseSyncState) -> bool:
-    """Whether the submitted branch's review was closed by a rejection of the tip this deployment submitted.
-
-    `main` then never carries the whole branch, so waiting for it (`promotion_merged`) waited for good: what was
-    accepted is on `main`, and what was rejected is the engagement's notice, taken back from the decided tip. A
-    rejection of an earlier tip says nothing about a resubmission."""
-    from src.infrastructure.enterprise_review.decision_records import rejected_at  # noqa: PLC0415
-    from src.infrastructure.enterprise_review.reviews import review_id_of  # noqa: PLC0415
-
-    if not state.branch or not state.branch_tip:
-        return False
-    return rejected_at(root, review_id_of(state.branch), state.branch_tip)
-
-
 async def promotion_merged(sync: GitSyncManager, root: Path) -> bool:
     """Merged means: origin/main already contains the branch's model/docs/diagram content."""
     return await asyncio.to_thread(content_is_upstream, root, "HEAD")
@@ -360,14 +347,7 @@ async def ent_switch_to_main(
     block_repo(root)
     await event_bus.publish({"type": "sync_enterprise_merging"}, repository=root)
     try:
-        rc, _, err = await sync._git(root, "checkout", "main", timeout=_PULL_TIMEOUT_S)
-        if rc == 0:
-            rc, _, err = await sync._ask_origin(root, "pull", "--ff-only", timeout=_PULL_TIMEOUT_S)
-        if rc != 0:
-            raise RuntimeError(err.strip() or "git error")
-        if state.branch:
-            await sync._git(root, "branch", "-D", state.branch)
-        enterprise_sync_state.clear_lifecycle(root)
+        await asyncio.to_thread(leave_a_decided_branch, root, state.branch, timeout=_PULL_TIMEOUT_S)
         unblock_repo(root)
         await event_bus.publish({"type": "sync_enterprise_merged"}, repository=root)
         await sync._notify_changed(root)

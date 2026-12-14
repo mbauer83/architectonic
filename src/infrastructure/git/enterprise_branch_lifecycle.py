@@ -14,7 +14,7 @@ from pathlib import Path
 
 from src.domain.clock import utc_now_iso
 from src.infrastructure.git import enterprise_sync_state
-from src.infrastructure.git._git_command import push_to_origin, run_repo_git
+from src.infrastructure.git._git_command import GIT_TIMEOUT, ask_origin, push_to_origin, run_repo_git
 from src.infrastructure.git.git_repository_state import (
     current_branch,
     current_commit,
@@ -315,6 +315,55 @@ def abandon_enterprise_branch(enterprise_root: Path) -> str | None:
     enterprise_sync_state.clear_lifecycle(enterprise_root)
     logger.info("Enterprise working branch abandoned: %s", branch)
     return branch
+
+
+def review_closed_by_rejection(enterprise_root: Path, state: enterprise_sync_state.EnterpriseSyncState) -> bool:
+    """Whether the submitted branch's review was closed by a rejection of the tip this deployment submitted.
+
+    `main` then never carries the whole branch, so waiting for it to (the poll's merge detection) waits for good:
+    what was accepted is on `main`, and what was rejected is the engagement's notice, taken back from the decided
+    tip. A rejection of an earlier tip says nothing about a resubmission."""
+    from src.infrastructure.enterprise_review.decision_records import rejected_at  # noqa: PLC0415
+    from src.infrastructure.enterprise_review.reviews import review_id_of  # noqa: PLC0415
+
+    if not state.branch or not state.branch_tip:
+        return False
+    return rejected_at(enterprise_root, review_id_of(state.branch), state.branch_tip)
+
+
+def leave_a_decided_branch(enterprise_root: Path, branch: str | None, *, timeout: float = GIT_TIMEOUT) -> None:
+    """Return the checkout to `main` from a submitted branch whose review is over — merged, or closed by a
+    rejection: checkout `main` → fast-forward it from origin → local branch absent → aggregate cleared. The
+    background poll leaves a decided branch through here, and so does an act that must not wait for the poll
+    (`leave_a_review_the_rejection_closed`). `RuntimeError` where git refuses the checkout or the pull; the
+    aggregate then still says `pending`, and the next poll tries again."""
+    rc, _, err = run_repo_git(enterprise_root, "checkout", "main", timeout=timeout)
+    if rc == 0:
+        rc, _, err = ask_origin(enterprise_root, "pull", "--ff-only", timeout=timeout)
+    if rc != 0:
+        raise RuntimeError(err or "git error")
+    if branch:
+        run_repo_git(enterprise_root, "branch", "-D", branch)
+    enterprise_sync_state.clear_lifecycle(enterprise_root)
+    logger.info("Enterprise checkout left decided branch %s for main", branch)
+
+
+def a_rejection_closed_the_review(enterprise_root: Path) -> bool:
+    """Whether the checkout stands on a submitted branch whose review a rejection closed: one it is due to
+    leave (`leave_a_review_the_rejection_closed`)."""
+    state = enterprise_sync_state.load(enterprise_root)
+    return state.is_pending() and review_closed_by_rejection(enterprise_root, state)
+
+
+def leave_a_review_the_rejection_closed(enterprise_root: Path, *, timeout: float = GIT_TIMEOUT) -> bool:
+    """Leave the submitted branch for `main` where a rejection closed its review, as the poll would at its next
+    turn; whether it did. For an act on the rejection's work — taking it back — which would otherwise edit a
+    branch that is no longer anyone's to edit, and leave it dirty until the poll came."""
+    state = enterprise_sync_state.load(enterprise_root)
+    if not (state.is_pending() and review_closed_by_rejection(enterprise_root, state)):
+        return False
+    leave_a_decided_branch(enterprise_root, state.branch, timeout=timeout)
+    return True
 
 
 # ---------------------------------------------------------------------------

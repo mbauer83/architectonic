@@ -17,7 +17,11 @@ from src.application.modeling.review_units import ChangeKey, DecidedChange, Deci
 from src.infrastructure.enterprise_review.decision_records import record_decision
 from src.infrastructure.enterprise_review.reviews import review_id_of
 from src.infrastructure.git import enterprise_sync_state
-from src.infrastructure.git.enterprise_branch_lifecycle import ensure_working_branch, push_enterprise_branch
+from src.infrastructure.git.enterprise_branch_lifecycle import (
+    ensure_working_branch,
+    leave_a_review_the_rejection_closed,
+    push_enterprise_branch,
+)
 from src.infrastructure.git.git_sync import GitSyncManager
 from src.infrastructure.git.git_sync_enterprise import sync_enterprise
 from src.infrastructure.git.git_work_commits import commit_enterprise_work
@@ -107,3 +111,27 @@ def test_recording_the_first_decision_leaves_no_branch_behind(tmp_path: Path) ->
     _decided(enterprise, state, "reject", state.branch_tip)
 
     assert git(enterprise, "branch", "--list", "arch-decisions-*").strip() == ""
+
+
+def test_an_act_leaves_a_review_the_rejection_closed_as_the_poll_does(tmp_path: Path) -> None:
+    """Taking the rejected work back does not wait for the poll: it leaves the branch through the same transition."""
+    enterprise, state = _submitted(tmp_path)
+    assert state.branch_tip is not None
+    _decided(enterprise, state, "reject", state.branch_tip)
+
+    assert leave_a_review_the_rejection_closed(enterprise) is True
+
+    assert enterprise_sync_state.load(enterprise).is_synced()
+    assert git(enterprise, "rev-parse", "--abbrev-ref", "HEAD").strip() == "main"
+    assert git(enterprise, "branch", "--list", state.branch or "").strip() == ""
+    assert leave_a_review_the_rejection_closed(enterprise) is False, "and a second time finds nothing to leave"
+
+
+def test_an_act_leaves_a_review_still_open_where_it_is(tmp_path: Path) -> None:
+    enterprise, state = _submitted(tmp_path)
+    _decided(enterprise, state, "reject", "f" * 40)
+
+    assert leave_a_review_the_rejection_closed(enterprise) is False
+
+    assert enterprise_sync_state.load(enterprise).is_pending()
+    assert git(enterprise, "rev-parse", "--abbrev-ref", "HEAD").strip() == state.branch

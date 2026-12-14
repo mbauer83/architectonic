@@ -156,6 +156,19 @@ test.describe.serial('the owner walk: promote, decide in part, take back, promot
     await expect(notice.getByText('Taken back into this engagement:')).toBeVisible({ timeout: 60_000 })
     await shoot(page, '08-taken-back')
 
+    // The rejection closed the review, so the take-back leaves the enterprise checkout on `main` itself rather
+    // than removing the artifact from the rejected branch and leaving it dirty — "Manual recovery needed" —
+    // until the next poll.
+    const status = await (await page.request.get('/api/sync/status')).json() as {
+      enterprise: { status: string, has_uncommitted_changes: boolean },
+    }
+    expect(status.enterprise).toMatchObject({ status: 'synced', has_uncommitted_changes: false })
+    await expect(page.getByTestId('enterprise-branch-panel')).toHaveCount(0, { timeout: 15_000 })
+    await page.goto('/changes')
+    await expect(page.getByRole('heading', { name: 'Proposed changes' })).toBeVisible()
+    await expect(page.getByTestId('enterprise-branch-panel')).toHaveCount(0)
+    await shoot(page, '08b-branch-after-take-back')
+
     await page.reload()
     await expect(page.getByTestId('change-notice').filter({ hasText: REASON })).toHaveCount(0)
   })
@@ -185,11 +198,9 @@ test.describe.serial('the owner walk: promote, decide in part, take back, promot
   })
 
   test('promoted again, its relation names the enterprise "Diagram", and the old notice stays quiet', async ({ page }) => {
-    // The rejection closed the review: the next poll returns the enterprise checkout to `main`.
-    await expect.poll(async () => {
-      const status = await (await page.request.get('/api/sync/status')).json() as { enterprise: { status: string } }
-      return status.enterprise.status
-    }, { timeout: 150_000, intervals: [2_000] }).toBe('synced')
+    // The take-back left the enterprise checkout on `main`: nothing waits for the poll.
+    const status = await (await page.request.get('/api/sync/status')).json() as { enterprise: { status: string } }
+    expect(status.enterprise.status).toBe('synced')
     const plan = await page.request.post('/api/promote/plan', { data: { entity_ids: [ACTIVITY.id] } })
     const planned = await plan.json() as { entities_to_add: string[], connection_ids: string[] }
     expect(planned.entities_to_add).toEqual([ACTIVITY.id])

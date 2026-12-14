@@ -94,6 +94,9 @@ class Act:
     reference_of: dict[str, str]
     taken_back_ids: frozenset[str]
     held: Held
+    #: Whether the enterprise checkout stands on a branch a rejection closed, and is leaving it for `main`: in a
+    #: dry run, which leaves it where it is, the act answers for the checkout it would leave the artifact in.
+    leaving_the_branch: bool = False
     #: The enterprise artifacts whose references the act has removed, by stable id: what the notice named
     #: and is answered for.
     answered: set[str] = field(default_factory=set)
