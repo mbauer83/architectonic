@@ -54,7 +54,7 @@ connection-ids-used:
 - APP@1797116911.thRK5jN---APP@1780656431.XFD85E@@archimate-composition
 - APP@1797116911.thRK5jN---APP@1780656431.e2zPs6@@archimate-composition
 - APP@1797116911.thRK5jN---APP@1780656430.m-U5S1@@archimate-composition
-last-updated: '2026-12-12T23:09:13Z'
+last-updated: '2026-12-14T20:25:47Z'
 ---
 @startuml assurance-application-architecture
 hide stereotype
@@ -153,7 +153,7 @@ skinparam rectangle<<service>> {
 sprite $archimate_application_component <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M4 4.2h7.4v7.6H4z"  fill="#252327" stroke="none"/><path d="M2.30 4.95h1.70v1.30H2.30z" fill="#252327"/><path d="M2.30 7.35h1.70v1.30H2.30z" fill="#252327"/><path d="M2.30 9.75h1.70v1.30H2.30z" fill="#252327"/><path d="M11.40 4.95h1.40v1.30H11.40z" fill="#252327"/><path d="M11.40 7.35h1.40v1.30H11.40z" fill="#252327"/><path d="M11.40 9.75h1.40v1.30H11.40z" fill="#252327"/></svg>
 sprite $archimate_data_object <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3.00 3.80h10.00v1.30H3.00z" fill="#252327"/><path d="M3.00 10.90h10.00v1.30H3.00z" fill="#252327"/><path d="M3.00 5.10v5.80h1.30V5.10z" fill="#252327"/><path d="M11.70 5.10v5.80h1.30V5.10z" fill="#252327"/><path d="M3.00 4.95h10.00v1.30H3.00z" fill="#252327"/></svg>
 sprite $archimate_function <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.9 11.7V5.4L8 3.1l5.1 2.3v6.3L8 9.2z"  fill="#252327" stroke="none"/></svg>
-sprite $archimate_service <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3.2 4.1h7.2a2.8 2.8 0 0 1 0 7.8H3.2a2.8 2.8 0 0 1 0-7.8z"  fill="#252327" stroke="none"/></svg>
+sprite $archimate_service <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M5.5 4.1h5a3.9 3.9 0 0 1 0 7.8h-5a3.9 3.9 0 0 1 0-7.8z"  fill="#252327" stroke="none"/></svg>
 skinparam wrapWidth 240
 skinparam maxMessageSize 240
 

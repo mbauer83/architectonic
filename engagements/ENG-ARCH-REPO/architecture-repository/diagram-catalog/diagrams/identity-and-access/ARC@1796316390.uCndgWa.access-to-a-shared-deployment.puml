@@ -211,7 +211,7 @@ layout:
       via:
       - - 1133
         - 900
-last-updated: '2026-12-03T17:05:14Z'
+last-updated: '2026-12-14T20:25:49Z'
 ---
 @startuml access-to-a-shared-deployment
 
@@ -342,7 +342,7 @@ sprite $archimate_event <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 
 sprite $archimate_function <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.9 11.7V5.4L8 3.1l5.1 2.3v6.3L8 9.2z"  fill="#252327" stroke="none"/></svg>
 sprite $archimate_process <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.6 4.1h6.3V2.8l4.5 5.2-4.5 5.2v-1.3H2.6z"  fill="#252327" stroke="none"/></svg>
 sprite $archimate_role <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3 3.5h7.8a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H3z"  fill="#252327" stroke="none"/></svg>
-sprite $archimate_service <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3.2 4.1h7.2a2.8 2.8 0 0 1 0 7.8H3.2a2.8 2.8 0 0 1 0-7.8z"  fill="#252327" stroke="none"/></svg>
+sprite $archimate_service <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M5.5 4.1h5a3.9 3.9 0 0 1 0 7.8h-5a3.9 3.9 0 0 1 0-7.8z"  fill="#252327" stroke="none"/></svg>
 sprite $archimate_system_software <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="7.2" cy="8" r="3.3"  fill="none" stroke="#252327" stroke-width="1.3"/><circle cx="9.8" cy="8.8" r="3.3"  fill="none" stroke="#252327" stroke-width="1.3"/></svg>
 skinparam wrapWidth 240
 skinparam maxMessageSize 240

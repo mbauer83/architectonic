@@ -40,7 +40,7 @@ connection-ids-used:
 - ROL@1780656241.yswDMB---PRC@1780656241.TfWiGw@@archimate-assignment
 - ROL@1780656241.yswDMB---PRC@1780656241.bWETd2@@archimate-assignment
 - ROL@1780656241.yswDMB---PRC@1780656241.lXql_n@@archimate-assignment
-last-updated: '2026-12-13T10:55:04Z'
+last-updated: '2026-12-14T20:25:45Z'
 ---
 @startuml assurance-methods---roles
 skinparam defaultTextAlignment center
@@ -97,7 +97,7 @@ skinparam rectangle<<service>> {
 sprite $archimate_business_object <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.90 4.20h10.20v1.30H2.90z" fill="#252327"/><path d="M2.90 10.50h10.20v1.30H2.90z" fill="#252327"/><path d="M2.90 5.50v5.00h1.30V5.50z" fill="#252327"/><path d="M11.80 5.50v5.00h1.30V5.50z" fill="#252327"/><path d="M2.90 5.65h10.20v1.30H2.90z" fill="#252327"/></svg>
 sprite $archimate_process <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.6 4.1h6.3V2.8l4.5 5.2-4.5 5.2v-1.3H2.6z"  fill="#252327" stroke="none"/></svg>
 sprite $archimate_role <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3 3.5h7.8a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H3z"  fill="#252327" stroke="none"/></svg>
-sprite $archimate_service <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3.2 4.1h7.2a2.8 2.8 0 0 1 0 7.8H3.2a2.8 2.8 0 0 1 0-7.8z"  fill="#252327" stroke="none"/></svg>
+sprite $archimate_service <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M5.5 4.1h5a3.9 3.9 0 0 1 0 7.8h-5a3.9 3.9 0 0 1 0-7.8z"  fill="#252327" stroke="none"/></svg>
 
 title Assurance Methods & Roles
 

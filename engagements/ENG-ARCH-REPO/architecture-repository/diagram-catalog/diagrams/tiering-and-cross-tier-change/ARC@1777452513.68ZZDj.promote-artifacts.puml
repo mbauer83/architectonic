@@ -91,7 +91,7 @@ layout:
     EVT@1777390504.hDF1Qz:
       x: 620
       y: 772
-last-updated: '2026-11-28T22:10:47Z'
+last-updated: '2026-12-14T20:25:55Z'
 ---
 @startuml promote-artifacts
 skinparam defaultTextAlignment center
@@ -184,7 +184,7 @@ skinparam rectangle<<service>> {
 sprite $archimate_event <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3.1 4h5.6a3.8 3.8 0 0 1 0 8H3.1l2.1-4z"  fill="#252327" stroke="none"/></svg>
 sprite $archimate_function <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.9 11.7V5.4L8 3.1l5.1 2.3v6.3L8 9.2z"  fill="#252327" stroke="none"/></svg>
 sprite $archimate_process <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.6 4.1h6.3V2.8l4.5 5.2-4.5 5.2v-1.3H2.6z"  fill="#252327" stroke="none"/></svg>
-sprite $archimate_service <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3.2 4.1h7.2a2.8 2.8 0 0 1 0 7.8H3.2a2.8 2.8 0 0 1 0-7.8z"  fill="#252327" stroke="none"/></svg>
+sprite $archimate_service <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M5.5 4.1h5a3.9 3.9 0 0 1 0 7.8h-5a3.9 3.9 0 0 1 0-7.8z"  fill="#252327" stroke="none"/></svg>
 skinparam wrapWidth 240
 top to bottom direction
 

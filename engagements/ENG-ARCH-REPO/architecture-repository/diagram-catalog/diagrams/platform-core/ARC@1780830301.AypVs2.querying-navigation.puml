@@ -26,7 +26,7 @@ connection-ids-used:
 - FNC@1777390444.lLdx12---FNC@1788599685.KQCmD1g@@archimate-triggering
 - FNC@1776633704.bFY40B---FNC@1788599685.KQCmD1g@@archimate-flow
 - FNC@1788600509.scmGYcC---FNC@1788599685.KQCmD1g@@archimate-flow
-last-updated: '2026-09-05T11:24:33Z'
+last-updated: '2026-12-14T20:25:52Z'
 ---
 @startuml querying---navigation
 hide stereotype
@@ -107,7 +107,7 @@ skinparam rectangle<<service>> {
   RoundCorner 14
 }
 sprite $archimate_function <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.9 11.7V5.4L8 3.1l5.1 2.3v6.3L8 9.2z"  fill="#252327" stroke="none"/></svg>
-sprite $archimate_service <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3.2 4.1h7.2a2.8 2.8 0 0 1 0 7.8H3.2a2.8 2.8 0 0 1 0-7.8z"  fill="#252327" stroke="none"/></svg>
+sprite $archimate_service <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M5.5 4.1h5a3.9 3.9 0 0 1 0 7.8h-5a3.9 3.9 0 0 1 0-7.8z"  fill="#252327" stroke="none"/></svg>
 skinparam wrapWidth 240
 top to bottom direction
 
