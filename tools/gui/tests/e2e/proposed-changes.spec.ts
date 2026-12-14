@@ -215,7 +215,8 @@ test.describe('taking a change back', () => {
 
 test.describe('a rejected promotion', () => {
   const NOTICE = {
-    notice_id: '20261208T112044Z-8c21', shown: true, review_id: '20261208-091402', decided_by: 'r.hahn',
+    notice_id: '20261208T112044Z-8c21', shown: true, take_back_left: true, review_id: '20261208-091402',
+    decided_by: 'r.hahn',
     decided_at: '2026-12-08T11:20:44.000Z', reason: 'The ledger is being remodelled.',
     expires_at: '2027-03-08T11:20:44Z',
     changes: [
