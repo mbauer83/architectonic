@@ -160,8 +160,9 @@ test('starting an analysis opens its empty naive architecture on its own canvas,
   await expect(page.getByTestId('candidate-canvas').locator(`g.lab-element[data-alias="${SERVICE_ALIAS}"]`)).toBeAttached()
   await expect.poll(async () => {
     const record = await (await request.get(`/api/candidates/${encodeURIComponent(naive)}`)).json() as
-      { record: { scope: string[]; diagram?: string } }
-    return record.record.scope.some((ref) => ref.startsWith('SRV@1712870400.Uv9Wx9'))
+      { record: { scope?: string[]; diagram?: string } }
+    // A naive with nothing in it yet states no scope at all: read until the placed element has been recorded.
+    return (record.record.scope ?? []).some((ref) => ref.startsWith('SRV@1712870400.Uv9Wx9'))
   }).toBe(true)
   await page.getByTestId('done-sketching').click()
   await expect(page.getByRole('tab', { name: /Stressors/ })).toHaveAttribute('aria-selected', 'true')
@@ -250,6 +251,9 @@ test('a rename on the sketching canvas is saved to the candidate, and renaming i
   await page.getByTestId('sketch').click()
   const service = page.getByTestId('candidate-canvas').locator(`g.lab-element[data-alias="${SERVICE_ALIAS}"] .lab-grip`)
   const rename = async (name: string) => {
+    // The whole picture in the window: where it is not, the overview stands over the canvas's corner while the
+    // pointer is on it, and a right-click there opens nothing.
+    await page.getByTestId('candidate-canvas').getByTestId('zoom-fit').click()
     await service.click({ button: 'right', force: true })
     await page.getByRole('dialog', { name: 'element' }).getByRole('menuitem', { name: 'Rename' }).click()
     await page.getByRole('dialog', { name: 'rename' }).getByLabel('Name').fill(name)
