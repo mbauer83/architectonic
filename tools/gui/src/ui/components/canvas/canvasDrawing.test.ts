@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import type { Extent } from '../../../domain/layout/geometry'
 import { routingBandOf } from '../../../domain/layout/canvasRouting'
 import { SHAPE_DRAWING } from '../../../domain/layout/__tests__/canvasDrawingFixtures'
-import { breachMarksOf, dragRegionOf, handlesOf, pointsAttribute } from './canvasDrawing'
+import { breachMarksOf, dragRegionOf, handlesOf, outlineOf, outlineOfShortBand, pointsAttribute } from './canvasDrawing'
 
 const at = (left: number, top: number, right: number, bottom: number): Extent => ({ left, top, right, bottom })
 
@@ -84,5 +84,27 @@ describe('the canvas drawing', () => {
 
   it('writes a course as SVG points', () => {
     expect(pointsAttribute([{ x: 1, y: 2 }, { x: 3, y: 4 }])).toBe('1,2 3,4')
+  })
+})
+
+describe('a breach mark on screen at any zoom (owner walk 3, 10a)', () => {
+  const box: Extent = { left: 100, top: 100, right: 220, bottom: 140 }
+
+  it('stands three pixels off what it outlines where that is large enough to find', () => {
+    expect(outlineOf(box, 1)).toEqual({ left: 97, top: 97, right: 223, bottom: 143 })
+  })
+
+  it('grows about its middle to 24 pixels either way when the zoom draws it smaller', () => {
+    // At one picture unit to the tenth of a pixel the shape is 12 by 4 pixels; its outline is 24 by 24.
+    const outline = outlineOf(box, 10)
+    expect([outline.right - outline.left, outline.bottom - outline.top]).toEqual([240, 240])
+    expect([(outline.left + outline.right) / 2, (outline.top + outline.bottom) / 2]).toEqual([160, 120])
+  })
+
+  it('outlines a band only where it is too short on screen to be found by itself', () => {
+    const band = [{ x: 0, y: 50 }, { x: 40, y: 50 }]
+    expect(outlineOfShortBand(band, 1)).toBeNull()
+    expect(outlineOfShortBand(band, 4)).toEqual({ left: -28, top: 2, right: 68, bottom: 98 })
+    expect(outlineOfShortBand([{ x: 0, y: 0 }], 4)).toBeNull()
   })
 })

@@ -69,3 +69,35 @@ export const breachMarksOf = (
   distinctBreaches(breaches).map(({ key, breach }) =>
     ({ key, breach, frames: breach.area ? [breach.area] : breach.at.length >= 2 ? [] : endsOf(breach.relation) }))
 
+
+/** The least a breach mark is drawn on screen, either way, in pixels: a pointer's target, at any zoom. */
+export const LEAST_MARK_PIXELS = 24
+
+/** How far an outline stands off what it outlines, in pixels. */
+const OUTLINE_GAP = 3
+
+/**
+ * Where an outline round *extent* is drawn, *pixel* being one screen pixel in picture units: a few pixels off it,
+ * grown about its middle to `LEAST_MARK_PIXELS` either way where the zoom draws it smaller (owner walk 3, 10a).
+ */
+export const outlineOf = (extent: Extent, pixel: number): Extent => {
+  const gap = OUTLINE_GAP * pixel
+  const least = LEAST_MARK_PIXELS * pixel
+  const middle = centreOf(extent)
+  const half = (side: number): number => Math.max(side + 2 * gap, least) / 2
+  const [across, down] = [half(extent.right - extent.left), half(extent.bottom - extent.top)]
+  return { left: middle.x - across, top: middle.y - down, right: middle.x + across, bottom: middle.y + down }
+}
+
+/**
+ * The outline a band along *at* also takes where it is too short on screen to find: round the stretch, at the
+ * least size. None where the band is long enough to be seen as it is.
+ */
+export const outlineOfShortBand = (at: readonly Point[], pixel: number): Extent | null => {
+  if (at.length < 2) return null
+  const xs = at.map((point) => point.x)
+  const ys = at.map((point) => point.y)
+  const stretch = { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) }
+  const long = Math.max(stretch.right - stretch.left, stretch.bottom - stretch.top)
+  return long >= LEAST_MARK_PIXELS * pixel ? null : outlineOf(stretch, pixel)
+}

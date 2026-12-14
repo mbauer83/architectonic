@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * The layout rule breaches the canvas marks while its layout is checked (`canvasDrawing.breachMarksOf`):
- * a thin dashed band along the stretch that breaks a rule, or a thin dashed outline round each end, and
+ * a thin dashed band along the stretch that breaks a rule, or a thin dashed outline round each end, never smaller
+ * on screen than a pointer's target (`outlineOf`), and
  * what is broken and what to do said on hover over the mark, its outline included. Quiet by design (owner): no
  * tints, and no words on the picture until a reader asks — a shape outlined, once selected or reached by the
  * keyboard, has its findings beside it (*findings*), at one size on screen whatever the zoom; a banded line, once the
@@ -15,7 +16,7 @@ import { TAG_BAND, TAG_FONT, TAG_GAP } from './arrangingWarnings'
 import type { LayoutGeometry } from '../../../domain/schemas/diagramLayoutGeometry'
 import type { BreachMark } from './canvasDrawing'
 import type { FindingsNote } from './useBreachFindings'
-import { pointsAttribute } from './canvasDrawing'
+import { outlineOf, outlineOfShortBand, pointsAttribute } from './canvasDrawing'
 
 const props = defineProps<{
   marks: readonly BreachMark[]; geometry: LayoutGeometry | null
@@ -34,6 +35,11 @@ const linesOf = (findings: readonly string[]): string[] => findings.flatMap((fin
     return lines
   }, []))
 const unit = (): number => props.pixel ?? 1
+/** A mark's outlines as drawn: round each end or area, and round a band too short on screen to find. */
+const outlinesOf = (mark: BreachMark): Extent[] => {
+  const short = outlineOfShortBand(mark.breach.at, unit())
+  return [...mark.frames.map((extent) => outlineOf(extent, unit())), ...(short ? [short] : [])]
+}
 /** Where a shape's findings are said: below it, or below the warning tag set under it (*below*), at the
  * warnings' size on screen. */
 const noteOf = (shape: { readonly extent: Extent; readonly findings: readonly string[]; readonly below?: number }) => {
@@ -66,22 +72,22 @@ const noteOf = (shape: { readonly extent: Extent; readonly findings: readonly st
         class="lab-breach-band"
       />
       <template
-        v-for="(extent, end) in mark.frames"
+        v-for="(outline, end) in outlinesOf(mark)"
         :key="end"
       >
         <rect
-          :x="extent.left - 3"
-          :y="extent.top - 3"
-          :width="widthOf(extent) + 6"
-          :height="heightOf(extent) + 6"
+          :x="outline.left"
+          :y="outline.top"
+          :width="widthOf(outline)"
+          :height="heightOf(outline)"
           class="lab-breach-frame"
         />
         <!-- What a pointer finds the outline by: a band as wide as a line's, over the dashes. -->
         <rect
-          :x="extent.left - 3"
-          :y="extent.top - 3"
-          :width="widthOf(extent) + 6"
-          :height="heightOf(extent) + 6"
+          :x="outline.left"
+          :y="outline.top"
+          :width="widthOf(outline)"
+          :height="heightOf(outline)"
           class="lab-breach-hit"
           :stroke-width="`${LINE_BAND}px`"
           data-testid="layout-breach-outline"

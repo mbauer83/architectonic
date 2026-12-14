@@ -58,3 +58,19 @@ test('the keyboard reaches an outlined shape and is told its findings', async ({
   await expect(canvas(page).locator('[data-testid="layout-findings"]')).toHaveCount(1)
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/3-findings-reached-by-the-keyboard.png` })
 })
+
+// Owner walk 3, item 10: on a large diagram, seen whole, an outline round a shape or a band along a short stretch
+// was a few pixels across and could not be found without zooming deep. Every mark is now drawn at least as large
+// on screen as a pointer's target, whatever the zoom.
+test('every mark stays large enough to find on screen, however far the picture is zoomed out', async ({ page }) => {
+  await checking(page)
+  for (let step = 0; step < 12; step += 1) await page.getByTestId('zoom-out').click()
+  const marks = canvas(page).locator('.lab-breach-mark')
+  expect(await marks.count()).toBeGreaterThan(0)
+  const small = await marks.evaluateAll((all) => all.flatMap((mark) => {
+    const box = mark.getBoundingClientRect()
+    return box.width < 23.5 || box.height < 23.5 ? [`${mark.getAttribute('data-rule')}: ${box.width.toFixed(1)}x${box.height.toFixed(1)}`] : []
+  }))
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/item4-marks-zoomed-out.png` })
+  expect(small).toEqual([])
+})
