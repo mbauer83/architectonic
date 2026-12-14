@@ -12,6 +12,7 @@ import { attributeTypeTablesFromCatalog, bindingGroupKind, resultTypeStringFor }
 import { AGGREGATE_CHOICES, HIGHLIGHTED_NODE_ID_KEY, attributeOptions } from './CriteriaTreeBuilder.helpers'
 import { addBinding, canIncludeInResult, earlierBindingNames, removeBindingAt, updateBindingAt } from './QueryBindingsPanel.helpers'
 import CriteriaTreeBuilder from './CriteriaTreeBuilder.vue'
+import AddButton from './AddButton.vue'
 
 const props = defineProps<{
   modelValue: readonly QueryBindingNode[]
@@ -197,13 +198,11 @@ const inferredType = (binding: QueryBindingNode) => resultTypeStringFor(binding,
       </div>
     </div>
 
-    <button
-      type="button"
-      class="add-btn"
+    <AddButton
       @click="add"
     >
       + Add binding
-    </button>
+    </AddButton>
     <p
       v-if="allBindingNames.length === 0 && modelValue.length > 0"
       class="empty-hint"
@@ -228,6 +227,4 @@ const inferredType = (binding: QueryBindingNode) => resultTypeStringFor(binding,
 .icon-btn:hover { color: var(--danger-strong); }
 .empty-hint {
   font-size: 12px; color: var(--warn-text); background: var(--warn-soft); padding: 2px 8px; border-radius: 4px; }
-.add-btn { appearance: none; border: 1px dashed var(--border-strong); background: var(--surface); color: var(--muted); border-radius: 7px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
-.add-btn:hover { border-color: var(--indigo); color: var(--indigo-text); }
 </style>

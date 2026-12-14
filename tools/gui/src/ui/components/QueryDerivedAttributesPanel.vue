@@ -13,6 +13,7 @@ import type { IncidentDirection } from '../../domain/viewpointCriteria'
 import { HIGHLIGHTED_NODE_ID_KEY, attributeOptions } from './CriteriaTreeBuilder.helpers'
 import { addDerivedAttribute, ofHeadOptions, removeDerivedAttributeAt, updateDerivedAttributeAt } from './QueryDerivedAttributesPanel.helpers'
 import OptionalCriteriaSlot from './OptionalCriteriaSlot.vue'
+import AddButton from './AddButton.vue'
 
 const props = defineProps<{
   modelValue: readonly DerivedAttributeNode[]
@@ -181,13 +182,11 @@ const ofAttributeOptions = (head: DerivedOfHead) => (head === 'connection' ? con
         @update:model-value="patch(index, { endpointCriteria: $event })"
       />
     </div>
-    <button
-      type="button"
-      class="add-btn"
+    <AddButton
       @click="add"
     >
       + Add derived attribute
-    </button>
+    </AddButton>
   </div>
 </template>
 
@@ -203,6 +202,4 @@ const ofAttributeOptions = (head: DerivedOfHead) => (head === 'connection' ? con
 .inp.hops { width: 140px; }
 .icon-btn { appearance: none; border: none; background: none; color: var(--faint); cursor: pointer; font-size: 15px; margin-left: auto; }
 .icon-btn:hover { color: var(--danger-strong); }
-.add-btn { appearance: none; border: 1px dashed var(--border-strong); background: var(--surface); color: var(--muted); border-radius: 7px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
-.add-btn:hover { border-color: var(--indigo); color: var(--indigo-text); }
 </style>

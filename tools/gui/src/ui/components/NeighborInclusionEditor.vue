@@ -9,6 +9,7 @@ import type { CriteriaCatalog } from '../../domain'
 import { mkNeighborInclusion } from '../../domain/viewpointCriteria'
 import type { NeighborInclusionNode } from '../../domain/viewpointCriteria'
 import OptionalCriteriaSlot from './OptionalCriteriaSlot.vue'
+import AddButton from './AddButton.vue'
 
 const props = withDefaults(defineProps<{
   modelValue: readonly NeighborInclusionNode[]
@@ -113,13 +114,11 @@ const patch = (index: number, changes: Partial<NeighborInclusionNode>) => {
         @update:model-value="patch(index, { neighborCriteria: $event })"
       />
     </div>
-    <button
-      type="button"
-      class="add-btn"
+    <AddButton
       @click="add"
     >
       + Add neighbor inclusion
-    </button>
+    </AddButton>
   </div>
 </template>
 
@@ -136,6 +135,4 @@ select.inp { cursor: pointer; max-width: 100%; }
 .hops-input { width: 72px; }
 .btn { appearance: none; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-2); border-radius: 6px; padding: 5px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
 .btn--danger:hover { border-color: var(--danger); color: var(--danger-strong); background: var(--danger-soft); }
-.add-btn { appearance: none; border: 1px dashed var(--border-strong); background: var(--surface); color: var(--muted); border-radius: 7px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; margin-top: 8px; }
-.add-btn:hover { border-color: var(--indigo); color: var(--indigo-text); }
 </style>

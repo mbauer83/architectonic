@@ -13,6 +13,7 @@ import type { RangeBandNode, StyleMode, StyleRuleNode } from '../../domain/viewp
 import CriteriaTreeBuilder from './CriteriaTreeBuilder.vue'
 import StyleRuleScaleFields from './StyleRuleScaleFields.vue'
 import StyleValuePicker from './StyleValuePicker.vue'
+import AddButton from './AddButton.vue'
 
 const props = defineProps<{
   rule: StyleRuleNode
@@ -181,13 +182,11 @@ const endpointLabel = (key: typeof ENDPOINTS[number]) => key === 'sourceCriteria
             ✕
           </button>
         </div>
-        <button
-          type="button"
-          class="add-btn"
+        <AddButton
           @click="patch({ rangeBands: [...rule.rangeBands, mkRangeBand()] })"
         >
           + Add band
-        </button>
+        </AddButton>
       </template>
 
       <StyleRuleScaleFields
@@ -228,15 +227,14 @@ const endpointLabel = (key: typeof ENDPOINTS[number]) => key === 'sourceCriteria
               @update:model-value="patch({ [key]: $event })"
             />
           </div>
-          <button
+          <AddButton
             v-else
-            type="button"
-            class="add-btn endpoint-add"
+            class="endpoint-add"
             :title="`Restrict this rule to edges whose ${endpointLabel(key)} entity matches criteria (e.g. a group boundary)`"
             @click="patch({ [key]: mkGroup('entity') })"
           >
             + {{ endpointLabel(key) }} criteria
-          </button>
+          </AddButton>
         </template>
       </div>
     </template>
@@ -265,8 +263,6 @@ const endpointLabel = (key: typeof ENDPOINTS[number]) => key === 'sourceCriteria
 .icon-btn:hover { background: var(--danger-soft); color: var(--danger-strong); }
 .move-btn { color: var(--muted); font-size: 13px; }
 .move-btn:hover { background: var(--indigo-soft); color: var(--indigo-text); }
-.add-btn { appearance: none; border: 1px dashed var(--border-strong); background: var(--surface); color: var(--muted); border-radius: 7px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
-.add-btn:hover { border-color: var(--indigo); color: var(--indigo-text); }
 .endpoint-block { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
 .endpoint-add { align-self: flex-start; font-size: 11.5px; }
 .endpoint-group {

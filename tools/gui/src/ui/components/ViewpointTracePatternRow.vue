@@ -23,6 +23,7 @@ import {
   setLeafMaxHops, setLeafNone, setLeafRegistry, toggleMember, updateBranchEdge, updateShortcut,
 } from './ViewpointTracePatternEditor.helpers'
 import TracePatternEdgeFields from './TracePatternEdgeFields.vue'
+import AddButton from './AddButton.vue'
 
 defineProps<{
   pattern: TracePatternNode
@@ -147,13 +148,11 @@ const input = (e: Event) => (e.target as HTMLInputElement).value
           ✕
         </button>
       </div>
-      <button
-        type="button"
-        class="add-btn"
+      <AddButton
         @click="set(addBranchEdge(pattern))"
       >
         + Add branch edge
-      </button>
+      </AddButton>
     </div>
 
     <div class="edges">
@@ -193,13 +192,11 @@ const input = (e: Event) => (e.target as HTMLInputElement).value
           ✕
         </button>
       </div>
-      <button
-        type="button"
-        class="add-btn"
+      <AddButton
         @click="set(addShortcut(pattern))"
       >
         + Add shortcut edge
-      </button>
+      </AddButton>
     </div>
 
     <div class="sub">
@@ -315,11 +312,6 @@ const input = (e: Event) => (e.target as HTMLInputElement).value
   cursor: pointer; font-size: 15px; margin-left: auto;
 }
 .icon-btn:hover { color: var(--danger-strong); }
-.add-btn {
-  appearance: none; border: 1px dashed var(--border-strong); background: var(--surface); color: var(--muted);
-  border-radius: 7px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
-}
-.add-btn:hover { border-color: var(--indigo); color: var(--indigo-text); }
 .cap-warn {
   font-size: 12px; color: var(--warn-text); background: var(--warn-soft); padding: 4px 10px; border-radius: 4px; }
 </style>

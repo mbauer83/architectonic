@@ -9,6 +9,7 @@ import type { CriteriaCatalog } from '../../domain'
 import type { ParameterValueType, QueryParameterNode } from '../../domain/viewpointBindings'
 import { HIGHLIGHTED_NODE_ID_KEY } from './CriteriaTreeBuilder.helpers'
 import { addParameter, removeParameterAt, updateParameterAt } from './QueryParametersPanel.helpers'
+import AddButton from './AddButton.vue'
 
 const props = defineProps<{
   modelValue: readonly QueryParameterNode[]
@@ -89,13 +90,11 @@ const add = () => emit('update:modelValue', addParameter(props.modelValue))
         ✕
       </button>
     </div>
-    <button
-      type="button"
-      class="add-btn"
+    <AddButton
       @click="add"
     >
       + Add parameter
-    </button>
+    </AddButton>
   </div>
 </template>
 
@@ -109,6 +108,4 @@ const add = () => emit('update:modelValue', addParameter(props.modelValue))
 .inp.description { flex: 1; min-width: 160px; }
 .icon-btn { appearance: none; border: none; background: none; color: var(--faint); cursor: pointer; font-size: 15px; margin-left: auto; }
 .icon-btn:hover { color: var(--danger-strong); }
-.add-btn { appearance: none; border: 1px dashed var(--border-strong); background: var(--surface); color: var(--muted); border-radius: 7px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
-.add-btn:hover { border-color: var(--indigo); color: var(--indigo-text); }
 </style>

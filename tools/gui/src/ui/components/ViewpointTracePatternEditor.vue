@@ -18,6 +18,7 @@ import {
 import { addPattern, removeAt, replaceAt, samplePreviewTable } from './ViewpointTracePatternEditor.helpers'
 import ViewpointTracePatternRow from './ViewpointTracePatternRow.vue'
 import ViewpointTraceTable from './ViewpointTraceTable.vue'
+import AddButton from './AddButton.vue'
 
 const props = defineProps<{ modelValue: readonly TracePatternNode[]; catalog: CriteriaCatalog }>()
 const emit = defineEmits<{ 'update:modelValue': [value: TracePatternNode[]] }>()
@@ -72,14 +73,12 @@ const otherNames = (self: TracePatternNode): string[] =>
       @remove="remove(index)"
     />
 
-    <button
+    <AddButton
       v-if="modelValue.length < MAX_TRACE_PATTERNS"
-      type="button"
-      class="add-btn"
       @click="add"
     >
       + Add trace pattern
-    </button>
+    </AddButton>
     <p
       v-else
       class="cap-warn"
@@ -100,11 +99,6 @@ const otherNames = (self: TracePatternNode): string[] =>
   font-size: 12.5px; color: var(--muted); background: var(--hover);
   border: 1px dashed var(--border-strong); border-radius: 8px; padding: 10px 12px;
 }
-.add-btn {
-  appearance: none; border: 1px dashed var(--border-strong); background: var(--surface); color: var(--muted);
-  border-radius: 7px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
-}
-.add-btn:hover { border-color: var(--indigo); color: var(--indigo-text); }
 .cap-warn {
   font-size: 12px; color: var(--warn-text); background: var(--warn-soft); padding: 4px 10px; border-radius: 4px; }
 </style>

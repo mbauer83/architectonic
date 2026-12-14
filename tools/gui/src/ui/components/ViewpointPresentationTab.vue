@@ -16,6 +16,7 @@ import type {
 import StyleRuleEditor from './StyleRuleEditor.vue'
 import MatrixAxesEditor from './MatrixAxesEditor.vue'
 import TargetPopulationEditor from './TargetPopulationEditor.vue'
+import AddButton from './AddButton.vue'
 
 const props = defineProps<{
   modelValue: PresentationNode | null
@@ -145,13 +146,11 @@ const onLayoutChange = (raw: string) => {
             ✕
           </button>
         </div>
-        <button
-          type="button"
-          class="add-btn"
+        <AddButton
           @click="addColumn"
         >
           + Add column
-        </button>
+        </AddButton>
       </div>
 
       <div v-if="modelValue.representation === 'matrix'">
@@ -270,6 +269,4 @@ select.inp { cursor: pointer; min-width: 160px; }
 .btn--danger:hover { border-color: var(--danger); color: var(--danger-strong); background: var(--danger-soft); }
 .icon-btn { appearance: none; border: none; background: none; color: var(--faint); cursor: pointer; font-size: 15px; line-height: 1; padding: 2px 5px; border-radius: 5px; }
 .icon-btn:hover { background: var(--danger-soft); color: var(--danger-strong); }
-.add-btn { appearance: none; border: 1px dashed var(--border-strong); background: var(--surface); color: var(--muted); border-radius: 7px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; margin-top: 8px; }
-.add-btn:hover { border-color: var(--indigo); color: var(--indigo-text); }
 </style>

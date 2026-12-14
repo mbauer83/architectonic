@@ -13,6 +13,7 @@ import { tokenColor } from '../lib/viewpointStyleTokens'
 import { capabilitiesFor, derivedLegend, numericAttributeOptions } from './StyleRuleEditor.helpers'
 import StyleRuleCard from './StyleRuleCard.vue'
 import StyleValuePicker from './StyleValuePicker.vue'
+import AddButton from './AddButton.vue'
 
 const props = defineProps<{
   modelValue: PresentationNode
@@ -76,13 +77,11 @@ const onDefaultStyleChange = (capability: string, token: string) => {
       />
     </div>
     <div class="add-row">
-      <button
-        type="button"
-        class="add-btn"
+      <AddButton
         @click="addRule"
       >
         + Add style rule
-      </button>
+      </AddButton>
     </div>
 
     <div class="card">
@@ -135,9 +134,6 @@ const onDefaultStyleChange = (capability: string, token: string) => {
 
 <style scoped>
 .rule-list { display: flex; flex-direction: column; gap: 8px; }
-.add-row { margin-top: 8px; }
-.add-btn { appearance: none; border: 1px dashed var(--border-strong); background: var(--surface); color: var(--muted); border-radius: 7px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
-.add-btn:hover { border-color: var(--indigo); color: var(--indigo-text); }
 .card { border: 1px solid var(--border-strong); border-radius: 10px; padding: 12px; margin-top: 12px; }
 .default-row {
   display: grid; grid-template-columns: 140px auto; align-items: center;

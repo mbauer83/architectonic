@@ -20,6 +20,7 @@ import { mkCondition, mkGroup, mkIncident } from '../../domain/viewpointCriteria
 import { HIGHLIGHTED_NODE_ID_KEY, atDepthCap, attributeOptions, depthLabel } from './CriteriaTreeBuilder.helpers'
 import ConditionRow from './ConditionRow.vue'
 import OptionalCriteriaSlot from './OptionalCriteriaSlot.vue'
+import AddButton from './AddButton.vue'
 
 const highlightedNodeId = inject(HIGHLIGHTED_NODE_ID_KEY, ref(null))
 
@@ -232,29 +233,23 @@ const atCap = computed(() => atDepthCap(props.depth))
     </template>
 
     <div class="add-row">
-      <button
-        type="button"
-        class="add-btn"
+      <AddButton
         @click="addCondition"
       >
         + Add condition
-      </button>
-      <button
+      </AddButton>
+      <AddButton
         v-if="!atCap"
-        type="button"
-        class="add-btn"
         @click="addGroup('or')"
       >
         + Add group (AND/OR)
-      </button>
-      <button
+      </AddButton>
+      <AddButton
         v-if="groupKind === 'entity' && !atCap"
-        type="button"
-        class="add-btn"
         @click="addIncident"
       >
         + Add "has a connection…"
-      </button>
+      </AddButton>
     </div>
   </div>
 </template>
@@ -287,10 +282,5 @@ const atCap = computed(() => atDepthCap(props.depth))
 .incident-head { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; flex-wrap: wrap; }
 .incident-sub { margin: 8px 0 0 16px; padding-left: 10px; border-left: 2px solid var(--border-strong); }
 .sub-label { display: block; font-size: 11px; color: var(--faint); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin: 6px 0 4px; }
-.add-row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
-.add-btn {
-  appearance: none; border: 1px dashed var(--border-strong); background: var(--surface); color: var(--muted);
-  border-radius: 7px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
-}
-.add-btn:hover { border-color: var(--indigo); color: var(--indigo-text); }
+.add-row { display: flex; gap: 6px; flex-wrap: wrap; }
 </style>
