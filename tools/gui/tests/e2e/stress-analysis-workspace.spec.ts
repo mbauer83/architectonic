@@ -169,6 +169,37 @@ test('starting an analysis opens its empty naive architecture on its own canvas,
   await expect(element(page, SERVICE_ALIAS)).toBeAttached()
 })
 
+// The paper is only as large as the drawing; an empty naive architecture leaves almost all of the canvas outside it.
+test('a right-click on the open canvas of an empty naive architecture creates an element there', async ({ page, request }) => {
+  const started = await request.post('/api/stress-analyses', {
+    data: { title: 'Stress analysis — sketch on empty paper', naive: { name: 'Naive architecture' } },
+  })
+  expect(started.ok(), await started.text()).toBe(true)
+  const body = await started.json() as Started
+  created.push(body.document)
+  candidates.push(body.naive_candidate.record.id)
+  await workspace(page, body.document, 'naive')
+  await page.getByTestId('sketch').click()
+  const canvas = page.getByTestId('candidate-canvas')
+  const host = canvas.locator('.img-container')
+  await expect(canvas.locator('.content-canvas')).toBeAttached()
+  const window = (await host.boundingBox())!
+  const paper = (await canvas.locator('.content-canvas').boundingBox())!
+  // Below the paper, clear of the zoom controls in the bottom-left corner and the panel on the right.
+  const at = { x: window.x + window.width * 0.35, y: paper.y + paper.height + (window.y + window.height - paper.y - paper.height) / 2 }
+  expect(at.y).toBeGreaterThan(paper.y + paper.height)
+  await page.mouse.click(at.x, at.y, { button: 'right' })
+  const picker = page.getByRole('searchbox', { name: 'Search the model, or name something new' })
+  await expect(picker).toBeVisible()
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/naive-empty-paper-menu.png` })
+  await picker.fill('Evaluation Goal')
+  await page.locator('.picker__opt[data-type="goal"]').click()
+  await page.getByRole('button', { name: /^Create/ }).click()
+  await expect(canvas.locator('g.lab-element', { hasText: 'Evaluation Goal' })).toBeAttached()
+  await expect.poll(() => operationsOf(request, body.naive_candidate.record.id)).toHaveLength(1)
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/naive-empty-paper-created.png` })
+})
+
 test('a stressor is written, grouped under a new end state, ticked on the canvas and taken back', async ({ page, request }) => {
   const id = await analysisOf(request, 'Stress analysis — stressor round trip')
   await workspace(page, id, 'stressors')
