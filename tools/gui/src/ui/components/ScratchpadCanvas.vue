@@ -32,6 +32,7 @@ import {
   selectionAnnouncement,
 } from '../composables/useScratchpadKeyboard'
 import type { Area, Link, Note, Scratchpad } from '../../domain/schemas/scratchpads'
+import CanvasCreateHint from './CanvasCreateHint.vue'
 
 const props = defineProps<{
   scratchpad: Scratchpad
@@ -200,6 +201,8 @@ defineExpose({ resetView })
     >
       {{ announcement }}
     </p>
+    <!-- A note by a double-click on the paper, one the model has by the right-click. -->
+    <CanvasCreateHint :ways="{ doubleClick: true }" />
     <!-- Frames and links share the note layer's transform, so nothing drifts on pan or zoom. -->
     <svg
       class="sp-underlay"

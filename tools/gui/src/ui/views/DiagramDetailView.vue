@@ -8,7 +8,7 @@ import { useQuery } from '../composables/useQuery'
 import { renderMatrixMarkdown } from '../lib/matrixMarkdown'
 import {
   arrangedOnTheArrangingCanvas, buildDrilldownByEntityId, byDomainTypeAndName, c4NavigationOf, diagramNeedsSvg,
-  editRouteFor, editsOnCanvas, isADifferentDiagram, matrixHtmlOf, offersAutomaticLayout, viewportHint,
+  editRouteFor, editsOnCanvas, isADifferentDiagram, matrixHtmlOf, offersAutomaticLayout, viewportHint, ARRANGING_CREATES,
 } from './DiagramDetailView.helpers'
 import { membershipOf } from '../../domain/layout/diagramMembership'
 import DrilldownMenu from '../components/DrilldownMenu.vue'
@@ -311,6 +311,7 @@ const reader = useDiagramPageReader({
                 :is-fullscreen="fullscreen.isFullscreen.value"
                 :can-fullscreen="fullscreen.isSupported"
                 :hint="viewportHint(editing)"
+                :creates="editing ? ARRANGING_CREATES : null"
                 :whole-flow="reader.wholeFlow.chip.value"
                 @toggle-fullscreen="fullscreen.toggle"
               />

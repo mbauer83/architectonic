@@ -27,6 +27,8 @@ import { zoomInKeyName } from '../lib/keyboardScheme'
 import { BUTTON_STEP } from '../lib/pictureWindow'
 import { ZOOM_WORDS } from '../lib/readingWords'
 import type { ViewportZoom } from './viewportZoom'
+import type { CreateWays } from '../lib/canvasCreateHint'
+import CanvasCreateHint from './CanvasCreateHint.vue'
 
 const props = defineProps<{
   /** The window's zoom, for the cluster at the bottom left (− 100 % + ⊙, sketch 01·1); none, no cluster. */
@@ -41,6 +43,8 @@ const props = defineProps<{
   canFullscreen: boolean
   /** The gesture hint along the window's foot; none where the window says it elsewhere (the edit canvas's line). */
   hint?: string
+  /** How the canvas in the window creates, said in its top-left corner; none where the window does not edit. */
+  creates?: CreateWays | null
 }>()
 
 defineEmits<{ reset: []; 'toggle-fullscreen': [] }>()
@@ -124,6 +128,10 @@ const percent = computed(() => (props.zoom ? `${Math.round(props.zoom.scale.valu
       {{ ZOOM_WORDS.fit.glyph }}
     </button>
   </div>
+  <CanvasCreateHint
+    v-if="creates"
+    :ways="creates"
+  />
   <!-- Wraps where the window is narrower than the hint: every word of it stays in view. -->
   <div
     v-if="hint"

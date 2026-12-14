@@ -14,6 +14,7 @@ import DiagramOverview from './DiagramOverview.vue'
 import DiagramScreenNames from './DiagramScreenNames.vue'
 import DiagramViewportControls from './DiagramViewportControls.vue'
 import DiagramWholeFlowChip from './DiagramWholeFlowChip.vue'
+import type { CreateWays } from '../lib/canvasCreateHint'
 
 withDefaults(defineProps<{
   window: ReturnType<typeof useFittedPanZoom>
@@ -30,11 +31,13 @@ withDefaults(defineProps<{
   isFullscreen?: boolean
   canFullscreen?: boolean
   hint: string
+  /** How the canvas in the window creates, while it edits. */
+  creates?: CreateWays | null
   /** The flow shown on every relation: how to stop it; absent while it is not. */
   wholeFlow?: { stop: () => void } | null
 }>(), {
   marks: () => [], reading: () => [], boxes: () => [], edit: null, isFullscreen: false, canFullscreen: false,
-  wholeFlow: null,
+  wholeFlow: null, creates: null,
 })
 
 defineEmits<{ 'toggle-fullscreen': [] }>()
@@ -66,6 +69,7 @@ defineEmits<{ 'toggle-fullscreen': [] }>()
     :is-fullscreen="isFullscreen"
     :can-fullscreen="canFullscreen"
     :hint="hint"
+    :creates="creates"
     @reset="window.resetView"
     @toggle-fullscreen="$emit('toggle-fullscreen')"
   />

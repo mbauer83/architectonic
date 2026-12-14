@@ -227,6 +227,7 @@ onMounted(openCanvas)
           :window="panZoom"
           :picture="svgContainer"
           hint="Scroll to zoom · Drag an element to move it · Right-click for the menu · Double-click renames · 0 fits"
+          :creates="{}"
           :is-fullscreen="fullscreen.isFullscreen.value"
           :can-fullscreen="fullscreen.isSupported"
           @toggle-fullscreen="fullscreen.toggle"

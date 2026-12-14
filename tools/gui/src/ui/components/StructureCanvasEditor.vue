@@ -44,6 +44,7 @@ import CanvasNamingPopover from './CanvasNamingPopover.vue'
 import CanvasStructurePopups from './CanvasStructurePopups.vue'
 import CanvasStructureOverlay from './CanvasStructureOverlay.vue'
 import CanvasInsertionPluses from './CanvasInsertionPluses.vue'
+import type { CreateWays } from '../lib/canvasCreateHint'
 import DiagramViewportControls from './DiagramViewportControls.vue'
 import type { ShapeGroup } from './canvasShapes'
 
@@ -52,6 +53,9 @@ const emit = defineEmits<{ done: []; saved: [] }>()
 const svc = inject(modelServiceKey)!
 const session = useStructureEditing(svc, computed(() => props.detail), () => emit('saved'))
 const canvas = computed(() => structureCanvasFor(props.detail.diagram_type))
+/** Every structure canvas creates by the same openers (CC-B5): right-click, the keys at the selection, the hover
+ *  "+", and the Shapes panel. */
+const CREATES: CreateWays = { keys: ['N', 'Shift+F10'], plus: true, shapes: true }
 const ready = ref(false)
 const stage = ref<HTMLElement | null>(null)
 const panel = useShapesPanel(() => ready.value)
@@ -293,6 +297,7 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
           :is-transformed="false"
           :is-fullscreen="false"
           :can-fullscreen="false"
+          :creates="CREATES"
         />
       </div>
       <CanvasPropertiesPanel

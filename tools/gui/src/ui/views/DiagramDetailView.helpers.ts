@@ -2,6 +2,7 @@ import { Option, Schema } from 'effect'
 import { C4NavigationSchema } from '../../domain/schemas/diagrams'
 import type { C4Navigation } from '../../domain'
 import { VIEW_HINT } from '../lib/readingWords'
+import type { CreateWays } from '../lib/canvasCreateHint'
 
 /** A diagram kind's own region of a read: whatever `read_diagram_extras` or
  * `build_context_extras` returned, which this package cannot know the shape of. A consumer that
@@ -145,6 +146,9 @@ export const editRouteFor = <T>(
 ): T => (diagramType === 'matrix' ? matrixRoute(diagramId) : diagramRoute(diagramId))
 
 /** What the window says it answers, by mode: double-click no longer resets the view (Q7) — `0` fits. */
+/** How the arranging canvas creates: right-click, and the Shapes panel beside it. */
+export const ARRANGING_CREATES: CreateWays = { shapes: true }
+
 export const viewportHint = (editing: boolean): string => (editing
   ? 'Drag an element, or a box by its title, to move it · drag on paper to select · Shift-click adds'
     + ' · drag a handle to resize · Space+drag, Alt+drag or the middle button pans'
