@@ -167,7 +167,6 @@ def take_back_promotions(
         ),
         held=Held(engagement_root),
     )
-    before = _errors(act)
     try:
         for promotion in promotions.added:
             _take_back(promotion, act, report)
@@ -178,7 +177,7 @@ def take_back_promotions(
             else:
                 report.skipped.append({"artifact_id": matched.artifact_id, "reason": taken})
         notify_paths_changed([engagement_root, enterprise_root])
-        report.verification_errors = [error for error in _errors(act) if error not in before]
+        report.verification_errors = _introduced(act)
         report.notice_dismissed = not report.verification_errors and all(
             rejected_as == "promotion" and subject_of(change) in act.answered
             for change, rejected_as in notice.rejected
@@ -190,6 +189,24 @@ def take_back_promotions(
     if not report.executed:
         _undo(act)
     return report
+
+
+def _introduced(act: Act) -> list[str]:
+    """The findings the act introduced, both trees verified whole. Where they verify after it, it introduced
+    none, and nothing is asked of the trees before it: what was there before is read only where something is
+    found, by putting the files the act changed back for the moment it takes, and the act again after."""
+    after = _errors(act)
+    if not after:
+        return []
+    done = act.held.current()
+    act.held.restore()
+    notify_paths_changed([act.engagement_root, act.enterprise_root])
+    try:
+        before = _errors(act)
+    finally:
+        act.held.put(done)
+        notify_paths_changed([act.engagement_root, act.enterprise_root])
+    return [error for error in after if error not in before]
 
 
 def _errors(act: Act) -> list[str]:

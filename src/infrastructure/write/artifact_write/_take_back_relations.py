@@ -54,16 +54,25 @@ class Held:
             self._was[path] = path.read_bytes() if path.is_file() else None
         return path
 
+    def current(self) -> dict[Path, bytes | None]:
+        """What the held files hold now: to put back with `put` after looking at them as they were."""
+        return {path: path.read_bytes() if path.is_file() else None for path in self._was}
+
     def restore(self) -> None:
-        for path, was in self._was.items():
+        """Put every held file back as it was before the act."""
+        self.put(self._was)
+
+    def put(self, state: dict[Path, bytes | None]) -> None:
+        """Make each held file hold what `state` says (None: no file), writing only those that differ."""
+        for path, wanted in state.items():
             now = path.read_bytes() if path.is_file() else None
-            if now == was:
+            if now == wanted:
                 continue
-            if was is None:
+            if wanted is None:
                 remove_file(path, missing_ok=True)
             else:
                 path.parent.mkdir(parents=True, exist_ok=True)
-                write_file_bytes(path, was)
+                write_file_bytes(path, wanted)
 
 
 @dataclass(slots=True)
