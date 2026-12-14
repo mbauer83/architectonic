@@ -136,6 +136,27 @@ class TestDeserializeResult:
         assert result is not None
         assert result.issues[0].severity == Severity.WARNING
 
+    def test_every_severity_the_verifier_writes_is_read_back(self, tmp_path: Path) -> None:
+        """The writer and the reader as a pair, over every severity an issue may have. Advice was added after
+        the reader, which refused it: one advice anywhere made every stored pass unreadable, so each whole
+        verification ran in full (owner walk 3: a take-back ran four of them, 12 to 17 seconds)."""
+        from typing import get_args
+
+        from src.application.verification.artifact_verifier_incremental import serialize_result
+        from src.application.verification.artifact_verifier_types import Issue
+        from src.domain.verification_findings import SeverityLiteral
+
+        path = tmp_path / "x.md"
+        written = VerificationResult(path=path, file_type="entity", issues=[
+            Issue(severity=severity, code=f"{severity[0].upper()}001", message=severity, location="l1")
+            for severity in get_args(SeverityLiteral)
+        ])
+
+        read = deserialize_result(path, serialize_result(written))
+
+        assert read is not None, "a stored result with any severity is read back"
+        assert [one.severity for one in read.issues] == list(get_args(SeverityLiteral))
+
 
 # ---------------------------------------------------------------------------
 # results_from_state

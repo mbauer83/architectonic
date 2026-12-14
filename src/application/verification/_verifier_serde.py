@@ -3,14 +3,19 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import get_args
 
 from src.application.verification._verifier_inventory import FileInventory
 from src.application.verification.artifact_verifier_types import (
     IncrementalState,
     Issue,
-    Severity,
     VerificationResult,
 )
+from src.domain.verification_findings import SeverityLiteral
+
+#: Every severity an issue may have, as the writer stores it: one missing here makes a stored pass that holds
+#: it unreadable, and every whole verification run in full.
+_SEVERITIES = frozenset(get_args(SeverityLiteral))
 
 
 def results_from_state(prev: IncrementalState, inv: FileInventory) -> list[VerificationResult] | None:
@@ -57,7 +62,7 @@ def deserialize_result(path: Path, data: dict) -> VerificationResult | None:
         if not isinstance(item, dict):
             return None
         severity = item.get("severity")
-        if severity not in {Severity.ERROR, Severity.WARNING}:
+        if severity not in _SEVERITIES:
             return None
         code = item.get("code")
         message = item.get("message")
