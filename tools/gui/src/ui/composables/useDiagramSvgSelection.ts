@@ -399,9 +399,8 @@ export function useDiagramSvgSelection(options: {
     svgContainer,
     selectedId,
     selectedIds,
-    /** What each selectable entity and connection is drawn as, once the picture is mapped. */
+    /** What each selectable entity is drawn as, once the picture is mapped. */
     nodeElements: svgNodeElems,
-    edgeElements: svgEdgeElems,
     /** The lines of every relation a reading walks: the connections' and those it walks in their place. */
     readingLines: computed(() => readingLinesOf({ edges: svgEdgeElems.value, walked: svgWalked.value })),
     /** What the picture draws that is no relation's: faded by every reading. */
