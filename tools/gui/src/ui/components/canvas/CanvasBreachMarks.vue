@@ -4,7 +4,8 @@
  * a thin dashed band along the stretch that breaks a rule, or a thin dashed outline round each end, and
  * what is broken and what to do said on hover over the mark, its outline included. Quiet by design (owner): no
  * tints, and no words on the picture until a reader asks — a shape outlined, once selected or reached by the
- * keyboard, has its findings beside it (*findings*), at one size on screen whatever the zoom.
+ * keyboard, has its findings beside it (*findings*), at one size on screen whatever the zoom; a banded line, once the
+ * pointer rests on it or it is selected, has its own below its band, by the same note.
  */
 import { heightOf, widthOf } from '../../../domain/layout/geometry'
 import type { Extent } from '../../../domain/layout/geometry'
@@ -13,16 +14,13 @@ import { LINE_BAND } from '../../../domain/layout/canvasRouteEdits'
 import { TAG_BAND, TAG_FONT, TAG_GAP } from './arrangingWarnings'
 import type { LayoutGeometry } from '../../../domain/schemas/diagramLayoutGeometry'
 import type { BreachMark } from './canvasDrawing'
+import type { FindingsNote } from './useBreachFindings'
 import { pointsAttribute } from './canvasDrawing'
 
 const props = defineProps<{
   marks: readonly BreachMark[]; geometry: LayoutGeometry | null
   /** The outlined shapes selected or under the keyboard, each with what it breaks; *pixel*: one screen pixel. */
-  findings?: readonly {
-    readonly alias: string; readonly extent: Extent; readonly findings: readonly string[]
-    /** The bottom of the pair a warning tag is set below, where the shape has one: the findings go under it. */
-    readonly below?: number
-  }[]
+  findings?: readonly FindingsNote[]
   pixel?: number
 }>()
 
@@ -92,11 +90,12 @@ const noteOf = (shape: { readonly extent: Extent; readonly findings: readonly st
     </g>
     <g
       v-for="shape in findings ?? []"
-      :key="`findings:${shape.alias}`"
+      :key="`findings:${shape.key}`"
       class="lab-breach-findings"
       role="note"
       :aria-label="shape.findings.join(' ')"
       :data-alias="shape.alias"
+      :data-line="shape.line"
       data-testid="layout-findings"
     >
       <rect
@@ -131,7 +130,10 @@ const noteOf = (shape: { readonly extent: Extent; readonly findings: readonly st
   opacity: 0.45;
 }
 .lab-breach-frame { fill: none; stroke: var(--breach); stroke-width: 1px; stroke-dasharray: 4 3; opacity: 0.8; }
-.lab-breach-band, .lab-breach-frame { vector-effect: non-scaling-stroke; pointer-events: stroke; }
+/* A band lets the pointer through to its line, which is hovered and pressed by its own wider band: the line then
+   says what the band marks (`useBreachFindings`). An outline is found by its own band (`lab-breach-hit`). */
+.lab-breach-band { vector-effect: non-scaling-stroke; pointer-events: none; }
+.lab-breach-frame { vector-effect: non-scaling-stroke; pointer-events: stroke; }
 .lab-breach-hit {
   fill: none; stroke: transparent; vector-effect: non-scaling-stroke; pointer-events: stroke;
 }

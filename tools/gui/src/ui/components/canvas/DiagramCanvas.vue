@@ -113,8 +113,10 @@ defineExpose({
   /** The element focus the keys move (`useCanvasFocus`): where it is, as announced; and the arrows on a label. */
   focus: { step: focus.step, enter: focus.enter, towards: focus.towards, selectAll: focus.selectAll },
   focusedExtent: focus.extent,
-  announced: computed(() => [focus.announced.value, ...breaches.findingsAbout(focus.focused.value)].filter(Boolean)
-    .join('. ')),
+  announced: computed(() => [
+    focus.announced.value, ...breaches.findingsAbout(focus.focused.value),
+    ...(lineGesture.line.value === null ? [] : breaches.lineFindings(lineGesture.line.value)?.findings ?? []),
+  ].filter(Boolean).join('. ')),
   nudgeLabel: lineGesture.nudgeLabel,
   /** Delete on a picked bend removes it, as one step; answers whether there was one. */
   removePickedBend: () => lineGesture.removePickedBend(),
@@ -158,8 +160,11 @@ const carried = computed((): string | null => {
   return gesture.dragging.value && lift?.how === 'moved' ? lift.alias : null
 })
 
+/** The line the pointer rests on, whose banded stretch says what it breaks while the layout is checked. */
+const hoveredLine = ref<number | null>(null)
 const breaches = useBreachFindings(props.session, () => props.showBreaches ?? false,
-  () => [...gesture.selection.value, ...(focus.focused.value === null ? [] : [focus.focused.value])])
+  () => [...gesture.selection.value, ...(focus.focused.value === null ? [] : [focus.focused.value])],
+  () => [lineGesture.line.value, hoveredLine.value])
 
 /** The shapes selected, whose own outline shows it; and the lines still to be created, by their place. */
 const chosen = computed(() => new Set(gesture.selection.value))
@@ -240,6 +245,8 @@ const shapeOrder = computed(() => pieces.value.flatMap((piece) => (piece.kind ==
           :data-relation="piece.relation"
           data-painted="line"
           @pointerdown="readonly || lineGesture.pressLine($event, piece.relation)"
+          @pointerenter="hoveredLine = piece.relation"
+          @pointerleave="hoveredLine === piece.relation && (hoveredLine = null)"
         >
           <polyline
             v-if="!readonly"
