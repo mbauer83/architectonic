@@ -46,6 +46,10 @@ class DiagramTypeCapabilities(Closed):
         description="Whether a diagram of this type may draw an element more than once and label each "
         "drawing on its own.",
     )
+    restyles_by_attribute: bool = Field(
+        description="Whether a reading may colour a diagram of this type by an attribute and print attribute "
+        "values with its elements; the attribute panel offers no attribute for a type that says false.",
+    )
     arranges_on_canvas: bool = Field(
         description="Whether a diagram of this type is arranged on the canvas; the layout writes refuse "
         "a diagram whose type says false.",

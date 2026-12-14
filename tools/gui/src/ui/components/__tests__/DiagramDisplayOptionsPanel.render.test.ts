@@ -22,7 +22,7 @@ const typeOffer: TypeOffer = {
 }
 
 const panel = (over: Partial<DiagramAttributePanel> = {}): DiagramAttributePanel => ({
-  shared: [], types: [], disputed: [], drawn: 0, can_explain_notation: false, ...over,
+  shared: [], types: [], disputed: [], drawn: 0, can_explain_notation: false, restyles_by_attribute: true, ...over,
 })
 
 /** Mount the panel with its fold open, and return the text and the controls a reader would see. */
@@ -64,6 +64,16 @@ describe('a diagram whose types declare no attributes', () => {
 
     expect(view.text).toContain('The 13 entities this diagram draws declare no attributes')
     expect(view.text).not.toContain('draws no model entities')
+    view.app.unmount()
+  })
+
+  it('says it is the diagram type that does not offer colouring, not that the entities declare nothing', async () => {
+    const view = opened(panel({ drawn: 10, can_explain_notation: true, restyles_by_attribute: false }))
+    await Promise.resolve()
+
+    expect(view.labels).toEqual(['Explain the notation, in the image'])
+    expect(view.text).toContain('this diagram type does not draw its elements in a form they can restyle')
+    expect(view.text).not.toContain('declare no attributes')
     view.app.unmount()
   })
 

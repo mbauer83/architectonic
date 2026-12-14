@@ -289,6 +289,15 @@ class DiagramTypeModule(Protocol):
         ...
 
     @property
+    def restyles_by_attribute(self) -> bool:
+        """Whether a reading may colour a diagram of this type by an attribute and print attribute values with its
+        elements (`diagram_reading_lens`). Both restyle the line that declares a drawn element by its alias, so
+        only a type whose body declares its elements that way can be read like this; elsewhere the options would
+        change nothing, and they are not offered.
+        """
+        ...
+
+    @property
     def finishes_relation_notation(self) -> bool:
         """Whether a picture of this type has each relation drawn in the notation its connection type declares.
 

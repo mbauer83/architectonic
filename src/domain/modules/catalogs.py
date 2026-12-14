@@ -61,6 +61,7 @@ class OntologyCatalog(Protocol):
         self, diagram_type: str, drawing: Callable[[], ProjectionDrawingInput], repo_root: Path,
     ) -> ProjectedGeometry | None: ...
     def finishes_relation_notation(self, diagram_type: str) -> bool: ...
+    def restyles_by_attribute(self, diagram_type: str) -> bool: ...
     def picture_finish(self, diagram_type: str) -> PictureFinish | None: ...
     def reading_legend(self, diagram_type: str, drawn: DrawnDiagram) -> DiagramLegend: ...
     def matrix_connection_type_abbreviations(self) -> Mapping[str, str]: ...
@@ -306,6 +307,11 @@ class OntologyCatalogImpl:
         """Whether a picture of *diagram_type* is drawn in its relations' declared notation; no for an unknown type."""
         module = self._catalog.find_diagram_type(diagram_type)
         return module is not None and module.finishes_relation_notation
+
+    def restyles_by_attribute(self, diagram_type: str) -> bool:
+        """Whether a reading may colour and print on a diagram of *diagram_type*; no for an unknown type."""
+        module = self._catalog.find_diagram_type(diagram_type)
+        return module is not None and module.restyles_by_attribute
 
     def picture_finish(self, diagram_type: str) -> PictureFinish | None:
         """How a picture of *diagram_type* is finished in its type's own notation; none for an unknown type."""

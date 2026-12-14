@@ -11,7 +11,7 @@ import { readingOfferedBy, typeCan } from '../../../domain/diagramTypeCapabiliti
 import { diagramsHostingCandidates, useDiagramTypeCapabilities } from '../useDiagramTypeCapabilities'
 
 const kind = (key: string, hosts: boolean, again = hosts): DiagramTypeSummary => ({
-  key, label: key, description: '', hosts_candidates: hosts, draws_occurrences: again, arranges_on_canvas: again,
+  key, label: key, description: '', hosts_candidates: hosts, draws_occurrences: again, restyles_by_attribute: again, arranges_on_canvas: again,
   edits_content_on_canvas: false,
   leaves_as_portable_file: false,
   reading: hosts ? { reach: `Along what ${key} draws.`, flow: again, follows: null } : null,

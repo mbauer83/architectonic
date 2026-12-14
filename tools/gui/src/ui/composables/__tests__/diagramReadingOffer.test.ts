@@ -23,6 +23,7 @@ const panel = (overrides: Partial<DiagramAttributePanel> = {}): DiagramAttribute
   disputed: [],
   drawn: 0,
   can_explain_notation: false,
+  restyles_by_attribute: true,
   ...overrides,
 })
 

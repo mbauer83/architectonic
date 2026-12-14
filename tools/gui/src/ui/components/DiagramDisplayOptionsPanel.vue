@@ -209,10 +209,13 @@ const pick = (step: ColourStep, colour: string) => emit(
           v-if="panel.types.length === 0"
           class="reading__note"
         >
-          {{ panel.drawn === 0
-            ? 'This diagram draws no model entities, so there is nothing to colour or print.'
-            : `The ${panel.drawn} ${panel.drawn === 1 ? 'entity' : 'entities'} this diagram draws `
-              + 'declare no attributes, so there is nothing to colour or print.' }}
+          {{ !panel.restyles_by_attribute
+            ? 'Colouring and printing by attribute are not offered here: this diagram type does not draw its '
+              + 'elements in a form they can restyle.'
+            : panel.drawn === 0
+              ? 'This diagram draws no model entities, so there is nothing to colour or print.'
+              : `The ${panel.drawn} ${panel.drawn === 1 ? 'entity' : 'entities'} this diagram draws `
+                + 'declare no attributes, so there is nothing to colour or print.' }}
         </p>
 
         <!-- Either half is reason to show this. The disputed line used to sit inside the shared

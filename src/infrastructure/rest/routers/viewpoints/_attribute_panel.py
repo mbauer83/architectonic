@@ -59,7 +59,9 @@ def _offered_gradients() -> list[str]:
     return list(ATTRIBUTE_GRADIENTS)
 
 
-def attribute_panel_to_dict(offers: DiagramAttributeOffers, *, can_explain: bool) -> dict[str, Any]:
+def attribute_panel_to_dict(
+    offers: DiagramAttributeOffers, *, can_explain: bool, restyles: bool,
+) -> dict[str, Any]:
     """The whole panel: what reads across the diagram, then one entry per (type, specialization).
 
     The order is the application layer's and is preserved rather than re-sorted here — it sorts so the
@@ -73,6 +75,7 @@ def attribute_panel_to_dict(offers: DiagramAttributeOffers, *, can_explain: bool
         ],
         "disputed": list(offers.disputed),
         "can_explain_notation": can_explain,
+        "restyles_by_attribute": restyles,
         "gradients": _offered_gradients(),
         "types": [
             {
@@ -137,10 +140,17 @@ def register_attribute_panel_route(router: APIRouter) -> None:
         if repo_root is None:
             raise HTTPException(500, "Repository not initialized")
         _, registry, _ = s.get_write_deps(catalogs)
+        placed = resolve_placed_entities(dict(diag_rec.extra), registry)
+        # A type whose body a reading cannot restyle is offered no attribute: colouring and printing would
+        # change nothing in its picture (`DiagramTypeModule.restyles_by_attribute`). What it draws is still
+        # counted, so the panel does not say it draws nothing.
+        restyles = catalogs.ontology.restyles_by_attribute(diag_rec.diagram_type or "")
         offers = offers_for_diagram(
-            resolve_placed_entities(dict(diag_rec.extra), registry),
+            placed,
             repo_root,
             specialization_catalog=catalogs.specializations,
             profile_registry=catalogs.profiles,
+        ) if restyles else DiagramAttributeOffers(shared=(), types=(), drawn=len(placed))
+        return attribute_panel_to_dict(
+            offers, can_explain=_can_explain(diag_rec, repo_root, catalogs), restyles=restyles,
         )
-        return attribute_panel_to_dict(offers, can_explain=_can_explain(diag_rec, repo_root, catalogs))

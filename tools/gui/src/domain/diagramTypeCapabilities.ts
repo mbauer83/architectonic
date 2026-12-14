@@ -8,7 +8,7 @@ import type { DiagramTypeSummary, ReadingOffer } from './schemas/diagram-types'
 
 /** A capability the catalogue states of each diagram type. */
 export type DiagramTypeCapability =
-  'hosts_candidates' | 'draws_occurrences' | 'arranges_on_canvas' | 'edits_content_on_canvas'
+  'hosts_candidates' | 'draws_occurrences' | 'restyles_by_attribute' | 'arranges_on_canvas' | 'edits_content_on_canvas'
   | 'leaves_as_portable_file'
 
 /** Whether *diagramType* has *capability* as *types* state it; false for a type they do not list. */

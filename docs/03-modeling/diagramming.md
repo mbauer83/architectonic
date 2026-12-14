@@ -378,6 +378,10 @@ A diagram's page offers **Display options** wherever there is something to adjus
 there changes only what you are looking at — it is never written to the diagram, never saved as a
 viewpoint, and gone when you reload. The panel is absent on diagrams that permit no adjustment.
 
+Colouring and printing by attribute are offered on ArchiMate views. Activity, sequence, C4, data-type
+and GSN diagrams do not draw their elements in a form these options can restyle, so there the panel
+offers only the legend, where the diagram type has a notation to explain.
+
 - **Colour by an attribute.** Any attribute the drawn entities declare can colour them. A bounded
   value set gets one colour per member; a number, a date or an ordinal gets a gradient. An attribute
   several types declare identically is listed first, because colouring by it reads across the whole

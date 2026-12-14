@@ -352,6 +352,9 @@ export const DiagramAttributePanelSchema = Schema.Struct({
   /** Whether a legend for this diagram would say anything. The control is offered only when it
    * would: a checkbox producing nothing is indistinguishable from one that failed. */
   can_explain_notation: Schema.Boolean,
+  /** Whether the diagram's type can be coloured and printed on at all; false offers no attribute whatever the
+   * drawn entities declare, and the panel says it is the type that does not offer it. */
+  restyles_by_attribute: Schema.Boolean,
   /** What reads across the diagram, listed first. Its members still appear in their own `types`
    * entries, where the per-type presence count lives — the shared row is a shortcut, not a move. */
   shared: Schema.Array(SharedAttributeOfferSchema),

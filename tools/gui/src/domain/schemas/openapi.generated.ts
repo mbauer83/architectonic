@@ -11433,6 +11433,8 @@ export interface components {
             drawn: number;
             /** Gradients */
             gradients?: string[];
+            /** Restyles By Attribute */
+            restyles_by_attribute: boolean;
             /** Shared */
             shared: components["schemas"]["SharedAttributeOfferResponse"][];
             /** Types */
@@ -12622,6 +12624,11 @@ export interface components {
             name: string;
             /** @description What reading a diagram of this type offers: what a reach follows from a selection and whether its flow can be shown. Null where the type draws nothing to follow, and no reading is offered. */
             reading: components["schemas"]["ReadingOfferResponse"] | null;
+            /**
+             * Restyles By Attribute
+             * @description Whether a reading may colour a diagram of this type by an attribute and print attribute values with its elements; the attribute panel offers no attribute for a type that says false.
+             */
+            restyles_by_attribute: boolean;
         };
         /**
          * DiagramTypeListResponse
@@ -12686,6 +12693,11 @@ export interface components {
             leaves_as_portable_file: boolean;
             /** @description What reading a diagram of this type offers: what a reach follows from a selection and whether its flow can be shown. Null where the type draws nothing to follow, and no reading is offered. */
             reading: components["schemas"]["ReadingOfferResponse"] | null;
+            /**
+             * Restyles By Attribute
+             * @description Whether a reading may colour a diagram of this type by an attribute and print attribute values with its elements; the attribute panel offers no attribute for a type that says false.
+             */
+            restyles_by_attribute: boolean;
         };
         /**
          * DiagramTypeUiConfigResponse

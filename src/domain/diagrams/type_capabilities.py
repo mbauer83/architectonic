@@ -17,6 +17,7 @@ def served_capabilities(key: str, kind: DiagramTypeModule) -> dict[str, object]:
     return {
         "hosts_candidates": kind.hosts_candidates,
         "draws_occurrences": kind.draws_occurrences,
+        "restyles_by_attribute": kind.restyles_by_attribute,
         "arranges_on_canvas": kind.arranges_on_canvas,
         "edits_content_on_canvas": kind.edits_content_on_canvas,
         "leaves_as_portable_file": is_portable(key, kind.portable_contents),

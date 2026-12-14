@@ -294,3 +294,7 @@ class DiagramAttributePanelResponse(Closed):
     #: there is to explain. A surface offers the control only when this is true, because a legend
     #: checkbox that produces nothing is indistinguishable from one that failed.
     can_explain_notation: bool
+    #: Whether the diagram's type can be coloured by an attribute and print attribute values at all
+    #: (`DiagramTypeModule.restyles_by_attribute`). False: no attribute is offered whatever the drawn
+    #: entities declare, and a surface says it is the type that does not offer it.
+    restyles_by_attribute: bool

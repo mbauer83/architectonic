@@ -41,6 +41,8 @@ export const DiagramTypeSummarySchema = Schema.Struct({
   hosts_candidates: Schema.Boolean,
   /** Whether a diagram of this type may draw an element again, and label each drawing on its own. */
   draws_occurrences: Schema.Boolean,
+  /** Whether a reading may colour a diagram of this type by an attribute and print attribute values with it. */
+  restyles_by_attribute: Schema.Boolean,
   /** Whether a diagram of this type is arranged on the canvas; the layout writes refuse one that is not. */
   arranges_on_canvas: Schema.Boolean,
   /** Whether a diagram of this type has its own content edited on its page by part commands. */

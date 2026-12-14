@@ -31,6 +31,11 @@ class _ConfiguredArchimateDiagramType(_ConfiguredOntologyDiagramType):
         return True
 
     @property
+    def restyles_by_attribute(self) -> bool:
+        """An ArchiMate view declares each element it draws by its alias, which a reading colours and prints on."""
+        return True
+
+    @property
     def finishes_relation_notation(self) -> bool:
         """An ArchiMate view draws each relation in the standard's notation, which PlantUML cannot always express."""
         return True
