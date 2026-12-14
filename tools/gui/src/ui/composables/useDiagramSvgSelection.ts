@@ -1,12 +1,10 @@
 import { diagramDetailRoute } from '../router/artifactRoutes'
 import { computed, nextTick, ref, watch, type Ref } from 'vue'
 import type { Router } from 'vue-router'
-import { Exit } from 'effect'
 import type { ModelService } from '../../application/ModelService'
 import type { DiagramConnection, EntityDetail, DiagramContextEntity } from '../../domain'
 import { useQuery } from './useQuery'
-import { useMutation } from './useMutation'
-import type { WriteResult } from '../../domain'
+import { useSelectionEdits } from './useSelectionEdits'
 import type { RepoError } from '../../ports/ModelRepository'
 import type { NotFoundError } from '../../domain'
 import type { MarkdownError } from '../../application/MarkdownService'
@@ -108,9 +106,7 @@ export function useDiagramSvgSelection(options: {
     return null
   })
 
-  const edgeLabelInput = ref('')
-  const edgeLabelMutation = useMutation<WriteResult, RepoError>()
-  watch(selectedConnection, (conn) => { edgeLabelInput.value = conn?.edge_label_override ?? '' })
+  const edits = useSelectionEdits({ svc, diagramId, selectedConnection, reload })
 
   watch([selectedId, selectedSubPart], () => { selectionToken.value += 1 })
 
@@ -202,48 +198,6 @@ export function useDiagramSvgSelection(options: {
   const entityEdited = () => {
     reload()
     if (selectedId.value) entityQuery.run(svc.getEntity(selectedId.value))
-  }
-
-  // Metadata edits from the sidebar (a classifier's descriptive fields, or one attribute's
-  // multiplicity/optional/default/role/provenance) go through the id-addressed server-merge patch:
-  // only the target ids + delta leave the browser, and a successful write reloads the diagram.
-  const metadataMutation = useMutation<WriteResult, RepoError>()
-  const patchEntityMetadata = async (payload: {
-    classifierId: string
-    attributeId?: string
-    patch: Record<string, unknown>
-  }): Promise<void> => {
-    if (!diagramId.value) return
-    // Which of two addressed resources is being written is decided *here*, by whether the sidebar
-    // handed us an attribute — not by a field in the body. The server forbids that field, and sending
-    // it made every attribute edit a 422.
-    const body = { patch: payload.patch, dry_run: false }
-    const exit = await metadataMutation.run(
-      payload.attributeId === undefined
-        ? svc.patchDiagramClassifierMetadata(diagramId.value, payload.classifierId, body)
-        : svc.patchDiagramAttributeMetadata(
-            diagramId.value, payload.classifierId, payload.attributeId, body,
-          ),
-    )
-    if (Exit.isSuccess(exit)) reload()
-  }
-
-  let savingEdgeLabel = false
-  const saveEdgeLabel = async () => {
-    if (savingEdgeLabel) return
-    const conn = selectedConnection.value
-    if (!conn?.edge_key || !diagramId.value) return
-    const rawLabel = edgeLabelInput.value.trim()
-    const label = rawLabel.length > 0 ? rawLabel : null
-    savingEdgeLabel = true
-    try {
-      const exit = await edgeLabelMutation.run(
-        svc.setEdgeLabel(diagramId.value, conn.edge_key, { label, dry_run: false }),
-      )
-      if (Exit.isSuccess(exit)) reload()
-    } finally {
-      savingEdgeLabel = false
-    }
   }
 
   // Delegate selectable node sub-parts (e.g. datatype attribute rows) to the diagram type's
@@ -412,15 +366,15 @@ export function useDiagramSvgSelection(options: {
     selectedEntityRecord,
     selectionToken,
     entityQuery,
-    edgeLabelInput,
-    edgeLabelMutation,
+    edgeLabelInput: edits.edgeLabelInput,
+    edgeLabelMutation: edits.edgeLabelMutation,
     selectEntity,
     clearConnection,
     clearSubPart,
     clearSelection,
     entityEdited,
-    saveEdgeLabel,
-    metadataMutation,
-    patchEntityMetadata,
+    saveEdgeLabel: edits.saveEdgeLabel,
+    metadataMutation: edits.metadataMutation,
+    patchEntityMetadata: edits.patchEntityMetadata,
   }
 }
