@@ -1,5 +1,5 @@
 import { onUnmounted, type Ref } from 'vue'
-import { panGesture } from '../lib/pictureWindow'
+import { panGesture } from '../lib/pressGestures'
 
 /**
  * Press-and-drag panning over a viewport whose contents are also click-to-select (`panGesture`), let go of

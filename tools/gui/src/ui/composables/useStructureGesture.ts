@@ -15,7 +15,7 @@ import type { LayoutStep } from '../../domain/layout/sessionLayout'
 import type { CanvasGesture, CanvasSession, CanvasWhere, GestureAt, StructureCanvas } from '../lib/structureCanvases'
 import { type Handle, HANDLES } from '../../domain/layout/canvasArrangement'
 import type { DragPreview } from './useShapesDrag'
-import { hasTravelled } from '../lib/pictureWindow'
+import { hasTravelled } from '../lib/pressGestures'
 import type { useStructurePicture } from './useStructurePicture'
 
 interface Sources {

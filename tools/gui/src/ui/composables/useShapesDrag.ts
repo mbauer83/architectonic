@@ -11,7 +11,7 @@
  * says what a point admits (`admits`) and why not (`refusal`); the canvas names no type.
  */
 import { onBeforeUnmount, ref, shallowRef } from 'vue'
-import { hasTravelled } from '../lib/pictureWindow'
+import { hasTravelled } from '../lib/pressGestures'
 
 /** What the point under the pointer admits for the dragged kind: the place to drop on, or null for nothing. */
 export type DropTarget<Place> = (kind: string, clientX: number, clientY: number) => Place | null

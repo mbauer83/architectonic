@@ -36,7 +36,7 @@ import { isTypingIn } from '../lib/keyboardScheme'
 import { type CanvasCommandName, DIAGRAM_OPERATIONS } from '../../domain/canvasCommands'
 import { useCommandPermission } from './usePermissions'
 import { diagramPicture } from './pictureSource'
-import { isDeliberatePan } from '../lib/pictureWindow'
+import { isDeliberatePan } from '../lib/pressGestures'
 import { useEditSessionExits } from './useEditSessionExits'
 
 /** How far the arrows nudge a picked label: two pixels, or one with Shift (02·5). */

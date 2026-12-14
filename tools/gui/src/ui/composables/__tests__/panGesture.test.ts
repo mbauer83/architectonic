@@ -11,7 +11,7 @@
 
 import { describe, expect, it, vi, afterEach } from 'vitest'
 import { createApp, defineComponent, ref, type Ref } from 'vue'
-import { isDeliberatePan } from '../../lib/pictureWindow'
+import { isDeliberatePan } from '../../lib/pressGestures'
 import { usePanGesture } from '../usePanGesture'
 
 /** `usePanGesture` registers `onUnmounted`, so it is exercised where that means something. */
