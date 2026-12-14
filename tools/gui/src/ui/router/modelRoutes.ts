@@ -67,7 +67,7 @@ export const modelRoutes: RouteRecordRaw[] = [
     props: () => ({ axis: 'diagram-collection' }),
   },
   { path: ROUTE_TEMPLATES.diagramCreate, component: CreateDiagramView },
-  { path: ROUTE_TEMPLATES.diagramDetail, component: DiagramDetailView },
+  { path: ROUTE_TEMPLATES.diagramDetail, component: DiagramDetailView, meta: WORK_AREA },
   { path: ROUTE_TEMPLATES.diagramEdit, component: EditDiagramView },
   // A matrix is a diagram of the matrix kind, and its authoring surfaces are the kind-specific
   // projection of it — so they address `/matrices`, which has no detail route of its own.
