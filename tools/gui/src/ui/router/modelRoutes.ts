@@ -20,6 +20,9 @@ import GraphExploreView from '../views/GraphExploreView.vue'
 import EditDiagramView from '../views/EditDiagramView.vue'
 import PromoteView from '../views/PromoteView.vue'
 
+/** A work area: tables beside a canvas, laid out across the window's width rather than the reading column's. */
+const WORK_AREA = { workArea: true } as const
+
 export const modelRoutes: RouteRecordRaw[] = [
   { path: '/', component: HomeView },
   // Engagement repo routes
@@ -44,8 +47,8 @@ export const modelRoutes: RouteRecordRaw[] = [
   { path: ROUTE_TEMPLATES.reviewList, component: () => import('../views/ReviewsView.vue') },
   { path: ROUTE_TEMPLATES.reviewDetail, component: () => import('../views/ReviewView.vue') },
   { path: ROUTE_TEMPLATES.candidateList, component: () => import('../views/CandidateArchitecturesView.vue') },
-  { path: ROUTE_TEMPLATES.candidateCompare, component: () => import('../views/CandidateComparisonView.vue') },
-  { path: ROUTE_TEMPLATES.candidateDetail, component: () => import('../views/CandidateArchitectureView.vue') },
+  { path: ROUTE_TEMPLATES.candidateCompare, component: () => import('../views/CandidateComparisonView.vue'), meta: WORK_AREA },
+  { path: ROUTE_TEMPLATES.candidateDetail, component: () => import('../views/CandidateArchitectureView.vue'), meta: WORK_AREA },
   { path: ROUTE_TEMPLATES.documentList, component: () => import('../views/DocumentsView.vue') },
   { path: ROUTE_TEMPLATES.documentCreate, component: () => import('../views/DocumentCreateView.vue') },
   {
@@ -54,7 +57,7 @@ export const modelRoutes: RouteRecordRaw[] = [
     props: () => ({ axis: 'document-collection' }),
   },
   { path: ROUTE_TEMPLATES.documentDetail, component: () => import('../views/DocumentDetailView.vue') },
-  { path: ROUTE_TEMPLATES.stressAnalysisWorkspace, component: () => import('../views/StressWorkspaceView.vue') },
+  { path: ROUTE_TEMPLATES.stressAnalysisWorkspace, component: () => import('../views/StressWorkspaceView.vue'), meta: WORK_AREA },
   { path: ROUTE_TEMPLATES.stressAnalysisStart, component: () => import('../views/StressStartView.vue') },
   { path: '/search', component: SearchView },
   { path: ROUTE_TEMPLATES.diagramList, component: DiagramsView },

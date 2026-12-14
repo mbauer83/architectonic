@@ -11,7 +11,7 @@ const emit = defineEmits<{ dismiss: [] }>()
   >
     <span>This is the <b>naive architecture</b>: the architecture under evaluation as it stands before
       any stressor, and the first candidate architecture of this analysis. Sketch it as you would a
-      diagram; every change is one of its operations, listed on the left, and nothing reaches the
+      diagram; every change is one of its operations, listed below, and nothing reaches the
       model before it is applied. When it is done, the stressors are written against it.</span>
     <button
       type="button"

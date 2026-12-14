@@ -437,25 +437,63 @@ test('the sketching canvas fits the window below the page header', async ({ page
   expect(banner.x + banner.width).toBeLessThanOrEqual(whole.x + whole.width + 1)
 })
 
-test('the first sketch of the naive fits the window with its introduction shown above the canvas', async ({ page, request }) => {
-  const { document } = await startAnalysis(request, 'Stress analysis — first sketch fits', 'Promotion pipeline as it stands')
+/**
+ * How far short of the window's right edge *canvas* stops, in pixels. The page's own margins are about 50; a
+ * canvas held to a column of a centred page stopped some 170 short at 1440 pixels and more on a wider window.
+ */
+const shortOfTheRight = async (page: Page, canvas: ReturnType<Page['locator']>): Promise<number> => {
+  const box = (await canvas.boundingBox())!
+  return page.viewportSize()!.width - (box.x + box.width)
+}
+
+test('the sketch takes the width of the window, and its introduction stands beside the tables, not over it', async ({ page, request }) => {
+  const { document } = await startAnalysis(request, 'Stress analysis — sketch fills the work area', 'Promotion pipeline as it stands')
+  for (const width of [1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(`/documents/${encodeURIComponent(document)}/workspace?tab=naive&sketch=naive`)
+    const sketch = page.getByTestId('candidate-canvas')
+    const pane = sketch.locator('.img-container')
+    const note = page.getByTestId('naive-intro')
+    await expect(note).toBeVisible()
+    await expect(sketch.locator('g.lab-element').first()).toBeVisible()
+    expect(await shortOfTheRight(page, pane)).toBeLessThanOrEqual(60)
+    // The introduction is read beside the operations it speaks of; the canvas keeps the window's height.
+    const shown = (await note.boundingBox())!
+    const held = (await pane.boundingBox())!
+    expect(shown.x + shown.width).toBeLessThanOrEqual(held.x)
+    expect(held.height).toBeGreaterThanOrEqual(900 * 0.6)
+    expect(held.y + held.height).toBeLessThanOrEqual(900)
+    await expect(sketch.getByRole('button', { name: 'View fullscreen' })).toBeVisible()
+  }
+  // Dismissed, the note gives the canvas nothing back: it never held any of it.
+  const pane = page.getByTestId('candidate-canvas').locator('.img-container')
+  const before = (await pane.boundingBox())!
+  await page.getByTestId('naive-intro').getByRole('button', { name: 'Understood' }).click()
+  await expect(page.getByTestId('naive-intro')).toHaveCount(0)
+  expect((await pane.boundingBox())!.height).toBeCloseTo(before.height, 0)
+})
+
+test('the workspace’s reading canvas, the candidate page’s and the comparison’s take the width of the window', async ({ page, request }) => {
+  const one = await startAnalysis(request, 'Stress analysis — reading canvas fills', 'Queued promotion')
+  const two = await startAnalysis(request, 'Stress analysis — second for the comparison', 'Batched promotion')
   await page.setViewportSize({ width: 1440, height: 900 })
-  // As the start leaves it: the naive opened on its canvas, its introduction shown once above it.
-  await page.goto(`/documents/${encodeURIComponent(document)}/workspace?tab=naive&sketch=naive`)
-  const sketch = page.getByTestId('candidate-canvas')
-  const note = page.getByTestId('naive-intro')
-  await expect(note).toBeVisible()
-  await expect(sketch.locator('g.lab-element').first()).toBeVisible()
-  const pane = (await sketch.locator('.img-container').boundingBox())!
-  const shown = (await note.boundingBox())!
-  expect(shown.y + shown.height).toBeLessThanOrEqual(pane.y)
-  expect(pane.y + pane.height).toBeLessThanOrEqual(900)
-  // Dismissed, the canvas takes the room the note held and still ends inside the window.
-  await note.getByRole('button', { name: 'Understood' }).click()
-  await expect(note).toHaveCount(0)
-  await expect.poll(async () => (await sketch.locator('.img-container').boundingBox())!.height).toBeGreaterThan(pane.height)
-  const after = (await sketch.locator('.img-container').boundingBox())!
-  expect(after.y + after.height).toBeLessThanOrEqual(900)
+  await workspace(page, one.document, 'stressors')
+  const reading = page.getByTestId('workspace-canvas')
+  await expect(reading.locator('svg').first()).toBeVisible()
+  expect(await shortOfTheRight(page, reading)).toBeLessThanOrEqual(60)
+  await expect(reading.getByRole('button', { name: 'View fullscreen' })).toBeVisible()
+
+  const naive = one.naive_candidate.record.id
+  await page.goto(`/candidates/${encodeURIComponent(naive)}?diagram=${encodeURIComponent(DIAGRAM)}`)
+  const drawn = page.getByTestId('workspace-canvas')
+  await expect(drawn.locator('svg').first()).toBeVisible({ timeout: 20_000 })
+  expect(await shortOfTheRight(page, drawn)).toBeLessThanOrEqual(60)
+
+  const query = new URLSearchParams([['candidate', naive], ['candidate', two.naive_candidate.record.id], ['diagram', DIAGRAM]])
+  await page.goto(`/candidates/compare?${query.toString()}`)
+  const compared = page.getByTestId('workspace-canvas').last()
+  await expect(compared.locator('svg').first()).toBeVisible({ timeout: 20_000 })
+  expect(await shortOfTheRight(page, compared)).toBeLessThanOrEqual(60)
 })
 
 /** Which element has the screen, by its test id; empty while none has. */
@@ -594,3 +632,4 @@ test('the judge walk goes with the canvas when it fills the screen', async ({ pa
   await expect.poll(() => fullscreenTestId(page)).toBe('')
   await expect(section.getByTestId('judge-walk')).toBeVisible()
 })
+

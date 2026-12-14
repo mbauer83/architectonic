@@ -127,30 +127,22 @@ onMounted(openCanvas)
     class="sketching"
     data-testid="candidate-canvas"
   >
-    <!-- A note shown above the sketch (the naive architecture's introduction): inside the column, so the
-         canvas is fitted to what the note leaves of it. -->
-    <div
-      v-if="$slots.intro"
-      class="intro"
-    >
-      <slot name="intro" />
-    </div>
     <div class="cs-banner">
       <span class="what">Sketching {{ name }}<small
         v-if="stack"
         class="stack"
         data-testid="sketch-stack"
-      > · {{ stack }}</small></span>
+      > · {{ stack }}</small><small class="stack"> · {{ role }}, a draft candidate architecture</small></span>
       <span class="acts">
         <span
           v-if="editing.savedAt.value"
           class="saved"
           data-testid="saved-at"
-        >Saved to the candidate {{ editing.savedAt.value }}</span>
+        >Saved to the candidate {{ editing.savedAt.value }} · nothing reaches the model before it is applied</span>
         <span
           v-else
           class="saved"
-        >Saved to the candidate as you sketch</span>
+        >Saved to the candidate as you sketch · nothing reaches the model before it is applied</span>
         <button
           type="button"
           class="btn btn-sm"
@@ -186,8 +178,6 @@ onMounted(openCanvas)
           @click="emit('done')"
         >{{ doneLabel }}</button>
       </span>
-      <span class="kind">{{ role }} · candidate architecture · draft · right-click for the menu · double-click renames ·
-        nothing reaches the model before it is applied</span>
     </div>
     <p
       v-if="error ?? editing.error.value"
@@ -236,7 +226,7 @@ onMounted(openCanvas)
         <DiagramViewportOverlays
           :window="panZoom"
           :picture="svgContainer"
-          hint="Scroll to zoom · Drag an element to move it · 0 fits"
+          hint="Scroll to zoom · Drag an element to move it · Right-click for the menu · Double-click renames · 0 fits"
           :is-fullscreen="fullscreen.isFullscreen.value"
           :can-fullscreen="fullscreen.isSupported"
           @toggle-fullscreen="fullscreen.toggle"
@@ -271,13 +261,11 @@ onMounted(openCanvas)
 <style scoped>
 /*
  * Fitted to its pane: the sketch is as tall as the window leaves below the page's header, and the canvas takes
- * what the banner and any note above it (the `intro` slot) leave of that, so the bottom of the picture is never
- * below the window however either wraps in a narrow pane.
+ * what the banner leaves of that, so the bottom of the picture is never below the window however it wraps.
  */
 .sketching { display: flex; flex-direction: column; height: clamp(480px, calc(100vh - 220px), 1240px); }
 /* The whole sketch fills the screen, on the page's own surface: the browser paints black behind it otherwise. */
 .sketching:fullscreen { height: 100vh; padding: 10px; background: var(--bg); }
-.intro { flex: none; }
 .cs-banner {
   display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; justify-content: space-between;
   padding: 7px 10px; margin-bottom: 8px; border: 1px solid var(--accent-border); background: var(--accent-soft);
@@ -285,7 +273,6 @@ onMounted(openCanvas)
 }
 .what { font-size: 13.5px; font-weight: 700; }
 .stack { font-size: 12px; font-weight: 400; color: var(--text-2); }
-.kind { flex-basis: 100%; font-size: 12px; color: var(--text-2); }
 .acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .saved { font-size: 11.5px; color: var(--muted); }
 .err { color: var(--danger-strong); font-size: 12.5px; flex: none; }

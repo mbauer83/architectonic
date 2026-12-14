@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { RouterView, useRouter } from 'vue-router'
+import { RouterView, useRoute, useRouter } from 'vue-router'
 import { inject, provide, ref, watch } from 'vue'
 import { adminModeKey, gitCredentialPromptKey, modelServiceKey, permissionsKey, toastKey } from './keys'
 import type { ShowToast, ToastAction } from './keys'
@@ -16,6 +16,8 @@ import { ACCOUNT_ADDRESSES } from './router/accountAddresses'
 type SaveMode = 'engagement-save' | 'enterprise-save' | 'enterprise-submit' | 'enterprise-withdraw'
 
 const svc = inject(modelServiceKey)!
+/** A page whose route declares it a work area — tables beside a canvas — takes the window's width, not the reading column's. */
+const route = useRoute()
 const saveDialogMode = ref<SaveMode | null>(null)
 
 const toasts = ref<Array<{id: number; message: string; type: 'info'|'warn'|'error'; action?: ToastAction}>>([])
@@ -78,7 +80,10 @@ provide(gitCredentialPromptKey, credentialPrompt.ask)
     <strong>Read-only mode</strong> — write operations are disabled.
   </output>
 
-  <main class="main">
+  <main
+    class="main"
+    :class="{ 'main--work-area': route.meta.workArea === true }"
+  >
     <RouterView />
   </main>
 
@@ -109,4 +114,5 @@ provide(gitCredentialPromptKey, credentialPrompt.ask)
 .readonly-banner { background: #1e3a5f; color: #bfdbfe; padding: 7px 24px; font-size: 13px; line-height: 1.5; border-bottom: 2px solid #3b82f6; }
 .readonly-banner strong { color: #93c5fd; font-weight: 700; }
 .main { max-width: 1200px; margin: 0 auto; padding: 24px; }
+.main--work-area { max-width: none; }
 </style>

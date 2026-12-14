@@ -211,6 +211,11 @@ onMounted(async () => {
     >
       <template #sidebar>
         <div class="left">
+          <!-- Read beside the operations it speaks of, so the canvas keeps the whole of its column. -->
+          <NaiveIntroNote
+            v-if="introducing && sketched?.id === analysis.naiveId.value"
+            @dismiss="introducing = false"
+          />
           <section
             class="pane card"
             aria-label="Analysis tables"
@@ -315,14 +320,7 @@ onMounted(async () => {
             :changed="diffMarks(candidates.comparison.value)"
             @recorded="recorded"
             @done="doneSketching"
-          >
-            <template
-              v-if="introducing && sketched.id === analysis.naiveId.value"
-              #intro
-            >
-              <NaiveIntroNote @dismiss="introducing = false" />
-            </template>
-          </CandidateCanvas>
+          />
           <MarkedCanvas
             v-else
             ref="markedCanvas"
