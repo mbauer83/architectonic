@@ -6,23 +6,23 @@
  * One control for every surface that offers a reading, as `ReadingReachControl` is.
  */
 import { computed } from 'vue'
+import { FLOW_WORDS } from '../lib/readingWords'
 
 const props = defineProps<{ flowOn: boolean }>()
 const emit = defineEmits<{ 'toggle-flow': [] }>()
 
-const FLOW_TITLE = 'Animate the direction of flow along the reading; stays on until switched off'
-const label = computed(() => (props.flowOn ? '■ Animating' : '▶ Animate'))
+const label = computed(() => (props.flowOn ? FLOW_WORDS.on : FLOW_WORDS.off))
 </script>
 
 <template>
   <div class="row">
-    <span class="lbl">Flow</span>
+    <span class="lbl">{{ FLOW_WORDS.label }}</span>
     <button
       type="button"
       class="flow-toggle"
       data-testid="reader-flow"
       :aria-pressed="flowOn"
-      :title="FLOW_TITLE"
+      :title="FLOW_WORDS.title"
       @click="emit('toggle-flow')"
     >
       {{ label }}

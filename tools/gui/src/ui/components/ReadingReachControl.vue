@@ -7,18 +7,17 @@
  */
 import type { Reach, ReachSteps } from '../../domain/diagramReading'
 import { REACH_STEPS } from '../../domain/diagramReading'
+import { REACH_WAYS, stepsWord } from '../lib/readingWords'
 
 const props = defineProps<{ reach: Reach }>()
 const emit = defineEmits<{ 'update:reach': [reach: Reach] }>()
 
-const STEP_LABEL: Record<string, string> = { 0: 'none', 1: '1 step', 2: '2 steps', all: 'all' }
-const WAYS = [['incoming', 'Incoming'], ['outgoing', 'Outgoing']] as const
 const setReach = (way: keyof Reach, steps: ReachSteps) => emit('update:reach', { ...props.reach, [way]: steps })
 </script>
 
 <template>
   <div
-    v-for="[way, label] in WAYS"
+    v-for="[way, label] in REACH_WAYS"
     :key="way"
     class="row"
   >
@@ -35,7 +34,7 @@ const setReach = (way: keyof Reach, steps: ReachSteps) => emit('update:reach', {
         :aria-pressed="reach[way] === steps"
         :data-reach="`${way}:${steps}`"
         @click="setReach(way, steps)"
-      >{{ STEP_LABEL[steps] }}</button>
+      >{{ stepsWord(steps) }}</button>
     </span>
   </div>
 </template>

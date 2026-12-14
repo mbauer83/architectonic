@@ -6,10 +6,8 @@
 import { onBeforeUnmount, watch, type Ref } from 'vue'
 import type { ViewportZoom } from '../components/viewportZoom'
 import { isTypingIn, viewportKeyOf } from '../lib/keyboardScheme'
+import { KEY_STEP } from '../lib/pictureWindow'
 import { useEditingPreferences } from './useEditingPreferences'
-
-/** How far one press of `+` or `−` zooms. */
-const KEY_STEP = 1.2
 
 export function useCanvasHostKeys(
   host: Readonly<Ref<HTMLElement | null>>, zoom: () => ViewportZoom | undefined,

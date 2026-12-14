@@ -160,9 +160,9 @@ test('past a merge, an activity reaches the steps whose lines run into it, on th
   writeFileSync(path, await answer.body())
   await page.goto(`file://${path}`)
   await page.locator('[data-reading-stop][aria-label^="Ship parcel"]').first().click({ force: true })
-  const leadsHere = page.locator('#pr-panel .pr-list').first()
-  await expect(leadsHere).toContainText('(2)')
-  for (const step of ['Wrap gift', 'Refuse order']) await expect(leadsHere).toContainText(step)
+  const drawnInFile = page.locator('#pr-panel').getByTestId('reader-drawn')
+  await expect(drawnInFile).toContainText('2 incoming · 0 outgoing')
+  for (const step of ['Wrap gift', 'Refuse order']) await expect(drawnInFile).toContainText(step)
   await expect(page.locator('svg line[style*="stroke-width:1"]:not(.reading-lit):not(.reading-dim)')).toHaveCount(0)
 })
 

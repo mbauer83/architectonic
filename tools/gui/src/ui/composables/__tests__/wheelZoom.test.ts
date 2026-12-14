@@ -8,7 +8,8 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import { createApp, defineComponent, nextTick, ref } from 'vue'
-import { useWheelZoom, type ViewTransform } from '../useWheelZoom'
+import type { ViewTransform } from '../../lib/pictureWindow'
+import { useWheelZoom } from '../useWheelZoom'
 
 const VIEWPORT_LEFT = 40
 const VIEWPORT_TOP = 25

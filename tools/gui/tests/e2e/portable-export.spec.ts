@@ -82,6 +82,46 @@ test('the portable file reads from disk, and runs no script but its reader', asy
   await file.keyboard.press('Enter')
   await expect(file.locator('#pr-panel h2')).toHaveCount(1)
 
+  // The reach, the flow and the list are offered in the diagram page's words.
+  await stops.first().click({ force: true })
+  const panel = file.locator('#pr-panel')
+  await expect(panel.getByRole('group', { name: 'Incoming reach' }).getByRole('button', { name: '1 step' }))
+    .toHaveAttribute('aria-pressed', 'true')
+  await expect(panel.getByRole('group', { name: 'Outgoing reach' }).getByRole('button', { name: 'none' })).toBeVisible()
+  await expect(panel.getByTestId('reader-flow')).toHaveText('▶ Animate')
+  await expect(panel.getByTestId('reader-drawn')).toContainText(/Drawn here \d+ incoming · \d+ outgoing/)
+  await expect(panel).not.toContainText('Leads here')
+  await file.keyboard.press('Escape')
+
+  // The window zooms by its cluster, the wheel and the keys, and pans by a drag, as the page's does.
+  const percent = async () => Number((await file.getByTestId('zoom-percent').textContent())?.replace('%', ''))
+  const opened = await percent()
+  expect(opened).toBeGreaterThan(0)
+  await file.getByTestId('zoom-in').click()
+  expect(await percent()).toBeGreaterThan(opened)
+  await file.getByTestId('zoom-fit').click()
+  const window = (await file.locator('#pr-picture').boundingBox())!
+  await file.mouse.move(window.x + window.width / 2, window.y + window.height / 2)
+  const fitted = await percent()
+  await file.mouse.wheel(0, -200)
+  await expect.poll(percent).toBeGreaterThan(fitted)
+  const canvas = file.locator('.pr-canvas')
+  const before = (await canvas.boundingBox())!
+  await file.mouse.move(window.x + 40, window.y + 40)
+  await file.mouse.down()
+  await file.mouse.move(window.x + 140, window.y + 90, { steps: 4 })
+  await file.mouse.up()
+  const after = (await canvas.boundingBox())!
+  expect(Math.round(after.x - before.x)).toBe(100)
+  expect(Math.round(after.y - before.y)).toBe(50)
+  await file.locator('#pr-picture').focus()
+  const zoomed = await percent()
+  await file.keyboard.press('-')
+  expect(await percent()).toBeLessThan(zoomed)
+  // The window takes what the head and the foot leave, and the panel stands beside it.
+  const viewport = file.viewportSize()!
+  expect(window.height).toBeGreaterThan(viewport.height / 2)
+
   // The file's own policy: a script added to it does not run, and nothing was fetched.
   const ran = await file.evaluate(() => {
     const script = document.createElement('script')

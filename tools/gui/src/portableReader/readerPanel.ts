@@ -1,10 +1,20 @@
 /**
- * The panel beside a portable file's picture: what is selected, what it reaches, and the reach itself.
+ * What a portable file draws beside and over its picture: the panel — what is selected, the reach, the flow, and
+ * what the reach finds — and the window's zoom cluster and hint.
+ *
+ * The diagram page's controls, drawn without Vue: the same structure and classes as `ReadingReachControl`,
+ * `ReadingFlowToggle`, `DiagramReaderPanel` and `DiagramViewportControls`, in the same words (`readingWords`),
+ * styled by the same sheets (`reader.css` imports them).
  *
  * Every piece of stored text is written as text. Nothing here, or anywhere in this reader, writes markup:
  * the file was made elsewhere and is opened from disk, where no sanitiser sees it.
  */
-import { REACH_STEPS, type Reach, type ReachSteps } from '../domain/diagramReading'
+import { REACH_STEPS, type Reach } from '../domain/diagramReading'
+import { zoomInKeyName, type KeyScheme } from '../ui/lib/keyboardScheme'
+import { BUTTON_STEP } from '../ui/lib/pictureWindow'
+import {
+  DRAWN_HERE, FLOW_WORDS, NOTHING_REACHED, REACH_WAYS, VIEW_HINT, ZOOM_WORDS, reachedCount, stepsWord,
+} from '../ui/lib/readingWords'
 import type { PortableElement } from './portableReading'
 
 /** What the panel shows. */
@@ -38,34 +48,48 @@ const el = <K extends keyof HTMLElementTagNameMap>(
   return element
 }
 
-const stepsLabel = (steps: ReachSteps): string => (steps === 'all' ? 'all' : String(steps))
-
-const stepsControl = (label: string, current: ReachSteps, change: (steps: ReachSteps) => void): HTMLElement => {
-  const select = el('select', 'pr-steps')
-  for (const steps of REACH_STEPS) {
-    const option = el('option', '', stepsLabel(steps))
-    option.value = stepsLabel(steps)
-    option.selected = steps === current
-    select.append(option)
-  }
-  select.addEventListener('change', () => {
-    change(REACH_STEPS.find((steps) => stepsLabel(steps) === select.value) ?? current)
-  })
-  return el('label', 'pr-reach-control', label, select)
+/** A button that does *press*, with *about* as its attributes; a press is the button's, never the picture's. */
+const button = (
+  className: string, children: readonly Child[], press: () => void, about: Readonly<Record<string, string>> = {},
+): HTMLButtonElement => {
+  const made = el('button', className, ...children)
+  made.type = 'button'
+  for (const [name, value] of Object.entries(about)) made.setAttribute(name, value)
+  made.addEventListener('click', (event) => { event.stopPropagation(); press() })
+  return made
 }
 
-const elementButton = (element: PortableElement, actions: PanelActions): HTMLElement => {
-  const button = el('button', 'pr-reached',
-    el('span', 'pr-name', element.name), el('span', 'pr-type', element.artifact_type))
-  button.type = 'button'
-  button.addEventListener('click', () => actions.select(element.artifact_id))
-  return el('li', '', button)
-}
+/** The reach, a row each way of segmented steps, as `ReadingReachControl` draws it. */
+const reachRows = (reach: Reach, actions: PanelActions): HTMLElement[] => REACH_WAYS.map(([way, label]) => {
+  const steps = el('span', 'seg', ...REACH_STEPS.map((step) => button('', [stepsWord(step)],
+    () => actions.reach({ ...reach, [way]: step }),
+    { 'aria-pressed': String(reach[way] === step), 'data-reach': `${way}:${step}` })))
+  steps.setAttribute('role', 'group')
+  steps.setAttribute('aria-label', `${label} reach`)
+  return el('div', 'row', el('span', 'lbl', label), steps)
+})
 
-const reachedList = (title: string, elements: readonly PortableElement[], actions: PanelActions): HTMLElement =>
-  el('section', 'pr-list', el('h3', '', `${title} (${elements.length})`), elements.length > 0
-    ? el('ul', '', ...elements.map((element) => elementButton(element, actions)))
-    : el('p', 'pr-empty', 'Nothing.'))
+/** The flow toggle, as `ReadingFlowToggle` draws it. Not offered under reduced motion: no flow is drawn there. */
+const flowRow = (flowOn: boolean, actions: PanelActions): HTMLElement => el('div', 'row',
+  el('span', 'lbl', FLOW_WORDS.label),
+  button('flow-toggle', [flowOn ? FLOW_WORDS.on : FLOW_WORDS.off], actions.toggleFlow,
+    { 'aria-pressed': String(flowOn), title: FLOW_WORDS.title, 'data-testid': 'reader-flow' }))
+
+const reachedRow = (element: PortableElement, actions: PanelActions): HTMLElement => el('li', '',
+  button('pr-reached', [el('span', 'pr-name', element.name), el('span', 'pr-type', element.artifact_type)],
+    () => actions.select(element.artifact_id)))
+
+/** What the reach finds along what the picture draws, under the page's headings. */
+const drawnList = (state: PanelState, actions: PanelActions): HTMLElement => {
+  const ways = REACH_WAYS.flatMap(([way, label]) => (state[way].length > 0
+    ? [el('p', 'sub', label), el('ul', '', ...state[way].map((element) => reachedRow(element, actions)))]
+    : []))
+  const section = el('section', 'pr-list',
+    el('h3', '', `${DRAWN_HERE} `, el('span', 'cnt', reachedCount(state.incoming.length, state.outgoing.length))),
+    ...(ways.length > 0 ? ways : [el('p', 'pr-empty', NOTHING_REACHED)]))
+  section.setAttribute('data-testid', 'reader-drawn')
+  return section
+}
 
 const described = (element: PortableElement): HTMLElement => {
   const attributes = Object.entries(element.attributes)
@@ -85,19 +109,47 @@ export const renderPanel = (panel: HTMLElement, state: PanelState, actions: Pane
       + 'Shift adds to the selection; Esc clears it.'), el('p', 'pr-terms', state.terms))
     return
   }
-  // Not offered under reduced motion: no flow is drawn there, still or moving.
-  const flow = el('button', 'pr-flow', state.flowOn ? 'Hide flow' : 'Show flow')
-  flow.type = 'button'
-  flow.addEventListener('click', actions.toggleFlow)
   panel.replaceChildren(
     ...state.selected.map(described),
-    el('div', 'pr-reach',
-      stepsControl('Leads here', state.reach.incoming, (incoming) => actions.reach({ ...state.reach, incoming })),
-      stepsControl('Leads on', state.reach.outgoing, (outgoing) => actions.reach({ ...state.reach, outgoing })),
-      ...(state.flowOffered ? [flow] : [])),
+    el('div', 'pr-reach', ...reachRows(state.reach, actions),
+      ...(state.flowOffered ? [flowRow(state.flowOn, actions)] : [])),
     ...(state.follows ? [el('p', 'pr-follows', state.follows)] : []),
-    reachedList('Leads here', state.incoming, actions),
-    reachedList('Leads on', state.outgoing, actions),
+    drawnList(state, actions),
     el('p', 'pr-terms', state.terms),
   )
+}
+
+/** What the zoom cluster does. */
+export interface WindowActions {
+  readonly zoomBy: (factor: number) => void
+  readonly fitWhole: () => void
+}
+
+/**
+ * The window's zoom cluster and its hint, over *host*, as `DiagramViewportControls` draws them; `show` writes the
+ * zoom they report, and names the zoom-in key for the keyboard the reader has.
+ */
+export const windowControls = (host: HTMLElement, actions: WindowActions) => {
+  const percent = el('output', 'zoom-cluster__percent')
+  percent.setAttribute('data-testid', 'zoom-percent')
+  const zoomIn = button('', [ZOOM_WORDS.in.glyph], () => actions.zoomBy(BUTTON_STEP),
+    { 'aria-label': ZOOM_WORDS.in.label, 'data-testid': 'zoom-in' })
+  const cluster = el('div', 'zoom-cluster',
+    button('', [ZOOM_WORDS.out.glyph], () => actions.zoomBy(1 / BUTTON_STEP),
+      { title: ZOOM_WORDS.out.title, 'aria-label': ZOOM_WORDS.out.label, 'data-testid': 'zoom-out' }),
+    percent, zoomIn,
+    button('', [ZOOM_WORDS.fit.glyph], actions.fitWhole,
+      { title: ZOOM_WORDS.fit.title, 'aria-label': ZOOM_WORDS.fit.label, 'data-testid': 'zoom-fit' }))
+  cluster.setAttribute('role', 'group')
+  cluster.setAttribute('aria-label', ZOOM_WORDS.group)
+  cluster.setAttribute('data-testid', 'zoom-cluster')
+  const hint = el('div', 'zoom-hint', VIEW_HINT)
+  hint.setAttribute('data-testid', 'viewport-hint')
+  host.append(cluster, hint)
+  return {
+    show: (scale: number, scheme: KeyScheme): void => {
+      percent.textContent = `${Math.round(scale * 100)}%`
+      zoomIn.title = ZOOM_WORDS.in.title(zoomInKeyName(scheme))
+    },
+  }
 }

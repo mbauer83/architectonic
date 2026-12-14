@@ -19,6 +19,7 @@ import ArchimateTypeGlyph from './ArchimateTypeGlyph.vue'
 import ReadingFlowToggle from './ReadingFlowToggle.vue'
 import DerivedMark from './DerivedMark.vue'
 import ReadingReachControl from './ReadingReachControl.vue'
+import { DRAWN_HERE, NOTHING_REACHED, REACH_WAYS, reachedCount } from '../lib/readingWords'
 
 const props = defineProps<{
   title: string
@@ -52,7 +53,6 @@ const emit = defineEmits<{
 /** The ends of a not-drawn relation that the picture draws: the selected one, and the other where drawn. */
 const endsDrawn = (row: NotDrawnRow): readonly string[] => (row.otherDrawn ? [row.here, row.other] : [row.here])
 const WAY_WORD = { incoming: 'incoming', outgoing: 'outgoing', undirected: 'either way' } as const
-const WAYS = [['incoming', 'Incoming'], ['outgoing', 'Outgoing']] as const
 const derivedCount = computed(() => (props.derived.loading ? '…'
   : `${props.derived.certain.length} certain · ${props.derived.potential.length} potential`))
 const derivedGroups = computed(() =>
@@ -111,10 +111,10 @@ const notDrawnGroups = computed(() => NOT_DRAWN_WAYS
       data-testid="reader-drawn"
     >
       <summary>
-        Drawn here <span class="cnt">{{ drawn.incoming.length }} incoming · {{ drawn.outgoing.length }} outgoing</span>
+        {{ DRAWN_HERE }} <span class="cnt">{{ reachedCount(drawn.incoming.length, drawn.outgoing.length) }}</span>
       </summary>
       <template
-        v-for="[way, label] in WAYS"
+        v-for="[way, label] in REACH_WAYS"
         :key="way"
       >
         <p
@@ -156,7 +156,7 @@ const notDrawnGroups = computed(() => NOT_DRAWN_WAYS
         v-if="!drawn.incoming.length && !drawn.outgoing.length"
         class="why"
       >
-        Nothing within this reach.
+        {{ NOTHING_REACHED }}
       </p>
     </details>
 

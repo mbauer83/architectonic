@@ -9,7 +9,7 @@ import { createApp, h, nextTick } from 'vue'
 import type { App } from 'vue'
 import CanvasDragPreview from '../CanvasDragPreview.vue'
 import type { DragPreview } from '../../composables/useShapesDrag'
-import { hasTravelled } from '../../composables/usePanGesture'
+import { hasTravelled } from '../../lib/pictureWindow'
 
 let app: App | null = null
 const screenHeldBy = (value: Element | null) => {

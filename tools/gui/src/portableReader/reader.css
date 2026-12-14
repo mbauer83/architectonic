@@ -1,46 +1,66 @@
-/* A portable diagram file's page: the picture beside its panel, on the product's own tokens. The reader's
-   marks on the picture are the product's (`readingMarks.css`, `readingFlow.css`), so the file reads as the
-   diagram page does. Nothing here is fetched: the file carries this stylesheet whole. */
+/* A portable diagram file's page: the picture in its window beside the panel, on the product's own tokens. The
+   reader's marks on the picture are the product's (`readingMarks.css`, `readingFlow.css`), and its controls are
+   drawn by the page's own sheets (`ReadingControls.css`, `ViewportControls.css`), so the file reads as the diagram
+   page does. Nothing here is fetched: the file carries this stylesheet whole. */
 @import '../ui/styles/tokens.css';
 @import '../ui/styles/readingFlow.css';
 @import '../ui/styles/readingMarks.css';
+@import '../ui/components/ReadingControls.css';
+@import '../ui/components/ViewportControls.css';
 
-body { margin: 0; font: 14px/1.45 system-ui, sans-serif; color: var(--text); background: var(--bg); }
-.pr-head { padding: 12px 20px; border-bottom: 1px solid var(--border); }
+html, body { height: 100%; }
+body {
+  margin: 0; display: flex; flex-direction: column; font: 14px/1.45 system-ui, sans-serif; color: var(--text);
+  background: var(--bg);
+}
+.pr-head { flex-shrink: 0; padding: 12px 20px; border-bottom: 1px solid var(--border); }
 .pr-head h1 { margin: 0; font-size: 18px; }
 .pr-marking {
   display: inline-block; margin: 0 0 6px; padding: 1px 8px; border-radius: 4px; font-weight: 700;
   border: 1px solid var(--border-strong); background: var(--surface);
 }
 .pr-terms { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
-.pr-follows { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
-.pr-main { display: flex; height: calc(100vh - 120px); }
-.pr-picture { flex: 1; overflow: auto; background: var(--paper); }
+.pr-follows { margin: 2px 12px 6px; font-size: 11.5px; line-height: 1.4; color: var(--muted); }
+/* The window takes what the head and the foot leave; the panel scrolls on its own beside it. */
+.pr-main { flex: 1; min-height: 0; display: flex; }
+.pr-picture {
+  position: relative; flex: 1; min-width: 0; overflow: hidden; background: var(--paper); cursor: grab;
+}
 .pr-picture:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pr-canvas { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
 .pr-picture svg { display: block; max-width: none; }
-.pr-picture g { cursor: pointer; }
+.pr-picture g, .pr-picture [data-reading-stop] { cursor: pointer; }
 .svg-wrap .svg-selected :is(polygon, rect, path, ellipse):not([data-reading-flow]) {
   stroke: var(--paper-accent) !important; stroke-width: 2.5 !important;
 }
 .pr-panel {
-  width: 320px; overflow: auto; padding: 12px 16px; border-left: 1px solid var(--border); background: var(--surface);
+  flex-shrink: 0; width: 340px; overflow: auto; padding: 12px 0; border-left: 1px solid var(--border);
+  background: var(--surface);
 }
+.pr-panel > :not(.pr-reach) { margin-left: 16px; margin-right: 16px; }
 .pr-stamp {
-  padding: 6px 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; background: var(--surface);
+  flex-shrink: 0; padding: 6px 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px;
+  background: var(--surface);
 }
-.pr-element h2 { margin: 0; font-size: 16px; }
+.pr-element h2 { margin: 0; font-size: 15px; color: var(--accent-strong); }
 .pr-type { margin: 0; color: var(--muted); font-size: 12px; }
 .pr-summary { white-space: pre-wrap; }
 .pr-attributes { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 12px; }
 .pr-attributes dt { color: var(--muted); }
 .pr-attributes dd { margin: 0; overflow-wrap: anywhere; }
-.pr-reach { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
-.pr-reach-control { display: flex; gap: 4px; align-items: center; font-size: 12px; }
-.pr-list h3 { margin: 10px 0 4px; font-size: 13px; }
-.pr-list ul { margin: 0; padding: 0; list-style: none; }
+/* The reach and the flow: the page's rows (`ReadingControls.css`), one under another. */
+.pr-reach { display: flex; flex-direction: column; margin: 10px 4px 4px; }
+.pr-list { border-top: 1px solid var(--hair); margin-top: 8px; padding-top: 4px; }
+.pr-list h3 { margin: 4px 0; font-size: 12.5px; font-weight: 700; color: var(--text-2); }
+.pr-list .cnt { font-weight: 400; color: var(--faint); }
+.pr-list .sub { margin: 4px 0 0; font-size: 11.5px; color: var(--muted); }
+.pr-list ul { margin: 0; padding: 2px 0 4px; list-style: none; }
 .pr-reached {
-  display: flex; width: 100%; justify-content: space-between; gap: 8px; padding: 4px 6px; text-align: left;
-  border: none; background: none; color: inherit; font: inherit; cursor: pointer; border-radius: 4px;
+  display: flex; width: 100%; justify-content: space-between; align-items: baseline; gap: 8px; padding: 4px 6px;
+  text-align: left; border: none; background: none; color: var(--text-2); font: inherit; font-size: 12px;
+  cursor: pointer; border-radius: 4px;
 }
+.pr-reached .pr-name { font-weight: 500; overflow-wrap: anywhere; }
 .pr-reached:hover, .pr-reached:focus-visible { background: var(--hover); }
 .pr-empty, .pr-hint { color: var(--muted); }
+.pr-empty { margin: 0; padding: 4px 0 8px; font-size: 11.5px; }

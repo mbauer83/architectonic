@@ -11,7 +11,8 @@
 
 import { describe, expect, it, vi, afterEach } from 'vitest'
 import { createApp, defineComponent, ref, type Ref } from 'vue'
-import { isDeliberatePan, usePanGesture } from '../usePanGesture'
+import { isDeliberatePan } from '../../lib/pictureWindow'
+import { usePanGesture } from '../usePanGesture'
 
 /** `usePanGesture` registers `onUnmounted`, so it is exercised where that means something. */
 const mounted = <T>(setup: () => T): { value: T; unmount: () => void } => {

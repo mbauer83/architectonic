@@ -24,10 +24,9 @@ import { useCanvasHostKeys } from '../composables/useCanvasHostKeys'
 import { useElementSize } from '../composables/useElementSize'
 import { useEditingPreferences } from '../composables/useEditingPreferences'
 import { zoomInKeyName } from '../lib/keyboardScheme'
+import { BUTTON_STEP } from '../lib/pictureWindow'
+import { ZOOM_WORDS } from '../lib/readingWords'
 import type { ViewportZoom } from './viewportZoom'
-
-/** How far one press of − or + zooms (sketch 01·1). */
-const BUTTON_STEP = 1.25
 
 const props = defineProps<{
   /** The window's zoom, for the cluster at the bottom left (− 100 % + ⊙, sketch 01·1); none, no cluster. */
@@ -90,17 +89,17 @@ const percent = computed(() => (props.zoom ? `${Math.round(props.zoom.scale.valu
     v-if="zoom"
     class="zoom-cluster"
     role="group"
-    aria-label="Zoom"
+    :aria-label="ZOOM_WORDS.group"
     data-testid="zoom-cluster"
   >
     <button
       type="button"
-      title="Zoom out (−)"
-      aria-label="Zoom out"
+      :title="ZOOM_WORDS.out.title"
+      :aria-label="ZOOM_WORDS.out.label"
       data-testid="zoom-out"
       @click.stop="zoom.zoomBy(1 / BUTTON_STEP)"
     >
-      −
+      {{ ZOOM_WORDS.out.glyph }}
     </button>
     <output
       class="zoom-cluster__percent"
@@ -108,21 +107,21 @@ const percent = computed(() => (props.zoom ? `${Math.round(props.zoom.scale.valu
     >{{ percent }}</output>
     <button
       type="button"
-      :title="`Zoom in (${zoomInKeyName(prefs.scheme.value)})`"
-      aria-label="Zoom in"
+      :title="ZOOM_WORDS.in.title(zoomInKeyName(prefs.scheme.value))"
+      :aria-label="ZOOM_WORDS.in.label"
       data-testid="zoom-in"
       @click.stop="zoom.zoomBy(BUTTON_STEP)"
     >
-      +
+      {{ ZOOM_WORDS.in.glyph }}
     </button>
     <button
       type="button"
-      title="Fit the diagram (0)"
-      aria-label="Fit the diagram"
+      :title="ZOOM_WORDS.fit.title"
+      :aria-label="ZOOM_WORDS.fit.label"
       data-testid="zoom-fit"
       @click.stop="zoom.fitWhole()"
     >
-      ⊙
+      {{ ZOOM_WORDS.fit.glyph }}
     </button>
   </div>
   <!-- Wraps where the window is narrower than the hint: every word of it stays in view. -->
@@ -136,36 +135,4 @@ const percent = computed(() => (props.zoom ? `${Math.round(props.zoom.scale.valu
   </div>
 </template>
 
-<style scoped>
-/* Above a docked sidebar (z-index 2 in `styles/shared.css`), which is teleported into the same
-   fullscreen host and would otherwise be painted over these — leaving the control that *leaves*
-   fullscreen unreachable behind the panel. */
-.viewport-controls { position: absolute; top: 8px; right: 8px; z-index: 3; display: flex; gap: 6px; }
-.viewport-btn {
-  /* Square, like the zoom cluster it now matches: a glyph in a box rather than a label in a pill. */
-  width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center;
-  background: var(--overlay); border: 1px solid var(--border-strong);
-  border-radius: 5px; font-size: 14px; line-height: 1; cursor: pointer; color: var(--text-2);
-}
-.viewport-btn:hover { background: var(--surface); }
-/* The zoom cluster, bottom left: the overview has the bottom right. */
-.zoom-cluster {
-  position: absolute; left: 8px; bottom: calc(var(--viewport-hint-height, 18px) + 10px); z-index: 3;
-  display: flex; align-items: center;
-  background: var(--overlay); border: 1px solid var(--border-strong); border-radius: 5px; color: var(--text-2);
-}
-.zoom-cluster button {
-  width: 26px; height: 26px; border: none; background: none; cursor: pointer; font-size: 14px; color: inherit;
-}
-.zoom-cluster button:hover { background: var(--surface); }
-.zoom-cluster__percent { min-width: 40px; text-align: center; font-size: 11px; color: var(--muted); }
-/* Centred and never wider than the window: a hint longer than the window wraps, so no word is cut. */
-.zoom-hint {
-  position: absolute; bottom: 6px; left: 8px; right: 8px; margin: 0 auto; width: fit-content;
-  box-sizing: border-box; text-align: center; overflow-wrap: anywhere;
-  font-size: 11px; color: var(--muted); background: var(--overlay);
-  padding: 2px 8px; border-radius: 4px;
-  /* Words, not a control: a click on the hint is a click on whatever the picture draws beneath it. */
-  pointer-events: none;
-}
-</style>
+<style scoped src="./ViewportControls.css"></style>

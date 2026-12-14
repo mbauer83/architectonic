@@ -1,6 +1,7 @@
 import { Option, Schema } from 'effect'
 import { C4NavigationSchema } from '../../domain/schemas/diagrams'
 import type { C4Navigation } from '../../domain'
+import { VIEW_HINT } from '../lib/readingWords'
 
 /** A diagram kind's own region of a read: whatever `read_diagram_extras` or
  * `build_context_extras` returned, which this package cannot know the shape of. A consumer that
@@ -147,7 +148,7 @@ export const editRouteFor = <T>(
 export const viewportHint = (editing: boolean): string => (editing
   ? 'Drag an element, or a box by its title, to move it · drag on paper to select · Shift-click adds'
     + ' · drag a handle to resize · Space+drag, Alt+drag or the middle button pans'
-  : 'Scroll to zoom · Drag to pan · Click entity to inspect · 0 fits · E edits')
+  : `${VIEW_HINT} · E edits`)
 
 /** A diagram's entities in reading order for its lists: by layer, then type, then name. */
 type Listed = { readonly domain: string; readonly artifact_type: string; readonly name: string }
