@@ -74,7 +74,8 @@ export function useCanvasNesting(
   /** The diagram's own box *alias* is drawn in, through whatever holds it; null where it is in none. */
   const ownBoxAround = (alias: string): string | null => {
     const geometry = editing.session.geometry.value
-    const inside = new Map([...geometry?.elements ?? [], ...geometry?.boxes ?? []].map((one) => [one.alias, one.inside]))
+    const drawn = [...geometry?.elements ?? [], ...geometry?.boxes ?? []]
+    const inside = new Map(drawn.map((one) => [one.alias, one.inside]))
     const seen = new Set<string>()
     for (let at = inside.get(alias); at !== undefined && !seen.has(at); at = inside.get(at)) {
       if (ownBoxes.value.some((box) => box.alias === at)) return at
