@@ -65,7 +65,7 @@ export const crowdedPairs = (edges: readonly DrawnEdge[], gap = MINIMUM_GAP): st
       for (const b of segments(other.course)) {
         const beside = besideOf(a, b, gap)
         if (!beside || beside.length <= SHORT_RUN) continue
-        // Runs that coincide exactly are one line: a trunk, which only edges sharing an end may form.
+        // Runs that coincide exactly are one line, which only edges sharing an end may draw.
         if (beside.apart < 0.5 && sharesAnEnd(one, other)) continue
         found.push(`${i} ${one.source}→${one.target} and ${i + offset + 1} ${other.source}→${other.target}`
           + ` run ${beside.apart.toFixed(1)} apart for ${beside.length.toFixed(0)}`)
@@ -93,8 +93,8 @@ const headsOf = (edge: DrawnEdge): { tip: Point; way: Point; node: string }[] =>
 }
 
 /**
- * Every pair of heads that land on one another: closer than a head's size. Heads of a merged trunk
- * coincide exactly — one head drawn once for the edges joined there — and are not a pair.
+ * Every pair of heads that land on one another: closer than a head's size. Heads that coincide exactly
+ * are one head drawn once for the edges joined there, and are not a pair.
  */
 export const headsTogether = (edges: readonly DrawnEdge[]): string[] => {
   const heads = edges.flatMap((edge, index) => headsOf(edge).map((head) => ({ ...head, index })))
