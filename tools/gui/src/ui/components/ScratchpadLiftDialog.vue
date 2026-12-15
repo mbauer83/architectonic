@@ -263,7 +263,6 @@ const isNew = (slug: string): boolean => !!slug && !props.projects.includes(slug
         <ActionButton
           v-if="!committed"
           variant="primary"
-          operation="scratchpads_lift_scratchpad"
           data-testid="lift-confirm"
           :busy="busy"
           busy-label="Lifting…"
