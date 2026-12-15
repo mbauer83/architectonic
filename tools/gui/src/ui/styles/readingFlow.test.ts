@@ -34,9 +34,8 @@ describe('the flow style', () => {
     expect(readFileSync(join(SRC, 'ui/styles/shared.css'), 'utf8')).toContain("@import './readingFlow.css';")
   })
 
-  it('counts a line\'s dots from the start the line names, and is not drawn at all under reduced motion', () => {
+  it('is not drawn at all under reduced motion', () => {
     const css = styleOf(join(SRC, HOME))
-    expect(css).toMatch(/to\s*\{\s*stroke-dashoffset:\s*var\(--reading-flow-start, 0px\)/)
     expect(css).toMatch(/prefers-reduced-motion: reduce\)\s*\{\s*\.reading-flow\s*\{\s*display:\s*none;\s*\}/)
   })
 })

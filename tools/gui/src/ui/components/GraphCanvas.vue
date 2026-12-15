@@ -12,7 +12,7 @@ import { useElementSize } from '../composables/useElementSize'
 import { useFullscreen } from '../composables/useFullscreen'
 import { useGraphEdgePaths } from '../composables/useGraphEdgePaths'
 import { useGraphPanZoom } from '../composables/useGraphPanZoom'
-import type { NodeFootprint } from './graphEdgeRouting'
+import type { NodeFootprint } from './graphEdgeEnds'
 import { edgeEndRadius, nodeLabelBox } from './graphNodeGeometry'
 import {
   edgeCardPosFor,
@@ -143,25 +143,16 @@ defineExpose({
  */
 const onBackgroundClick = () => { if (!wasPan()) emit('backgroundClick') }
 
-// Each edge stops at its ends' footprints — the shape and the label below it — and a cluster's elbows
-// are routed round every node and label (`useGraphEdgePaths`). What a footprint is per node is
-// `graphNodeGeometry`'s answer, not one restated here.
+// A straight edge stops at its ends' footprints — the shape and the label below it (`useGraphEdgePaths`). What a
+// footprint is per node is `graphNodeGeometry`'s answer, not one restated here.
 const nodeById = computed(() => new Map(props.nodes.map((node) => [node.id, node])))
 const footprintOf = (id: string): NodeFootprint => {
   const node = nodeById.value.get(id)
   const anchor = props.isAnchor(id)
   return { radius: edgeEndRadius(anchor), label: node ? nodeLabelBox(node.label, node.type, anchor) : null }
 }
-const { pathOf: edgePath, dashOffsetOf: edgeDashOffset, atRest: edgesAtRest } = useGraphEdgePaths({
-  nodes: toRef(props, 'nodes'), edges: toRef(props, 'edges'), elbows: toRef(props, 'clusterEdges'), footprintOf,
-  decoratedOf: (e) => [
-    markerUrl(props.edgeVisual(e).sourceMarker, 'source') !== undefined,
-    markerUrl(props.edgeVisual(e).targetMarker, 'target') !== undefined,
-  ],
-  styleOf: (e) => {
-    const visual = props.edgeVisual(e)
-    return [visual.stroke, visual.strokeWidth, visual.dashArray, visual.sourceMarker, visual.targetMarker].join('|')
-  },
+const { pathOf: edgePath } = useGraphEdgePaths({
+  nodes: toRef(props, 'nodes'), elbows: toRef(props, 'clusterEdges'), footprintOf,
 })
 
 const edgeCardPos = (e: GraphEdge, frac: number) => edgeCardPosFor(props.nodes, e, frac)
@@ -218,7 +209,6 @@ const edgeCardPos = (e: GraphEdge, frac: number) => edgeCardPosFor(props.nodes, 
     <svg
       ref="svgRef"
       class="graph-svg"
-      :data-edges="edgesAtRest() ? 'at-rest' : 'moving'"
       :style="{ visibility: nodes.length > 0 && !hasFitted ? 'hidden' : 'visible' }"
       :viewBox="vb"
       @mousedown.self="onSvgMouseDown"
@@ -241,17 +231,16 @@ const edgeCardPos = (e: GraphEdge, frac: number) => edgeCardPosFor(props.nodes, 
         @click.stop="emit('edgeClick', e)"
       >
         <path
-          :d="edgePath(e, i)"
+          :d="edgePath(e)"
           :stroke="edgeVisual(e).stroke ?? '#d1d5db'"
           :stroke-width="edgeVisual(e).strokeWidth ?? 1.5"
           :stroke-dasharray="edgeVisual(e).dashArray"
-          :stroke-dashoffset="edgeDashOffset(i) || undefined"
           fill="none"
           :marker-start="markerUrl(edgeVisual(e).sourceMarker, 'source')"
           :marker-end="markerUrl(edgeVisual(e).targetMarker, 'target')"
         />
         <path
-          :d="edgePath(e, i)"
+          :d="edgePath(e)"
           stroke="transparent"
           stroke-width="10"
           fill="none"
@@ -262,7 +251,6 @@ const edgeCardPos = (e: GraphEdge, frac: number) => edgeCardPosFor(props.nodes, 
         :edges="edges"
         :flow-of="edgeFlow"
         :path-of="edgePath"
-        :start-of="edgeDashOffset"
       />
       <!-- Multiplicity labels (rendered above edges, below nodes) -->
       <template

@@ -2,12 +2,11 @@
  * The owner's routing rules, asked of a whole picture of graph edges at once.
  *
  * `routeQuality` asks them of one course against others; a graph picture also needs the questions
- * only a set of edges can answer — which runs merge as a trunk and which merely crowd each other, and
- * whether two edges' heads land on one another. Hard: no line through text, no bend at or right behind
- * a head, no line along another line or a label's border. Soft: no heads together, no needless jog.
+ * only a set of edges can answer — which runs crowd each other, and whether two edges' heads land on
+ * one another. Hard: no line through text, no line along another line. Soft: no heads together.
  */
 import type { Extent, Point } from '../../../domain/layout/geometry'
-import { SHORTEST_SEGMENT, bendsAtEnds, kinks, runsAlong, runsThroughText } from '../../../domain/layout/routeQuality'
+import { SHORTEST_SEGMENT, runsThroughText } from '../../../domain/layout/routeQuality'
 
 /** One drawn edge: its course from source to target, its ends, and which ends carry a head. */
 export interface DrawnEdge {
@@ -121,15 +120,3 @@ export const throughText = (
       .filter(([id, shape]) => id !== edge.source && id !== edge.target && runsThroughText(edge.course, shape))
       .map(([id]) => `${index} through ${id}`),
   ])
-
-/** Every edge that bends at or right behind a head, or runs along a label's border. */
-export const badEnds = (edges: readonly DrawnEdge[], labels: ReadonlyMap<string, Extent>): string[] =>
-  edges.flatMap((edge, index) => [
-    ...bendsAtEnds(edge.course, edge.decorated).map((end) => `${index} bends at ${end}`),
-    ...runsAlong(edge.course, [], [...labels.values()])
-      .map((at) => `${index} runs along a label's border at segment ${at}`),
-  ])
-
-/** Every edge with a needless jog: a step shorter than a segment may be, or a run turning back twice. */
-export const jogs = (edges: readonly DrawnEdge[]): string[] =>
-  edges.flatMap((edge, index) => kinks(edge.course).map((at) => `${index} jogs at segment ${at}`))

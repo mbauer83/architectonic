@@ -5,7 +5,7 @@
  * about 150 ms for forty shapes and sixty lines — which a layout tweening or a shape being dragged
  * cannot pay on every frame. So the routes are taken once the placement has held still for
  * `AT_REST_MS`, and any movement retires them: until the next rest the caller draws its lines its own
- * cheap way. The graph canvas and the scratchpad both route this way.
+ * cheap way. The scratchpad routes its links this way.
  */
 import { onBeforeUnmount, shallowRef, watch, type Ref } from 'vue'
 

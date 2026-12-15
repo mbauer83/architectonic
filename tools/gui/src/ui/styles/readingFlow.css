@@ -2,10 +2,7 @@
    (`diagramReadingPaint` lays a copy of the stroke) and a graph canvas (`GraphCanvasFlows` draws a path).
    Dots travel in the model direction; a relation without one pulses evenly along its whole line. Under
    reduced motion no flow is offered (`useReading`), and none is drawn, still or moving: the arrowheads carry
-   the direction (owner, 2026-12-12). The rule below holds that for a preference changed while one is shown.
-
-   `--reading-flow-start` is where a line's dots are counted from. Lines that share a run set it so the
-   dots on that run coincide (`useGraphEdgePaths.dashOffsetOf`); unset, they are counted from the start. */
+   the direction (owner, 2026-12-12). The rule below holds that for a preference changed while one is shown. */
 .reading-flow {
   fill: none; stroke: var(--accent); stroke-width: 3px; stroke-dasharray: 2 14; stroke-linecap: round;
   vector-effect: non-scaling-stroke; pointer-events: none; animation: reading-flow 0.8s linear infinite;
@@ -15,8 +12,8 @@
   stroke-dasharray: none; stroke-linecap: butt; stroke-width: 4px; animation: reading-pulse 1.6s ease-in-out infinite;
 }
 @keyframes reading-flow {
-  from { stroke-dashoffset: calc(var(--reading-flow-start, 0px) + 16px); }
-  to { stroke-dashoffset: var(--reading-flow-start, 0px); }
+  from { stroke-dashoffset: 16px; }
+  to { stroke-dashoffset: 0; }
 }
 @keyframes reading-pulse { 0%, 100% { stroke-opacity: 0.12; } 50% { stroke-opacity: 0.6; } }
 @media (prefers-reduced-motion: reduce) {
