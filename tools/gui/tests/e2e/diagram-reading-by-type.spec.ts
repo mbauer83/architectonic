@@ -267,7 +267,8 @@ const misreadings = (page: Page, picture: string): Promise<string[]> => page.loc
 
 /** Selects each of the picture's steps in turn and answers, by step, what its reading gets wrong. */
 const misreadSteps = async (page: Page, picture: string): Promise<string[]> => {
-  const stops = page.locator(`${picture} [data-reading-stop]`)
+  // The steps' stops: the keyboard reaches each relation's line after them, which selects the relation.
+  const stops = page.locator(`${picture} [data-reading-stop]:not([data-reading-relation])`)
   const found: string[] = []
   for (let index = 0; index < await stops.count(); index += 1) {
     const stop = stops.nth(index)

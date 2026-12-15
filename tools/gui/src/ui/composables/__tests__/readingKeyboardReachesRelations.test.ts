@@ -47,6 +47,8 @@ describe('the diagram page\'s keyboard', () => {
 
     expect(line.getAttribute('aria-label')).toBe('archimate-serving, Intake → Ledger, 1 of 1')
     expect(line.hasAttribute('data-reading-stop')).toBe(true)
+    expect(line.hasAttribute('data-reading-relation')).toBe(true)
+    expect(intake.hasAttribute('data-reading-relation')).toBe(false)
     line.focus()
     press(line, 'Enter')
     expect(selectLine).toHaveBeenCalledWith({ relation: serving, group: line })

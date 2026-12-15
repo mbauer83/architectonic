@@ -55,13 +55,17 @@ export interface AnnouncedRelation {
   readonly target_name: string
 }
 
+/** What marks a stop as a relation's line, apart from the elements' stops. */
+export const RELATION_STOP = 'data-reading-relation'
+
 /** A relation the keyboard reaches, and the line it is reached at. */
 export interface ReachedLine<C> { readonly relation: C, readonly group: SVGGElement }
 
 /**
  * The stops of the relations *lines* draws, reached after the elements: each relation at the first line drawing it,
  * in reading order, announced as "type, Source → Target". A relation drawn as an element of *nodes* too (a message
- * drawn as its arrow) is reached as the element. With them, the relation and line at each stop, by relation id.
+ * drawn as its arrow) is reached as the element. Each stop is marked `RELATION_STOP`. With them, the relation and line
+ * at each stop, by relation id.
  */
 export const relationStops = <C extends AnnouncedRelation>(
   lines: Lines<C>, nodes: ReadonlyMap<string, unknown>,
@@ -78,6 +82,7 @@ export const relationStops = <C extends AnnouncedRelation>(
       ? { name: relation.conn_type, type: RELATION_WORDS.ends(relation.source_name, relation.target_name) }
       : null
   })
+  for (const stop of stops) stop.element.setAttribute(RELATION_STOP, '')
   return { stops, lineOf }
 }
 

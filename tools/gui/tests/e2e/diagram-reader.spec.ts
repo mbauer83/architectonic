@@ -124,7 +124,11 @@ test('the whole reading can be done from the keyboard', async ({ page }) => {
   await expect(focused).toHaveCount(1)
   await expect(focused).toHaveAttribute('aria-label', /, \d+ of \d+$/)
 
+  // The arrows move to the nearest stop that way, a relation's line among them: on to the next element.
   await page.keyboard.press('ArrowRight')
+  for (let moved = 0; moved < 5 && await page.locator('.svg-wrap [data-reading-relation]:focus').count() > 0;
+    moved += 1) await page.keyboard.press('ArrowRight')
+  await expect(page.locator('.svg-wrap [data-reading-stop]:not([data-reading-relation]):focus')).toHaveCount(1)
   await page.keyboard.press('Enter')
   await expect(page.getByTestId('diagram-reader')).toBeVisible()
   await expect(page).toHaveURL(/focus=/)
