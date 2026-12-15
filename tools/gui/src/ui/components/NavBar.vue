@@ -123,7 +123,7 @@ onMounted(async () => {
       to="/"
     >
       <BrandMark />
-      Architecture Repository
+      Architectonic
     </RouterLink>
     <EngagementSwitcher />
     <nav
