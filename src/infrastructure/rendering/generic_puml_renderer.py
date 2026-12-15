@@ -263,6 +263,7 @@ class GenericPumlRenderer:
                 direction_hints=layout_direction_hints,
                 ruled_canvas=stated_boxes.in_box,
                 connection_alias_pairs=connection_alias_pairs,
+                drawn_inside=frozenset(nested_aliases),
             )
             lines.extend(groupings.lines)
         # One layer's canvas has always stated its direction; a picture of boxes states one only where the

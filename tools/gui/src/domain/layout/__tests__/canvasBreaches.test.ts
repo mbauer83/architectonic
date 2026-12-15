@@ -187,3 +187,42 @@ describe('runs along, asked of a whole picture at once', () => {
     expect(found).toBeGreaterThan(0)
   })
 })
+
+describe('two connected elements drawn over each other', () => {
+  const element = (alias: string, extent: Extent, inside?: string): LayoutGeometry['elements'][number] => ({
+    alias, key: `APP@1.${alias}`, label: alias, extent, inside, words: [], outside_label: undefined,
+    drawing: SHAPE_DRAWING,
+  })
+  const line = (source: string, target: string): LayoutGeometry['relations'][number] => ({
+    index: 0, key: 'r', source, target, decorated: [false, true], course: [], label: '', label_size: undefined,
+    drawing: LINE_DRAWING,
+  })
+  const overlaps = (drawn: LayoutGeometry) => {
+    const where = placementOf(drawn, drawnArrangement(drawn))
+    return breachesOf(drawn, where, new Map(), textRegions(drawn, where)).filter((one) => one.rule === 'ends-overlap')
+  }
+
+  it('reports two siblings drawn on top of each other', () => {
+    const drawn: LayoutGeometry = {
+      ...geometry, boxes: [],
+      elements: [element('A', at(100, 100, 220, 160)), element('B', at(120, 110, 240, 170))],
+      relations: [line('A', 'B')],
+    }
+    expect(overlaps(drawn)).toHaveLength(1)
+  })
+
+  it('does not report a part drawn inside its container, at any depth: it is where it belongs', () => {
+    const container = (alias: string, extent: Extent, inside?: string): LayoutGeometry['boxes'][number] => ({
+      alias, kind: 'element', section: 'elements', key: `APP@1.${alias}`, label: alias, extent, inside, words: [],
+      title_band: undefined, rule: undefined, holds_nothing: undefined, drawing: SHAPE_DRAWING,
+    })
+    const nested: LayoutGeometry = {
+      ...geometry,
+      boxes: [container('WHOLE', at(50, 50, 450, 350)), container('PART', at(80, 100, 400, 320), 'WHOLE')],
+      elements: [element('INNER', at(120, 160, 240, 220), 'PART')],
+      relations: [line('INNER', 'WHOLE')],
+    }
+    expect(overlaps(nested)).toEqual([])
+    expect(overlaps({ ...nested, relations: [line('WHOLE', 'PART')] })).toEqual([])
+  })
+})

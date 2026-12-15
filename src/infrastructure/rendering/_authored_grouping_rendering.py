@@ -46,6 +46,7 @@ from src.infrastructure.rendering._authored_grouping_members import (
     ResolvedGroup,
     claimed_aliases,
     resolve_authored_members,
+    without_drawn_inside,
 )
 from src.infrastructure.rendering._diagram_layout import wrapped_grid_lines
 from src.infrastructure.rendering._domain_boxes import stacked_below
@@ -111,6 +112,7 @@ def render_authored_groupings(
     direction_hints: dict[tuple[str, str], str] | None = None,
     ruled_canvas: RuledCanvas | None = None,
     connection_alias_pairs: frozenset[frozenset[str]] = frozenset(),
+    drawn_inside: frozenset[str] = frozenset(),
 ) -> GroupingsDrawn:
     """Every authored grouping, drawn; claimed members leave the domain pools.
 
@@ -127,13 +129,16 @@ def render_authored_groupings(
     computed ones are, by the one edge between each and the next that no relation already ranks.
 
     A top-level grouping that is one of the diagram's own *type* boxes stands in its members' layer: it is
-    kept for that layer's canvas (`GroupingsDrawn`), and the rest are drawn here."""
-    resolved_groups = resolve_authored_members(
+    kept for that layer's canvas (`GroupingsDrawn`), and the rest are drawn here.
+
+    A member in *drawn_inside* is nested in an element drawn in the same box (`release_authored_members`):
+    that element draws it, so the box does not draw it a second time."""
+    resolved_groups = without_drawn_inside(resolve_authored_members(
         authored_groupings,
         render_entities,
         free=[entity for entities in domain_entities.values() for entity in entities],
         domain_of=domain_of,
-    )
+    ), drawn_inside)
     emitter = _GroupEmitter(
         render_entity=render_entity,
         domain_of=domain_of,

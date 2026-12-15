@@ -7,7 +7,7 @@ module is the join from what an entry names (an entity id, an occurrence id) to 
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Collection, Iterator, Sequence
 from dataclasses import dataclass, field
 
 from src.domain.artifact_id import stable_id
@@ -59,24 +59,68 @@ def claimed_aliases(resolved: list[ResolvedGroup]) -> set[str]:
     return {alias for group in resolved for alias in group.all_aliases()}
 
 
+def _listing_box(resolved: list[ResolvedGroup]) -> dict[str, tuple[int, ...]]:
+    """Each listed alias → the box that lists it, named by its place in the tree of boxes."""
+
+    def walk(groups: list[ResolvedGroup], at: tuple[int, ...]) -> Iterator[tuple[str, tuple[int, ...]]]:
+        for index, group in enumerate(groups):
+            place = (*at, index)
+            yield from ((alias, place) for alias in group.own_aliases())
+            yield from walk(group.subgroups, place)
+
+    return dict(walk(resolved, ()))
+
+
 def release_authored_members(
     authored_groupings: list[dict[str, object]],
     render_entities: list[EntityRecord],
     children_map: dict[str, list[EntityRecord]],
     nested_aliases: set[str],
 ) -> set[str]:
-    """Take every authored group's members out of modelled nesting; return the aliases still nested.
+    """Take out of modelled nesting each listed member that nesting would draw outside its box; return the
+    aliases still nested.
 
-    Declared membership in an authored group outranks modelled containment: the relation stays in
-    the model, but the picture keeps the user's box. *children_map* is updated in place, as the
-    renderer's nesting walk reads it afterwards.
+    Declared membership in an authored group outranks modelled containment where the two disagree: the
+    relation stays in the model, but the picture keeps the user's box. They agree when the container is
+    drawn in the same box, itself or through what it nests in: the part is then drawn inside its container
+    and so inside its box, and the nesting is the relation's drawing. *children_map* is updated in place,
+    as the renderer's nesting walk reads it afterwards.
     """
-    claimed = claimed_aliases(resolve_authored_members(authored_groupings, render_entities))
+    listed_in = _listing_box(resolve_authored_members(authored_groupings, render_entities))
+    container_of = {
+        normalize_puml_alias(child.display_alias): parent
+        for parent, children in children_map.items()
+        for child in children
+    }
+
+    def box_drawn_in(alias: str) -> tuple[int, ...] | None:
+        seen: set[str] = set()
+        while alias not in listed_in and alias in container_of and alias not in seen:
+            seen.add(alias)
+            alias = container_of[alias]
+        return listed_in.get(alias)
+
+    released = {
+        part for part, container in container_of.items()
+        if part in listed_in and listed_in[part] != box_drawn_in(container)
+    }
     for parent_alias in list(children_map):
         children_map[parent_alias] = [
-            child for child in children_map[parent_alias] if normalize_puml_alias(child.display_alias) not in claimed
+            child for child in children_map[parent_alias] if normalize_puml_alias(child.display_alias) not in released
         ]
-    return nested_aliases - claimed
+    return nested_aliases - released
+
+
+def without_drawn_inside(resolved: list[ResolvedGroup], drawn_inside: Collection[str]) -> list[ResolvedGroup]:
+    """*resolved* less the members drawn inside another element: their container draws them, in the same box."""
+    return [
+        ResolvedGroup(
+            declaration=group.declaration,
+            members=[(record, alias) for record, alias in group.members if alias not in drawn_inside],
+            subgroups=without_drawn_inside(group.subgroups, drawn_inside),
+        )
+        for group in resolved
+    ]
 
 
 def _member_index(render_entities: list[EntityRecord]) -> dict[str, EntityRecord]:

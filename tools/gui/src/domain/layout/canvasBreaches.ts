@@ -4,8 +4,9 @@
  * Asked of the rules as they are stated, not restated: the readability rules and their tiers come from
  * `routeQuality` (`RULE_TIERS`), staying attached from `attachment`. Hard: a line through text, a bend
  * at a decorated end, a run along another line or a border, a line through another element (I5), a
- * line no route reaches, two connected elements over each other. Soft: a jog. The two other soft rules
- * — heads together, a label obscured — have no browser mirror yet, so the canvas does not count them.
+ * line no route reaches, two connected elements over each other (a part drawn inside its container is where it
+ * belongs, not over it). Soft: a jog. The two other soft rules — heads together, a label obscured — have no
+ * browser mirror yet, so the canvas does not count them.
  *
  * And one rule of the arrangement itself, not of a line: two boxes drawn over each other where neither
  * is inside the other (B200 4.6) — an own box dragged across a layer box. Soft: both are drawn where they
@@ -63,8 +64,12 @@ const breach = (relation: number, rule: Rule, at: readonly Point[]): Breach =>
 
 const segment = (course: readonly Point[], index: number): Point[] => [course[index], course[index + 1]]
 
-const boxesAround = (geometry: LayoutGeometry, alias: string): Set<string> => {
-  const inside = new Map(geometry.boxes.map((box) => [box.alias, box.inside]))
+/** What each shape is drawn directly inside: a box, or an element that holds others. */
+const insideOf = (geometry: LayoutGeometry): ReadonlyMap<string, string | undefined> =>
+  new Map([...geometry.elements, ...geometry.boxes].map((shape) => [shape.alias, shape.inside]))
+
+/** Every shape *alias* is drawn inside, at any depth. */
+const shapesAround = (inside: ReadonlyMap<string, string | undefined>, alias: string): Set<string> => {
   const around = new Set<string>()
   for (let outer = inside.get(alias); outer !== undefined && !around.has(outer); outer = inside.get(outer)) {
     around.add(outer)
@@ -72,16 +77,18 @@ const boxesAround = (geometry: LayoutGeometry, alias: string): Set<string> => {
   return around
 }
 
+/** Whether one of two shapes is drawn inside the other: a part in its container is not drawn over it. */
+const oneHoldsTheOther = (inside: ReadonlyMap<string, string | undefined>, one: string, other: string): boolean =>
+  shapesAround(inside, one).has(other) || shapesAround(inside, other).has(one)
+
 /** Each pair of boxes drawn over each other where neither is drawn inside the other. */
 export const boxOverlaps = (geometry: LayoutGeometry, placement: Placement): Breach[] => {
   const extentOf = (alias: string): Extent | undefined => placement.boxes.get(alias) ?? placement.elements.get(alias)
-  const around = new Map(geometry.boxes.map((box) => [box.alias, boxesAround(geometry, box.alias)]))
+  const inside = insideOf(geometry)
   return geometry.boxes.flatMap((first, index) => geometry.boxes.slice(index + 1).flatMap((second): Breach[] => {
     const one = extentOf(first.alias)
     const other = extentOf(second.alias)
-    if (!one || !other || around.get(first.alias)?.has(second.alias) || around.get(second.alias)?.has(first.alias)) {
-      return []
-    }
+    if (!one || !other || oneHoldsTheOther(inside, first.alias, second.alias)) return []
     const area: Extent = {
       left: Math.max(one.left, other.left), top: Math.max(one.top, other.top),
       right: Math.min(one.right, other.right), bottom: Math.min(one.bottom, other.bottom),
@@ -105,10 +112,13 @@ export const breachesOf = (
 ): Breach[] => {
   const extents = new Map([...placement.elements, ...placement.boxes])
   const runs = runIndex(courses, [...extents.values()])
+  const inside = insideOf(geometry)
   return [...geometry.relations.flatMap((relation): Breach[] => {
     const source = extents.get(relation.source)
     const target = extents.get(relation.target)
-    const conflict = source && target && endsConflict(source, target)
+    // A part drawn inside its container is where it belongs, not over it: a line between the two leaves the part.
+    const conflict = source && target && !oneHoldsTheOther(inside, relation.source, relation.target)
+      && endsConflict(source, target)
       ? [breach(relation.index, 'ends-overlap', [])]
       : []
     const course = courses.get(relation.index)
