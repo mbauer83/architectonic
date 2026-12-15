@@ -184,6 +184,13 @@ test('an activity is read along the flow from a step, never to its lane, with no
   await page.locator('.svg-wrap svg text', { hasText: 'Refuse' }).first().click()
   await expect(page.getByTestId('reader-subject')).toHaveText('Refuse order')
   await expect(drawn(page)).toContainText('1 incoming · 0 outgoing')
+  // A decision's arm label belongs to its line: "yes" fades with the arm the reach left out, "no" stays with the
+  // arm it crossed. Before, both stood at full strength whatever the reach.
+  const arm = (label: string) => page.locator('.svg-wrap svg text').filter({ hasText: new RegExp(`^${label}$`) })
+  await expect(arm('yes')).toHaveCount(1)
+  await expect(arm('yes')).toHaveClass(/reading-dim/)
+  await expect(arm('no')).not.toHaveClass(/reading-dim/)
+  await shot(page, 'reading-activity-arm-labels')
 })
 
 test('past a merge, an activity reaches the steps whose lines run into it, on the page and in its file', async ({ page }, testInfo) => {
