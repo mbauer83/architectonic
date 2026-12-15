@@ -37,7 +37,8 @@ def register_baseline_write_tools(server: MCPServer) -> None:
             "Seal a signed baseline of the current assurance analysis state. "
             "The baseline captures the current audit-log head hash as a tamper-evident snapshot. "
             "Required before CAST investigations (pins the 'as-existed' model state). "
-            "Also satisfies EU AI Act Art. 18 technical-documentation retention."
+            "A sealed baseline helps keep a dated, tamper-evident record of the analysis, for example among the "
+            "documentation a provider keeps under EU AI Act Art. 18."
         ),
         annotations=LOCAL_WRITE,
     )

@@ -285,7 +285,8 @@ class ConfidentialAssuranceStore(Protocol):
 class AssuranceArchive(Protocol):
     """Port for the append-only, hash-chained audit log.
 
-    Separate from the live store — immutable records satisfying EU AI Act Art. 12/18/19/26.
+    Separate from the live store: entries are appended and never changed, so the record shows what the
+    analysis held, when.
     """
 
     def append(

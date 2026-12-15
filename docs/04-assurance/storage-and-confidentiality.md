@@ -30,8 +30,9 @@ design.
 
 The archive records every significant operation as a hash-chained entry that is never
 modified or deleted. Its purpose is regulatory and forensic: proving after the fact what was
-known, when, and in what state — the kind of tamper-evident log the EU AI Act (Art. 12)
-expects for high-risk AI systems. It runs automatically alongside the store.
+known, when, and in what state. A sealed baseline of the archive can be kept with the technical
+documentation of an AI system. The archive records the analysis; it does not replace the event logs
+an AI system keeps of its own operation (EU AI Act Art. 12). It runs automatically alongside the store.
 
 Confidentiality is a store concern; immutability is an archive concern. The two are
 configured independently, with one exception: `archive_backend: worm` shares the SQLCipher

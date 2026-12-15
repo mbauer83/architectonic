@@ -1,6 +1,6 @@
 """Append-only hash-chained audit log — the AssuranceArchive adapter.
 
-Implements EU AI Act Art. 12 logging capability with tamper-evident hash chain.
+Records every significant operation of the assurance store in a tamper-evident hash chain.
 The archive uses a separate table in the same SQLCipher store as the live data
 (same DB file, same key), ensuring consistent encryption.
 
