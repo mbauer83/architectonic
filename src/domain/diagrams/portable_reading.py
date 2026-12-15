@@ -95,7 +95,12 @@ class PortableElement:
 
 @dataclass(frozen=True, slots=True)
 class PortableRelation:
-    """A drawn relation, as the reach walks it and as the picture's mapping finds it."""
+    """A drawn relation, as the reach walks it, as the picture's mapping finds it, and as a selection shows it.
+
+    What a selection shows — its ends by name, its description and the label the diagram states for it — are
+    the fields of the row the diagram page shows a selected relation from, under the names that row serves
+    them by (`picture_context.drawn_relations`).
+    """
 
     artifact_id: str
     source: str
@@ -104,6 +109,22 @@ class PortableRelation:
     directed: bool
     source_alias: str
     target_alias: str
+    source_name: str
+    target_name: str
+    content_text: str
+    edge_label_override: str | None
+
+
+def drawn_relation(row: Mapping[str, object], *, directed: bool) -> PortableRelation:
+    """The relation the page's row *row* stands for, as a portable file carries it."""
+    label = row.get("edge_label_override")
+    return PortableRelation(
+        artifact_id=str(row["artifact_id"]), source=str(row["source"]), target=str(row["target"]),
+        conn_type=str(row["conn_type"]), directed=directed,
+        source_alias=str(row["source_alias"]), target_alias=str(row["target_alias"]),
+        source_name=str(row.get("source_name") or ""), target_name=str(row.get("target_name") or ""),
+        content_text=str(row.get("content_text") or ""), edge_label_override=None if label is None else str(label),
+    )
 
 
 @dataclass(frozen=True, slots=True)

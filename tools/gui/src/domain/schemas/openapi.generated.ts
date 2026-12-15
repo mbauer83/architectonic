@@ -3875,8 +3875,9 @@ export interface paths {
         /**
          * Export a diagram as a portable file that reads without a backend
          * @description One HTML file holding the diagram's picture, the names, types, summaries and attributes of what it
-         *     draws, the relations it draws, and the reader: select an element and see what it reaches along those
-         *     relations. The file carries its own content security policy; it fetches nothing.
+         *     draws, the relations it draws with what the diagram page shows of a selected one, and the reader: select an
+         *     element and see what it reaches along those relations, or a relation and read it. The file carries its own
+         *     content security policy; it fetches nothing.
          *
          *     The file's foot and metadata say when it was made, from which repository and by which version of the
          *     product, and its metadata names the decision-log entry recording the export. Where accounts are served and

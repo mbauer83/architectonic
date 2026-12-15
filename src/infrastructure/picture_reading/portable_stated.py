@@ -18,7 +18,12 @@ from dataclasses import dataclass
 from src.application._diagram_entity_extraction import HELD_CONNECTION_MARK, diagram_local_to_full
 from src.domain.diagrams.element_correspondence import element_entity_ids
 from src.domain.diagrams.portable_contents import PortableContents
-from src.domain.diagrams.portable_reading import PortableElement, PortableRelation, exported_attributes
+from src.domain.diagrams.portable_reading import (
+    PortableElement,
+    PortableRelation,
+    drawn_relation,
+    exported_attributes,
+)
 from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.ontology_representation.artifact_types import DiagramRecord, EntityRecord
 from src.infrastructure.picture_reading.picture_context import drawn_relations, held_record_scope
@@ -49,11 +54,7 @@ def stated_parts(
         if (element := _element(rec, local_of.get(rec.artifact_id), drawn, statement, model_element)) is not None
     }
     own = [
-        PortableRelation(
-            artifact_id=str(row["artifact_id"]), source=str(row["source"]), target=str(row["target"]),
-            conn_type=str(row["conn_type"]), directed=str(row["conn_type"]) not in undirected,
-            source_alias=str(row["source_alias"]), target_alias=str(row["target_alias"]),
-        )
+        drawn_relation(row, directed=str(row["conn_type"]) not in undirected)
         for row in drawn_relations(sources, record, puml, records)
         if HELD_CONNECTION_MARK in str(row["artifact_id"]) and row["conn_type"] in statement.relation_types
         and row["source"] in elements and row["target"] in elements
@@ -70,6 +71,8 @@ def stated_parts(
             artifact_id=full_of[arrow], source=source.artifact_id, target=target.artifact_id, conn_type=kind,
             directed=True, source_alias=normalize_puml_alias(source.display_alias),
             target_alias=normalize_puml_alias(target.display_alias),
+            # An arrow is drawn for an item, not stated as a relation: nothing describes or labels it but the item.
+            source_name=source.name, target_name=target.name, content_text="", edge_label_override=None,
         )
         for kind, arrow, sender, receiver in statement.arrow_ends(diagram_entities)
         if arrow in full_of and (source := drawn_as(sender)) is not None and (target := drawn_as(receiver)) is not None

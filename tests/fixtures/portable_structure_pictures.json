@@ -62,7 +62,11 @@
           "conn_type": "seq-from",
           "directed": true,
           "source_alias": "m1",
-          "target_alias": "shop"
+          "target_alias": "shop",
+          "source_name": "reserve",
+          "target_name": "Shop",
+          "content_text": "",
+          "edge_label_override": null
         },
         {
           "artifact_id": "SEQ@1790000000.PrtSq1.ordering#conn/c2",
@@ -71,7 +75,11 @@
           "conn_type": "seq-to",
           "directed": true,
           "source_alias": "m1",
-          "target_alias": "stock"
+          "target_alias": "stock",
+          "source_name": "reserve",
+          "target_name": "Stock",
+          "content_text": "",
+          "edge_label_override": null
         },
         {
           "artifact_id": "SEQ@1790000000.PrtSq1.ordering#conn/c3",
@@ -80,7 +88,11 @@
           "conn_type": "seq-from",
           "directed": true,
           "source_alias": "m2",
-          "target_alias": "stock"
+          "target_alias": "stock",
+          "source_name": "reserved",
+          "target_name": "Stock",
+          "content_text": "",
+          "edge_label_override": null
         },
         {
           "artifact_id": "SEQ@1790000000.PrtSq1.ordering#conn/c4",
@@ -89,7 +101,11 @@
           "conn_type": "seq-to",
           "directed": true,
           "source_alias": "m2",
-          "target_alias": "shop"
+          "target_alias": "shop",
+          "source_name": "reserved",
+          "target_name": "Shop",
+          "content_text": "",
+          "edge_label_override": null
         },
         {
           "artifact_id": "SEQ@1790000000.PrtSq1.ordering#message/m1",
@@ -98,7 +114,11 @@
           "conn_type": "message",
           "directed": true,
           "source_alias": "shop",
-          "target_alias": "stock"
+          "target_alias": "stock",
+          "source_name": "Shop",
+          "target_name": "Stock",
+          "content_text": "",
+          "edge_label_override": null
         },
         {
           "artifact_id": "SEQ@1790000000.PrtSq1.ordering#message/m2",
@@ -107,7 +127,11 @@
           "conn_type": "message",
           "directed": true,
           "source_alias": "stock",
-          "target_alias": "shop"
+          "target_alias": "shop",
+          "source_name": "Stock",
+          "target_name": "Shop",
+          "content_text": "",
+          "edge_label_override": null
         }
       ],
       "diagram_entities": {
@@ -207,7 +231,11 @@
           "conn_type": "step-flow",
           "directed": true,
           "source_alias": "pick",
-          "target_alias": "pack"
+          "target_alias": "pack",
+          "source_name": "Pick",
+          "target_name": "Pack",
+          "content_text": "",
+          "edge_label_override": null
         }
       ],
       "diagram_entities": {
@@ -279,7 +307,11 @@
           "conn_type": "dt-generalization",
           "directed": true,
           "source_alias": "CLF@1790000000.PrtCl2.rushorder",
-          "target_alias": "CLF@1790000000.PrtCl1.order"
+          "target_alias": "CLF@1790000000.PrtCl1.order",
+          "source_name": "RushOrder",
+          "target_name": "Order",
+          "content_text": "",
+          "edge_label_override": null
         }
       ],
       "diagram_entities": {

@@ -21,8 +21,8 @@ from src.domain.diagrams.portable_contents import PortableContents
 from src.domain.diagrams.portable_reading import (
     PortableElement,
     PortableReading,
-    PortableRelation,
     PortableStamp,
+    drawn_relation,
     exported_attributes,
 )
 from src.domain.diagrams.reading_offer import ReadingOffer, served_reading
@@ -89,15 +89,7 @@ def _as_stored(
     return PortableParts(
         elements=tuple(_element(rec) for rec in records.values()),
         relations=tuple(
-            PortableRelation(
-                artifact_id=str(row["artifact_id"]),
-                source=str(row["source"]),
-                target=str(row["target"]),
-                conn_type=str(row["conn_type"]),
-                directed=str(row["conn_type"]) not in undirected,
-                source_alias=str(row["source_alias"]),
-                target_alias=str(row["target_alias"]),
-            )
+            drawn_relation(row, directed=str(row["conn_type"]) not in undirected)
             for row in drawn_relations(sources, record, puml, records)
         ),
         diagram_entities=dict(diagram_entities),
