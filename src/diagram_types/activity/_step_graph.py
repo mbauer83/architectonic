@@ -315,6 +315,20 @@ def branch_index(diagram_connections: list[dict[str, object]], conn_type: str) -
     return result
 
 
+#: The decision's field that labels each of its two arms, by the arm's connection type.
+_ARM_LABEL_FIELDS = {"step-then": "then_label", "step-else": "else_label"}
+
+
+def arm_label(diagram_entities: Mapping[str, object], relation: Mapping[str, object]) -> str:
+    """The words on the line of *relation*: a decision's `then`/`else` arm is labelled on the decision it leaves
+    (``then_label``/``else_label``, which ``if (…) then (yes)`` draws); every other relation by its own `label`."""
+    field = _ARM_LABEL_FIELDS.get(str(relation.get("conn_type") or ""))
+    if field is None:
+        return str(relation.get("label") or "")
+    decision = _steps_by_id(diagram_entities).get(str(relation.get("source") or ""), {})
+    return str(decision.get(field) or "")
+
+
 def _steps_by_id(kd: Mapping[str, object]) -> dict[str, dict[str, Any]]:
     result: dict[str, dict[str, Any]] = {}
     for key in STEP_KEYS:

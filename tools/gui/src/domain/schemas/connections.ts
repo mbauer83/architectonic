@@ -142,6 +142,12 @@ export const DiagramConnectionSchema = Schema.Struct({
   target_alias: Schema.NullOr(Schema.String),
   edge_key: Schema.optional(Schema.NullOr(Schema.String)),
   edge_label_override: Schema.optional(Schema.NullOr(Schema.String)),
+  // What a relation the diagram holds states on its line: its label, and the multiplicity and role at each end.
+  label: Schema.optional(Schema.NullOr(Schema.String)),
+  src_multiplicity: Schema.optional(Schema.NullOr(Schema.String)),
+  tgt_multiplicity: Schema.optional(Schema.NullOr(Schema.String)),
+  src_role: Schema.optional(Schema.NullOr(Schema.String)),
+  tgt_role: Schema.optional(Schema.NullOr(Schema.String)),
   // Set only for the ephemeral viewpoint-diagram viewer's derived connections (a real
   // persisted diagram's connections are always modeled, never composed) — `certainty`
   // non-null is what the sidebar uses to decide whether to offer the witness chain.

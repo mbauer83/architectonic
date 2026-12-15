@@ -51,9 +51,12 @@ from src.domain.yaml_documents import parse_yaml
 
 _EMPTY_ENTITY_TYPES: dict[EntityTypeName, EntityTypeInfo] = {}
 
+#: The one relation a C4 view draws of its own.
+_C4_USES = ConnectionTypeName("c4-uses")
+
 _C4_OWN_CONNECTION_TYPES: dict[ConnectionTypeName, ConnectionTypeInfo] = {
-    ConnectionTypeName("c4-uses"): ConnectionTypeInfo(
-        artifact_type="c4-uses",
+    _C4_USES: ConnectionTypeInfo(
+        artifact_type=_C4_USES,
         conn_lang="c4",
         symmetric=False,
         puml_arrow="-->",
@@ -92,6 +95,11 @@ class _C4DiagramType(DiagramTypeBase):
     @property
     def element_classes(self) -> dict[str, ElementClassInfo]:
         return self._element_classes
+
+    @property
+    def held_relation_type(self) -> str:
+        """A standalone view's relations are written `{id, source, target, label?}`: each is a use."""
+        return _C4_USES
 
     @property
     def name(self) -> DiagramTypeName:

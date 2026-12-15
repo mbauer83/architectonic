@@ -10,6 +10,7 @@ from src.diagram_types.activity._legend import activity_legend
 from src.diagram_types.activity._module_rules import session_overdrawn_steps, session_unexpressed_returns
 from src.diagram_types.activity._portable import ACTIVITY_PORTABLE_CONTENTS
 from src.diagram_types.activity._reading import ACTIVITY_READING
+from src.diagram_types.activity._step_graph import arm_label
 from src.diagram_types.activity.renderer import ActivityPumlRenderer
 from src.domain.diagrams.diagram_entities_schema import derive_diagram_entities_schema
 from src.domain.diagrams.diagram_ontology_loader import DiagramOntology
@@ -100,6 +101,9 @@ class _ActivityDiagramType(DiagramTypeBase):
 
     def reading_legend(self, drawn: DrawnDiagram) -> DiagramLegend:
         return activity_legend(drawn)
+
+    def relation_label(self, diagram_entities: Mapping[str, object], relation: Mapping[str, object]) -> str:
+        return arm_label(diagram_entities, relation)
 
     @property
     def renderer(self) -> DiagramRenderer:

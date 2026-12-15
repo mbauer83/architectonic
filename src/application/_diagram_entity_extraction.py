@@ -24,12 +24,14 @@ class HeldRecordScope:
     ``workspace_types`` are the held types whose ids are workspace-wide rather than diagram-local.
     ``named_by`` pairs a held type with the field whose words name its records, where the type draws
     other words on them than a label — an activity decision showed as "d1" in every list beside a
-    picture that calls it "Known?".
+    picture that calls it "Known?". ``relation_type`` is the type of a held relation whose row states
+    none (`held_relation_type`): a standalone C4 view's relations, which were never extracted without it.
     """
 
     keys: frozenset[str] = frozenset()
     workspace_types: frozenset[str] = frozenset()
     named_by: tuple[tuple[str, str], ...] = ()
+    relation_type: str = ""
 
 
 #: A diagram whose type is unknown holds no records.
@@ -48,6 +50,7 @@ def held_record_scopes(diagram_types: Iterable[tuple[str, DiagramTypeModule]]) -
             named_by=tuple(
                 (owned.entity_type, owned.named_by) for owned in module.ui_config.diagram_only_types if owned.named_by
             ),
+            relation_type=module.held_relation_type,
         )
         for name, module in diagram_types
     }
@@ -234,17 +237,16 @@ HELD_CONNECTION_MARK = "#conn/"
 
 
 def _diagram_connection_record(
-    kc: object, diag: DiagramRecord, local_to_full: dict[str, str]
+    kc: Mapping[str, object], diag: DiagramRecord, local_to_full: dict[str, str], relation_type: str,
 ) -> ConnectionRecord | None:
     """Build one ConnectionRecord from a connection row, or None if incomplete.
 
     Accepts both canonical 'source'/'target' and GSN-style 'source_id'/'target_id'.
-    Generates a stable local_id from endpoints when no explicit 'id' is given.
+    Generates a stable local_id from endpoints when no explicit 'id' is given. A row stating no type is of
+    *relation_type*, the type's own, where it has one. The multiplicity it states at each end is the record's.
     """
-    if not isinstance(kc, dict):
-        return None
     local_id = held_connection_id(kc)
-    conn_type = str(kc.get("conn_type") or "")
+    conn_type = str(kc.get("conn_type") or relation_type)
     if local_id is None or not conn_type:
         return None
     source_local = str(kc.get("source") or kc.get("source_id") or "")
@@ -259,38 +261,37 @@ def _diagram_connection_record(
         path=diag.path,
         extra={},
         content_text="",
+        src_multiplicity=str(kc.get("src_multiplicity") or ""),
+        tgt_multiplicity=str(kc.get("tgt_multiplicity") or ""),
     )
 
 
-def extract_diagram_connections(diag: DiagramRecord, scope: HeldRecordScope) -> list[ConnectionRecord]:
-    """Extract ConnectionRecords from diagram frontmatter.
+def held_connection_rows(diag: DiagramRecord) -> dict[str, Mapping[str, object]]:
+    """Each connection *diag* holds, as its row states it, by its id within the diagram (`held_connection_id`).
 
-    Two sources are checked:
-    1. Top-level 'connections' key (canonical format).
-    2. Connection-like items inside 'diagram-entities' sub-keys (GSN/assurance format
-       where edges sit alongside nodes under 'diagram-entities').
+    Two sources are read: the top-level 'connections' key (canonical format), and connection-like items
+    inside 'diagram-entities' sub-keys (GSN/assurance format, where edges sit alongside nodes). The one
+    reading of where a diagram keeps the connections it holds: its records are built from these rows, and a
+    picture's reader asks them what a record does not carry (a role, the words on the line).
+    """
+    listed = diag.extra.get("connections")
+    rows = [kc for kc in listed if isinstance(kc, dict)] if isinstance(listed, list) else []
+    diagram_entities = diag.extra.get("diagram-entities")
+    if isinstance(diagram_entities, dict):
+        rows.extend(
+            item for items in diagram_entities.values() if isinstance(items, list)
+            for item in items if isinstance(item, dict) and _is_connection_item(item)
+        )
+    return {local_id: row for row in rows if (local_id := held_connection_id(row)) is not None}
+
+
+def extract_diagram_connections(diag: DiagramRecord, scope: HeldRecordScope) -> list[ConnectionRecord]:
+    """The ConnectionRecord of each connection *diag* holds (`held_connection_rows`).
 
     Each source/target local ID is resolved via diagram_local_to_full.
     """
     local_to_full = diagram_local_to_full(diag, scope)
-    result: list[ConnectionRecord] = []
-
-    diagram_connections = diag.extra.get("connections")
-    if isinstance(diagram_connections, list):
-        for kc in diagram_connections:
-            rec = _diagram_connection_record(kc, diag, local_to_full)
-            if rec is not None:
-                result.append(rec)
-
-    diagram_entities = diag.extra.get("diagram-entities")
-    if isinstance(diagram_entities, dict):
-        for items in diagram_entities.values():
-            if not isinstance(items, list):
-                continue
-            for item in items:
-                if isinstance(item, dict) and _is_connection_item(item):
-                    rec = _diagram_connection_record(item, diag, local_to_full)
-                    if rec is not None:
-                        result.append(rec)
-
-    return result
+    return [
+        rec for kc in held_connection_rows(diag).values()
+        if (rec := _diagram_connection_record(kc, diag, local_to_full, scope.relation_type)) is not None
+    ]

@@ -11469,6 +11469,11 @@ export interface components {
          *     id within the diagram — and is what the edge-label route takes. ``edge_label_override`` is the
          *     label the author set for that edge and belongs to the diagram, not to the connection — the same
          *     connection drawn on two diagrams can carry two labels.
+         *
+         *     A connection the diagram holds itself states more on its line, and the row carries what it states:
+         *     ``label`` is the words its type writes on the line (a standalone C4 relation's label, a decision arm's
+         *     condition), and ``src_role``/``tgt_role`` the role named at each end, beside the multiplicities. Absent
+         *     where nothing is stated, and on a model connection, whose diagram label is ``edge_label_override``.
          */
         DiagramContextConnection: {
             /** Artifact Id */
@@ -11485,6 +11490,8 @@ export interface components {
             edge_label_override?: string;
             /** Gar Artifact Id */
             gar_artifact_id?: string;
+            /** Label */
+            label?: string;
             /**
              * Metadata
              * @default {}
@@ -11510,6 +11517,8 @@ export interface components {
             specializations: string[];
             /** Src Multiplicity */
             src_multiplicity?: string;
+            /** Src Role */
+            src_role?: string;
             /** Status */
             status: string;
             /** Target */
@@ -11520,6 +11529,8 @@ export interface components {
             target_name: string;
             /** Tgt Multiplicity */
             tgt_multiplicity?: string;
+            /** Tgt Role */
+            tgt_role?: string;
             /** Version */
             version: string;
         };

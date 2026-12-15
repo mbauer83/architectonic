@@ -230,6 +230,16 @@ class DiagramTypeBase:
         return False
 
     @property
+    def held_relation_type(self) -> str:
+        """None: a held relation states its type, unless the type says what one stating none is."""
+        return ""
+
+    def relation_label(self, diagram_entities: Mapping[str, object], relation: Mapping[str, object]) -> str:
+        """The relation's own `label`, unless the type keeps the words on its line elsewhere."""
+        del diagram_entities
+        return str(relation.get("label") or "")
+
+    @property
     def held_record_keys(self) -> frozenset[str]:
         """The declared diagram-only types; a type that keeps undeclared nodes says so by overriding this."""
         return frozenset(owned.entity_type for owned in self.ui_config.diagram_only_types)

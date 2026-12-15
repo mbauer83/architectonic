@@ -66,7 +66,12 @@
           "source_name": "reserve",
           "target_name": "Shop",
           "content_text": "",
-          "edge_label_override": null
+          "edge_label_override": null,
+          "label": "",
+          "src_multiplicity": "",
+          "tgt_multiplicity": "",
+          "src_role": "",
+          "tgt_role": ""
         },
         {
           "artifact_id": "SEQ@1790000000.PrtSq1.ordering#conn/c2",
@@ -79,7 +84,12 @@
           "source_name": "reserve",
           "target_name": "Stock",
           "content_text": "",
-          "edge_label_override": null
+          "edge_label_override": null,
+          "label": "",
+          "src_multiplicity": "",
+          "tgt_multiplicity": "",
+          "src_role": "",
+          "tgt_role": ""
         },
         {
           "artifact_id": "SEQ@1790000000.PrtSq1.ordering#conn/c3",
@@ -92,7 +102,12 @@
           "source_name": "reserved",
           "target_name": "Stock",
           "content_text": "",
-          "edge_label_override": null
+          "edge_label_override": null,
+          "label": "",
+          "src_multiplicity": "",
+          "tgt_multiplicity": "",
+          "src_role": "",
+          "tgt_role": ""
         },
         {
           "artifact_id": "SEQ@1790000000.PrtSq1.ordering#conn/c4",
@@ -105,7 +120,12 @@
           "source_name": "reserved",
           "target_name": "Shop",
           "content_text": "",
-          "edge_label_override": null
+          "edge_label_override": null,
+          "label": "",
+          "src_multiplicity": "",
+          "tgt_multiplicity": "",
+          "src_role": "",
+          "tgt_role": ""
         },
         {
           "artifact_id": "SEQ@1790000000.PrtSq1.ordering#message/m1",
@@ -118,7 +138,12 @@
           "source_name": "Shop",
           "target_name": "Stock",
           "content_text": "",
-          "edge_label_override": null
+          "edge_label_override": null,
+          "label": "",
+          "src_multiplicity": "",
+          "tgt_multiplicity": "",
+          "src_role": "",
+          "tgt_role": ""
         },
         {
           "artifact_id": "SEQ@1790000000.PrtSq1.ordering#message/m2",
@@ -131,7 +156,12 @@
           "source_name": "Stock",
           "target_name": "Shop",
           "content_text": "",
-          "edge_label_override": null
+          "edge_label_override": null,
+          "label": "",
+          "src_multiplicity": "",
+          "tgt_multiplicity": "",
+          "src_role": "",
+          "tgt_role": ""
         }
       ],
       "diagram_entities": {
@@ -235,7 +265,12 @@
           "source_name": "Pick",
           "target_name": "Pack",
           "content_text": "",
-          "edge_label_override": null
+          "edge_label_override": null,
+          "label": "",
+          "src_multiplicity": "",
+          "tgt_multiplicity": "",
+          "src_role": "",
+          "tgt_role": ""
         }
       ],
       "diagram_entities": {
@@ -311,7 +346,12 @@
           "source_name": "RushOrder",
           "target_name": "Order",
           "content_text": "",
-          "edge_label_override": null
+          "edge_label_override": null,
+          "label": "",
+          "src_multiplicity": "",
+          "tgt_multiplicity": "",
+          "src_role": "",
+          "tgt_role": ""
         }
       ],
       "diagram_entities": {

@@ -348,6 +348,21 @@ class DiagramTypeModule(Protocol):
         ...
 
     @property
+    def held_relation_type(self) -> str:
+        """The connection type a relation this diagram holds is of where its row states none: the one way a type
+        relates its own items (a standalone C4 view's relations, which are written without one). Empty for a
+        type whose held relations each state their type.
+        """
+        ...
+
+    def relation_label(self, diagram_entities: Mapping[str, object], relation: Mapping[str, object]) -> str:
+        """The words a picture of this type writes on the line of *relation*, a relation the diagram holds: its
+        own `label`, unless the type keeps them elsewhere (a decision's arm is labelled on the decision). Empty
+        where it writes none.
+        """
+        ...
+
+    @property
     def diagram_format_version(self) -> int:
         """The stored format version this type writes; a higher one is not rewritten here."""
         ...

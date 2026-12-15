@@ -20,6 +20,7 @@ from src.application._diagram_entity_extraction import (
     axis_entity_ids,
     extract_diagram_connections,
     extract_diagram_entities,
+    held_connection_rows,
 )
 from src.application.artifacts.parsing import extract_declared_puml_aliases
 from src.application.entity_type_predicates import is_internal_entity_type
@@ -253,6 +254,7 @@ def _drawn_connections(
     edge_labels = labels_by_relation(record.extra.get("edge-labels") if record.extra else None)
     connection_records = {conn.artifact_id: conn for conn in sources.repo.list_connections()}
     connection_records.update({conn.artifact_id: conn for conn in extract_diagram_connections(record, scope)})
+    held = _held_words(sources, record)
     connections: list[dict[str, Any]] = []
     for conn in connection_records.values():
         src, tgt = in_picture.get(conn.source), in_picture.get(conn.target)
@@ -268,6 +270,24 @@ def _drawn_connections(
         edge_key = conn.artifact_id.partition(HELD_CONNECTION_MARK)[2] if is_owned else stable_conn_id(conn.artifact_id)
         d = sources.connection_row(conn)
         d.update(source_name=src.name, target_name=tgt.name, source_alias=sa, target_alias=ta, edge_key=edge_key,
-                 edge_label_override=edge_labels.get(edge_key))
+                 edge_label_override=edge_labels.get(edge_key), **(held.get(edge_key, {}) if is_owned else {}))
         connections.append(d)
     return connections
+
+
+#: What a held relation's row states of its two ends beyond their multiplicities, which its record carries.
+_END_ROLES = ("src_role", "tgt_role")
+
+
+def _held_words(sources: PictureSources, record: DiagramRecord) -> dict[str, dict[str, str]]:
+    """What each relation *record* holds writes on its line, by its id within the diagram: the words its type
+    labels it with (`relation_label`) and the role named at each end, where the row states them."""
+    raw_entities = record.extra.get("diagram-entities") if record.extra else None
+    diagram_entities: Mapping[str, object] = raw_entities if isinstance(raw_entities, Mapping) else {}
+    dt = sources.catalogs.diagram_types.find_diagram_type(record.diagram_type)
+    words: dict[str, dict[str, str]] = {}
+    for local_id, row in held_connection_rows(record).items():
+        label = dt.relation_label(diagram_entities, row) if dt is not None else ""
+        stated = {"label": label, **{end: str(row.get(end) or "") for end in _END_ROLES}}
+        words[local_id] = {name: value for name, value in stated.items() if value}
+    return words

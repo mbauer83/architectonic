@@ -169,7 +169,8 @@ export type DiagramContextEntity = typeof DiagramContextEntitySchema.Type
  * The aliases locate the drawn line in *this* file; `edge_key` is what a statement about this drawn
  * relation is filed under (the connection's id, or a held connection's id within the diagram) and is
  * passed back unread. `edge_label_override` is the label the author set for that edge — it belongs
- * to the diagram, not to the connection, since the same connection drawn twice can carry two labels. */
+ * to the diagram, not to the connection, since the same connection drawn twice can carry two labels. A connection
+ * the diagram holds states more on its line: `label`, and the role at each end beside the multiplicities. */
 export const DiagramContextConnectionSchema = Schema.Struct({
   artifact_id: Schema.String,
   source: Schema.String,
@@ -185,6 +186,9 @@ export const DiagramContextConnectionSchema = Schema.Struct({
   target_alias: Schema.String,
   edge_key: Schema.String,
   edge_label_override: Schema.optional(Schema.String),
+  label: Schema.optional(Schema.String),
+  src_role: Schema.optional(Schema.String),
+  tgt_role: Schema.optional(Schema.String),
   src_multiplicity: Schema.optional(Schema.String),
   tgt_multiplicity: Schema.optional(Schema.String),
   specializations: Schema.Array(Schema.String),
