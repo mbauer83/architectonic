@@ -1,6 +1,7 @@
 @import './tokens.css';
 @import './readingFlow.css';
 @import './readingMarks.css';
+@import './buttons.css';
 
 /* A form control no component styles takes the theme's surface and text rather than the browser's own
    dark grey. Zero specificity, so any component rule still wins. */

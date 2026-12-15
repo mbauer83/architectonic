@@ -164,7 +164,7 @@ onMounted(async () => {
         <span class="ov-acts">
           <button
             type="button"
-            class="btn btn-sm"
+            class="btn btn--small"
             data-testid="check-overlaps"
             :disabled="comparison.known.value.length < 2 || comparison.checking.value"
             @click="comparison.runCheck"
@@ -173,7 +173,7 @@ onMounted(async () => {
           </button>
           <button
             type="button"
-            class="btn btn-sm"
+            class="btn btn--small"
             data-testid="integrate-compared"
             :disabled="comparison.known.value.length < 2 || integrating"
             @click="integrate"
@@ -207,7 +207,7 @@ onMounted(async () => {
         <b>Integrate {{ comparison.known.value.map(comparison.nameOf).join(', ') }} into a new candidate</b>
         <button
           type="button"
-          class="btn btn-sm"
+          class="btn btn--small"
           @click="integrating = false"
         >
           Cancel

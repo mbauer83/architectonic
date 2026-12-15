@@ -314,7 +314,7 @@ const execute = async () => {
 
       <div class="dialog__footer">
         <button
-          class="btn btn--cancel"
+          class="btn"
           :disabled="saveMutation.running.value"
           @click="emit('close')"
         >
@@ -378,14 +378,13 @@ const execute = async () => {
 .result-link { font-size: 13px; font-weight: 600; }
 .error-msg { font-size: 12px; color: var(--danger-strong); background: var(--danger-soft); border: 1px solid var(--danger-border); border-radius: 5px; padding: 8px 10px; }
 .dialog__footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--hair); }
-.btn { padding: 7px 16px; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; }
-.btn:disabled { opacity: .5; cursor: not-allowed; }
-.btn--cancel { background: var(--soft); color: var(--text-2); border: 1px solid var(--border-strong); }
-.btn--cancel:hover:not(:disabled) { background: var(--border); }
-.btn--primary { background: var(--accent); color: var(--on-accent); }
-.btn--primary:hover:not(:disabled) { background: var(--accent-strong); }
-.btn--danger { background: var(--danger); color: var(--on-accent); }
-.btn--danger:hover:not(:disabled) { background: var(--danger-strong); }
+
+
+
+
+
+
+
 </style>
 
 <style scoped src="./SaveChangesDialog.css"></style>

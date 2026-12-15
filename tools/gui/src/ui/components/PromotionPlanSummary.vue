@@ -122,7 +122,7 @@ const matchStatusLabel = (entry: PromotionGroupMappingEntry): string => {
             </li>
           </ul>
           <button
-            class="btn btn--closure"
+            class="btn btn--primary"
             type="button"
             :disabled="loading"
             @click="emit('includeClosure', requirement)"
@@ -329,9 +329,6 @@ const matchStatusLabel = (entry: PromotionGroupMappingEntry): string => {
 .closure-missing li { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #431407; }
 .closure-name { font-weight: 600; }
 .closure-type { font-size: 11px; color: var(--warn-text); }
-.btn--closure { background: #ea580c; color: #fff; border: none; border-radius: 6px; padding: 5px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
-.btn--closure:hover:not(:disabled) { background: #c2410c; }
-.btn--closure:disabled { opacity: .5; cursor: wait; }
 .errors-box { background: var(--danger-soft); border: 1px solid var(--danger-border); border-radius: 6px; padding: 10px 14px; margin-bottom: 14px; }
 .warn-item { font-size: 13px; color: var(--warn-text); }
 .error-item { font-size: 13px; color: var(--danger-strong); }

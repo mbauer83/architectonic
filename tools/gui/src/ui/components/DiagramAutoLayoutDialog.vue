@@ -16,6 +16,7 @@ import { membershipOf } from '../../domain/layout/diagramMembership'
 import type { DiagramComposition } from '../../ports/diagramWriteBodies'
 import { modelServiceKey } from '../keys'
 import DiagramHandDrawnDetails from './DiagramHandDrawnDetails.vue'
+import ActionButton from './ActionButton.vue'
 
 const props = defineProps<{ detail: DiagramDetail }>()
 const emit = defineEmits<{ close: []; 'laid-out': [] }>()
@@ -163,15 +164,16 @@ const confirm = async () => {
         >
           Keep it as it is
         </button>
-        <button
-          type="button"
-          class="btn btn--primary"
+        <ActionButton
+          variant="primary"
           data-testid="auto-layout-confirm"
-          :disabled="writing || !generated"
+          :disabled="!generated"
+          :busy="writing"
+          busy-label="Drawing…"
           @click="confirm"
         >
-          {{ writing ? 'Drawing…' : 'Draw automatically' }}
-        </button>
+          Draw automatically
+        </ActionButton>
       </div>
     </div>
   </div>
@@ -209,10 +211,6 @@ figure p { margin: 0; color: var(--on-paper); }
   color: var(--danger-strong); border: 1px solid var(--danger-border);
 }
 .auto__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
-.btn {
-  padding: 5px 14px; font: inherit; font-weight: 500; color: var(--text-2); cursor: pointer;
-  background: var(--surface); border: 1px solid var(--border-strong); border-radius: 6px;
-}
-.btn--primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.btn:disabled { opacity: .5; cursor: default; }
+
+
 </style>

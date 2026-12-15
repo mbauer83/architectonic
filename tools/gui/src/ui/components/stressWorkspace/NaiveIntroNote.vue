@@ -15,7 +15,7 @@ const emit = defineEmits<{ dismiss: [] }>()
       model before it is applied. When it is done, the stressors are written against it.</span>
     <button
       type="button"
-      class="btn btn-sm"
+      class="btn btn--small"
       @click="emit('dismiss')"
     >
       Understood

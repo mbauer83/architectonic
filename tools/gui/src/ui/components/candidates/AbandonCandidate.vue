@@ -10,28 +10,30 @@
 import { computed, ref } from 'vue'
 import type { Candidates } from '../../composables/useCandidates'
 import type { CandidateTargetState } from '../../composables/useCandidateTargetState'
-import PermittedButton from '../PermittedButton.vue'
+import ActionButton from '../ActionButton.vue'
 
 const props = defineProps<{
   candidates: Candidates; target: CandidateTargetState; candidateId: string; name: string; state: string
 }>()
 const emit = defineEmits<{ rejected: []; deleted: []; close: [] }>()
 
-const busy = ref(false)
+/** The act under way, so the button pressed says so and the other waits. */
+const acting = ref<'reject' | 'delete' | null>(null)
+const busy = computed(() => acting.value !== null)
 const held = computed(() => props.target.ids.value !== null)
 /** Rejecting is a move of the work's state, open to a draft or an offered candidate. */
 const rejectable = computed(() => props.state === 'draft' || props.state === 'candidate')
 
-const run = async (step: () => Promise<boolean>, then: () => void) => {
-  busy.value = true
+const run = async (act: 'reject' | 'delete', step: () => Promise<boolean>, then: () => void) => {
+  acting.value = act
   const done = await step()
-  busy.value = false
+  acting.value = null
   if (!done) return
   emit('close')
   then()
 }
-const reject = () => run(() => props.candidates.reject(props.candidateId), () => emit('rejected'))
-const remove = () => run(() => props.candidates.remove(props.candidateId), () => emit('deleted'))
+const reject = () => run('reject', () => props.candidates.reject(props.candidateId), () => emit('rejected'))
+const remove = () => run('delete', () => props.candidates.remove(props.candidateId), () => emit('deleted'))
 const withdraw = () => {
   emit('close')
   void props.target.open('withdraw', props.candidateId)
@@ -52,18 +54,19 @@ const withdraw = () => {
         again, and can be rejected or deleted.
       </p>
       <footer>
-        <PermittedButton
+        <ActionButton
           operation="candidates_withdraw_candidate_target_state"
-          class="btn btn-sm btn-primary"
+          variant="primary"
+          small
           data-testid="abandon-withdraw"
           :disabled="target.busy.value"
           @click="withdraw"
         >
           Withdraw the target state…
-        </PermittedButton>
+        </ActionButton>
         <button
           type="button"
-          class="btn btn-sm"
+          class="btn btn--small"
           @click="emit('close')"
         >
           Cancel
@@ -85,28 +88,33 @@ const withdraw = () => {
         {{ candidates.error.value }}
       </p>
       <footer>
-        <PermittedButton
+        <ActionButton
           v-if="rejectable"
           operation="candidates_edit_candidate"
-          class="btn btn-sm btn-primary"
+          variant="primary"
+          small
           data-testid="abandon-reject"
           :disabled="busy"
+          :busy="acting === 'reject'"
+          busy-label="Rejecting…"
           @click="reject"
         >
           Reject
-        </PermittedButton>
-        <PermittedButton
+        </ActionButton>
+        <ActionButton
           operation="candidates_delete_candidate"
-          class="btn btn-sm"
+          small
           data-testid="abandon-delete"
           :disabled="busy"
+          :busy="acting === 'delete'"
+          busy-label="Deleting…"
           @click="remove"
         >
           Delete
-        </PermittedButton>
+        </ActionButton>
         <button
           type="button"
-          class="btn btn-sm"
+          class="btn btn--small"
           @click="emit('close')"
         >
           Cancel

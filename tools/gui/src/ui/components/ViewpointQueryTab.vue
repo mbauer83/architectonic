@@ -30,6 +30,7 @@ import QueryBindingsPanel from './QueryBindingsPanel.vue'
 import QueryParametersPanel from './QueryParametersPanel.vue'
 import QueryDerivedAttributesPanel from './QueryDerivedAttributesPanel.vue'
 import ViewpointTracePatternEditor from './ViewpointTracePatternEditor.vue'
+import ActionButton from './ActionButton.vue'
 
 const props = defineProps<{
   draft: ViewpointDefinitionDraft
@@ -242,14 +243,13 @@ const testRun = async () => {
     </div>
 
     <div class="test-run-row">
-      <button
-        type="button"
-        class="btn"
-        :disabled="testRunning"
+      <ActionButton
+        :busy="testRunning"
+        busy-label="Running…"
         @click="testRun"
       >
-        {{ testRunning ? 'Running…' : 'Test run' }}
-      </button>
+        Test run
+      </ActionButton>
       <span
         v-if="testRunError"
         class="error"
@@ -291,8 +291,7 @@ select.inp { cursor: pointer; max-width: 100%; }
 .test-run-counts { font-size: 12.5px; color: var(--text-2); }
 .test-run-warning {
   font-size: 12px; color: var(--warn-text); background: var(--warn-soft); padding: 2px 8px; border-radius: 4px; }
-.btn { appearance: none; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-2); border-radius: 6px; padding: 5px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
-.btn:hover:not(:disabled) { border-color: var(--indigo); color: var(--indigo-text); }
-.btn:disabled { opacity: .5; cursor: not-allowed; }
+
+
 .hops-input { width: 72px; }
 </style>

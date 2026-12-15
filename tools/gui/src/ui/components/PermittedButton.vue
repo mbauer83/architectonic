@@ -1,7 +1,9 @@
 <script setup lang="ts">
 /**
- * A button that writes, offered as the permission answer allows its operation (`useCan`): refused, it is
- * disabled and its title is the reason. Everything else — its class, test id, click — is the caller's.
+ * A button that writes, with a face of its own, offered as the permission answer allows its operation (`useCan`):
+ * refused, it is disabled and its title is the reason. Everything else — its class, test id, click — is the
+ * caller's. A write button with the application's face is an `ActionButton` given its `operation`, which adds the
+ * one busy state.
  */
 import { computed, useAttrs } from 'vue'
 import { useCan } from '../composables/usePermissions'

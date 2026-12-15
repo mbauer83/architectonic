@@ -264,9 +264,8 @@ const onLayoutChange = (raw: string) => {
 select.inp { cursor: pointer; min-width: 160px; }
 .column-row { display: flex; gap: 6px; margin: 4px 0; align-items: center; }
 .column-row .inp { flex: 1; margin-top: 0; }
-.btn { appearance: none; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-2); border-radius: 6px; padding: 6px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
-.btn:hover { border-color: var(--indigo); color: var(--indigo-text); }
-.btn--danger:hover { border-color: var(--danger); color: var(--danger-strong); background: var(--danger-soft); }
+
+
 .icon-btn { appearance: none; border: none; background: none; color: var(--faint); cursor: pointer; font-size: 15px; line-height: 1; padding: 2px 5px; border-radius: 5px; }
 .icon-btn:hover { background: var(--danger-soft); color: var(--danger-strong); }
 </style>

@@ -82,7 +82,7 @@ onMounted(async () => {
       <button
         v-if="!creating"
         type="button"
-        class="btn btn-primary"
+        class="btn btn--primary"
         data-testid="new-candidate"
         @click="creating = true"
       >
@@ -164,7 +164,7 @@ onMounted(async () => {
       <div class="acts">
         <button
           type="submit"
-          class="btn btn-primary"
+          class="btn btn--primary"
           :disabled="!canCreate"
           data-testid="candidate-create"
         >
@@ -233,7 +233,7 @@ onMounted(async () => {
             <td class="row-acts">
               <button
                 type="button"
-                class="btn btn-sm"
+                class="btn btn--small"
                 data-testid="delete-candidate"
                 @click="remove(row.candidate.id, row.candidate.name)"
               >

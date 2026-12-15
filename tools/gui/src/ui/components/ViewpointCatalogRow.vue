@@ -4,7 +4,7 @@
  * per-tier action set. Pure display + emits; catalog state (search/sort/pins) stays in
  * the list. */
 import type { ViewpointDefinitionEnvelope } from '../../domain'
-import PermittedButton from './PermittedButton.vue'
+import ActionButton from './ActionButton.vue'
 import { tierDisplayLowercase } from './TierBadge.helpers'
 import { formatScopeSummary } from '../views/ViewpointsManagementView.helpers'
 import {
@@ -113,22 +113,21 @@ const emit = defineEmits<{
         >
           Execute
         </button>
-        <PermittedButton
+        <ActionButton
           v-if="def.tier === 'engagement'"
           operation="viewpoints_replace_viewpoint"
-          class="btn"
           @click="emit('edit')"
         >
           Edit
-        </PermittedButton>
-        <PermittedButton
+        </ActionButton>
+        <ActionButton
           v-if="def.tier === 'engagement'"
           operation="viewpoints_delete_viewpoint"
-          class="btn btn--danger"
+          variant="danger"
           @click="emit('delete')"
         >
           Delete
-        </PermittedButton>
+        </ActionButton>
         <button
           v-else
           type="button"
@@ -181,9 +180,7 @@ td {
 .scope-full { display: block; font-size: 11.5px; color: var(--muted); margin-top: 3px; }
 .actions-cell { white-space: nowrap; }
 .row-actions { display: flex; align-items: center; gap: 6px; }
-.btn { appearance: none; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-2); border-radius: 6px; padding: 5px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
-.btn:hover:not(:disabled) { border-color: var(--indigo); color: var(--indigo-text); }
-.btn:disabled { opacity: .5; cursor: not-allowed; }
-.btn--danger:hover:not(:disabled) {
-  border-color: var(--danger); color: var(--danger-strong); background: var(--danger-soft); }
+
+
+
 </style>

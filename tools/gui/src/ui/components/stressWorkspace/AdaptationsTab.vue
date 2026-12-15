@@ -19,7 +19,7 @@ import { chainOf, stackLine } from '../../../domain/candidates/candidateStack'
 import type { Candidates } from '../../composables/useCandidates'
 import type { StressAnalysis } from '../../composables/useStressAnalysis'
 import CandidateOperations from '../candidates/CandidateOperations.vue'
-import PermittedButton from '../PermittedButton.vue'
+import ActionButton from '../ActionButton.vue'
 
 const props = defineProps<{
   analysis: StressAnalysis; candidates: Candidates
@@ -120,16 +120,16 @@ const create = async () => {
       that answers an end state.
     </p>
     <div class="new">
-      <PermittedButton
+      <ActionButton
         v-if="!stacking"
         operation="candidates_create_candidate"
-        class="btn btn-sm"
+        small
         data-testid="new-candidate"
         :disabled="!stackOnCandidate"
         @click="stacking = true"
       >
         New candidate on top of {{ stackOnName }}…
-      </PermittedButton>
+      </ActionButton>
       <form
         v-else
         class="new-form"
@@ -156,14 +156,14 @@ const create = async () => {
         </select></label>
         <button
           type="submit"
-          class="btn btn-sm btn-primary"
+          class="btn btn--small btn--primary"
           :disabled="!stackOnCandidate"
         >
           Stack on {{ stackOnName }}
         </button>
         <button
           type="button"
-          class="btn btn-sm"
+          class="btn btn--small"
           @click="stacking = false"
         >
           Cancel
@@ -175,7 +175,7 @@ const create = async () => {
         <button
           v-if="!abandoning && target.known.value"
           type="button"
-          class="btn btn-sm"
+          class="btn btn--small"
           data-testid="abandon-candidate"
           @click="abandoning = true"
         >

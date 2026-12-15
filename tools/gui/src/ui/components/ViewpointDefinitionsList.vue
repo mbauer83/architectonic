@@ -289,9 +289,7 @@ const deleteDefinition = (envelope: ViewpointDefinitionEnvelope) => {
 .sortable { cursor: pointer; user-select: none; white-space: nowrap; }
 .sortable:hover { color: var(--indigo-text); }
 .sort-arrow { font-size: 9px; }
-.btn { appearance: none; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-2); border-radius: 6px; padding: 5px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
-.btn:hover:not(:disabled) { border-color: var(--indigo); color: var(--indigo-text); }
-.btn:disabled { opacity: .5; cursor: not-allowed; }
-.btn--danger:hover:not(:disabled) {
-  border-color: var(--danger); color: var(--danger-strong); background: var(--danger-soft); }
+
+
+
 </style>

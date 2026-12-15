@@ -8,6 +8,7 @@ import { computed, nextTick, ref } from 'vue'
 import { DESCRIPTION_LIMIT, type CandidateSummary } from '../../../domain/schemas/candidates'
 import type { Candidates } from '../../composables/useCandidates'
 import PermittedButton from '../PermittedButton.vue'
+import ActionButton from '../ActionButton.vue'
 
 const props = defineProps<{ candidates: Pick<Candidates, 'describe'>; summary: CandidateSummary; editable?: boolean }>()
 
@@ -48,14 +49,18 @@ const save = async () => {
       /></label>
     <span class="acts">
       <small :class="{ low: left < 30 }">{{ left }} characters left</small>
-      <button
+      <ActionButton
         type="submit"
-        class="btn btn-sm btn-primary"
-        :disabled="saving"
-      >Save</button>
+        variant="primary"
+        small
+        :busy="saving"
+        busy-label="Saving…"
+      >
+        Save
+      </ActionButton>
       <button
         type="button"
-        class="btn btn-sm"
+        class="btn btn--small"
         @click="editing = false"
       >Cancel</button>
     </span>

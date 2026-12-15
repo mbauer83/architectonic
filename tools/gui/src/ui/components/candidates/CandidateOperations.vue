@@ -17,7 +17,7 @@ import { valueText } from '../../../domain/candidates/fieldChange'
 import { proposal } from '../../../domain/candidates/integration'
 import { chainOf, stackLine } from '../../../domain/candidates/candidateStack'
 import type { Candidates } from '../../composables/useCandidates'
-import PermittedButton from '../PermittedButton.vue'
+import ActionButton from '../ActionButton.vue'
 import CandidateDescription from './CandidateDescription.vue'
 import FieldChangeView from './FieldChangeView.vue'
 
@@ -120,15 +120,15 @@ const cardRows = (row: ChangeDifference) => {
           :editable="!fixed"
         />
       </div>
-      <PermittedButton
+      <ActionButton
         v-if="summary.state === 'draft' && !fixed"
         operation="candidates_record_operation"
-        class="btn btn-sm"
+        small
         data-testid="sketch"
         @click="emit('sketch', summary.id)"
       >
         Sketch on the canvas
-      </PermittedButton>
+      </ActionButton>
     </div>
     <div class="reads">
       <span v-if="fixed">against {{ baseLabel }}</span>

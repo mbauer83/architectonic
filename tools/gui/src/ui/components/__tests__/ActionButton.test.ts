@@ -4,8 +4,9 @@
 // in place of its label. Owner walk 3: a take-back ran for 16 seconds behind a button that looked unpressed.
 
 import { afterEach, describe, expect, it } from 'vitest'
-import { createApp, h, type App } from 'vue'
+import { createApp, h, nextTick, type App } from 'vue'
 import ActionButton from '../ActionButton.vue'
+import { answered } from '../../composables/__tests__/permissionFixtures'
 
 let app: App | null = null
 let host: HTMLDivElement
@@ -52,5 +53,35 @@ describe('an action button', () => {
 
     expect(button.disabled).toBe(true)
     expect(button.getAttribute('aria-busy')).toBeNull()
+  })
+})
+
+describe('an action button that writes', () => {
+  const asked = async (refused: readonly string[], props: Record<string, unknown> = {}) => {
+    host = document.createElement('div')
+    document.body.appendChild(host)
+    app = answered(createApp({
+      render: () => h(ActionButton, { operation: 'candidates_apply_candidate', title: 'Apply it', ...props }, () => 'Apply'),
+    }), refused)
+    app.mount(host)
+    await nextTick()
+    return host.querySelector('button')!
+  }
+
+  it('is offered, with its own title, where its operation is allowed', async () => {
+    const button = await asked([])
+    expect(button.disabled).toBe(false)
+    expect(button.title).toBe('Apply it')
+  })
+
+  it('is disabled with the reason as its title where its operation is refused', async () => {
+    const button = await asked(['candidates_apply_candidate'])
+    expect(button.disabled).toBe(true)
+    expect(button.title).toBe('Not permitted for your role')
+    expect(button.getAttribute('aria-busy')).toBeNull()
+  })
+
+  it('submits its form where the caller says so', async () => {
+    expect((await asked([], { type: 'submit' })).type).toBe('submit')
   })
 })

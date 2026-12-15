@@ -1,0 +1,26 @@
+/* The application's button: one face, `.btn`, with its variants — the one main act of a place (`--primary`), one
+   that removes or ends something (`--danger`), a smaller face for a line of text or a toolbar (`--small`) and a
+   link's face (`--link`) — and the face of a button that is on (`aria-pressed`) or chosen (`aria-selected`).
+   Global, and the only place a `.btn` is painted: a component that wants the face wears the class; an act that
+   waits on the server is an `ActionButton`, which wears it too and adds the one busy state
+   (`applicationButtons.structure.test.ts` holds both). */
+
+.btn {
+  font: inherit; font-size: 13px; padding: 5px 12px; border: 1px solid var(--border-strong); border-radius: 5px;
+  background: var(--surface); color: var(--text); cursor: pointer; white-space: nowrap;
+}
+.btn:hover:not(:disabled) { background: var(--hover); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.btn--primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.btn--primary:hover:not(:disabled) { background: var(--accent-strong); }
+.btn--danger { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger-strong); }
+.btn--danger:hover:not(:disabled) { background: var(--danger-soft); border-color: var(--danger); }
+.btn--small { font-size: 12px; padding: 2px 8px; }
+.btn--link {
+  border: 0; padding: 0; background: none; color: var(--accent); text-decoration: none; font-weight: 400;
+}
+.btn--link:hover:not(:disabled) { background: none; text-decoration: underline; }
+.btn[aria-pressed="true"],
+.btn[aria-selected="true"] { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-strong); }
+a.btn { display: inline-block; text-decoration: none; }

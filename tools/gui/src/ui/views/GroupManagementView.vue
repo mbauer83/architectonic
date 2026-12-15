@@ -10,6 +10,7 @@ import type { RepoError } from '../../ports/ModelRepository'
 import EntityGroupNavTree from '../components/EntityGroupNavTree.vue'
 import GroupSelector from '../components/GroupSelector.vue'
 import { STORAGE_KEYS } from '../lib/applicationStorage'
+import ActionButton from '../components/ActionButton.vue'
 
 type Axis = GroupAxis
 
@@ -361,13 +362,15 @@ const label = computed(() => AXIS_LABELS[props.axis])
             {{ createError }}
           </div>
           <div class="form-actions">
-            <button
-              class="btn--primary"
-              :disabled="createBusy || !newSlug || !newName"
+            <ActionButton
+              variant="primary"
+              :disabled="!newSlug || !newName"
+              :busy="createBusy"
+              busy-label="Creating…"
               @click="submitCreate"
             >
               Create
-            </button>
+            </ActionButton>
           </div>
         </div>
 
@@ -644,7 +647,6 @@ const label = computed(() => AXIS_LABELS[props.axis])
 .row-btn--primary:hover:not(:disabled) { background: var(--accent-strong); }
 .row-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .err { font-size: 11px; color: var(--danger); }
-.btn--primary { background: var(--accent); color: var(--on-accent); border: none; border-radius: 4px; padding: 6px 14px; cursor: pointer; font-size: 13px; }
-.btn--primary:hover:not(:disabled) { background: var(--accent-strong); }
-.btn--primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+
 </style>

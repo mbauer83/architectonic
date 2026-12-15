@@ -8,6 +8,7 @@ import {
   getDomainLabel,
 } from '../lib/domains'
 import type { ModuleSummary } from '../../domain'
+import ActionButton from './ActionButton.vue'
 
 const props = defineProps<{
   groups: GroupOption[]
@@ -234,13 +235,15 @@ const visibleDomains = (fw: (typeof FRAMEWORK_GROUPS)[number]): readonly string[
         >
           Cancel
         </button>
-        <button
-          class="btn btn--primary"
-          :disabled="mgmt.busy.value || !mgmt.fieldSlug.value || !mgmt.fieldName.value"
+        <ActionButton
+          variant="primary"
+          :disabled="!mgmt.fieldSlug.value || !mgmt.fieldName.value"
+          :busy="mgmt.busy.value"
+          busy-label="Creating…"
           @click="mgmt.submitCreate()"
         >
           Create
-        </button>
+        </ActionButton>
       </div>
     </div>
 
@@ -268,13 +271,15 @@ const visibleDomains = (fw: (typeof FRAMEWORK_GROUPS)[number]): readonly string[
         >
           Cancel
         </button>
-        <button
-          class="btn btn--primary"
-          :disabled="mgmt.busy.value || !mgmt.fieldName.value"
+        <ActionButton
+          variant="primary"
+          :disabled="!mgmt.fieldName.value"
+          :busy="mgmt.busy.value"
+          busy-label="Renaming…"
           @click="mgmt.submitRename()"
         >
           Rename
-        </button>
+        </ActionButton>
       </div>
     </div>
 
@@ -310,13 +315,15 @@ const visibleDomains = (fw: (typeof FRAMEWORK_GROUPS)[number]): readonly string[
         >
           Cancel
         </button>
-        <button
-          class="btn btn--primary"
-          :disabled="mgmt.busy.value || !mgmt.archiveReady.value"
+        <ActionButton
+          variant="primary"
+          :disabled="!mgmt.archiveReady.value"
+          :busy="mgmt.busy.value"
+          :busy-label="mgmt.dialogTarget.value?.archived ? 'Unarchiving…' : 'Archiving…'"
           @click="mgmt.submitArchive()"
         >
           {{ mgmt.dialogTarget.value?.archived ? 'Unarchive' : 'Archive' }}
-        </button>
+        </ActionButton>
       </div>
     </div>
   </div>

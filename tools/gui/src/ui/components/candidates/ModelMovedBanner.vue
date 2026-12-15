@@ -7,7 +7,7 @@
 import { computed, ref } from 'vue'
 import type { OperationStanding } from '../../../domain/schemas/candidates'
 import { hasMoved, modelMoved, movedSentence } from '../../../domain/candidates/modelMoved'
-import PermittedButton from '../PermittedButton.vue'
+import ActionButton from '../ActionButton.vue'
 
 const props = defineProps<{ name: string; standing: readonly OperationStanding[]; busy?: boolean }>()
 const emit = defineEmits<{ rebase: [] }>()
@@ -30,23 +30,24 @@ const reasons = computed(() => [...moved.value.drifted, ...moved.value.conflicti
       <span class="sp" />
       <button
         type="button"
-        class="btn btn-plain btn-sm"
+        class="btn btn--small"
         :aria-expanded="open"
         @click="open = !open"
       >
         {{ open ? 'Hide them' : 'Show them' }}
       </button>
-      <PermittedButton
+      <ActionButton
         v-if="moved.drifted.length"
         operation="candidates_rebase_candidate"
-        class="btn btn-sm"
+        small
         data-testid="rebase"
-        :disabled="busy"
+        :busy="busy"
+        busy-label="Re-basing…"
         title="Write each drifted operation again against the model as it stands now, keeping what it asks for"
         @click="emit('rebase')"
       >
         Re-base
-      </PermittedButton>
+      </ActionButton>
     </div>
     <ul v-if="open">
       <li

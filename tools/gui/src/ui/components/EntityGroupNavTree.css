@@ -54,7 +54,6 @@
 .field-input { padding: 4px 8px; border: 1px solid var(--border-strong); border-radius: 4px; font-size: 12px; }
 .dialog-err { font-size: 11px; color: var(--danger); }
 .dialog-row { display: flex; gap: 6px; justify-content: flex-end; }
-.btn { padding: 4px 10px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface); cursor: pointer; font-size: 12px; }
-.btn--primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-.btn--primary:hover:not(:disabled) { background: var(--accent-strong); }
-.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+
+

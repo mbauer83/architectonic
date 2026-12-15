@@ -16,6 +16,7 @@ import EditBarQuestion from './EditBarQuestion.vue'
 import DiagramAutomaticGroup from './DiagramAutomaticGroup.vue'
 import { redoTitle, undoTitle } from '../../domain/layout/sessionSteps'
 import { counted } from '../../domain/countedNoun'
+import ActionButton from './ActionButton.vue'
 
 const props = defineProps<{ edit: DiagramEditMode }>()
 
@@ -92,7 +93,7 @@ const count = usePulse(
     <span class="vr" />
     <button
       type="button"
-      class="btn btn-plain btn-sm"
+      class="btn btn--small"
       :disabled="!edit.canUndo.value || saving"
       :title="undoTitleNow"
       data-testid="edit-undo"
@@ -102,7 +103,7 @@ const count = usePulse(
     </button>
     <button
       type="button"
-      class="btn btn-plain btn-sm"
+      class="btn btn--small"
       :disabled="!edit.canRedo.value || saving"
       :title="redoTitleNow"
       data-testid="edit-redo"
@@ -114,7 +115,7 @@ const count = usePulse(
          each breach named in its tooltip and on hover over its mark. -->
     <button
       type="button"
-      class="btn btn-plain btn-sm check"
+      class="btn btn--small check"
       :aria-pressed="edit.checking.value"
       :title="checkTitle"
       data-testid="edit-check-layout"
@@ -139,7 +140,7 @@ const count = usePulse(
     </button>
     <button
       type="button"
-      class="btn btn-plain btn-sm"
+      class="btn btn--small"
       :aria-pressed="edit.shapes.open.value"
       title="Shapes: drag new elements onto the diagram (Shift+P)"
       data-testid="shapes-toggle"
@@ -148,16 +149,6 @@ const count = usePulse(
       ▤ Shapes
     </button>
     <span class="sp" />
-    <!-- A save under way is said where its outcome will be, and moves, so a slow one does not look stalled. -->
-    <span
-      v-if="saving"
-      class="saving"
-      role="status"
-      data-testid="save-progress"
-    ><span
-      class="spinner"
-      aria-hidden="true"
-    />Saving…</span>
     <span
       v-if="error"
       class="err"
@@ -167,7 +158,7 @@ const count = usePulse(
     <button
       v-if="stale"
       type="button"
-      class="btn btn-sm"
+      class="btn btn--small"
       data-testid="edit-reload"
       title="Read the diagram as it is now; what this session has not saved is left"
       @click="editing.reload()"
@@ -181,19 +172,20 @@ const count = usePulse(
     >
       <!-- The first, safest answer takes the focus, so Enter saves and Escape keeps editing. -->
       <strong>Discard and exit edit mode?</strong> {{ changes.length }} unsaved.
-      <button
-        type="button"
-        class="btn btn-primary btn-sm"
-        :disabled="saving"
+      <ActionButton
+        variant="primary"
+        small
+        :busy="saving"
+        busy-label="Saving…"
         data-autofocus
         data-testid="save-and-exit"
         @click="requestSave(true)"
       >
         Save and exit
-      </button>
+      </ActionButton>
       <button
         type="button"
-        class="btn btn-danger btn-sm"
+        class="btn btn--danger btn--small"
         data-testid="discard-and-exit"
         @click="edit.discardAndExit()"
       >
@@ -201,7 +193,7 @@ const count = usePulse(
       </button>
       <button
         type="button"
-        class="btn btn-plain btn-sm"
+        class="btn btn--small"
         data-testid="keep-editing"
         @click="edit.keepEditing()"
       >
@@ -217,7 +209,7 @@ const count = usePulse(
       <strong>Discard {{ counted(changes.length, 'change') }}?</strong> The diagram goes back to its last save.
       <button
         type="button"
-        class="btn btn-plain btn-sm"
+        class="btn btn--small"
         data-autofocus
         data-testid="discard-cancel"
         @click="edit.cancelDiscard()"
@@ -226,7 +218,7 @@ const count = usePulse(
       </button>
       <button
         type="button"
-        class="btn btn-danger btn-sm"
+        class="btn btn--danger btn--small"
         data-testid="discard-confirm"
         @click="edit.confirmDiscard()"
       >
@@ -275,22 +267,26 @@ const count = usePulse(
       </span>
       <button
         type="button"
-        class="btn btn-plain btn-sm"
+        class="btn btn--small"
         :disabled="changes.length === 0 || saving"
         data-testid="edit-discard"
         @click="edit.askDiscard()"
       >
         Discard
       </button>
-      <button
-        type="button"
-        class="btn btn-primary btn-sm"
-        :disabled="changes.length === 0 || saving"
+      <!-- A save under way is said on Save, beside where its outcome will be, and moves, so a slow one does not
+           look stalled. -->
+      <ActionButton
+        variant="primary"
+        small
+        :disabled="changes.length === 0"
+        :busy="saving"
+        busy-label="Saving…"
         data-testid="edit-save"
         @click="requestSave()"
       >
-        {{ saving ? 'Saving…' : 'Save' }}
-      </button>
+        Save
+      </ActionButton>
     </span>
     <span class="vr" />
     <!-- The panel beside the canvas, open or closed (owner, Q22): the panel icon, its right pane

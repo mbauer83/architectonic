@@ -106,7 +106,7 @@ onBeforeUnmount(clear)
       <div class="dialog__footer">
         <button
           type="button"
-          class="btn btn--cancel"
+          class="btn"
           @click="cancel"
         >
           Cancel
@@ -179,9 +179,8 @@ onBeforeUnmount(clear)
   padding: 12px 18px;
   border-top: 1px solid var(--hair);
 }
-.btn { padding: 7px 16px; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; }
-.btn:disabled { opacity: .5; cursor: not-allowed; }
-.btn--cancel { background: var(--soft); color: var(--text-2); border: 1px solid var(--border-strong); }
-.btn--primary { background: var(--accent); color: var(--on-accent); }
-.btn--primary:hover:not(:disabled) { background: var(--accent-strong); }
+
+
+
+
 </style>

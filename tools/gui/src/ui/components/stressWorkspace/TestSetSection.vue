@@ -18,7 +18,7 @@ import ResidualityLine from '../candidates/ResidualityLine.vue'
 import JudgeWalk from './JudgeWalk.vue'
 import FullscreenDock from '../FullscreenDock.vue'
 import StressorInput from './StressorInput.vue'
-import PermittedButton from '../PermittedButton.vue'
+import ActionButton from '../ActionButton.vue'
 
 const props = defineProps<{
   analysis: StressAnalysis
@@ -173,16 +173,18 @@ const holdOut = async () => {
             @write="testSet.write"
           />
           <div class="acts">
-            <PermittedButton
+            <ActionButton
               v-if="design >= 3"
               operation="documents_hold_out_test_set"
-              class="btn btn-sm"
+              small
               data-testid="hold-out"
-              :disabled="testSet.holding.value || asking"
+              :disabled="asking"
+              :busy="testSet.holding.value"
+              busy-label="Holding out…"
               @click="askHoldOut"
             >
               Hold out a random third
-            </PermittedButton>
+            </ActionButton>
             <label
               v-if="held.length && evaluable.length"
               class="evaluate"
@@ -217,14 +219,14 @@ const holdOut = async () => {
               <button
                 ref="cancelHold"
                 type="button"
-                class="btn btn-sm"
+                class="btn btn--small"
                 @click="asking = false"
               >
                 Cancel
               </button>
               <button
                 type="button"
-                class="btn btn-sm btn-primary"
+                class="btn btn--small btn--primary"
                 data-testid="hold-out-confirm"
                 @click="holdOut"
               >

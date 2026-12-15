@@ -19,7 +19,7 @@ import { formatEffectError } from '../lib/errors'
 import { stressAnalysisWorkspaceRoute } from '../router/artifactRoutes'
 import { useFreeDocumentTitle } from '../composables/useFreeDocumentTitle'
 import { STRESS_ANALYSIS_DOC_TYPE } from '../lib/documentListLinks'
-import PermittedButton from '../components/PermittedButton.vue'
+import ActionButton from '../components/ActionButton.vue'
 
 const svc = inject(modelServiceKey)!
 const router = useRouter()
@@ -104,15 +104,17 @@ const start = async () => {
       >
         {{ error }}
       </p>
-      <PermittedButton
+      <ActionButton
         operation="documents_start_stress_analysis"
-        class="btn btn-primary"
+        variant="primary"
         data-testid="start-naive"
         :disabled="!canStart"
+        :busy="starting"
+        busy-label="Starting…"
         @click="start"
       >
         Start and sketch the naive architecture
-      </PermittedButton>
+      </ActionButton>
     </section>
   </div>
 </template>

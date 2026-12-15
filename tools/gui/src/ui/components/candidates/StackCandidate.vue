@@ -6,7 +6,7 @@
  */
 import { ref } from 'vue'
 import { DESCRIPTION_LIMIT } from '../../../domain/schemas/candidates'
-import PermittedButton from '../PermittedButton.vue'
+import ActionButton from '../ActionButton.vue'
 import type { useCandidates } from '../../composables/useCandidates'
 
 const props = defineProps<{ candidates: ReturnType<typeof useCandidates>; candidateId: string; name: string }>()
@@ -26,15 +26,15 @@ const stackOn = async () => {
 </script>
 
 <template>
-  <PermittedButton
+  <ActionButton
     v-if="!open"
     operation="candidates_create_candidate"
-    class="btn btn-sm"
+    small
     data-testid="stack-candidate"
     @click="open = true"
   >
     New candidate on top…
-  </PermittedButton>
+  </ActionButton>
   <form
     v-else
     class="stack-form"
@@ -53,14 +53,14 @@ const stackOn = async () => {
     ></label>
     <button
       type="submit"
-      class="btn btn-sm btn-primary"
+      class="btn btn--small btn--primary"
       :disabled="!stackName.trim()"
     >
       Stack on {{ name }}
     </button>
     <button
       type="button"
-      class="btn btn-sm"
+      class="btn btn--small"
       @click="open = false"
     >
       Cancel

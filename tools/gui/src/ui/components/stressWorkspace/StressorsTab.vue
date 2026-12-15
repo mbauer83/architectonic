@@ -69,7 +69,7 @@ const aboutElement = async (id: string) => {
       <span class="sp" />
       <button
         type="button"
-        class="btn btn-sm"
+        class="btn btn--small"
         :aria-pressed="showHints"
         @click="showHints = !showHints"
       >

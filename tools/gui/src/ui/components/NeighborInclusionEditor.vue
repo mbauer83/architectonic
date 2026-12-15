@@ -133,6 +133,5 @@ select.inp { cursor: pointer; max-width: 100%; }
 .num-field {
   display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
 .hops-input { width: 72px; }
-.btn { appearance: none; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-2); border-radius: 6px; padding: 5px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
-.btn--danger:hover { border-color: var(--danger); color: var(--danger-strong); background: var(--danger-soft); }
+
 </style>

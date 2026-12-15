@@ -9,7 +9,7 @@
 import { computed } from 'vue'
 import { appliedValues, canApply, operationLabel, previewSentence } from '../../../domain/candidates/candidateApply'
 import type { CandidateApply } from '../../composables/useCandidateApply'
-import PermittedButton from '../PermittedButton.vue'
+import ActionButton from '../ActionButton.vue'
 import FieldChangeView from './FieldChangeView.vue'
 
 const props = defineProps<{ apply: CandidateApply; name: string }>()
@@ -72,18 +72,21 @@ const writes = computed(() => (preview.value?.writes ?? []).map((one) => ({ ...o
       {{ apply.error.value }}
     </p>
     <footer>
-      <PermittedButton
+      <ActionButton
         operation="candidates_apply_candidate"
-        class="btn btn-sm btn-primary"
+        variant="primary"
+        small
         data-testid="apply-confirm"
-        :disabled="!canApply(preview) || apply.busy.value"
+        :disabled="!canApply(preview)"
+        :busy="apply.busy.value"
+        busy-label="Applying…"
         @click="apply.confirm()"
       >
         Apply
-      </PermittedButton>
+      </ActionButton>
       <button
         type="button"
-        class="btn btn-sm"
+        class="btn btn--small"
         @click="apply.close()"
       >
         Cancel

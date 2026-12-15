@@ -237,9 +237,6 @@ onMounted(async () => { await Promise.all([names.load(), load()]) })
 <style scoped src="../../styles/accessPages.css"></style>
 <style scoped>
 .log { max-width: 1000px; display: flex; flex-direction: column; gap: 10px; }
-.log__tabs .btn[aria-selected="true"] {
-  background: var(--accent-soft); border-color: var(--accent); color: var(--accent);
-}
 .log__list { list-style: none; margin: 0; padding: 0; }
 .log__list li { border-bottom: 1px solid var(--hair); font-size: 13px; }
 .log__list li:last-child { border-bottom: 0; }

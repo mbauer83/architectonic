@@ -66,7 +66,9 @@ test('a layout save shows it is under way, takes no step meanwhile, and says it 
 
   await page.getByTestId('edit-save').click()
 
-  await expect(page.getByTestId('save-progress')).toBeVisible()
+  // Save says it is under way, with the application's one busy state.
+  await expect(page.getByTestId('edit-save')).toHaveAttribute('aria-busy', 'true')
+  await expect(page.getByTestId('edit-save')).toHaveAccessibleName('Saving…')
   await expect(page.getByTestId('diagram-canvas-host')).toHaveAttribute('aria-busy', 'true')
   expect(await page.locator('.pan-canvas').evaluate((canvas) => (canvas as HTMLElement).inert)).toBe(true)
   await expect(page.getByTestId('save-outcome')).toHaveCount(0)
@@ -76,7 +78,7 @@ test('a layout save shows it is under way, takes no step meanwhile, and says it 
 
   release()
   await expect(page.getByTestId('save-outcome')).toContainText('Saved')
-  await expect(page.getByTestId('save-progress')).toHaveCount(0)
+  await expect(page.getByTestId('edit-save')).not.toHaveAttribute('aria-busy', 'true')
   await expect(page.getByTestId('change-count')).toHaveText('No changes')
   await expect(page.getByTestId('diagram-canvas-host')).toHaveAttribute('aria-busy', 'false')
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/2-saved.png` })

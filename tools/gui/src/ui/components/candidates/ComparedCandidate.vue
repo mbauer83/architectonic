@@ -53,7 +53,7 @@ const nameOf = (id: string): string => id
       </RouterLink>
       <button
         type="button"
-        class="btn btn-sm"
+        class="btn btn--small"
         data-testid="drop-compared"
         @click="emit('remove', id)"
       >

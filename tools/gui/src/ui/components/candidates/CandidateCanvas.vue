@@ -145,7 +145,7 @@ onMounted(openCanvas)
         >Saved to the candidate as you sketch · nothing reaches the model before it is applied</span>
         <button
           type="button"
-          class="btn btn-sm"
+          class="btn btn--small"
           data-testid="undo-sketch"
           :disabled="!canUndo"
           title="Undo the last change, and what it recorded in the candidate (Ctrl+Z)"
@@ -153,27 +153,27 @@ onMounted(openCanvas)
         >Undo</button>
         <button
           type="button"
-          class="btn btn-sm"
+          class="btn btn--small"
           :disabled="!canRedo"
           title="Redo (Ctrl+Shift+Z)"
           @click="editing.session.redo()"
         >Redo</button>
         <button
           type="button"
-          class="btn btn-sm"
+          class="btn btn--small"
           :aria-pressed="showChanges"
           @click="showChanges = !showChanges"
         >Show changes</button>
         <button
           type="button"
-          class="btn btn-sm"
+          class="btn btn--small"
           data-testid="sketch-panel-toggle"
           :aria-pressed="panelOpen"
           @click="panelOpen = !panelOpen"
         >Add from model</button>
         <button
           type="button"
-          class="btn btn-sm btn-primary"
+          class="btn btn--small btn--primary"
           data-testid="done-sketching"
           @click="emit('done')"
         >{{ doneLabel }}</button>

@@ -33,7 +33,7 @@ import ModelMovedBanner from '../components/candidates/ModelMovedBanner.vue'
 import OutsideReachNote from '../components/candidates/OutsideReachNote.vue'
 import SaveAsDiagram from '../components/candidates/SaveAsDiagram.vue'
 import StackCandidate from '../components/candidates/StackCandidate.vue'
-import PermittedButton from '../components/PermittedButton.vue'
+import ActionButton from '../components/ActionButton.vue'
 
 const svc = inject(modelServiceKey)!
 const toast = inject(toastKey, () => undefined)
@@ -165,36 +165,36 @@ onMounted(async () => {
         />
         <RouterLink
           v-if="summary"
-          class="btn btn-sm"
+          class="btn btn--small"
           data-testid="compare-with"
           :to="candidateCompareRoute([candidateId], diagramId)"
         >
           Compare with…
         </RouterLink>
-        <PermittedButton
+        <ActionButton
           v-if="summary && applicable"
           operation="candidates_apply_candidate"
-          class="btn btn-sm"
+          small
           data-testid="apply-to-model"
           :disabled="apply.busy.value"
           @click="apply.open(candidateId)"
         >
           Apply to the model…
-        </PermittedButton>
-        <PermittedButton
+        </ActionButton>
+        <ActionButton
           v-if="summary && applicable"
           operation="candidates_apply_candidate_as_target_state"
-          class="btn btn-sm"
+          small
           data-testid="apply-as-target-state"
           :disabled="target.busy.value"
           @click="target.open('apply', candidateId)"
         >
           Apply as a target state…
-        </PermittedButton>
+        </ActionButton>
         <button
           v-if="summary && target.known.value"
           type="button"
-          class="btn btn-sm"
+          class="btn btn--small"
           data-testid="abandon-candidate"
           @click="abandoning = true"
         >
@@ -232,7 +232,7 @@ onMounted(async () => {
       <button
         v-if="generated && applicable && !offering"
         type="button"
-        class="btn btn-sm"
+        class="btn btn--small"
         data-testid="offer-save-as-diagram"
         @click="offering = true"
       >
@@ -342,7 +342,6 @@ onMounted(async () => {
 .page-hdr h1 { flex: 1 0 auto; max-width: 100%; font-size: 20px; margin: 0; overflow-wrap: anywhere; }
 .hdr-acts { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; max-width: 100%; }
 .back { color: var(--muted); text-decoration: none; font-size: 13px; }
-.page-hdr a.btn { text-decoration: none; }
 .meta {
   display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 8px 0 8px; font-size: 12px;
   color: var(--muted);

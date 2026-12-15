@@ -1,15 +1,5 @@
 /* The candidate pages' and the stress-analysis workspace's shared controls, under the `workbench` root
    class so nothing else is touched. */
-.workbench .btn {
-  border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-2);
-  border-radius: 6px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer;
-}
-.workbench .btn:hover:not(:disabled) { background: var(--hover); }
-.workbench .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.workbench .btn-sm { padding: 3px 9px; font-size: 12px; }
-.workbench .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
-.workbench .btn-primary:hover:not(:disabled) { background: var(--accent-strong); }
-.workbench .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-strong); }
 .workbench .card { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
 .workbench .tabs { display: flex; border-bottom: 1px solid var(--border); }
 .workbench .tab {

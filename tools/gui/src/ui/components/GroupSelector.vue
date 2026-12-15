@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useGroupManagement } from '../composables/useGroupManagement'
+import ActionButton from './ActionButton.vue'
 
 interface GroupOption {
   slug: string
@@ -124,13 +125,15 @@ const toggleArchived = () => emit('update:showArchived', !props.showArchived)
         >
           Cancel
         </button>
-        <button
-          class="btn btn--primary"
-          :disabled="mgmt.busy.value || !mgmt.fieldSlug.value || !mgmt.fieldName.value"
+        <ActionButton
+          variant="primary"
+          :disabled="!mgmt.fieldSlug.value || !mgmt.fieldName.value"
+          :busy="mgmt.busy.value"
+          busy-label="Creating…"
           @click="mgmt.submitCreate()"
         >
           Create
-        </button>
+        </ActionButton>
       </div>
     </div>
 
@@ -158,13 +161,15 @@ const toggleArchived = () => emit('update:showArchived', !props.showArchived)
         >
           Cancel
         </button>
-        <button
-          class="btn btn--primary"
-          :disabled="mgmt.busy.value || !mgmt.fieldName.value"
+        <ActionButton
+          variant="primary"
+          :disabled="!mgmt.fieldName.value"
+          :busy="mgmt.busy.value"
+          busy-label="Renaming…"
           @click="mgmt.submitRename()"
         >
           Rename
-        </button>
+        </ActionButton>
       </div>
     </div>
 
@@ -200,13 +205,15 @@ const toggleArchived = () => emit('update:showArchived', !props.showArchived)
         >
           Cancel
         </button>
-        <button
-          class="btn btn--primary"
-          :disabled="mgmt.busy.value || !mgmt.archiveReady.value"
+        <ActionButton
+          variant="primary"
+          :disabled="!mgmt.archiveReady.value"
+          :busy="mgmt.busy.value"
+          :busy-label="mgmt.dialogTarget.value?.archived ? 'Unarchiving…' : 'Archiving…'"
           @click="mgmt.submitArchive()"
         >
           {{ mgmt.dialogTarget.value?.archived ? 'Unarchive' : 'Archive' }}
-        </button>
+        </ActionButton>
       </div>
     </div>
 
@@ -242,13 +249,15 @@ const toggleArchived = () => emit('update:showArchived', !props.showArchived)
         >
           Cancel
         </button>
-        <button
-          class="btn btn--danger"
-          :disabled="mgmt.busy.value || !mgmt.deleteReady.value"
+        <ActionButton
+          variant="danger"
+          :disabled="!mgmt.deleteReady.value"
+          :busy="mgmt.busy.value"
+          busy-label="Deleting…"
           @click="mgmt.submitDelete()"
         >
           Delete
-        </button>
+        </ActionButton>
       </div>
     </div>
   </div>
@@ -298,10 +307,9 @@ const toggleArchived = () => emit('update:showArchived', !props.showArchived)
 .field-input { padding: 4px 8px; border: 1px solid var(--border-strong); border-radius: 4px; font-size: 12px; }
 .dialog-err { font-size: 11px; color: var(--danger); }
 .dialog-row { display: flex; gap: 6px; justify-content: flex-end; }
-.btn { padding: 4px 10px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface); cursor: pointer; font-size: 12px; }
-.btn--primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-.btn--primary:hover:not(:disabled) { background: var(--accent-strong); }
-.btn--danger { background: var(--danger); color: var(--on-accent); border-color: var(--danger); }
-.btn--danger:hover:not(:disabled) { background: var(--danger-strong); }
-.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+
+
+
+
 </style>

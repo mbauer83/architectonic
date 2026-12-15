@@ -30,7 +30,7 @@ const statesOf = (option: RenderingOption) => (option.switch ? [option.switch.on
     <span>{{ group.question.value.text }}</span>
     <button
       type="button"
-      class="btn btn-plain btn-sm"
+      class="btn btn--small"
       data-autofocus
       data-testid="automatic-question-cancel"
       @click="group.question.value = null"
@@ -39,7 +39,7 @@ const statesOf = (option: RenderingOption) => (option.switch ? [option.switch.on
     </button>
     <button
       type="button"
-      class="btn btn-danger btn-sm"
+      class="btn btn--danger btn--small"
       data-testid="automatic-question-confirm"
       @click="group.question.value.answer()"
     >

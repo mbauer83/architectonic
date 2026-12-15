@@ -89,7 +89,7 @@ const next = () => {
       <span class="sp" />
       <button
         type="button"
-        class="btn btn-sm"
+        class="btn btn--small"
         @click="emit('done')"
       >
         Done
@@ -132,7 +132,7 @@ const next = () => {
         Struck as unusable: {{ struck(focused.row_id) }}
         <button
           type="button"
-          class="btn btn-sm"
+          class="btn btn--small"
           @click="emit('restore', focused.row_id)"
         >
           Restore
@@ -148,7 +148,7 @@ const next = () => {
             v-for="one in VERDICTS"
             :key="one.value"
             type="button"
-            class="btn btn-sm"
+            class="btn btn--small"
             :aria-pressed="verdictOf(focused.row_id) === one.value"
             :disabled="saving"
             @click="give(one.value)"
@@ -181,7 +181,7 @@ const next = () => {
           >Give the reason in Reasoning, then
             <button
               type="button"
-              class="btn btn-sm"
+              class="btn btn--small"
               :disabled="!reasoning.trim()"
               @click="strike"
             >Strike</button></span>

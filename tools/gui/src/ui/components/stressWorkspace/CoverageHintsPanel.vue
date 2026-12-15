@@ -31,7 +31,7 @@ const groups = (hints: CoverageHints): readonly { title: string; items: readonly
       <b>Coverage hints</b>
       <button
         type="button"
-        class="btn btn-sm"
+        class="btn btn--small"
         @click="emit('close')"
       >
         Close
@@ -64,7 +64,7 @@ const groups = (hints: CoverageHints): readonly { title: string; items: readonly
           <span class="cnt">{{ item.relations }} relation{{ item.relations === 1 ? '' : 's' }}</span>
           <button
             type="button"
-            class="btn btn-sm"
+            class="btn btn--small"
             @click="emit('aboutElement', item.id)"
           >
             Add a stressor about this

@@ -6,7 +6,7 @@
  */
 import { ref } from 'vue'
 import { formatEffectError } from '../lib/errors'
-import { useCan } from '../composables/usePermissions'
+import ActionButton from './ActionButton.vue'
 
 const props = defineProps<{
   /** The diagram's name until the author changes it. */
@@ -20,7 +20,6 @@ const emit = defineEmits<{ saved: [diagram: string]; cancel: [] }>()
 
 const diagramName = ref(props.name)
 const busy = ref(false)
-const may = useCan(() => props.operation)
 const error = ref<string | null>(null)
 
 const submit = async () => {
@@ -51,18 +50,21 @@ const submit = async () => {
       required
       data-testid="save-as-diagram-name"
     ></label>
-    <button
+    <ActionButton
       type="submit"
-      class="btn btn-sm btn-primary"
+      variant="primary"
+      small
+      :operation="operation"
       data-testid="save-as-diagram-confirm"
-      :disabled="busy || !diagramName.trim() || !may.allowed"
-      :title="may.allowed ? undefined : may.reason"
+      :disabled="!diagramName.trim()"
+      :busy="busy"
+      busy-label="Saving…"
     >
       Save as diagram
-    </button>
+    </ActionButton>
     <button
       type="button"
-      class="btn btn-sm"
+      class="btn btn--small"
       @click="emit('cancel')"
     >
       Cancel

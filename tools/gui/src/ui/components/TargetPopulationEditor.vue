@@ -93,5 +93,4 @@ const remove = (type: string) => {
 .add-row { display: flex; gap: 6px; align-items: center; }
 .inp {
   padding: 4px 6px; border-radius: 5px; border: 1px solid var(--border-strong); font-size: 12.5px; min-width: 220px; }
-.btn { font-size: 12px; padding: 4px 10px; border: 1px solid var(--border-strong); border-radius: 5px; background: var(--surface); cursor: pointer; }
 </style>

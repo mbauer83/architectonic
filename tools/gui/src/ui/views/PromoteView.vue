@@ -137,7 +137,7 @@ onUnmounted(() => {
               </p>
             </div>
             <button
-              class="btn btn--ghost"
+              class="btn"
               @click="workflow.restart"
             >
               ← Start over

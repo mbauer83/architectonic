@@ -1,27 +1,13 @@
-/* The parts every page of the account and administration areas draws: headings, buttons, fields,
-   cards and fact lists. Imported as `<style scoped src>` by each page, so it is scoped per page like
-   the rest of the application's styles; the colours are the theme's tokens, so light and dark follow. */
+/* The parts every page of the account and administration areas draws: headings, fields, cards and
+   fact lists; its buttons are the application's (`buttons.css`). Imported as `<style scoped src>` by each
+   page, so it is scoped per page like the rest of the application's styles; the colours are the theme's
+   tokens, so light and dark follow. */
 
 .page-title { font-size: 20px; font-weight: 700; margin: 0 0 4px; }
 .page-lead { font-size: 13px; color: var(--text-2); margin: 0 0 16px; }
 .section-title { font-size: 15px; font-weight: 700; margin: 24px 0 8px; }
 .muted { color: var(--muted); }
 
-.btn {
-  font: inherit; font-size: 13px; padding: 5px 12px; border: 1px solid var(--border-strong); border-radius: 5px;
-  background: var(--surface); color: var(--text); cursor: pointer; white-space: nowrap;
-}
-.btn:hover:not(:disabled) { background: var(--hover); }
-.btn:disabled { opacity: .5; cursor: not-allowed; }
-.btn--primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
-.btn--primary:hover:not(:disabled) { background: var(--accent-strong); }
-.btn--danger { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger-strong); }
-.btn--danger:hover:not(:disabled) { background: var(--danger-soft); border-color: var(--danger); }
-.btn--small { font-size: 12px; padding: 2px 8px; }
-.btn--link {
-  border: 0; padding: 0; background: none; color: var(--accent); text-decoration: none; font-weight: 400;
-}
-.btn--link:hover:not(:disabled) { background: none; text-decoration: underline; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-2); }

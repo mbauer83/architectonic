@@ -15,7 +15,7 @@ import {
 import { editedValues } from '../../../domain/candidates/candidateApply'
 import { documentDetailRoute } from '../../router/artifactRoutes'
 import type { Integration } from '../../composables/useIntegration'
-import PermittedButton from '../PermittedButton.vue'
+import ActionButton from '../ActionButton.vue'
 import FieldChangeView from './FieldChangeView.vue'
 
 const props = withDefaults(defineProps<{
@@ -77,7 +77,7 @@ const raise = (conflict: IntegrationConflict) => props.integration.raiseDecision
         {{ resolutionWords(one, nameOfSet, integration.abouts.value[index] ?? one.subject) }}
         <button
           type="button"
-          class="btn btn-sm"
+          class="btn btn--small"
           @click="integration.takeBack(index)"
         >
           Take back
@@ -110,14 +110,14 @@ const raise = (conflict: IntegrationConflict) => props.integration.raiseDecision
           <span class="acts">
             <button
               type="button"
-              class="btn btn-sm"
+              class="btn btn--small"
               data-testid="take-side"
               :disabled="integration.busy.value"
               @click="integration.resolve(partyResolution(conflict, 'take', party.set_id), about(conflict))"
             >Take this side</button>
             <button
               type="button"
-              class="btn btn-sm"
+              class="btn btn--small"
               data-testid="drop-change"
               :disabled="integration.busy.value"
               @click="integration.resolve(partyResolution(conflict, 'drop', party.set_id), about(conflict))"
@@ -136,7 +136,7 @@ const raise = (conflict: IntegrationConflict) => props.integration.raiseDecision
         ></label>
         <button
           type="submit"
-          class="btn btn-sm"
+          class="btn btn--small"
           :disabled="integration.busy.value || !merged[conflict.subject]"
         >
           Use this value
@@ -150,7 +150,7 @@ const raise = (conflict: IntegrationConflict) => props.integration.raiseDecision
         <button
           v-else
           type="button"
-          class="btn btn-sm"
+          class="btn btn--small"
           data-testid="raise-decision"
           @click="raise(conflict)"
         >
@@ -171,15 +171,16 @@ const raise = (conflict: IntegrationConflict) => props.integration.raiseDecision
         :value="integration.name.value"
         @input="integration.rename(($event.target as HTMLInputElement).value)"
       ></label>
-      <PermittedButton
+      <ActionButton
         operation="candidates_integrate_candidates"
-        class="btn btn-sm btn-primary"
+        variant="primary"
+        small
         data-testid="integrate"
         :disabled="!integration.ready.value"
         @click="integration.integrate()"
       >
         Integrate
-      </PermittedButton>
+      </ActionButton>
     </footer>
     <p class="foot">
       Integrating compares what the candidates change, not how the result behaves. No merge proves behaviour; the

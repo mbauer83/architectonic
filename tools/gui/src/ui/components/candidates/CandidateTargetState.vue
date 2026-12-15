@@ -12,7 +12,7 @@ import {
 } from '../../../domain/candidates/candidateTargetState'
 import type { CandidateTargetState } from '../../composables/useCandidateTargetState'
 import { entityDetailRoute } from '../../router/artifactRoutes'
-import PermittedButton from '../PermittedButton.vue'
+import ActionButton from '../ActionButton.vue'
 import { operationsAppliedValues } from '../../../domain/candidates/candidateApply'
 import FieldChangeView from './FieldChangeView.vue'
 
@@ -63,25 +63,25 @@ const lines = computed(() => {
       {{ copies }} "(target)" {{ copies === 1 ? 'copy' : 'copies' }}.
     </span>
     <span class="sp" />
-    <PermittedButton
+    <ActionButton
       operation="candidates_move_candidate_into_baseline"
-      class="btn btn-sm"
+      small
       data-testid="move-into-baseline"
       :disabled="target.busy.value"
       @click="target.open('move', candidateId)"
     >
       Move into the baseline…
-    </PermittedButton>
-    <PermittedButton
+    </ActionButton>
+    <ActionButton
       operation="candidates_withdraw_candidate_target_state"
-      class="btn btn-sm"
+      small
       data-testid="withdraw-target-state"
       title="Take the target state out of the model instead, leaving the baseline as it was"
       :disabled="target.busy.value"
       @click="target.open('withdraw', candidateId)"
     >
       Withdraw…
-    </PermittedButton>
+    </ActionButton>
   </div>
   <section
     v-if="preview"
@@ -132,18 +132,20 @@ const lines = computed(() => {
       {{ target.error.value }}
     </p>
     <footer>
-      <button
-        type="button"
-        class="btn btn-sm btn-primary"
+      <ActionButton
+        variant="primary"
+        small
         data-testid="target-state-confirm-write"
-        :disabled="!!preview.refusal || target.busy.value"
+        :disabled="!!preview.refusal"
+        :busy="target.busy.value"
+        busy-label="Writing…"
         @click="target.confirm()"
       >
         {{ VERBS[preview.write] }}
-      </button>
+      </ActionButton>
       <button
         type="button"
-        class="btn btn-sm"
+        class="btn btn--small"
         @click="target.close()"
       >
         Cancel

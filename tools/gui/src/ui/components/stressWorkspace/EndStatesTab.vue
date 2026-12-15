@@ -92,7 +92,7 @@ const keepChooser = (rowId: string, chooser: unknown) => {
         <button
           v-if="group.endState"
           type="button"
-          class="btn btn-sm focus-btn"
+          class="btn btn--small focus-btn"
           :aria-pressed="group.endState.row_id === focus"
           @click="emit('focus', group.endState.row_id === focus ? null : group.endState.row_id)"
         >
@@ -160,7 +160,7 @@ const keepChooser = (rowId: string, chooser: unknown) => {
         <button
           v-else-if="!answered(group.endState.row_id)"
           type="button"
-          class="btn btn-sm"
+          class="btn btn--small"
           data-testid="no-change-needed"
           @click="writeReason(group.endState)"
         >
@@ -181,7 +181,7 @@ const keepChooser = (rowId: string, chooser: unknown) => {
     >
       <button
         type="button"
-        class="btn btn-sm"
+        class="btn btn--small"
         @click="emit('focus', null)"
       >
         Leave focus
