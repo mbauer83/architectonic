@@ -68,7 +68,7 @@ test('creating and connecting a model element requires confirmation and can be d
   await relation.getByText('Description and attributes').click()
   await relation.getByLabel('Source cardinality').fill('1')
   await relation.getByLabel('Label', {exact: true}).fill('supports')
-  await relation.getByRole('button', {name:'Keep relationship'}).click()
+  await relation.getByRole('button', {name:'Apply'}).click()
   await expect(relation).toHaveCount(0)
   await page.getByTestId('edit-save').click()
   await expect(page.getByTestId('change-list')).toContainText(name)

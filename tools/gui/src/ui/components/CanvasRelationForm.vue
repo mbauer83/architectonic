@@ -185,7 +185,7 @@ const stands = (choice: RelationshipTypeChoice) =>
         type="submit"
         class="cp-btn cp-btn--primary"
       >
-        {{ drawing ? 'Draw relationship' : 'Keep relationship' }}
+        {{ drawing ? 'Draw relationship' : 'Apply' }}
       </button>
     </div>
   </form>
