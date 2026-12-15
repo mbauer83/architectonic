@@ -1,7 +1,9 @@
 """Documentation link checker.
 
 Contract (exit non-zero on any violation):
-- every relative Markdown link/image target in the checked set resolves to an existing file;
+- every relative Markdown link/image target in the checked set resolves to an existing file, and so does
+  every relative ``src``/``srcset`` of an HTML element in it (a ``<picture>`` that switches a figure
+  between light and dark mode);
 - every Markdown image has non-empty, descriptive alt text;
 - every intra-docs anchor (``page.md#heading`` and in-page ``#heading``) resolves to a real
   heading in the target file (GitHub slugification);
@@ -29,6 +31,7 @@ _LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)\)")
 _IMAGE_RE = re.compile(r"!\[([^\]]*)\]\(([^)\s]+)\)")
 _HEADING_RE = re.compile(r"^#{1,6}\s+(.*)$", re.MULTILINE)
 _MEDIA_COMMENT_RE = re.compile(r"<!--\s*media:\s*([^\s—-]+(?:[^\s]*)?)")
+_HTML_SOURCE_RE = re.compile(r"\b(?:src|srcset)=\"([^\"]+)\"")
 
 
 def _slugify(heading: str) -> str:
@@ -69,6 +72,17 @@ def _check_file(md: Path, anchor_cache: dict[Path, set[str]], referenced: set[Pa
             candidate = (REPO_ROOT / token.strip()).resolve()
             if candidate.is_file():
                 referenced.add(candidate)
+
+    for match in _HTML_SOURCE_RE.finditer(text):
+        for candidate in match.group(1).split(","):
+            target = candidate.strip().split(" ")[0]
+            if not target or target.startswith(("http://", "https://", "data:")):
+                continue
+            resolved = (md.parent / target).resolve()
+            if not resolved.exists():
+                errors.append(f"{rel}: broken link -> {target}")
+                continue
+            referenced.add(resolved)
 
     for match in _LINK_RE.finditer(text):
         target = match.group(1)
