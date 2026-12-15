@@ -1,5 +1,10 @@
 <div align="center">
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/logo-mark-dark.svg">
+  <img src="docs/media/logo-mark.svg" alt="" width="96">
+</picture>
+
 # Architectonic
 
 **Architecture — for humans and AI.**

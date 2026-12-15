@@ -34,6 +34,8 @@ _MANIFEST = _MEDIA / "manifest.json"
 _HAND_AUTHORED = frozenset({
     "assurance-why-motivation-chain.svg",
     "how-it-fits.svg",
+    "logo-mark-dark.svg",
+    "logo-mark.svg",
     "motivation-core-trade-off.svg",
     "motivation-forces.svg",
     "motivation-goals-outcomes.svg",

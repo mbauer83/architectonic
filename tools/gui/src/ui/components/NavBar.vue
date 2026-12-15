@@ -8,6 +8,7 @@ import { Effect } from 'effect'
 import { modelServiceKey } from '../keys'
 import { searchHitRoute, searchHitTypeLabel } from '../lib/searchNavigation'
 import ArchimateTypeGlyph from './ArchimateTypeGlyph.vue'
+import BrandMark from './BrandMark.vue'
 import SyncStatusCluster from './SyncStatusCluster.vue'
 import EngagementSwitcher from './EngagementSwitcher.vue'
 import PreferencesMenu from './PreferencesMenu.vue'
@@ -121,6 +122,7 @@ onMounted(async () => {
       class="nav__brand"
       to="/"
     >
+      <BrandMark />
       Architecture Repository
     </RouterLink>
     <EngagementSwitcher />
@@ -212,7 +214,10 @@ onMounted(async () => {
 
 <style scoped>
 .nav { display: flex; align-items: center; gap: 20px; padding: 0 24px; height: 48px; background: var(--nav); color: var(--nav-text); position: sticky; top: 0; z-index: 10; }
-.nav__brand { font-weight: 600; font-size: 15px; color: var(--nav-text); white-space: nowrap; flex-shrink: 0; }
+.nav__brand {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-weight: 600; font-size: 15px; color: var(--nav-text); white-space: nowrap; flex-shrink: 0;
+}
 .nav__brand:hover { text-decoration: none; color: #93c5fd; }
 /* Shrink order: the search gives way first, then the status landmark; the primary links keep their
    size. It used to be the other way round, and what "the links truncate first" costs depends on
