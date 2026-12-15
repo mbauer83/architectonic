@@ -477,7 +477,9 @@ selection, the reach and the window; the address bar carries the same three as y
 browser's back button steps through earlier selections. `Esc` clears the reading.
 
 From the keyboard, `Enter` on the focused diagram goes into its elements, the arrow keys move to the
-nearest element in that direction, `Enter` selects and `Shift`+`Enter` adds to the selection.
+nearest element in that direction, `Enter` selects and `Shift`+`Enter` adds to the selection. `R` steps
+through the focused element's relations (`Shift`+`R` goes back); on a relation, `Enter` selects it, `F`
+frames it and `Esc` returns to the element. `Tab` leaves the diagram.
 
 **Find on this diagram…** in the sidebar selects an element by name and moves the window to it. On a
 diagram larger than the window, an overview in the corner shows where the window is; press or drag
@@ -496,7 +498,7 @@ their own assurance viewer — see [Assurance diagrams](../04-assurance/diagrams
 disk, with no backend. It holds the diagram's picture, the name, type, summary and attributes of each
 element it draws, and the relations it draws. Selecting an element in the file works as on the diagram
 page: what it does not reach fades, **Leads here** and **Leads on** set the reach each way, and the keys
-are the same (`Enter`, the arrow keys, `Shift`+`Enter`, `F`, `Esc`). The file carries what reading its
+are the same (`Enter`, the arrow keys, `Shift`+`Enter`, `R`, `F`, `Esc`). The file carries what reading its
 diagram's type offers, so a reach follows what it follows on the diagram page, the panel says so under
 the reach controls, and **Show flow** is offered only where the type offers a flow (see the table above).
 

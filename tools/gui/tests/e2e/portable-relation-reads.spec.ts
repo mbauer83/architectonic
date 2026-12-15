@@ -123,15 +123,16 @@ test('a relation selected in the file shows its type, ends, description and labe
   await expect(file.locator('#pr-picture .svg-conn-selected')).toHaveCount(1)
   await file.screenshot({ path: testInfo.outputPath('portable-relation-archimate.png') })
 
-  // Esc clears it; the label is the relation's too; and the keyboard reaches the line as it reaches an element.
+  // Esc clears it; the label is the relation's too; and R reaches the line from its element.
   await file.keyboard.press('Escape')
   await expect(read).toHaveCount(0)
   await file.locator('#pr-picture g.link text').first().click({ force: true })
   await expect(read.locator('h2')).toHaveText('archimate-serving')
   await file.keyboard.press('Escape')
-  const stop = file.locator('[data-reading-stop][aria-label^="archimate-serving, "]')
-  await expect(stop).toHaveCount(1)
-  await stop.focus()
+  await file.locator('[data-reading-stop][aria-label^="Intake "]').focus()
+  await file.keyboard.press('r')
+  const stop = file.locator('[data-reading-relation]:focus')
+  await expect(stop).toHaveAttribute('aria-label', `serving, Ledger ${RUN}, 1 of 1`)
   await file.keyboard.press('Enter')
   await expect(read).toContainText(`Intake ${RUN} → Ledger ${RUN}`)
 

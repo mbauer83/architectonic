@@ -3,13 +3,14 @@ import type { Extent } from '../../domain/layout/geometry'
 import type { Lines } from '../lib/connectionLines'
 import {
   readingKeydown, readingStops, relationStops, type AnnouncedRelation, type DescribeElement, type ReachedLine,
-  type ReadingStop,
+  type ReadingStop, type RelationStop,
 } from '../lib/readingKeyboard'
 
 /**
  * Reading a diagram without a pointer (B97), on the diagram page: the keys of `readingKeyboard`, with the
- * stops rebuilt whenever the picture's elements and lines are resolved again — the elements, then the lines a
- * press selects a relation by (`relationStops`), as a portable file's reader reaches them.
+ * stops rebuilt whenever the picture's elements and lines are resolved again — the elements, which the arrows
+ * move among, and the lines a press selects a relation by (`relationStops`), which `R` steps through from an
+ * element, as a portable file's reader reaches them.
  */
 export function useReadingKeyboard<C extends AnnouncedRelation>(options: {
   host: Ref<HTMLElement | null>
@@ -24,20 +25,25 @@ export function useReadingKeyboard<C extends AnnouncedRelation>(options: {
   selectLine: (reached: ReachedLine<C>) => void
   clear: () => void
   frame: () => void
+  /** Fit the window to a relation's line. */
+  frameBox: (box: Extent) => void
   reveal: (box: Extent) => void
   enabled: Ref<boolean>
 }) {
   let stops: ReadingStop[] = []
+  let relations: RelationStop[] = []
   let lineOf: ReadonlyMap<string, ReachedLine<C>> = new Map()
 
   watch([options.nodeElements, options.relationLines], ([nodes, lines]) => {
     const reached = relationStops(lines, nodes)
-    stops = [...readingStops(nodes, options.describe), ...reached.stops]
+    stops = readingStops(nodes, options.describe)
+    relations = reached.stops
     lineOf = reached.lineOf
   }, { flush: 'post' })
 
   const onKeydown = readingKeydown({
     stops: () => stops,
+    relations: () => relations,
     enabled: () => options.enabled.value,
     hasSelection: () => options.hasSelection.value,
     select: (id, additive) => {
@@ -47,6 +53,7 @@ export function useReadingKeyboard<C extends AnnouncedRelation>(options: {
     },
     clear: options.clear,
     frame: options.frame,
+    frameBox: options.frameBox,
     reveal: options.reveal,
     leave: () => options.host.value?.focus({ preventScroll: true }),
   })

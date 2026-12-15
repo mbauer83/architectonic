@@ -96,7 +96,7 @@ export function useDiagramPageReader(options: {
         : null
     },
     select: (id, additive) => selection.selectEntity(id, additive),
-    clear: selection.clearSelection, frame, reveal: panZoom.reveal, enabled: options.viewing,
+    clear: selection.clearSelection, frame, frameBox: panZoom.frame, reveal: panZoom.reveal, enabled: options.viewing,
   })
 
   const rowOf = (id: string): ReachedRow[] => {
