@@ -16,6 +16,7 @@ import type { MarkdownError } from '../../application/MarkdownService'
 import type { WitnessChainDisplay } from '../composables/useWitnessChain'
 import { domainStyle, getDomainColor } from '../lib/domains'
 import { toGlyphKey } from '../lib/glyphKey'
+import { RELATION_WORDS } from '../lib/readingWords'
 import { isDiagramOnly } from '../views/DiagramDetailView.helpers'
 import { contentHtmlWithoutTitleHeading } from './entityContentHtml'
 import ArchimateTypeGlyph from './ArchimateTypeGlyph.vue'
@@ -180,7 +181,7 @@ const selectedIsDiagramOnly = computed(() => {
         </button>
       </div>
       <div class="conn-flow">
-        {{ selectedConnection.source_name }} → {{ selectedConnection.target_name }}
+        {{ RELATION_WORDS.ends(selectedConnection.source_name, selectedConnection.target_name) }}
       </div>
       <div
         v-if="selectedConnection.certainty"
@@ -233,7 +234,7 @@ const selectedIsDiagramOnly = computed(() => {
         v-if="selectedConnection.edge_key"
         class="det-edge-label"
       >
-        <label class="det-label-text">Diagram label</label>
+        <label class="det-label-text">{{ RELATION_WORDS.label }}</label>
         <input
           :value="edgeLabelInput"
           class="det-label-input"

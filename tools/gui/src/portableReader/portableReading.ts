@@ -11,6 +11,7 @@
 import type { ReadingOffer } from '../domain/schemas/diagram-types'
 import { type DiagramMapContext, readingLinesOf, resolveElementMap } from '../ui/lib/diagramViewerExtensions'
 import { type PictureReading, type PictureReadingSource, pictureReadingOf } from '../ui/lib/pictureReadings'
+import { selectableLines } from '../ui/lib/connectionLines'
 import { declaredPortableRelations } from './portableRelations'
 import { registerPortableTypes } from './portableTypes'
 
@@ -31,6 +32,11 @@ export interface PortableRelation {
   readonly directed: boolean
   readonly source_alias: string
   readonly target_alias: string
+  /** What a selection of it shows, by the names the diagram page's row for it serves them under. */
+  readonly source_name: string
+  readonly target_name: string
+  readonly content_text: string
+  readonly edge_label_override: string | null
 }
 
 export interface PortableReading {
@@ -80,6 +86,8 @@ const relationOf = (raw: Raw): PortableRelation[] => (text(raw.artifact_id) && t
   artifact_id: text(raw.artifact_id), source: text(raw.source), target: text(raw.target),
   conn_type: text(raw.conn_type), directed: raw.directed !== false,
   source_alias: text(raw.source_alias), target_alias: text(raw.target_alias),
+  source_name: text(raw.source_name), target_name: text(raw.target_name), content_text: text(raw.content_text),
+  edge_label_override: text(raw.edge_label_override) || null,
 }] : [])
 
 /** The reading the file's data states; parts that are not the shape they should be are left out. */
@@ -133,6 +141,9 @@ export const readPortablePicture = (svg: SVGSVGElement, reading: PortableReading
     ? NOTHING_TO_FOLLOW
     : pictureReadingOf(reading.diagram_type, pictureSourceOf(reading), reading.reading)
   const relations = declaredPortableRelations(reading.diagram_type, read.relations, context, found) ?? read.relations
-  // The file selects no connection: its lines are only ever read, so they are every line a reading walks.
-  return { nodes: found.nodes, edges: readingLinesOf(found), ink: found.ink ?? [], relations, ends: read.ends }
+  return {
+    nodes: found.nodes, edges: readingLinesOf(found), ink: found.ink ?? [], relations, ends: read.ends,
+    // What a press selects a relation by, as on the diagram page: the relations' own drawn lines.
+    lines: selectableLines(found.edges, reading.relations),
+  }
 }

@@ -13,13 +13,15 @@ import { REACH_STEPS, type Reach } from '../domain/diagramReading'
 import { zoomInKeyName, type KeyScheme } from '../ui/lib/keyboardScheme'
 import { BUTTON_STEP } from '../ui/lib/pictureWindow'
 import {
-  DRAWN_HERE, FLOW_WORDS, NOTHING_REACHED, REACH_WAYS, VIEW_HINT, ZOOM_WORDS, reachedCount, stepsWord,
+  DRAWN_HERE, FLOW_WORDS, NOTHING_REACHED, REACH_WAYS, RELATION_WORDS, VIEW_HINT, ZOOM_WORDS, reachedCount, stepsWord,
 } from '../ui/lib/readingWords'
-import type { PortableElement } from './portableReading'
+import type { PortableElement, PortableRelation } from './portableReading'
 
 /** What the panel shows. */
 export interface PanelState {
   readonly selected: readonly PortableElement[]
+  /** The relation selected instead of elements, shown as the diagram page shows one; null where none is. */
+  readonly relation: PortableRelation | null
   readonly incoming: readonly PortableElement[]
   readonly outgoing: readonly PortableElement[]
   readonly reach: Reach
@@ -101,12 +103,30 @@ const described = (element: PortableElement): HTMLElement => {
       : []))
 }
 
+/** A selected relation, as the diagram page's sidebar shows one: its type, its ends, its description, its label. */
+const relationRead = (relation: PortableRelation): HTMLElement => {
+  const read = el('article', 'pr-element pr-relation',
+    el('h2', '', relation.conn_type),
+    el('p', 'pr-ends', RELATION_WORDS.ends(relation.source_name, relation.target_name)),
+    ...(relation.content_text.trim() ? [el('p', 'pr-summary', relation.content_text)] : []),
+    ...(relation.edge_label_override
+      ? [el('dl', 'pr-attributes', el('dt', '', RELATION_WORDS.label), el('dd', '', relation.edge_label_override))]
+      : []))
+  read.setAttribute('data-testid', 'reader-relation')
+  return read
+}
+
 /** Write *state* into *panel*, replacing what it showed. */
 export const renderPanel = (panel: HTMLElement, state: PanelState, actions: PanelActions): void => {
+  if (state.relation) {
+    panel.replaceChildren(relationRead(state.relation), el('p', 'pr-terms', state.terms))
+    return
+  }
   if (state.selected.length === 0) {
     panel.replaceChildren(el('p', 'pr-hint',
-      'Select an element to read what it reaches: click it, or focus the picture and use the arrow keys and Enter. '
-      + 'Shift adds to the selection; Esc clears it.'), el('p', 'pr-terms', state.terms))
+      'Select an element to read what it reaches, or a line to read its relation: click it, or focus the picture '
+      + 'and use the arrow keys and Enter. Shift adds to the selection; Esc clears it.'),
+    el('p', 'pr-terms', state.terms))
     return
   }
   panel.replaceChildren(

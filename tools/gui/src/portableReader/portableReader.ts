@@ -6,8 +6,10 @@
  * map the diagram page uses (`resolveElementMap`), and then does what the page's reader does: a selection
  * dims what it does not reach along what the page's reading of the type follows (`reachOf`, `paintReading`),
  * the reach is set each way, flow is shown where the type offers it, and the keyboard reads the picture as the
- * page's does (`readingKeyboard`). The picture sits in the page's window (`pictureWindow`): it opens as the
- * page's does, zooms by the wheel or a trackpad's pinch, the zoom cluster and the keys, and pans by a drag.
+ * page's does (`readingKeyboard`). A press on a relation's line selects it as on the page (`connectionLines`), and
+ * the panel shows it as the page's sidebar does. The picture sits in the page's window (`pictureWindow`): it
+ * opens as the page's does, zooms by the wheel or a trackpad's pinch, the zoom cluster and the keys, and pans
+ * by a drag.
  *
  * It reaches nothing outside the file, and writes stored text only as text.
  */
@@ -20,8 +22,9 @@ import { KEY_STEP, pictureWindow, wheelZoomListener, type Held } from '../ui/lib
 import { panGesture } from '../ui/lib/pressGestures'
 import { readingKeydown, readingStops } from '../ui/lib/readingKeyboard'
 import { drawnExtentOf } from '../ui/lib/svgExtent'
+import { listenToLines } from '../ui/lib/connectionLines'
 import {
-  flowOfferedBy, portableReadingFrom, readPortablePicture, type PortableElement,
+  flowOfferedBy, portableReadingFrom, readPortablePicture, type PortableElement, type PortableRelation,
 } from './portableReading'
 import { renderPanel, windowControls } from './readerPanel'
 import './reader.css'
@@ -44,7 +47,7 @@ const start = (): void => {
   const reading = portableReadingFrom(data.textContent ?? '{}')
   const terms = document.querySelector('.pr-terms')?.textContent ?? ''
 
-  const { nodes, edges, ink, relations, ends } = readPortablePicture(svg, reading)
+  const { nodes, edges, ink, relations, ends, lines } = readPortablePicture(svg, reading)
   for (const anchor of Array.from(svg.querySelectorAll<SVGAElement>('a'))) neutralizeSentinelLink(anchor)
 
   // The window: the picture on a canvas that moves under it, the picture sized to the scale it is shown at.
@@ -84,15 +87,31 @@ const start = (): void => {
   const elementsOf = (ids: readonly string[]): PortableElement[] => ids.flatMap((id) => byId.get(id) ?? [])
   const reducedMotion = readerPrefersReducedMotion()
   let selected: string[] = []
+  // A relation is selected instead of elements, as on the diagram page: by one of the lines drawing it.
+  let line: { relation: PortableRelation; group: SVGGElement } | null = null
   let reach: Reach = DEFAULT_REACH
   let flowOn = false
 
-  const stops = readingStops(nodes, (id) => {
-    const element = byId.get(id)
-    return element ? { name: element.name, type: element.artifact_type } : null
-  })
+  // The keyboard reaches the elements, and then the lines, each by the first group drawing its relation; an
+  // element that is also a relation's (a message drawn as its arrow) is reached as the element.
+  const lineOf = new Map<string, SVGGElement>()
+  for (const [group, relation] of lines) {
+    if (!nodes.has(relation.artifact_id) && !lineOf.has(relation.artifact_id)) lineOf.set(relation.artifact_id, group)
+  }
+  const relationById = new Map([...lines.values()].map((relation) => [relation.artifact_id, relation]))
+  const stops = [
+    ...readingStops(nodes, (id) => {
+      const element = byId.get(id)
+      return element ? { name: element.name, type: element.artifact_type } : null
+    }),
+    ...readingStops(new Map([...lineOf].map(([id, group]) => [id, [group]])), (id) => {
+      const relation = relationById.get(id)
+      return relation ? { name: relation.conn_type, type: `${relation.source_name} → ${relation.target_name}` } : null
+    }),
+  ]
 
   const show = (): void => {
+    for (const group of lines.keys()) group.classList.toggle('svg-conn-selected', group === line?.group)
     const reached = reachOf(selected, relations, reach, ends)
     const lit = new Set([...selected, ...reached.incoming, ...reached.outgoing])
     const flow = flowOn && flowOfferedBy(reading, reducedMotion) && selected.length > 0
@@ -104,7 +123,8 @@ const start = (): void => {
       for (const element of elements) element.classList.toggle('svg-selected', selected.includes(id))
     }
     renderPanel(panel, {
-      selected: elementsOf(selected), incoming: elementsOf(reached.incoming), outgoing: elementsOf(reached.outgoing),
+      selected: elementsOf(selected), relation: line?.relation ?? null,
+      incoming: elementsOf(reached.incoming), outgoing: elementsOf(reached.outgoing),
       reach, flowOn, flowOffered: flowOfferedBy(reading, reducedMotion), follows: reading.reading?.reach ?? '', terms,
     }, {
       select: (id) => select(id, false),
@@ -113,10 +133,20 @@ const start = (): void => {
     })
   }
   const select = (id: string, additive: boolean): void => {
+    const group = nodes.has(id) ? undefined : lineOf.get(id)
+    const relation = relationById.get(id)
+    if (group && relation) { selectLine(relation, group); return }
+    line = null
     selected = !additive ? [id] : selected.includes(id) ? selected.filter((one) => one !== id) : [...selected, id]
     show()
   }
-  const clear = (): void => { selected = []; show() }
+  /** Select the relation *group* draws, or, where it is the one selected, nothing: as the page answers a line. */
+  const selectLine = (relation: PortableRelation, group: SVGGElement): void => {
+    line = line?.relation.artifact_id === relation.artifact_id ? null : { relation, group }
+    selected = []
+    show()
+  }
+  const clear = (): void => { selected = []; line = null; show() }
 
   for (const [id, elements] of nodes) {
     for (const element of elements) {
@@ -126,16 +156,17 @@ const start = (): void => {
       })
     }
   }
+  listenToLines(lines, selectLine)
   svg.addEventListener('click', clear)
   host.addEventListener('keydown', readingKeydown({
     stops: () => stops,
     enabled: () => true,
-    hasSelection: () => selected.length > 0,
+    hasSelection: () => selected.length > 0 || line !== null,
     select,
     clear,
     frame: () => {
       const reached = reachOf(selected, relations, reach, ends)
-      const extent = drawnExtentOf([...selected, ...reached.incoming, ...reached.outgoing]
+      const extent = drawnExtentOf(line ? [line.group] : [...selected, ...reached.incoming, ...reached.outgoing]
         .flatMap((id) => nodes.get(id) ?? []))
       if (extent) picture.frame(extent)
     },

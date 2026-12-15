@@ -5,13 +5,15 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { BUTTON_STEP } from '../ui/lib/pictureWindow'
-import { DRAWN_HERE, FLOW_WORDS, REACH_WAYS, VIEW_HINT, ZOOM_WORDS, stepsWord } from '../ui/lib/readingWords'
+import {
+  DRAWN_HERE, FLOW_WORDS, REACH_WAYS, RELATION_WORDS, VIEW_HINT, ZOOM_WORDS, stepsWord,
+} from '../ui/lib/readingWords'
 import { renderPanel, windowControls, type PanelState } from './readerPanel'
 
 const element = (id: string, name: string) =>
   ({ artifact_id: id, name, artifact_type: 'action', summary: '', attributes: {}, display_alias: id })
 const STATE: PanelState = {
-  selected: [element('a', 'Ship parcel')], incoming: [element('b', 'Wrap gift')], outgoing: [],
+  selected: [element('a', 'Ship parcel')], relation: null, incoming: [element('b', 'Wrap gift')], outgoing: [],
   reach: { incoming: 1, outgoing: 'all' }, flowOn: false, flowOffered: true, follows: 'Reach follows.', terms: 'Terms.',
 }
 
@@ -38,6 +40,37 @@ describe('the portable panel', () => {
     renderPanel(panel, STATE, { select: vi.fn(), reach, toggleFlow: vi.fn() })
     panel.querySelector<HTMLButtonElement>('[data-reach="outgoing:0"]')?.click()
     expect(reach).toHaveBeenCalledWith({ incoming: 1, outgoing: 0 })
+  })
+})
+
+const HOSTILE = '<img src=x onerror=alert(1)>'
+const RELATION = {
+  artifact_id: 'C1', source: 'a', target: 'b', conn_type: 'archimate-serving', directed: true,
+  source_alias: 'A', target_alias: 'B', source_name: 'Intake', target_name: HOSTILE,
+  content_text: `Hands over ${HOSTILE} nightly`, edge_label_override: 'nightly',
+}
+
+const ACTIONS = { select: vi.fn(), reach: vi.fn(), toggleFlow: vi.fn() }
+
+describe('a relation selected in the portable panel', () => {
+  it('shows what the page\'s sidebar shows of it: type, ends, description and label, as text', () => {
+    const panel = document.createElement('aside')
+    renderPanel(panel, { ...STATE, selected: [], relation: RELATION }, ACTIONS)
+    const read = panel.querySelector('[data-testid="reader-relation"]')
+    expect(read?.querySelector('h2')?.textContent).toBe('archimate-serving')
+    expect(read?.textContent).toContain(RELATION_WORDS.ends('Intake', HOSTILE))
+    expect(read?.textContent).toContain(`Hands over ${HOSTILE} nightly`)
+    expect([...read?.querySelectorAll('dt, dd') ?? []].map((one) => one.textContent))
+      .toEqual([RELATION_WORDS.label, 'nightly'])
+    expect(panel.querySelector('img')).toBeNull()
+    expect(panel.querySelector('[role="group"]')).toBeNull()
+  })
+
+  it('leaves out a description and a label the relation does not have', () => {
+    const panel = document.createElement('aside')
+    renderPanel(panel, { ...STATE, relation: { ...RELATION, content_text: ' ', edge_label_override: null } }, ACTIONS)
+    expect(panel.querySelector('.pr-summary')).toBeNull()
+    expect(panel.querySelector('dl')).toBeNull()
   })
 })
 

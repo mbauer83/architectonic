@@ -10,7 +10,7 @@ import type { NotFoundError } from '../../domain'
 import type { MarkdownError } from '../../application/MarkdownService'
 import type { DrilldownTarget } from '../views/DiagramDetailView.helpers'
 import { lookupViewerExtension, neutralizeSentinelLink, readingLinesOf, resolveElementMap } from '../lib/diagramViewerExtensions'
-import { addConnectionHitAreas } from '../lib/svgHitAreas'
+import { listenToLines, selectableLines } from '../lib/connectionLines'
 import { clearOnBackgroundClick } from '../lib/diagramBackgroundClick'
 
 /** The only two `DiagramContext['diagram']` fields this composable actually reads — a real
@@ -311,18 +311,7 @@ export function useDiagramSvgSelection(options: {
 
     // A line is one relation's, the first that claims it — in this mapping: the picture may be one mapped
     // before, whose lines carry the id an earlier mapping gave them and are no longer listened to.
-    const claimed = new Set<SVGGElement>()
-    for (const [connArtifactId, elems] of edges) {
-      const conn = diagramConnections.value.find((c) => c.artifact_id === connArtifactId)
-      if (!conn) continue
-      for (const g of elems) {
-        if (!(g instanceof SVGGElement) || claimed.has(g)) continue
-        claimed.add(g)
-        addConnectionHitAreas(g)
-        g.setAttribute('data-conn-id', conn.artifact_id)
-        g.addEventListener('click', (ev) => { ev.stopPropagation(); selectConnection(conn, g) }, { signal })
-      }
-    }
+    listenToLines(selectableLines(edges, diagramConnections.value), selectConnection, signal)
     svgEdgeElems.value = edges
     svgWalked.value = walked ?? new Map()
     svgInk.value = ink ?? []

@@ -51,6 +51,19 @@ describe('reading a written portable file', () => {
     expect(reachOf([finished], relations, { incoming: 'all', outgoing: 'all' }, ends).outgoing).toEqual([])
   })
 
+  it('selects a line where the type draws its relation as a group of its own, as the page\'s wiring does', () => {
+    const linesOf = (kind: string) => {
+      const reading = portableReadingFrom(JSON.stringify(fixtures[kind].data))
+      return [...readPortablePicture(svgOf(fixtures[kind].picture), reading).lines.values()]
+    }
+    // A data-type association is a group of its own, and carries what the page's row for it says.
+    expect(linesOf('datatype').map((relation) => [relation.conn_type, relation.source_name, relation.target_name]))
+      .toEqual([['dt-generalization', 'RushOrder', 'Order']])
+    // An activity's flows are loose strokes, and a message is an element: neither is a line to select.
+    expect(linesOf('activity')).toEqual([])
+    expect(linesOf('sequence')).toEqual([])
+  })
+
   it('offers flow where the type offers it, as the page does', () => {
     const offered = (kind: string): boolean => flowOfferedBy(portableReadingFrom(JSON.stringify(fixtures[kind].data)), false)
     expect(offered('sequence')).toBe(false)

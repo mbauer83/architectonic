@@ -33,6 +33,10 @@ body {
 .svg-wrap .svg-selected :is(polygon, rect, path, ellipse):not([data-reading-flow]) {
   stroke: var(--paper-accent) !important; stroke-width: 2.5 !important;
 }
+/* A selected relation's line, as the page draws one; the wide stroke laid over it to press it by stays unseen. */
+.svg-wrap .svg-conn-selected :is(path, polygon, line, polyline):not([data-stroke-overlay]) {
+  stroke: var(--paper-accent) !important; stroke-width: 2.5 !important;
+}
 .pr-panel {
   flex-shrink: 0; width: 340px; overflow: auto; padding: 12px 0; border-left: 1px solid var(--border);
   background: var(--surface);
@@ -44,6 +48,7 @@ body {
 }
 .pr-element h2 { margin: 0; font-size: 15px; color: var(--accent-strong); }
 .pr-type { margin: 0; color: var(--muted); font-size: 12px; }
+.pr-ends { margin: 4px 0; overflow-wrap: anywhere; }
 .pr-summary { white-space: pre-wrap; }
 .pr-attributes { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 12px; }
 .pr-attributes dt { color: var(--muted); }

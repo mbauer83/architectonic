@@ -44,3 +44,9 @@ export const ZOOM_WORDS = {
 
 /** What a diagram's window answers to in view mode, as its hint names it; the page adds what it alone offers. */
 export const VIEW_HINT = 'Scroll to zoom · Drag to pan · Click entity to inspect · 0 fits'
+
+/** How a selected relation is read, on the page's sidebar and in a portable file: its ends, and its label. */
+export const RELATION_WORDS = {
+  ends: (source: string, target: string): string => `${source} → ${target}`,
+  label: 'Diagram label',
+} as const
