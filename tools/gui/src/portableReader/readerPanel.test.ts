@@ -48,6 +48,7 @@ const RELATION = {
   artifact_id: 'C1', source: 'a', target: 'b', conn_type: 'archimate-serving', directed: true,
   source_alias: 'A', target_alias: 'B', source_name: 'Intake', target_name: HOSTILE,
   content_text: `Hands over ${HOSTILE} nightly`, edge_label_override: 'nightly',
+  label: '', src_multiplicity: '', tgt_multiplicity: '', src_role: '', tgt_role: '',
 }
 
 const ACTIONS = { select: vi.fn(), reach: vi.fn(), toggleFlow: vi.fn() }
@@ -71,6 +72,16 @@ describe('a relation selected in the portable panel', () => {
     renderPanel(panel, { ...STATE, relation: { ...RELATION, content_text: ' ', edge_label_override: null } }, ACTIONS)
     expect(panel.querySelector('.pr-summary')).toBeNull()
     expect(panel.querySelector('dl')).toBeNull()
+  })
+
+  it('shows what a held relation\'s line states: its label, and each end\'s role and multiplicity', () => {
+    const panel = document.createElement('aside')
+    const held = { ...RELATION, conn_type: 'dt-association', source_name: 'Customer', target_name: 'Order',
+      edge_label_override: null, label: 'places', src_role: 'buyer', src_multiplicity: '1', tgt_multiplicity: '0..*' }
+    renderPanel(panel, { ...STATE, relation: held }, ACTIONS)
+    expect([...panel.querySelectorAll('dt, dd')].map((one) => one.textContent)).toEqual([
+      RELATION_WORDS.stated, 'places', RELATION_WORDS.end('Customer'), 'buyer · 1', RELATION_WORDS.end('Order'), '0..*',
+    ])
   })
 })
 

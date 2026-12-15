@@ -37,6 +37,12 @@ export interface PortableRelation {
   readonly target_name: string
   readonly content_text: string
   readonly edge_label_override: string | null
+  /** What a relation the diagram holds states on its line; empty where it states none. */
+  readonly label: string
+  readonly src_multiplicity: string
+  readonly tgt_multiplicity: string
+  readonly src_role: string
+  readonly tgt_role: string
 }
 
 export interface PortableReading {
@@ -88,6 +94,8 @@ const relationOf = (raw: Raw): PortableRelation[] => (text(raw.artifact_id) && t
   source_alias: text(raw.source_alias), target_alias: text(raw.target_alias),
   source_name: text(raw.source_name), target_name: text(raw.target_name), content_text: text(raw.content_text),
   edge_label_override: text(raw.edge_label_override) || null,
+  label: text(raw.label), src_multiplicity: text(raw.src_multiplicity), tgt_multiplicity: text(raw.tgt_multiplicity),
+  src_role: text(raw.src_role), tgt_role: text(raw.tgt_role),
 }] : [])
 
 /** The reading the file's data states; parts that are not the shape they should be are left out. */

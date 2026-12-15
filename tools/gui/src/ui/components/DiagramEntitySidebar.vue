@@ -17,6 +17,7 @@ import type { WitnessChainDisplay } from '../composables/useWitnessChain'
 import { domainStyle, getDomainColor } from '../lib/domains'
 import { toGlyphKey } from '../lib/glyphKey'
 import { RELATION_WORDS } from '../lib/readingWords'
+import RelationLineFacts from './RelationLineFacts.vue'
 import { isDiagramOnly } from '../views/DiagramDetailView.helpers'
 import { contentHtmlWithoutTitleHeading } from './entityContentHtml'
 import ArchimateTypeGlyph from './ArchimateTypeGlyph.vue'
@@ -230,6 +231,7 @@ const selectedIsDiagramOnly = computed(() => {
       >
         {{ selectedConnection.content_text }}
       </div>
+      <RelationLineFacts :relation="selectedConnection" />
       <div
         v-if="selectedConnection.edge_key"
         class="det-edge-label"

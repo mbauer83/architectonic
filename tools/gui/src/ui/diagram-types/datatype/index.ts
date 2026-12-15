@@ -4,6 +4,7 @@ import { registerGlyphProvider } from '../../lib/canvasGlyphs'
 import { registerStructureCanvas } from '../../lib/structureCanvases'
 import { datatypeCanvas } from './datatypeCanvas'
 import { datatypeGlyphs } from './datatypeGlyphs'
+import { registerDatatypeElementMap } from './datatypePicture'
 import AttributeDetailPanel from './AttributeDetailPanel.vue'
 import { attachClassifierAttributeRows } from './attributeSelection'
 import ClassifierMetadataSection from './ClassifierMetadataSection.vue'
@@ -22,6 +23,9 @@ export function register(): void {
     detailComponent: AttributeDetailPanel,
     entityDetailSection: ClassifierMetadataSection,
   })
+  // The picture's element map, which a portable file's reader registers too: the page finds a relation's line by
+  // the aliases the picture draws, as the file does.
+  registerDatatypeElementMap()
   // Edit and `E` open the canvas on a data-type diagram (owner OD-edit, DT-0).
   registerStructureCanvas('datatype', datatypeCanvas)
   registerGlyphProvider(datatypeGlyphs)

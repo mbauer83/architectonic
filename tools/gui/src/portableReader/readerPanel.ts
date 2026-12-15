@@ -13,7 +13,8 @@ import { REACH_STEPS, type Reach } from '../domain/diagramReading'
 import { zoomInKeyName, type KeyScheme } from '../ui/lib/keyboardScheme'
 import { BUTTON_STEP } from '../ui/lib/pictureWindow'
 import {
-  DRAWN_HERE, FLOW_WORDS, NOTHING_REACHED, REACH_WAYS, RELATION_WORDS, VIEW_HINT, ZOOM_WORDS, reachedCount, stepsWord,
+  DRAWN_HERE, FLOW_WORDS, NOTHING_REACHED, REACH_WAYS, RELATION_WORDS, VIEW_HINT, ZOOM_WORDS, lineFacts, reachedCount,
+  stepsWord,
 } from '../ui/lib/readingWords'
 import type { PortableElement, PortableRelation } from './portableReading'
 
@@ -103,14 +104,19 @@ const described = (element: PortableElement): HTMLElement => {
       : []))
 }
 
-/** A selected relation, as the diagram page's sidebar shows one: its type, its ends, its description, its label. */
+/**
+ * A selected relation, as the diagram page's sidebar shows one: its type, its ends, its description, what its line
+ * states (`lineFacts`) and its diagram label.
+ */
 const relationRead = (relation: PortableRelation): HTMLElement => {
+  const facts = [...lineFacts(relation),
+    ...(relation.edge_label_override ? [[RELATION_WORDS.label, relation.edge_label_override] as const] : [])]
   const read = el('article', 'pr-element pr-relation',
     el('h2', '', relation.conn_type),
     el('p', 'pr-ends', RELATION_WORDS.ends(relation.source_name, relation.target_name)),
     ...(relation.content_text.trim() ? [el('p', 'pr-summary', relation.content_text)] : []),
-    ...(relation.edge_label_override
-      ? [el('dl', 'pr-attributes', el('dt', '', RELATION_WORDS.label), el('dd', '', relation.edge_label_override))]
+    ...(facts.length > 0
+      ? [el('dl', 'pr-attributes', ...facts.flatMap(([name, words]) => [el('dt', '', name), el('dd', '', words)]))]
       : []))
   read.setAttribute('data-testid', 'reader-relation')
   return read
