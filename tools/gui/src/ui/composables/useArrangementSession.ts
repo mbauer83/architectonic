@@ -146,12 +146,15 @@ export function useArrangementSession(drawShapes: DrawShapes) {
     return new Map([...routed.routes].map(([key, connector]) => [Number(key), connector.course] as const))
   })
 
-  /** Each rule a line breaks, read only by whoever shows them. */
+  /**
+   * Each rule a line breaks, read only by whoever shows them: of the lines as they are shown — routed, or
+   * PlantUML's own while the picture is arranged automatically, so the picture is checked as it was opened.
+   */
   const breaches = computed(() => {
     const drawn = geometry.value
     const where = placement.value
-    if (!drawn || !where || !routes.value) return []
-    const unroutable = new Set(routes.value.unroutable.map(Number))
+    if (!drawn || !where) return []
+    const unroutable = new Set((routes.value?.unroutable ?? []).map(Number))
     return breachesOf(drawn, where, courses.value, textRegions(drawn, where), unroutable)
   })
 
