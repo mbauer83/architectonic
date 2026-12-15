@@ -72,6 +72,7 @@ const create = async (): Promise<void> => {
         aria-label="Scratchpad name"
       >
       <button
+        class="btn btn--primary"
         type="submit"
         :disabled="!canCreate || createMutation.running.value"
       >
@@ -136,11 +137,6 @@ h1 { font-size: 20px; margin: 0 0 4px; }
 .new { display: flex; gap: 8px; margin-bottom: 18px; }
 .new input { flex: 1; padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: 6px; font-size: 13px; }
 .new select { padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: 6px; font-size: 13px; }
-.new button {
-  padding: 7px 14px; border: 1px solid var(--accent); border-radius: 6px; background: var(--accent);
-  color: var(--on-accent); font-size: 13px; cursor: pointer;
-}
-.new button:disabled { opacity: .5; cursor: default; }
 .list { list-style: none; padding: 0; margin: 0; }
 .row {
   display: flex; align-items: baseline; justify-content: space-between; gap: 16px;

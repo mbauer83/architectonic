@@ -46,6 +46,7 @@ const key = useSafeAnswer(() => close.value, () => emit('close'))
     <div class="blocked__row">
       <button
         ref="close"
+        class="btn"
         type="button"
         @click="emit('close')"
       >
@@ -65,6 +66,4 @@ const key = useSafeAnswer(() => close.value, () => emit('close'))
 .blocked ul { margin: 0 0 8px; padding-left: 18px; max-height: 180px; overflow-y: auto; }
 .blocked a { font-style: italic; color: var(--accent, #2563eb); }
 .blocked__row { display: flex; justify-content: flex-end; margin-top: 10px; }
-.blocked__row button { padding: 5px 12px; border: 1px solid var(--border); border-radius: 6px; background: none;
-  color: inherit; font: inherit; cursor: pointer; }
 </style>

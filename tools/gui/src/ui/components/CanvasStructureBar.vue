@@ -50,7 +50,7 @@ const count = computed(() => {
       <strong>Open “{{ opening.name }}”?</strong> This diagram has {{ count.toLowerCase() }} unsaved.
       <button
         type="button"
-        class="primary"
+        class="btn btn--small btn--primary"
         data-autofocus
         data-testid="open-in-new-tab"
         @click="emit('new-tab')"
@@ -58,6 +58,7 @@ const count = computed(() => {
         Open in a new tab
       </button>
       <button
+        class="btn btn--small"
         type="button"
         :disabled="session.saving.value"
         data-testid="save-and-open"
@@ -67,13 +68,14 @@ const count = computed(() => {
       </button>
       <button
         type="button"
-        class="danger"
+        class="btn btn--small btn--danger"
         data-testid="discard-and-open"
         @click="exits.discardAndExit"
       >
         Discard and open
       </button>
       <button
+        class="btn btn--small"
         type="button"
         data-testid="open-cancel"
         @click="emit('cancel-open')"
@@ -89,7 +91,7 @@ const count = computed(() => {
       <strong>Discard and exit edit mode?</strong> {{ count }} unsaved.
       <button
         type="button"
-        class="primary"
+        class="btn btn--small btn--primary"
         :disabled="session.saving.value"
         data-autofocus
         data-testid="save-and-exit"
@@ -99,13 +101,14 @@ const count = computed(() => {
       </button>
       <button
         type="button"
-        class="danger"
+        class="btn btn--small btn--danger"
         data-testid="discard-and-exit"
         @click="exits.discardAndExit"
       >
         Discard and exit
       </button>
       <button
+        class="btn btn--small"
         type="button"
         data-testid="keep-editing"
         @click="exits.keepEditing"
@@ -120,6 +123,7 @@ const count = computed(() => {
     >
       <strong>Discard {{ count.toLowerCase() }}?</strong> The diagram goes back to its last save.
       <button
+        class="btn btn--small"
         type="button"
         data-autofocus
         data-testid="discard-cancel"
@@ -129,7 +133,7 @@ const count = computed(() => {
       </button>
       <button
         type="button"
-        class="danger"
+        class="btn btn--small btn--danger"
         data-testid="discard-confirm"
         @click="exits.confirmDiscard"
       >
@@ -146,7 +150,7 @@ const count = computed(() => {
           Arranged by hand ·
           <button
             type="button"
-            class="bar__link"
+            class="btn btn--link"
             data-testid="return-to-automatic"
             @click="session.automatic"
           >Return to automatic</button>
@@ -154,6 +158,7 @@ const count = computed(() => {
         <template v-else>Automatic layout</template>
       </span>
       <button
+        class="btn btn--small"
         type="button"
         :disabled="!session.canUndo.value"
         :title="undoTitle(session.undoStep.value)"
@@ -162,6 +167,7 @@ const count = computed(() => {
         Undo
       </button>
       <button
+        class="btn btn--small"
         type="button"
         :disabled="!session.canRedo.value"
         :title="redoTitle(session.redoStep.value)"
@@ -171,6 +177,7 @@ const count = computed(() => {
       </button>
       <button
         v-if="session.policy.value.showsLayoutControls"
+        class="btn btn--small"
         type="button"
         :aria-pressed="session.checking.value"
         :title="checkTitle"
@@ -184,6 +191,7 @@ const count = computed(() => {
         >{{ session.breaches.value.length }}</span>
       </button>
       <button
+        class="btn btn--small"
         type="button"
         :aria-pressed="panelOpen"
         data-testid="shapes-toggle"
@@ -195,7 +203,7 @@ const count = computed(() => {
       <span class="bar__list">
         <button
           type="button"
-          class="bar__count"
+          class="btn btn--link bar__count"
           data-testid="structure-changes"
           :aria-expanded="listOpen"
           :disabled="session.changes.value.length === 0"
@@ -216,6 +224,7 @@ const count = computed(() => {
         data-testid="save-hold"
       >{{ session.hold.value.hint }}</span>
       <button
+        class="btn btn--small"
         type="button"
         :disabled="!session.canUndo.value"
         @click="exits.askDiscard"
@@ -224,7 +233,7 @@ const count = computed(() => {
       </button>
       <button
         type="button"
-        class="primary"
+        class="btn btn--small btn--primary"
         :disabled="!session.canUndo.value || session.saving.value || session.drawing.value
           || session.hold.value !== null"
         :title="session.hold.value?.hint"
@@ -239,20 +248,12 @@ const count = computed(() => {
 <style scoped>
 .bar { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--border);
   border-radius: 8px; background: var(--surface); }
-.bar button { padding: 4px 10px; border: 1px solid var(--border); border-radius: 6px; background: none;
-  color: inherit; font: inherit; cursor: pointer; }
-.bar button:disabled { opacity: .5; cursor: default; }
-.bar button[aria-pressed="true"] { background: var(--accent-soft, rgba(37, 99, 235, .1)); }
-.bar button.danger { border-color: var(--danger, #b91c1c); color: var(--danger, #b91c1c); }
-.bar button.primary { background: var(--accent, #2563eb); border-color: var(--accent, #2563eb); color: #fff; }
 .bar__grow { flex: 1; }
 .bar__list { position: relative; }
-.bar .bar__count { border-color: transparent; color: var(--accent, #2563eb); }
 .bar__count::after { content: ' ▾'; }
 .bar__hold { color: var(--danger, #b91c1c); font-size: 12px; }
 .bar__state { padding: 3px 8px; border-radius: 6px; background: var(--surface-muted, rgba(0, 0, 0, .05));
   font-size: 12px; }
-.bar .bar__link { padding: 0; border: none; color: var(--accent, #2563eb); text-decoration: underline; }
 .bar__badge { margin-left: 6px; padding: 0 6px; border-radius: 8px; background: var(--danger, #b91c1c);
   color: #fff; font-size: 11px; }
 </style>

@@ -204,6 +204,7 @@ watch(stepKey, () => { void loadGuidance() }, { immediate: true })
         <h2>Generate the argument</h2>
         <p>The draft is derived from losses, hazards, UCA-derived constraints, and evidence in this analysis.</p>
         <button
+          class="btn"
           type="button"
           :disabled="busy"
           @click="buildDraft"
@@ -231,6 +232,7 @@ watch(stepKey, () => { void loadGuidance() }, { immediate: true })
           Confidential: preview remains store-resident and no repository source is written.
         </p>
         <button
+          class="btn"
           type="button"
           :disabled="busy"
           @click="loadPreview"
@@ -253,6 +255,7 @@ watch(stepKey, () => { void loadGuidance() }, { immediate: true })
         <!-- eslint-enable vue/no-v-html -->
         <button
           v-if="draft?.publishable"
+          class="btn btn--primary"
           type="button"
           :disabled="busy"
           @click="publish"
@@ -260,6 +263,7 @@ watch(stepKey, () => { void loadGuidance() }, { immediate: true })
           Publish GSN diagram
         </button>
         <button
+          class="btn"
           type="button"
           :disabled="busy"
           @click="checkCompleteness"
@@ -281,6 +285,7 @@ watch(stepKey, () => { void loadGuidance() }, { immediate: true })
           Open published GSN diagram →
         </RouterLink>
         <button
+          class="btn"
           type="button"
           :disabled="busy"
           @click="checkCompleteness"
@@ -309,6 +314,7 @@ watch(stepKey, () => { void loadGuidance() }, { immediate: true })
           </li>
         </ul>
         <button
+          class="btn"
           type="button"
           :disabled="busy"
           @click="checkCompleteness"
@@ -331,7 +337,7 @@ h1 { margin: 0; font-size: 24px; } h2 { margin-top: 0; font-size: 18px; }
 .steps button.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
 .panel, .guidance { border: 1px solid var(--border); border-radius: 8px; padding: 18px; margin-bottom: 14px; }
 .guidance { background: var(--canvas); font-size: 13px; }
-.panel button { margin: 8px 8px 0 0; padding: 8px 12px; }
+.panel button { margin: 8px 8px 0 0; }
 .svg { overflow: auto; background: var(--surface); border: 1px solid var(--border); padding: 12px; margin: 12px 0; }
 .svg :deep(svg) { max-width: 100%; height: auto; }
 .ok { color: var(--ok-text); } .warning { color: var(--warn-text); } .error { color: var(--danger-strong); }

@@ -130,12 +130,13 @@ const submit = async (dryRun: boolean): Promise<void> => {
     <div class="actions">
       <button
         type="submit"
-        class="primary"
+        class="btn btn--primary"
         :disabled="busy || !file"
       >
         {{ checked ? 'Add to the library' : 'Check' }}
       </button>
       <button
+        class="btn"
         type="button"
         @click="emit('cancel')"
       >
@@ -158,9 +159,4 @@ const submit = async (dryRun: boolean): Promise<void> => {
 .notes { margin: 0; padding-left: 18px; font-size: 12px; color: var(--warn-text); }
 .refusal { margin: 0; font-size: 12px; color: var(--danger); }
 .actions { display: flex; gap: 8px; }
-.actions button {
-  padding: 5px 12px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--surface);
-  cursor: pointer; }
-.actions .primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.actions button:disabled { opacity: .5; cursor: not-allowed; }
 </style>

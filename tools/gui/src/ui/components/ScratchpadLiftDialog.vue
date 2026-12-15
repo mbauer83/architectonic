@@ -12,6 +12,7 @@
  */
 import { computed, nextTick, ref, watch } from 'vue'
 import type { LiftItem, ScratchpadLift } from '../../domain/schemas/scratchpads'
+import ActionButton from './ActionButton.vue'
 
 const props = defineProps<{
   open: boolean
@@ -253,21 +254,24 @@ const isNew = (slug: string): boolean => !!slug && !props.projects.includes(slug
           class="why"
         >A refusal stops the whole lift.</span>
         <button
+          class="btn"
           type="button"
           @click="emit('close')"
         >
           {{ committed ? 'Close' : 'Cancel' }}
         </button>
-        <button
+        <ActionButton
           v-if="!committed"
-          type="button"
-          class="primary"
+          variant="primary"
+          operation="scratchpads_lift_scratchpad"
           data-testid="lift-confirm"
-          :disabled="blocked || busy || !creates.length"
+          :busy="busy"
+          busy-label="Lifting…"
+          :disabled="blocked || !creates.length"
           @click="emit('lift')"
         >
-          {{ busy ? 'Lifting…' : `Lift ${creates.length}` }}
-        </button>
+          Lift {{ creates.length }}
+        </ActionButton>
       </footer>
     </section>
   </div>
@@ -310,11 +314,4 @@ code { font-size: 11px; color: var(--text-2); background: var(--soft); padding: 
 .done { color: var(--ok); margin: 8px 0; }
 footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 10px; }
 footer .why { flex: 1 1 auto; }
-footer button {
-  padding: 5px 12px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface);
-  font-size: 13px; cursor: pointer; color: var(--text-2);
-}
-footer button.primary {
-  border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
-footer button:disabled { opacity: .45; cursor: default; }
 </style>

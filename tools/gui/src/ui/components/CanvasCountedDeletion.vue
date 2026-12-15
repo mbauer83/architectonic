@@ -44,6 +44,7 @@ const key = useSafeAnswer(() => (props.confirmation.items.length > 1 ? cancel.va
     <div class="counted__row">
       <button
         ref="cancel"
+        class="btn"
         type="button"
         @click="emit('cancel')"
       >
@@ -52,7 +53,7 @@ const key = useSafeAnswer(() => (props.confirmation.items.length > 1 ? cancel.va
       <button
         ref="action"
         type="button"
-        class="danger"
+        class="btn btn--danger"
         data-testid="counted-deletion-confirm"
         @click="emit('confirm')"
       >
@@ -70,7 +71,4 @@ const key = useSafeAnswer(() => (props.confirmation.items.length > 1 ? cancel.va
 .counted ul { margin: 0 0 8px; padding-left: 18px; max-height: 180px; overflow-y: auto; }
 .counted__remains { color: var(--text-muted); }
 .counted__row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
-.counted__row button { padding: 5px 12px; border: 1px solid var(--border); border-radius: 6px; background: none;
-  color: inherit; font: inherit; cursor: pointer; }
-.counted__row button.danger { background: var(--danger, #b91c1c); border-color: var(--danger, #b91c1c); color: #fff; }
 </style>

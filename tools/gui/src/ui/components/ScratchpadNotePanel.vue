@@ -120,7 +120,7 @@ const onLinkType = (connectionType: string): void => {
     <button
       v-if="selectedLink.verdict?.['reverse-permitted']"
       type="button"
-      class="primary"
+      class="btn btn--small btn--primary"
       data-testid="link-reverse"
       @click="emit('reverse-link', { id: selectedLink!.id })"
     >
@@ -131,7 +131,7 @@ const onLinkType = (connectionType: string): void => {
          alone, exactly as forgetting a realization leaves its entity alone. -->
     <button
       type="button"
-      class="danger"
+      class="btn btn--small btn--danger"
       data-testid="link-delete"
       @click="emit('delete-link', { id: selectedLink!.id })"
     >
@@ -156,6 +156,7 @@ const onLinkType = (connectionType: string): void => {
       {{ isBound ? 'Bound to' : 'Realized as' }}
       <code>{{ boundOrRealized['artifact-id'] }}</code>
       <button
+        class="btn btn--small"
         type="button"
         data-testid="note-release"
         @click="isBound
@@ -254,7 +255,7 @@ const onLinkType = (connectionType: string): void => {
         <button
           v-if="link.verdict?.['reverse-permitted']"
           type="button"
-          class="primary"
+          class="btn btn--small btn--primary"
           :data-reverse-link="link.id"
           @click="emit('reverse-link', { id: link.id })"
         >
@@ -263,6 +264,7 @@ const onLinkType = (connectionType: string): void => {
         <button
           v-for="option in link.verdict?.alternatives ?? []"
           :key="option"
+          class="btn btn--small"
           type="button"
           :data-link-type="option"
           @click="emit('type-link', { id: link.id, connectionType: option })"
@@ -284,20 +286,7 @@ const onLinkType = (connectionType: string): void => {
 .hint { color: var(--muted); margin: 0 0 10px; font-size: 11.5px; }
 .tied { margin: 0; color: var(--ok); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .tied code { font-size: 11px; color: var(--text-2); word-break: break-all; }
-.tied button, .verdict button {
-  padding: 2px 8px; border: 1px solid var(--border-strong); border-radius: 5px; background: var(--surface);
-  font-size: 11px; cursor: pointer; color: var(--text-2);
-}
-.verdict button.primary { border-color: var(--accent); color: var(--accent); font-weight: 600; }
-/* The link panel's own actions sit directly in the panel rather than inside a verdict row, and
-   had no rule at all — "Reverse the link" was rendering as a bare browser button. */
-.panel > button {
-  padding: 4px 10px; margin-right: 6px; border: 1px solid var(--border-strong); border-radius: 5px;
-  background: var(--surface); font-size: 11.5px; cursor: pointer; color: var(--text-2);
-}
-.panel > button.primary { border-color: var(--accent); color: var(--accent); font-weight: 600; }
-.panel > button.danger { border-color: var(--danger-border); color: var(--danger-strong); }
-.panel > button.danger:hover { background: var(--danger-soft); }
+.panel > button { margin-right: 6px; }
 .field { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .field span { color: var(--muted); }
 .field select {

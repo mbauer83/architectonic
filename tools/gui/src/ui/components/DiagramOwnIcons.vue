@@ -71,6 +71,7 @@ const submit = async (key: string): Promise<void> => {
         <span class="name">{{ icon.name }}</span>
         <button
           v-if="sharing !== icon.key"
+          class="btn btn--small"
           @click="sharing = icon.key"
         >
           Add to the library…
@@ -87,12 +88,14 @@ const submit = async (key: string): Promise<void> => {
             aria-label="Attribution"
           >
           <button
+            class="btn btn--small"
             type="submit"
             :disabled="share.running.value"
           >
             Add
           </button>
           <button
+            class="btn btn--small"
             type="button"
             @click="sharing = null"
           >
@@ -120,10 +123,6 @@ ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: col
 li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 li img { object-fit: contain; }
 .name { flex: 1; min-width: 0; color: var(--text); }
-button {
-  padding: 2px 8px; border: 1px solid var(--border-strong); border-radius: 5px; background: var(--surface);
-  cursor: pointer; font-size: 12px;
-}
 .share { display: flex; gap: 6px; flex: 1 0 100%; }
 .share input { flex: 1; padding: 3px 7px; border: 1px solid var(--border); border-radius: 5px; }
 .message { margin: 6px 0 0; color: var(--danger); }

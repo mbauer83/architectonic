@@ -59,7 +59,31 @@ const paintedButtons = (path: string): string[] => [...styleOf(path).matchAll(/(
   return properties.some((property) => !PLACING.test(property)) ? [`${named(path)}: ${selector}`] : []
 })
 
+/**
+ * Native buttons with no class at all, and why each keeps a face of its own. A bare `<button>` was the browser's
+ * own button wherever its component forgot to paint one — "Confirm and save" on the diagram editor was one — and
+ * the face check above could not see it, having no class to read. An act wears `.btn` or is an `ActionButton`.
+ */
+const BARE_BY_REASON: Record<string, string> = {
+  'ui/components/PermittedButton.vue': 'the permission wrapper: its face is the class its caller passes through',
+  'ui/components/DiagramMemberPicker.vue': 'the picker\'s rows, pressed or dragged to add, with the picker\'s row face',
+  'ui/components/DiagramViewportControls.vue': 'the viewport\'s zoom glyphs, one cluster painted over the canvas',
+  'ui/components/ReadingReachControl.vue': 'a segmented reach choice, its segments painted as one control',
+}
+
+const bareButtons = (path: string): number => elements(templateOf(path))
+  .filter(({ tag, opening }) => tag === 'button' && !/(?<![\w-])(?::|v-bind:)?class=/.test(opening)).length
+
 describe('the application\'s button', () => {
+  it('is never a bare <button> in a view or a dialog, unless its own face is stated with a reason', () => {
+    const bare = files(join(SRC, 'ui'), /\.vue$/)
+      .filter((path) => bareButtons(path) > 0 && BARE_BY_REASON[named(path)] === undefined)
+      .map((path) => `${named(path)}: ${bareButtons(path)} without a class`)
+    expect(bare).toEqual([])
+    const stale = Object.keys(BARE_BY_REASON).filter((path) => bareButtons(join(SRC, path)) === 0)
+    expect(stale).toEqual([])
+  })
+
   it('is painted in one stylesheet, and placed, never painted, anywhere else', () => {
     const painted = files(SRC, /\.(css|vue)$/)
       .filter((path) => ![HOME, BUSY_STATE].includes(named(path)))

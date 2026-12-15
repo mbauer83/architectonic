@@ -46,6 +46,7 @@ const shown = computed(() => notices.value.map((notice) => ({ notice, link: reso
     </span>
     <button
       type="button"
+      class="btn btn--small"
       @click="dismissNotices"
     >
       Dismiss

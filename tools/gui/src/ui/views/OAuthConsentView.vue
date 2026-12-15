@@ -102,6 +102,7 @@ const answer = async (approved: boolean) => {
       </p>
       <div class="consent-actions">
         <button
+          class="btn btn--primary"
           type="button"
           :disabled="busy"
           data-testid="consent-allow"
@@ -111,6 +112,7 @@ const answer = async (approved: boolean) => {
         </button>
         <button
           ref="refuseButton"
+          class="btn"
           type="button"
           :disabled="busy"
           data-testid="consent-refuse"

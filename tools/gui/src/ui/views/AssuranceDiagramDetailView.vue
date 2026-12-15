@@ -169,6 +169,7 @@ watch([analysisId, diagramType], clearSelection)
             <div class="edge-detail__header">
               <strong>{{ selectedEdge.conn_type }}</strong>
               <button
+                class="btn btn--link edge-detail__close"
                 aria-label="Close"
                 @click="clearSelection"
               >
@@ -216,6 +217,6 @@ watch([analysisId, diagramType], clearSelection)
 .edit-node-link { display: block; padding: 0 16px 16px; font-size: 12px; color: var(--accent-strong); }
 .edge-detail { padding: 16px; font-size: 13px; }
 .edge-detail__header { display: flex; justify-content: space-between; }
-.edge-detail__header button { border: 0; background: none; cursor: pointer; font-size: 18px; }
+.edge-detail__close { font-size: 18px; line-height: 1; }
 .edge-actions { display: flex; gap: 12px; margin-top: 8px; }
 </style>

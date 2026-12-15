@@ -148,12 +148,14 @@ const materializeTarget = computed(() => {
         >
           <span class="stale-finding-desc">{{ entityLabel(finding.connection.source) }} → {{ entityLabel(finding.connection.target) }} ({{ finding.connection.type }})</span>
           <button
+            class="btn btn--small"
             type="button"
             @click="reReviewStaleFinding(finding)"
           >
             Re-review
           </button>
           <button
+            class="btn btn--small"
             type="button"
             @click="removeStaleFinding(finding)"
           >
@@ -264,7 +266,6 @@ const materializeTarget = computed(() => {
 .stale-finding-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .stale-finding { display: flex; gap: 10px; align-items: center; }
 .stale-finding-desc { flex: 1; }
-.stale-banner button { border: 1px solid var(--border-strong); background: var(--surface); border-radius: 5px; padding: 2px 8px; cursor: pointer; }
 .legend { display: flex; gap: 16px; padding: 8px 16px; font-size: 12px; color: var(--text-2); }
 .legend-entry { display: inline-flex; align-items: center; gap: 4px; }
 .legend-swatch { width: 20px; height: 0; border-top: 2px dashed var(--faint); display: inline-block; }

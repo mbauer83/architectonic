@@ -87,6 +87,7 @@ const key = useSafeAnswer(() => cancel.value, () => emit('cancel'))
     <div class="choice__row">
       <button
         ref="cancel"
+        class="btn"
         type="button"
         @click="emit('cancel')"
       >
@@ -94,7 +95,7 @@ const key = useSafeAnswer(() => cancel.value, () => emit('cancel'))
       </button>
       <button
         type="button"
-        class="danger"
+        class="btn btn--danger"
         data-testid="choice-action"
         @click="emit('decide', commands)"
       >
@@ -121,8 +122,4 @@ const key = useSafeAnswer(() => cancel.value, () => emit('cancel'))
 .choice__option select { margin-top: 4px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 4px;
   background: var(--surface); color: inherit; font: inherit; }
 .choice__row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
-.choice__row button { padding: 5px 12px; border: 1px solid var(--border); border-radius: 6px; background: none;
-  color: inherit; font: inherit; cursor: pointer; }
-.choice__row button.danger { border-color: var(--danger, #b91c1c); color: var(--danger, #b91c1c);
-  background: var(--danger-soft, rgba(185, 28, 28, .06)); font-weight: 600; }
 </style>

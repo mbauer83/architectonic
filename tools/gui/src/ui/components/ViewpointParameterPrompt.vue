@@ -65,6 +65,7 @@ const onSubmit = () => { if (missing().length === 0) emit('submit', draft.value)
 
       <div class="prompt-actions">
         <button
+          class="btn"
           type="button"
           @click="emit('cancel')"
         >
@@ -72,7 +73,7 @@ const onSubmit = () => { if (missing().length === 0) emit('submit', draft.value)
         </button>
         <button
           type="button"
-          class="primary-btn"
+          class="btn btn--primary"
           :disabled="missing().length > 0"
           @click="onSubmit"
         >
@@ -96,13 +97,4 @@ const onSubmit = () => { if (missing().length === 0) emit('submit', draft.value)
 .missing-hint {
   font-size: 12px; color: var(--warn-text); background: var(--warn-soft); padding: 6px 10px; border-radius: 6px; }
 .prompt-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
-/* Shape here, colour on the variants: `.prompt-actions button` outranks a bare `.primary-btn`,
-   so a white background declared in the shared rule beat the accent one and left the confirm
-   button's white label on white. Nothing in this block may set the colour of both. */
-.prompt-actions button { padding: 6px 14px; border-radius: 7px; font-size: 13px; cursor: pointer; }
-.prompt-actions button:not(.primary-btn) {
-  border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-2); }
-.prompt-actions .primary-btn { background: var(--indigo); color: var(--on-accent); border: none; font-weight: 600; }
-.prompt-actions .primary-btn:hover:not(:disabled) { background: var(--indigo); }
-.prompt-actions .primary-btn:disabled { opacity: .5; cursor: not-allowed; }
 </style>

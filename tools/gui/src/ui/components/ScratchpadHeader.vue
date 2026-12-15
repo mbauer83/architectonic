@@ -44,6 +44,7 @@ const emit = defineEmits<{
     </div>
     <div class="actions">
       <button
+        class="btn"
         type="button"
         :disabled="!canUndo"
         data-testid="undo"
@@ -52,6 +53,7 @@ const emit = defineEmits<{
         Undo
       </button>
       <button
+        class="btn"
         type="button"
         :disabled="!canRedo"
         data-testid="redo"
@@ -61,6 +63,7 @@ const emit = defineEmits<{
       </button>
       <button
         v-if="focused"
+        class="btn"
         type="button"
         data-testid="leave-focus"
         @click="emit('leave-focus')"
@@ -83,12 +86,6 @@ const emit = defineEmits<{
 .mono { font-family: ui-monospace, monospace; }
 .dot { margin: 0 6px; color: var(--faint); }
 .actions { display: flex; align-items: center; gap: 8px; }
-.actions button {
-  padding: 5px 12px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface);
-  font-size: 13px; cursor: pointer; color: var(--text-2);
-}
-.actions button:disabled { opacity: .45; cursor: default; }
-.actions button:not(:disabled):hover { background: var(--hover); }
 .state { font-size: 12px; color: var(--muted); min-width: 96px; text-align: right; }
 .state.err { color: var(--danger); }
 </style>

@@ -124,20 +124,27 @@ const remove = (): Promise<void> => run(svc.deleteIcon(props.icon.artifact_id), 
       v-if="!icon.is_global && mode === 'view'"
       class="actions"
     >
-      <button @click="mode = 'edit'">
+      <button
+        class="btn btn--small"
+        @click="mode = 'edit'"
+      >
         Edit
       </button>
       <button
+        class="btn btn--small"
         :disabled="busy"
         @click="setStatus(icon.status === 'retired' ? 'active' : 'retired')"
       >
         {{ icon.status === 'retired' ? 'Reinstate' : 'Retire' }}
       </button>
-      <button @click="mode = 'replace'; plan = null">
+      <button
+        class="btn btn--small"
+        @click="mode = 'replace'; plan = null"
+      >
         Replace…
       </button>
       <button
-        class="danger"
+        class="btn btn--small btn--danger"
         :disabled="busy || inUse"
         :title="inUse ? 'Shown where the card says; replace it, or clear it there, first' : ''"
         @click="remove"
@@ -171,12 +178,13 @@ const remove = (): Promise<void> => run(svc.deleteIcon(props.icon.artifact_id), 
       <div class="actions">
         <button
           type="submit"
-          class="primary"
+          class="btn btn--small btn--primary"
           :disabled="busy"
         >
           Save
         </button>
         <button
+          class="btn btn--small"
           type="button"
           @click="mode = 'view'"
         >
@@ -218,7 +226,7 @@ const remove = (): Promise<void> => run(svc.deleteIcon(props.icon.artifact_id), 
       <div class="actions">
         <button
           v-if="!plan"
-          class="primary"
+          class="btn btn--small btn--primary"
           :disabled="busy || !replacement"
           @click="planReplace"
         >
@@ -226,13 +234,16 @@ const remove = (): Promise<void> => run(svc.deleteIcon(props.icon.artifact_id), 
         </button>
         <button
           v-else
-          class="primary"
+          class="btn btn--small btn--primary"
           :disabled="busy"
           @click="confirmReplace"
         >
           Replace and delete this icon
         </button>
-        <button @click="mode = 'view'">
+        <button
+          class="btn btn--small"
+          @click="mode = 'view'"
+        >
           Cancel
         </button>
       </div>
@@ -267,13 +278,6 @@ const remove = (): Promise<void> => run(svc.deleteIcon(props.icon.artifact_id), 
 }
 .badge--retired { color: var(--warn-text); background: var(--warn-soft); }
 .actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.actions button {
-  padding: 3px 9px; font-size: 12px; border-radius: 5px;
-  border: 1px solid var(--border-strong); background: var(--surface); cursor: pointer;
-}
-.actions .primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.actions .danger { color: var(--danger); border-color: var(--danger-border); }
-.actions button:disabled { opacity: .5; cursor: not-allowed; }
 .form { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
 .form label { display: flex; flex-direction: column; gap: 2px; font-weight: 600; color: var(--text-2); }
 .form input, .form select { font-weight: 400; padding: 4px 7px; border: 1px solid var(--border); border-radius: 5px; }
