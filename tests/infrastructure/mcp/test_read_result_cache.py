@@ -10,6 +10,8 @@ never to "store anyway" or "fail".
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from src.infrastructure.mcp.artifact_mcp.read_result_cache import ReadResultCache
 
 
@@ -201,8 +203,13 @@ class TestInstallation:
 
         assert install_read_result_cache(_Odd(), ReadResultCache()) == 0
 
-    def test_a_positional_call_reaches_the_tool(self) -> None:
-        """The wrapper stands in for the tool's own signature, so it must accept its calls."""
+    def test_a_positional_call_reaches_the_tool(self, tmp_path: Path) -> None:
+        """The wrapper stands in for the tool's own signature, so it must accept its calls.
+
+        Over a root of its own: the wrapper reads the version of the repository it is asked about, which opens the
+        process's shared index there. Asked about `/tmp`, that index held the whole of `/tmp` for the rest of the
+        worker, every write under a later test's temporary repository was told to it as well, and it rescanned
+        `/tmp` each time — so a later test that counts its engagement's reads saw three."""
         from src.infrastructure.mcp.artifact_mcp.install_read_cache import install_read_result_cache
 
         def read(entity_id: str, repo_root: str | None = None) -> dict[str, str]:
@@ -218,7 +225,7 @@ class TestInstallation:
 
         wrapped = tools["artifact_query_read_artifact"].fn
 
-        assert wrapped("E@1", repo_root="/tmp") == {"id": "E@1", "root": "/tmp"}
+        assert wrapped("E@1", repo_root=str(tmp_path)) == {"id": "E@1", "root": str(tmp_path)}
 
     def test_positional_and_keyword_forms_are_one_question(self) -> None:
         import src.infrastructure.mcp.artifact_mcp.install_read_cache as module
