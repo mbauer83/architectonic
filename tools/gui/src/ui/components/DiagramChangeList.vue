@@ -10,6 +10,7 @@ import { computed } from 'vue'
 import type { PendingChange } from '../../domain/layout/sessionChanges'
 import { byWhatTheyChange } from '../../domain/layout/sessionSteps'
 import { counted } from '../../domain/countedNoun'
+import ActionButton from './ActionButton.vue'
 
 const props = defineProps<{
   changes: readonly PendingChange[]
@@ -114,14 +115,17 @@ const said = computed(() => ({
     >
       Only this diagram changes. The model is not touched.
     </p>
-    <button
+    <ActionButton
       v-if="confirming"
+      class="confirm"
+      variant="primary"
       type="button"
-      :disabled="saving"
+      :busy="saving"
+      busy-label="Saving…"
       @click="emit('confirm')"
     >
       Confirm and save
-    </button>
+    </ActionButton>
   </div>
 </template>
 
@@ -142,4 +146,5 @@ h3 { font-size: 13px; margin: 0 0 6px; }
 ul { margin: 0 0 6px 16px; padding: 0; }
 li { margin-bottom: 3px; }
 .note { margin: 4px 0 6px; color: var(--muted); font-size: 11.5px; }
+.confirm { display: block; margin-left: auto; }
 </style>
