@@ -6,6 +6,7 @@ import type {
   DirectNeighborhoodSchema,
   DocumentReferenceSchema,
   ScratchpadReferenceSchema,
+  EntityAdviceSchema,
   EntityContextSchema,
   EntityDetailSchema,
   EntityListSchema,
@@ -71,6 +72,12 @@ describe('the entity detail', () => {
   it('decodes the record, its parsed sections and its degree', () => {
     expectTypeOf<SchemaType<typeof EntityDetailSchema>>().toEqualTypeOf<
       Immutable<components['schemas']['EntityDetailResponse']>
+    >()
+  })
+
+  it('decodes the advice: one line per kind, and a derived relationship as data', () => {
+    expectTypeOf<SchemaType<typeof EntityAdviceSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['EntityAdvice']>
     >()
   })
 

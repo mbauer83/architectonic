@@ -35,14 +35,41 @@ ACCEPTED_ADVICE_KEY: Final = "accepted-advice"
 #: a reason that needs a page belongs in a decision record the note can name.
 REASON_MAX_LENGTH: Final = 280
 
+@dataclass(frozen=True)
+class AdviceKind:
+    """What one advice code is about: its title, and how a count of its findings is summarised to a reader."""
+
+    title: str
+    #: The summary of a single finding of this kind, as a sentence.
+    one: str
+    #: The summary of several, as a sentence with `{count}` where the number goes.
+    many: str
+
+    def summary(self, count: int) -> str:
+        """How *count* findings of this kind read as one line."""
+        return self.one if count == 1 else self.many.format(count=count)
+
+
 #: Every advice code a rule may raise, with what it says in a few words. Advice codes are `A` + three
 #: digits, numbered beside the error they are nearest to (A341 sits by E340, the other rule about
 #: composed parts). A code absent here cannot be acknowledged, which is what refuses warnings and
 #: errors: they are never in this catalogue.
-ADVICE_CODES: Final[Mapping[str, str]] = {
-    "A127": "a stored relationship the ontology derives from direct ones",
-    "A341": "an ordered sequence whose composed parts have no order between them",
-    "A450": "a sequence reply that answers no earlier call",
+ADVICE_CODES: Final[Mapping[str, AdviceKind]] = {
+    "A127": AdviceKind(
+        "a stored relationship the ontology derives from direct ones",
+        one="1 relationship stands for a chain of direct ones",
+        many="{count} relationships stand for chains of direct ones",
+    ),
+    "A341": AdviceKind(
+        "an ordered sequence whose composed parts have no order between them",
+        one="1 ordered sequence has composed parts with no order between them",
+        many="{count} ordered sequences have composed parts with no order between them",
+    ),
+    "A450": AdviceKind(
+        "a sequence reply that answers no earlier call",
+        one="1 reply answers no earlier call",
+        many="{count} replies answer no earlier call",
+    ),
 }
 
 
@@ -144,18 +171,31 @@ def presentation_for(status: str) -> AdvicePresentation:
             return "listed"
 
 
-def advice_issue(
-    code: str, message: str, *, location: str, artifact_id: str, status: str, parts: Sequence[str] = ()
+def advice_issue(  # noqa: PLR0913 — each keyword is one recorded fact about the finding
+    code: str,
+    message: str,
+    *,
+    location: str,
+    artifact_id: str,
+    status: str,
+    parts: Sequence[str] = (),
+    relationship: Mapping[str, object] | None = None,
 ) -> Issue:
-    """An advice finding about one element, carrying what presentation needs to decide how loud it is."""
+    """An advice finding about one element, carrying what presentation needs to decide how loud it is.
+
+    *relationship*, from a rule whose advice is about one of the element's relationships, is that
+    relationship as data — what it is, its other end, what it stands for — so a surface can say it in
+    its own words rather than reading the prose `message` back.
+    """
     if code not in ADVICE_CODES or severity_of_code(code) != Severity.ADVICE:
         raise ValueError(f"{code} is not a declared advice code")
+    about = {"artifact_id": artifact_id, "status": status, "parts": list(parts)}
     return Issue(
         Severity.ADVICE,
         code,
         message,
         location,
-        details={"artifact_id": artifact_id, "status": status, "parts": list(parts)},
+        details=about if relationship is None else {**about, "relationship": dict(relationship)},
     )
 
 

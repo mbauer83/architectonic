@@ -63,6 +63,32 @@ class DirectRoute:
             f"{leg.source_type} {leg.connection_type} {leg.target_type}" for leg in self.legs
         )
 
+    def walked_from(self, source_type: str) -> tuple[RouteStep, ...]:
+        """The route as walked from an element of *source_type* to the far end, one step per relationship.
+
+        Each step names the element type it reaches and whether it is walked in its relationship's own
+        direction. A relationship between two elements of the same type reads the same either way, and is
+        taken as walked forwards.
+        """
+        steps: list[RouteStep] = []
+        at = source_type
+        for leg in self.legs:
+            forward = leg.source_type == at
+            steps.append(RouteStep(leg.connection_type, leg.target_type if forward else leg.source_type, forward))
+            at = steps[-1].reaches
+        return tuple(steps)
+
+
+@dataclass(frozen=True)
+class RouteStep:
+    """One relationship of a route, walked from the derived relationship's source towards its target."""
+
+    connection_type: ConnectionTypeName
+    #: The element type the step arrives at; the last step's is the derived relationship's target type.
+    reaches: EntityTypeName
+    #: Whether the step follows its relationship's own direction, or walks it backwards.
+    forward: bool
+
 
 @dataclass(frozen=True)
 class RelationshipStanding:

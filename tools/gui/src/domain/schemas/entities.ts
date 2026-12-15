@@ -2,7 +2,6 @@ import { Schema } from 'effect'
 import { BaselineStandingSchema } from './baselineStanding'
 import { DiagramRefSchema } from './diagram-types'
 import { EntityContextConnectionSchema } from './connections'
-import { VerificationIssueSchema } from './write-results'
 
 // ── Neighbors ────────────────────────────────────────────────────────────────
 
@@ -133,14 +132,59 @@ export const AcceptedAdviceReadingSchema = Schema.Struct({
 })
 export type AcceptedAdviceReading = typeof AcceptedAdviceReadingSchema.Type
 
+/** One kind of open advice: its code, how many findings, and the sentence that counts them. */
+export const AdviceKindReadingSchema = Schema.Struct({
+  code: Schema.String,
+  count: Schema.Number,
+  title: Schema.String,
+  summary: Schema.String,
+})
+export type AdviceKindReading = typeof AdviceKindReadingSchema.Type
+
+/** One relationship of a route, walked from the element; `forward` false where it is walked backwards. */
+export const AdviceRouteStepSchema = Schema.Struct({
+  connection_type: Schema.String,
+  reaches: Schema.String,
+  forward: Schema.Boolean,
+})
+export type AdviceRouteStep = typeof AdviceRouteStepSchema.Type
+
+/**
+ * A stored derived relationship as data (advice A127): its type, its other end, and each route it stands
+ * for as steps. `held`: the model holds one of the routes too, and `routes` is that route alone.
+ */
+export const DerivedRelationshipReadingSchema = Schema.Struct({
+  connection_type: Schema.String,
+  other_end: Schema.Struct({ artifact_id: Schema.String, name: Schema.String }),
+  held: Schema.Boolean,
+  routes: Schema.Array(Schema.Array(AdviceRouteStepSchema)),
+})
+export type DerivedRelationshipReading = typeof DerivedRelationshipReadingSchema.Type
+
+/** One open advice on the element. `message` is the rule's prose; `details` what it recorded, typed. */
+export const AdviceFindingSchema = Schema.Struct({
+  severity: Schema.Literal('advice'),
+  code: Schema.String,
+  message: Schema.String,
+  location: Schema.optional(Schema.String),
+  details: Schema.Struct({
+    artifact_id: Schema.String,
+    status: Schema.String,
+    parts: Schema.Array(Schema.String),
+    relationship: Schema.optional(DerivedRelationshipReadingSchema),
+  }),
+})
+export type AdviceFinding = typeof AdviceFindingSchema.Type
+
 /**
  * The advice about one element: what is open, and what it has acknowledged. How prominently `open` is
- * shown follows the element's status; neither ever blocks anything.
+ * shown follows the element's status; neither ever blocks anything. `kinds` is `open` one line per code.
  */
 export const EntityAdviceSchema = Schema.Struct({
   /** Decided by the server from the element's status: a small `marker`, or `listed` with reasons. */
   presentation: Schema.Literal('marker', 'listed'),
-  open: Schema.Array(VerificationIssueSchema),
+  kinds: Schema.Array(AdviceKindReadingSchema),
+  open: Schema.Array(AdviceFindingSchema),
   accepted: Schema.Array(AcceptedAdviceReadingSchema),
 })
 export type EntityAdvice = typeof EntityAdviceSchema.Type

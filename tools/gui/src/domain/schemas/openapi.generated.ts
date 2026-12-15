@@ -6209,6 +6209,73 @@ export interface components {
             system_administrator: boolean;
         };
         /**
+         * AdviceFinding
+         * @description One open advice on the element. ``message`` is the rule's prose, as MCP and the verifier say it.
+         */
+        AdviceFinding: {
+            /** Code */
+            code: string;
+            details: components["schemas"]["AdviceFindingDetails"];
+            /** Location */
+            location?: string;
+            /** Message */
+            message: string;
+            /**
+             * Severity
+             * @constant
+             */
+            severity: "advice";
+        };
+        /**
+         * AdviceFindingDetails
+         * @description What an advice finding records about the element it is about.
+         */
+        AdviceFindingDetails: {
+            /** Artifact Id */
+            artifact_id: string;
+            /** Parts */
+            parts: string[];
+            relationship?: components["schemas"]["DerivedRelationshipReading"];
+            /** Status */
+            status: string;
+        };
+        /**
+         * AdviceKindReading
+         * @description One kind of open advice on the element: its code, how many findings, and the line that says so.
+         */
+        AdviceKindReading: {
+            /** Code */
+            code: string;
+            /** Count */
+            count: number;
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * AdviceOtherEnd
+         * @description The element at the far end of the relationship the advice is about.
+         */
+        AdviceOtherEnd: {
+            /** Artifact Id */
+            artifact_id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * AdviceRouteStep
+         * @description One relationship of a route, walked from the element towards the relationship's other end.
+         */
+        AdviceRouteStep: {
+            /** Connection Type */
+            connection_type: string;
+            /** Forward */
+            forward: boolean;
+            /** Reaches */
+            reaches: string;
+        };
+        /**
          * AffectedComponent
          * @description One component through which a vulnerability reaches an entity.
          *
@@ -11353,6 +11420,19 @@ export interface components {
             traversal: "derived";
         };
         /**
+         * DerivedRelationshipReading
+         * @description A stored derived relationship, as data: what it is, where it leads, and what it stands for.
+         */
+        DerivedRelationshipReading: {
+            /** Connection Type */
+            connection_type: string;
+            /** Held */
+            held: boolean;
+            other_end: components["schemas"]["AdviceOtherEnd"];
+            /** Routes */
+            routes: components["schemas"]["AdviceRouteStep"][][];
+        };
+        /**
          * DerivedRelationshipResponse
          * @description One relationship type the ontology derives between a pair of entity types.
          */
@@ -14116,13 +14196,16 @@ export interface components {
          * @description The advice about one element: what is open, and what it has acknowledged.
          *
          *     How prominently ``open`` is shown follows the element's ``status`` — a marker on a draft, listed
-         *     with its reason on an active element. Neither blocks anything.
+         *     with its reason on an active element. Neither blocks anything. ``kinds`` summarises ``open`` one
+         *     line per code, in the order the codes were first raised, so a reader sees the kinds before the items.
          */
         EntityAdvice: {
             /** Accepted */
             accepted: components["schemas"]["AcceptedAdviceReading"][];
+            /** Kinds */
+            kinds: components["schemas"]["AdviceKindReading"][];
             /** Open */
-            open: components["schemas"]["VerificationIssueResponse"][];
+            open: components["schemas"]["AdviceFinding"][];
             /**
              * Presentation
              * @enum {string}

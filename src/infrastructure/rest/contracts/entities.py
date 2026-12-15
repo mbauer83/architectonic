@@ -21,9 +21,9 @@ from pydantic import ConfigDict, Field, RootModel
 from src.application.read_models import ConnectionDirection
 from src.infrastructure.rest.contracts.baseline_standing import BaselineStandingContract
 from src.infrastructure.rest.contracts.diagram_reference import DiagramReference
+from src.infrastructure.rest.contracts.entity_advice import EntityAdvice
 from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.scratchpad_reference import ScratchpadReference
-from src.infrastructure.rest.contracts.verification import VerificationIssueResponse
 from src.infrastructure.rest.contracts.wire_nulls import NullsOmitted
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
@@ -129,28 +129,6 @@ class EntityRecordFields(NullsOmitted):
     extra: dict[str, Any] = {}
     group: str | None = None
     last_updated: str | None = None
-
-
-class AcceptedAdviceReading(NullsOmitted):
-    """An advice the element acknowledged: its code, what the code is about, and the stated reason."""
-
-    code: str
-    title: str
-    reason: str
-
-
-class EntityAdvice(NullsOmitted):
-    """The advice about one element: what is open, and what it has acknowledged.
-
-    How prominently ``open`` is shown follows the element's ``status`` — a marker on a draft, listed
-    with its reason on an active element. Neither blocks anything.
-    """
-
-    #: How ``open`` is shown, decided by the server from the element's status: ``marker`` — a small
-    #: mark and a count, no banner — or ``listed``, each with its reason.
-    presentation: Literal["marker", "listed"]
-    open: list[VerificationIssueResponse]
-    accepted: list[AcceptedAdviceReading]
 
 
 class AttributeLinkContract(NullsOmitted):
