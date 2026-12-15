@@ -125,7 +125,12 @@ MECHANICS: Mapping[ArtifactKind, frozenset[str]] = {
     # a table — and leaves the rest of it byte for byte. It is how `body` is changed, not a field
     # beside it: a proposal has no stored file to change in part, and records the body whole.
     "document": frozenset({"part"}),
-    "diagram": frozenset({"replace_bindings", "rebuild_layout", "committed_repo", "carried_references"}),
+    # `boxes_handed_over` is derived by every caller from the box switches the edit changes — which computed
+    # box became which grouping — so that the grouping is placed where the box was. The author states the
+    # switches (`rendering_options`); the hand-over is how the write carries their placement.
+    "diagram": frozenset({
+        "replace_bindings", "rebuild_layout", "committed_repo", "carried_references", "boxes_handed_over",
+    }),
 }
 
 
