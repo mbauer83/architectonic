@@ -42,6 +42,7 @@ from .diagram_elements import bound_elements, identified_elements
 from .diagram_recorded_entities import (
     CarriedReferences,
     groupings_without,
+    labels_whose_relation_left,
     naming_what_was_removed,
     stated_or_carried,
 )
@@ -314,6 +315,13 @@ def edit_diagram(
         else applied_viewpoint(viewpoint, artifact_id=artifact_id, verifier=verifier)
     )
 
+    # A relation this write stops drawing takes its label along, however it left (E410 otherwise).
+    eff_edge_labels = labels_whose_relation_left(
+        eff_edge_labels, stored=fm, written={
+            "connection-ids-used": eff_connection_ids_used, "diagram-entities": clean_entities,
+            "connections": eff_diagram_conns_raw, "bindings": bound.stored_bindings,
+        }, stated=None if edge_labels is EDGE_LABELS_UNSET else edge_labels, warnings=warnings,
+    )
     if stated_groupings is None:
         eff_authored_groupings = groupings_without(eff_authored_groupings, removed_entity_ids, warnings)
     if stated_groupings is not None:  # a saved diagram holds no empty box; one stored before is the verifier's

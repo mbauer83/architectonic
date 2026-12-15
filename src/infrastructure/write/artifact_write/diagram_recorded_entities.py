@@ -13,6 +13,10 @@ What the diagram states about its drawings of a removed entity goes with it too
 (`instance_statements_without`): a further drawing of it, and the label and the icon of each of its
 instances. Left behind, a further drawing kept its `represents` binding, so the diagram went on naming
 an entity it had stopped drawing.
+
+A relation the diagram stops drawing takes the label the diagram states for it (`labels_whose_relation_left`).
+Left behind, the label named no drawn relation, and the write was refused for it (E410) — on a canvas save
+that removed both ends of a labelled relation, among others.
 """
 
 from __future__ import annotations
@@ -23,13 +27,14 @@ from typing import TYPE_CHECKING
 
 from src.application.artifacts.parsing import extract_declared_puml_aliases
 from src.application.diagram_occurrences import statements_without_the_drawings_of
-from src.application.modeling.diagram_identities import aliases_stated_in
+from src.application.modeling.diagram_identities import aliases_stated_in, drawn_relation_ends
 from src.domain.artifact_id import stable_conn_id, stable_id
 from src.domain.diagrams.recorded_references import (
     entities_bound_to_parts,
     pruned_groupings,
     recorded_entities_not_drawn,
 )
+from src.domain.diagrams.relation_key import MalformedRelationKey, read_relation_key
 
 from .coerce import as_optional_str_list
 from .diagram_body_drawing import DrawnBody
@@ -167,6 +172,48 @@ def without_the_drawings_of(
     if groupings:
         groupings = groupings_without(groupings, [*gone, *further], warnings)
     return statements, groupings
+
+
+def labels_whose_relation_left(
+    labels: Mapping[str, str] | None, *, stored: Mapping[str, object], written: Mapping[str, object],
+    stated: Mapping[str, str | None] | None, warnings: list[str],
+) -> dict[str, str] | None:
+    """*labels* without those whose relation the stored diagram drew and the write no longer draws.
+
+    *labels* are the arrows' labels a write leaves; *stored* and *written* are what the diagram states as stored
+    and as the write leaves it, each read for the relations it draws as the verifier reads them for a label
+    (`drawn_relation_ends`, E410). However the relation stopped being drawn — an end left, the relation was
+    taken off the drawing, the model lost it — its label goes with it, and *warnings* says so. A label the
+    write itself states (*stated*) is the caller's, and is kept for verification to judge; so is one whose
+    relation the stored diagram did not draw either.
+    """
+    if not labels:
+        return None
+    drew, drawn = _relations_drawn(stored), _relations_drawn(written)
+    named_by_the_write = {_relation_named(key) for key in stated or {}}
+    kept: dict[str, str] = {}
+    for key, label in labels.items():
+        relation = _relation_named(key)
+        if relation in drew and relation not in drawn and relation not in named_by_the_write:
+            warnings.append(f"relation {key} is no longer drawn and took its label '{label}' with it")
+            continue
+        kept[key] = label
+    return kept or None
+
+
+def _relations_drawn(statements: Mapping[str, object]) -> Mapping[str, tuple[str, str]]:
+    return drawn_relation_ends(
+        as_optional_str_list(statements.get("connection-ids-used")), statements.get("diagram-entities"),
+        statements.get("connections"), statements.get("bindings"),
+    )
+
+
+def _relation_named(key: str) -> str | None:
+    """The drawn relation a label's key names, in its one spelling; None for a key the verifier refuses."""
+    try:
+        return read_relation_key(key).text
+    except MalformedRelationKey:
+        return None
 
 
 def entities_that_left(recorded: object, now: list[str] | None) -> list[str]:

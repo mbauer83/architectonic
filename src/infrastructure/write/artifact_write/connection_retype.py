@@ -110,10 +110,12 @@ def _respell_the_diagram(
     stated = frontmatter.get("connection-ids-used")
     listed = [str(one) for one in stated] if isinstance(stated, list) else []
     labels = frontmatter.get("edge-labels")
-    respelled_labels: dict[str, str | None] | None = (
-        {(new if _same(key, old) else str(key)): str(label) for key, label in labels.items()}
-        if isinstance(labels, dict) and any(_same(key, old) for key in labels) else None
-    )
+    # The label moves: the old key is stated removed and the new one set, so neither is left to the rule that
+    # takes the label of a relation no longer drawn away (`labels_whose_relation_left`).
+    respelled_labels: dict[str, str | None] | None = {
+        **{str(key): None for key in labels if _same(key, old)},
+        **{new: str(label) for key, label in labels.items() if _same(key, old)},
+    } if isinstance(labels, dict) and any(_same(key, old) for key in labels) else None
     written = edit_diagram(
         assert_write_root=assert_write_root, repo_root=repo_root, verifier=verifier,
         clear_repo_caches=clear_repo_caches, artifact_id=diagram_id,
