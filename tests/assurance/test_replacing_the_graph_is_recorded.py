@@ -1,6 +1,6 @@
 """Replacing the assurance graph is an operation the archive has to record.
 
-The archive is the mechanism that discharges the Art. 12 logging obligation, and the constraint the
+The archive is the assurance store's record of what the analysis held and when, and the constraint the
 product holds itself to is stated without exception: *every significant assurance operation must be
 recorded in an append-only, tamper-evident archive*. It records twenty-odd of them — a created node,
 an edited field, an assigned provenance, a sealed baseline, a shredded record.
