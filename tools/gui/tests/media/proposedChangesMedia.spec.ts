@@ -38,6 +38,7 @@ const CHANGES = [
       current: 'Every write is verified before it lands.',
       moved_upstream: false,
     }],
+    rejection: null,
   },
   {
     artifact_id: 'PCH@1780000901.MediaC.change-to-a-promoted-standard',
@@ -53,6 +54,7 @@ const CHANGES = [
       current: 'Naming conventions for promoted content',
       moved_upstream: true,
     }],
+    rejection: null,
   },
 ]
 
