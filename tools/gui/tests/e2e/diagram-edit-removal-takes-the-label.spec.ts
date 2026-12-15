@@ -109,7 +109,7 @@ test('removing both ends of a labelled relation saves, and the label leaves with
   await page.getByRole('menuitem', { name: /^Edit relation/ }).click()
   const form = page.getByRole('dialog', { name: 'relation' })
   await form.getByLabel('Description', { exact: true }).fill(`Archive feeds the report ${RUN}.`)
-  await form.getByRole('button', { name: 'Keep relationship' }).click()
+  await form.getByRole('button', { name: 'Apply' }).click()
   await expect(form).toHaveCount(0)
 
   await grip(canvas, 'Intake').click()
