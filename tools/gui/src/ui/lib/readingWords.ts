@@ -51,9 +51,23 @@ export const RELATION_WORDS = {
   label: 'Diagram label',
   /** The words a relation the diagram holds writes on its own line. */
   stated: 'Label',
+  /** What a held relation says of itself: a data-type relation's note, under the name every surface gives it. */
+  description: 'Description',
   /** One end, named by its element: the role and the multiplicity stated there. */
   end: (name: string): string => `At ${name}`,
+  navigability: 'Navigability',
+  /** A relation navigable one way only, towards the end named. */
+  oneWay: (name: string): string => `Navigable towards ${name} only`,
+  qualifiers: 'Qualifiers',
+  /** The qualifiers at one end, by name: "Qualified at Bank by account number". */
+  qualified: (name: string, by: readonly string[]): string => `Qualified at ${name} by ${by.join(', ')}`,
 } as const
+
+/** One qualifier at a relation's end, as the page's row and a portable file carry it. */
+export interface QualifierWords {
+  readonly name: string
+  readonly type: string
+}
 
 /** What a selected relation's line states, as the page's row and a portable file carry it; absent where none. */
 export interface LineWords {
@@ -64,17 +78,41 @@ export interface LineWords {
   readonly src_multiplicity?: string | null
   readonly tgt_role?: string | null
   readonly tgt_multiplicity?: string | null
+  readonly note?: string | null
+  readonly src_navigable?: boolean | null
+  readonly tgt_navigable?: boolean | null
+  readonly src_qualifiers?: readonly QualifierWords[] | null
+  readonly tgt_qualifiers?: readonly QualifierWords[] | null
 }
 
 const joined = (...words: readonly (string | null | undefined)[]): string =>
   words.flatMap((word) => (word?.trim() ? [word.trim()] : [])).join(' · ')
 
+/** Navigability where it says something: one way only. Navigable both ways, or neither stated, is the default. */
+const navigability = (relation: LineWords): string =>
+  relation.tgt_navigable && !relation.src_navigable ? RELATION_WORDS.oneWay(relation.target_name)
+    : relation.src_navigable && !relation.tgt_navigable ? RELATION_WORDS.oneWay(relation.source_name)
+      : ''
+
+const qualifiedAt = (name: string, qualifiers: readonly QualifierWords[] | null | undefined): string[] => {
+  const by = (qualifiers ?? []).flatMap((qualifier) => [qualifier.name.trim() || qualifier.type.trim()])
+    .filter((word) => word !== '')
+  return by.length > 0 ? [RELATION_WORDS.qualified(name, by)] : []
+}
+
 /**
  * What a selected relation's line states, as pairs of a heading and its words, for the page's sidebar and a
- * portable file's panel alike: its label, then each end's role and multiplicity. Only what is stated is listed.
+ * portable file's panel alike: its description, its label, each end's role and multiplicity, then — for a data-type
+ * relation — its navigability where it is one way and its qualifiers where it has any. Only what is stated is listed.
  */
 export const lineFacts = (relation: LineWords): readonly (readonly [string, string])[] => ([
+  [RELATION_WORDS.description, joined(relation.note)],
   [RELATION_WORDS.stated, joined(relation.label)],
   [RELATION_WORDS.end(relation.source_name), joined(relation.src_role, relation.src_multiplicity)],
   [RELATION_WORDS.end(relation.target_name), joined(relation.tgt_role, relation.tgt_multiplicity)],
+  [RELATION_WORDS.navigability, navigability(relation)],
+  [RELATION_WORDS.qualifiers, [
+    ...qualifiedAt(relation.source_name, relation.src_qualifiers),
+    ...qualifiedAt(relation.target_name, relation.tgt_qualifiers),
+  ].join('; ')],
 ] as const).filter(([, words]) => words !== '')

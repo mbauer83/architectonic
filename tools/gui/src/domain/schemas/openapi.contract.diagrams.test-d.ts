@@ -8,7 +8,7 @@ import type {
   DatatypeTypeUsagesSchema,
 } from './diagram-types'
 import type { components } from './openapi.generated'
-import type { EntityContextConnectionSchema } from './connections'
+import type { EndQualifierSchema, EntityContextConnectionSchema } from './connections'
 import type { DiagramDetailSchema } from './diagrams'
 import type {
   AttributeOfferSchema,
@@ -93,6 +93,9 @@ describe('diagram palette', () => {
     >()
     expectTypeOf<SchemaType<typeof DiagramContextConnectionSchema>>().toEqualTypeOf<
       Immutable<components['schemas']['DiagramContextConnection']>
+    >()
+    expectTypeOf<SchemaType<typeof EndQualifierSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['EndQualifierWire']>
     >()
     expectTypeOf<SchemaType<typeof HopSuggestionGroupSchema>>().toEqualTypeOf<
       Immutable<components['schemas']['HopSuggestionGroup']>

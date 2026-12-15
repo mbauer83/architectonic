@@ -83,6 +83,7 @@ def derived_relationship_advice(
     if not standing.derived or acceptance_for(CODE, accepted) is not None:
         return None
     held = modelled_route(standing.routes, graph, source_id, target_id)
+    reading = relationship_reading(conn_type, source.artifact_type, target, standing.routes, held)
     said = f"'{conn_type}' from '{source.name}' to '{target.name}' is a derived relationship"
     if held is not None:
         message = (
@@ -97,5 +98,30 @@ def derived_relationship_advice(
     else:
         message = f"{said} that the ontology lets a model store; its derivation rules name no route for it."
     return advice_issue(
-        CODE, message, location=location, artifact_id=source.artifact_id, status=source.status, parts=(target_id,)
+        CODE, message, location=location, artifact_id=source.artifact_id, status=source.status, parts=(target_id,),
+        relationship=reading,
     )
+
+
+def relationship_reading(
+    conn_type: str, source_type: str, target: EntityRecord, routes: Sequence[DirectRoute], held: DirectRoute | None
+) -> dict[str, object]:
+    """The derived relationship as data: its type, its other end, and each route walked from its source.
+
+    What a surface needs to say the advice in its own words — the relation and the element it reaches,
+    and what it stands for as a chain of steps — without reading the prose message back. Where the model
+    holds one of the routes, `held` is true and that route is the only one given: it is the one the stored
+    relationship repeats.
+    """
+    return {
+        "connection_type": conn_type,
+        "other_end": {"artifact_id": target.artifact_id, "name": target.name},
+        "held": held is not None,
+        "routes": [
+            [
+                {"connection_type": step.connection_type, "reaches": step.reaches, "forward": step.forward}
+                for step in route.walked_from(source_type)
+            ]
+            for route in ((held,) if held is not None else routes)
+        ],
+    }

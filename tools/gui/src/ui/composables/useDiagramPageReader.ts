@@ -14,6 +14,7 @@ import { useReadingKeyboard } from './useReadingKeyboard'
 import { drawnExtentOf } from '../lib/svgExtent'
 import { drawnMarksOf, extentOfMarks, type OverviewMark } from '../lib/diagramOverview'
 import { DRAFT_STATUS } from '../../domain/layout/canvasComposition'
+import { entityTypeLabel } from '../../domain/entityTypeLabel'
 
 /** The class an element a Reading panel row points at carries on the picture. */
 const POINTED = 'reading-pointed'
@@ -91,11 +92,11 @@ export function useDiagramPageReader(options: {
     describe: (id) => {
       const entity = entityById.value.get(id)
       return entity
-        ? { name: entity.name, type: entity.artifact_type.replace(/-/g, ' '), draft: entity.status === DRAFT_STATUS }
+        ? { name: entity.name, type: entityTypeLabel(entity.artifact_type), draft: entity.status === DRAFT_STATUS }
         : null
     },
     select: (id, additive) => selection.selectEntity(id, additive),
-    clear: selection.clearSelection, frame, reveal: panZoom.reveal, enabled: options.viewing,
+    clear: selection.clearSelection, frame, frameBox: panZoom.frame, reveal: panZoom.reveal, enabled: options.viewing,
   })
 
   const rowOf = (id: string): ReachedRow[] => {

@@ -131,7 +131,8 @@ export const renderPanel = (panel: HTMLElement, state: PanelState, actions: Pane
   if (state.selected.length === 0) {
     panel.replaceChildren(el('p', 'pr-hint',
       'Select an element to read what it reaches, or a line to read its relation: click it, or focus the picture '
-      + 'and use the arrow keys and Enter. Shift adds to the selection; Esc clears it.'),
+      + 'and use the arrow keys and Enter. Shift adds to the selection; R steps through the focused element\'s '
+      + 'relations; Esc clears it.'),
     el('p', 'pr-terms', state.terms))
     return
   }

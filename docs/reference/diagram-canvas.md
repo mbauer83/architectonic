@@ -56,8 +56,10 @@ character they type, so they work on any keyboard layout.
 | `Enter` | Go into the elements; select the focused one |
 | `Shift`+`Enter` | Add the focused element to the selection, or take it out |
 | Arrows | Move to the nearest element in that direction |
-| `F` | Frame the reading |
-| `Esc` | Clear the reading; pressed again, leave the elements |
+| `R` / `Shift`+`R` | Step through the focused element's relations, forwards / backwards. Each is announced by its relation, its other end and its place, such as "serving, CLI Interface, 1 of 5" |
+| `Enter` on a relation | Select the relation |
+| `F` | Frame the reading; on a relation, frame its line |
+| `Esc` | Clear the reading; pressed again, leave the elements. On a relation, return to its element |
 | `0` | Fit the whole diagram |
 | `+` / `−` | Zoom in / out |
 

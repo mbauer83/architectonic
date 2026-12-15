@@ -71,7 +71,12 @@
           "src_multiplicity": "",
           "tgt_multiplicity": "",
           "src_role": "",
-          "tgt_role": ""
+          "tgt_role": "",
+          "note": "",
+          "src_navigable": false,
+          "tgt_navigable": false,
+          "src_qualifiers": [],
+          "tgt_qualifiers": []
         },
         {
           "artifact_id": "SEQ@1790000000.PrtSq1.ordering#conn/c2",
@@ -89,7 +94,12 @@
           "src_multiplicity": "",
           "tgt_multiplicity": "",
           "src_role": "",
-          "tgt_role": ""
+          "tgt_role": "",
+          "note": "",
+          "src_navigable": false,
+          "tgt_navigable": false,
+          "src_qualifiers": [],
+          "tgt_qualifiers": []
         },
         {
           "artifact_id": "SEQ@1790000000.PrtSq1.ordering#conn/c3",
@@ -107,7 +117,12 @@
           "src_multiplicity": "",
           "tgt_multiplicity": "",
           "src_role": "",
-          "tgt_role": ""
+          "tgt_role": "",
+          "note": "",
+          "src_navigable": false,
+          "tgt_navigable": false,
+          "src_qualifiers": [],
+          "tgt_qualifiers": []
         },
         {
           "artifact_id": "SEQ@1790000000.PrtSq1.ordering#conn/c4",
@@ -125,7 +140,12 @@
           "src_multiplicity": "",
           "tgt_multiplicity": "",
           "src_role": "",
-          "tgt_role": ""
+          "tgt_role": "",
+          "note": "",
+          "src_navigable": false,
+          "tgt_navigable": false,
+          "src_qualifiers": [],
+          "tgt_qualifiers": []
         },
         {
           "artifact_id": "SEQ@1790000000.PrtSq1.ordering#message/m1",
@@ -143,7 +163,12 @@
           "src_multiplicity": "",
           "tgt_multiplicity": "",
           "src_role": "",
-          "tgt_role": ""
+          "tgt_role": "",
+          "note": "",
+          "src_navigable": false,
+          "tgt_navigable": false,
+          "src_qualifiers": [],
+          "tgt_qualifiers": []
         },
         {
           "artifact_id": "SEQ@1790000000.PrtSq1.ordering#message/m2",
@@ -161,7 +186,12 @@
           "src_multiplicity": "",
           "tgt_multiplicity": "",
           "src_role": "",
-          "tgt_role": ""
+          "tgt_role": "",
+          "note": "",
+          "src_navigable": false,
+          "tgt_navigable": false,
+          "src_qualifiers": [],
+          "tgt_qualifiers": []
         }
       ],
       "diagram_entities": {
@@ -270,7 +300,12 @@
           "src_multiplicity": "",
           "tgt_multiplicity": "",
           "src_role": "",
-          "tgt_role": ""
+          "tgt_role": "",
+          "note": "",
+          "src_navigable": false,
+          "tgt_navigable": false,
+          "src_qualifiers": [],
+          "tgt_qualifiers": []
         }
       ],
       "diagram_entities": {
@@ -351,7 +386,12 @@
           "src_multiplicity": "",
           "tgt_multiplicity": "",
           "src_role": "",
-          "tgt_role": ""
+          "tgt_role": "",
+          "note": "",
+          "src_navigable": false,
+          "tgt_navigable": false,
+          "src_qualifiers": [],
+          "tgt_qualifiers": []
         }
       ],
       "diagram_entities": {

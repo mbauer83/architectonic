@@ -31,6 +31,7 @@ from src.application.verification._verifier_contribution_runner import held_reco
 from src.domain.artifact_id import stable_conn_id
 from src.domain.diagrams.element_correspondence import element_correspondences
 from src.domain.diagrams.puml_alias import normalize_puml_alias
+from src.domain.diagrams.relation_ends import end_qualifiers
 from src.domain.diagrams.relation_key import labels_by_relation
 from src.domain.modules.module_types import EntityTypeName
 from src.domain.ontology_representation.artifact_types import DiagramRecord, EntityRecord
@@ -275,19 +276,34 @@ def _drawn_connections(
     return connections
 
 
-#: What a held relation's row states of its two ends beyond their multiplicities, which its record carries.
-_END_ROLES = ("src_role", "tgt_role")
+#: What a held relation's row states beyond its multiplicities, as words its record carries: the role named at
+#: each end, and its note.
+_STATED_WORDS = ("src_role", "tgt_role", "note")
+#: Whether the relation is navigable towards each end, stated only where it is.
+_STATED_FLAGS = ("src_navigable", "tgt_navigable")
+#: The qualifiers at each end (`relation_ends.end_qualifiers`), stated only where there are some.
+_STATED_QUALIFIERS = ("src_qualifiers", "tgt_qualifiers")
 
 
-def _held_words(sources: PictureSources, record: DiagramRecord) -> dict[str, dict[str, str]]:
+def _held_words(sources: PictureSources, record: DiagramRecord) -> dict[str, dict[str, object]]:
     """What each relation *record* holds writes on its line, by its id within the diagram: the words its type
-    labels it with (`relation_label`) and the role named at each end, where the row states them."""
+    labels it with (`relation_label`), the role named at each end and its note, where each end is navigable, and
+    the qualifiers at each end — each only where the row states it."""
     raw_entities = record.extra.get("diagram-entities") if record.extra else None
     diagram_entities: Mapping[str, object] = raw_entities if isinstance(raw_entities, Mapping) else {}
     dt = sources.catalogs.diagram_types.find_diagram_type(record.diagram_type)
-    words: dict[str, dict[str, str]] = {}
-    for local_id, row in held_connection_rows(record).items():
-        label = dt.relation_label(diagram_entities, row) if dt is not None else ""
-        stated = {"label": label, **{end: str(row.get(end) or "") for end in _END_ROLES}}
-        words[local_id] = {name: value for name, value in stated.items() if value}
-    return words
+    return {
+        local_id: _stated(row, dt.relation_label(diagram_entities, row) if dt is not None else "")
+        for local_id, row in held_connection_rows(record).items()
+    }
+
+
+def _stated(row: Mapping[str, object], label: str) -> dict[str, object]:
+    texts = {"label": label, **{name: str(row.get(name) or "") for name in _STATED_WORDS}}
+    words = {name: text.strip() for name, text in texts.items() if text.strip()}
+    flags = {name: True for name in _STATED_FLAGS if row.get(name) is True}
+    qualifiers = {
+        name: [{"name": q.name, "type": q.type} for q in held]
+        for name in _STATED_QUALIFIERS if (held := end_qualifiers(row.get(name)))
+    }
+    return {**words, **flags, **qualifiers}

@@ -6209,6 +6209,73 @@ export interface components {
             system_administrator: boolean;
         };
         /**
+         * AdviceFinding
+         * @description One open advice on the element. ``message`` is the rule's prose, as MCP and the verifier say it.
+         */
+        AdviceFinding: {
+            /** Code */
+            code: string;
+            details: components["schemas"]["AdviceFindingDetails"];
+            /** Location */
+            location?: string;
+            /** Message */
+            message: string;
+            /**
+             * Severity
+             * @constant
+             */
+            severity: "advice";
+        };
+        /**
+         * AdviceFindingDetails
+         * @description What an advice finding records about the element it is about.
+         */
+        AdviceFindingDetails: {
+            /** Artifact Id */
+            artifact_id: string;
+            /** Parts */
+            parts: string[];
+            relationship?: components["schemas"]["DerivedRelationshipReading"];
+            /** Status */
+            status: string;
+        };
+        /**
+         * AdviceKindReading
+         * @description One kind of open advice on the element: its code, how many findings, and the line that says so.
+         */
+        AdviceKindReading: {
+            /** Code */
+            code: string;
+            /** Count */
+            count: number;
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * AdviceOtherEnd
+         * @description The element at the far end of the relationship the advice is about.
+         */
+        AdviceOtherEnd: {
+            /** Artifact Id */
+            artifact_id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * AdviceRouteStep
+         * @description One relationship of a route, walked from the element towards the relationship's other end.
+         */
+        AdviceRouteStep: {
+            /** Connection Type */
+            connection_type: string;
+            /** Forward */
+            forward: boolean;
+            /** Reaches */
+            reaches: string;
+        };
+        /**
          * AffectedComponent
          * @description One component through which a vulnerability reaches an entity.
          *
@@ -11353,6 +11420,19 @@ export interface components {
             traversal: "derived";
         };
         /**
+         * DerivedRelationshipReading
+         * @description A stored derived relationship, as data: what it is, where it leads, and what it stands for.
+         */
+        DerivedRelationshipReading: {
+            /** Connection Type */
+            connection_type: string;
+            /** Held */
+            held: boolean;
+            other_end: components["schemas"]["AdviceOtherEnd"];
+            /** Routes */
+            routes: components["schemas"]["AdviceRouteStep"][][];
+        };
+        /**
          * DerivedRelationshipResponse
          * @description One relationship type the ontology derives between a pair of entity types.
          */
@@ -11472,8 +11552,10 @@ export interface components {
          *
          *     A connection the diagram holds itself states more on its line, and the row carries what it states:
          *     ``label`` is the words its type writes on the line (a standalone C4 relation's label, a decision arm's
-         *     condition), and ``src_role``/``tgt_role`` the role named at each end, beside the multiplicities. Absent
-         *     where nothing is stated, and on a model connection, whose diagram label is ``edge_label_override``.
+         *     condition), and ``src_role``/``tgt_role`` the role named at each end, beside the multiplicities. A
+         *     data-type relation states more: its ``note``, whether it is navigable towards each end, and the qualifiers at
+         *     each end. Absent where nothing is stated, and on a model connection, whose diagram label is
+         *     ``edge_label_override``.
          */
         DiagramContextConnection: {
             /** Artifact Id */
@@ -11499,6 +11581,8 @@ export interface components {
             metadata: {
                 [key: string]: unknown;
             };
+            /** Note */
+            note?: string;
             /**
              * Relationship Standing
              * @enum {string}
@@ -11517,6 +11601,10 @@ export interface components {
             specializations: string[];
             /** Src Multiplicity */
             src_multiplicity?: string;
+            /** Src Navigable */
+            src_navigable?: boolean;
+            /** Src Qualifiers */
+            src_qualifiers?: components["schemas"]["EndQualifierWire"][];
             /** Src Role */
             src_role?: string;
             /** Status */
@@ -11529,6 +11617,10 @@ export interface components {
             target_name: string;
             /** Tgt Multiplicity */
             tgt_multiplicity?: string;
+            /** Tgt Navigable */
+            tgt_navigable?: boolean;
+            /** Tgt Qualifiers */
+            tgt_qualifiers?: components["schemas"]["EndQualifierWire"][];
             /** Tgt Role */
             tgt_role?: string;
             /** Version */
@@ -13807,6 +13899,16 @@ export interface components {
             /** Upper At Most */
             upper_at_most: number;
         };
+        /**
+         * EndQualifierWire
+         * @description One qualifier at a held relation's end: its name, and its type ("" where none is stated).
+         */
+        EndQualifierWire: {
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+        };
         /** EngagementAssignmentBody */
         EngagementAssignmentBody: {
             /**
@@ -14116,13 +14218,16 @@ export interface components {
          * @description The advice about one element: what is open, and what it has acknowledged.
          *
          *     How prominently ``open`` is shown follows the element's ``status`` — a marker on a draft, listed
-         *     with its reason on an active element. Neither blocks anything.
+         *     with its reason on an active element. Neither blocks anything. ``kinds`` summarises ``open`` one
+         *     line per code, in the order the codes were first raised, so a reader sees the kinds before the items.
          */
         EntityAdvice: {
             /** Accepted */
             accepted: components["schemas"]["AcceptedAdviceReading"][];
+            /** Kinds */
+            kinds: components["schemas"]["AdviceKindReading"][];
             /** Open */
-            open: components["schemas"]["VerificationIssueResponse"][];
+            open: components["schemas"]["AdviceFinding"][];
             /**
              * Presentation
              * @enum {string}

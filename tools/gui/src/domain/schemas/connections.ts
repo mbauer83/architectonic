@@ -128,6 +128,23 @@ export type ConnectionRowView = {
 
 // ── Diagram preview result ────────────────────────────────────────────────────
 
+/** One qualifier at a held relation's end: its name, and its type ("" where none is stated). */
+export const EndQualifierSchema = Schema.Struct({ name: Schema.String, type: Schema.String })
+export type EndQualifier = typeof EndQualifierSchema.Type
+
+/**
+ * What a held data-type relation states on its line beyond its label, roles and multiplicities, as the diagram
+ * context read serves it: its note, `true` towards an end it is navigable to, and the qualifiers at each end.
+ * Each is absent where the relation states none.
+ */
+export const dataTypeLineFields = {
+  note: Schema.optional(Schema.String),
+  src_navigable: Schema.optional(Schema.Boolean),
+  tgt_navigable: Schema.optional(Schema.Boolean),
+  src_qualifiers: Schema.optional(Schema.Array(EndQualifierSchema)),
+  tgt_qualifiers: Schema.optional(Schema.Array(EndQualifierSchema)),
+}
+
 export const DiagramConnectionSchema = Schema.Struct({
   artifact_id: Schema.String,
   source: Schema.String,
@@ -148,6 +165,13 @@ export const DiagramConnectionSchema = Schema.Struct({
   tgt_multiplicity: Schema.optional(Schema.NullOr(Schema.String)),
   src_role: Schema.optional(Schema.NullOr(Schema.String)),
   tgt_role: Schema.optional(Schema.NullOr(Schema.String)),
+  // A data-type relation states more: its note, where it is navigable (present only where it is), and the
+  // qualifiers at each end.
+  note: Schema.optional(Schema.NullOr(Schema.String)),
+  src_navigable: Schema.optional(Schema.NullOr(Schema.Boolean)),
+  tgt_navigable: Schema.optional(Schema.NullOr(Schema.Boolean)),
+  src_qualifiers: Schema.optional(Schema.NullOr(Schema.Array(EndQualifierSchema))),
+  tgt_qualifiers: Schema.optional(Schema.NullOr(Schema.Array(EndQualifierSchema))),
   // Set only for the ephemeral viewpoint-diagram viewer's derived connections (a real
   // persisted diagram's connections are always modeled, never composed) — `certainty`
   // non-null is what the sidebar uses to decide whether to offer the witness chain.

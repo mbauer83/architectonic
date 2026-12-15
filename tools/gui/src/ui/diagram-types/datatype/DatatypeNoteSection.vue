@@ -1,24 +1,33 @@
 <script setup lang="ts">
-defineProps<{ note?: string }>()
+import { computed } from 'vue'
+
+/**
+ * The free text stored under an item's `note`, added, edited and removed. *named* is what the surface calls it:
+ * a classifier's note is drawn on the picture as a note, while a relation's is what the relation panel shows as its
+ * description, so the relation's row names it that, as every other surface does.
+ */
+const props = withDefaults(defineProps<{ note?: string; named?: string }>(), { note: undefined, named: 'Note' })
 const emit = defineEmits<{ update: [note: string | undefined] }>()
+const lower = computed(() => props.named.toLowerCase())
 </script>
 
 <template>
   <div class="note-section">
     <template v-if="note !== undefined">
       <div class="note-header">
-        <span>Note</span>
+        <span>{{ named }}</span>
         <button
           class="btn btn--small"
           type="button"
           @click="emit('update', undefined)"
         >
-          × Remove note
+          × Remove {{ lower }}
         </button>
       </div>
       <textarea
         rows="2"
-        placeholder="Note text…"
+        :placeholder="`${named} text…`"
+        :aria-label="named"
         :value="note"
         @input="emit('update', ($event.target as HTMLTextAreaElement).value)"
       />
@@ -29,7 +38,7 @@ const emit = defineEmits<{ update: [note: string | undefined] }>()
       type="button"
       @click="emit('update', '')"
     >
-      + Note
+      + {{ named }}
     </button>
   </div>
 </template>

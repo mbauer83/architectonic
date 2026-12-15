@@ -92,15 +92,12 @@ const start = (): void => {
   let reach: Reach = DEFAULT_REACH
   let flowOn = false
 
-  // The keyboard reaches the elements, and then the lines (`relationStops`).
+  // The arrows move among the elements; `R` steps through a focused element's lines (`relationStops`).
   const reachedLines = relationStops(lines, nodes)
-  const stops = [
-    ...readingStops(nodes, (id) => {
-      const element = byId.get(id)
-      return element ? { name: element.name, type: element.artifact_type } : null
-    }),
-    ...reachedLines.stops,
-  ]
+  const stops = readingStops(nodes, (id) => {
+    const element = byId.get(id)
+    return element ? { name: element.name, type: element.artifact_type } : null
+  })
 
   const show = (): void => {
     for (const group of lines.keys()) group.classList.toggle('svg-conn-selected', group === line?.group)
@@ -151,6 +148,7 @@ const start = (): void => {
   svg.addEventListener('click', clear)
   host.addEventListener('keydown', readingKeydown({
     stops: () => stops,
+    relations: () => reachedLines.stops,
     enabled: () => true,
     hasSelection: () => selected.length > 0 || line !== null,
     select,
@@ -161,6 +159,7 @@ const start = (): void => {
         .flatMap((id) => nodes.get(id) ?? []))
       if (extent) picture.frame(extent)
     },
+    frameBox: picture.frame,
     reveal: picture.reveal,
     leave: () => host.focus({ preventScroll: true }),
   }))

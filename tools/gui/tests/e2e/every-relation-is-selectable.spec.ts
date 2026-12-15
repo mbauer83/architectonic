@@ -6,7 +6,7 @@ import { test, expect } from './coverage-fixture'
  * A relation is selectable wherever a diagram draws one, on the diagram page and in its portable file alike, and
  * both show what it holds: a data-type association's label and each end's role and multiplicity, an activity flow
  * and a decision's arm with its condition, a standalone C4 relation's label. The page's keyboard reaches a relation
- * after the elements, as the file's does.
+ * from its element with R, as the file's does.
  *
  * Over diagrams of its own, made here and removed after, exported through the diagram page's download menu.
  *
@@ -45,9 +45,10 @@ test.beforeAll(async ({ request }) => {
   const classifier = { classifier_kind: 'class', internal_consistency_criteria: [], external_consistency_criteria: [] }
   ids.datatype = await diagram(request, { diagram_type: 'datatype', name: `Purchases ${RUN}`, diagram_entities: {
     classifier: [{ id: order, label: 'Order', ...classifier }, { id: customer, label: 'Customer', ...classifier }],
-    _connections: [link('dt-association', customer, order, {
+    _connections: [{ ...link('dt-association', customer, order, {
       label: 'places', src_role: 'buyer', src_multiplicity: '1', tgt_role: 'orders', tgt_multiplicity: '0..*',
-    })],
+      note: 'Kept per order.',
+    }), tgt_navigable: true }],
   } })
   ids.activity = await diagram(request, { diagram_type: 'activity', name: `Fulfilment ${RUN}`, diagram_entities: {
     swimlane: [{ id: 'desk', label: 'Desk' }],
@@ -121,10 +122,13 @@ const pagePanel = (page: Page): Locator => page.locator('.ent-det', { has: page.
 /** What a panel lists of the line, heading and words in turn. */
 const factsOf = (facts: Locator): Promise<string[]> => facts.locator('dt, dd').allTextContents()
 
-test('a data-type association is selected on the page and in the file, with its label and both ends', async (
+test('a data-type association is selected on the page and in the file, with what its line states', async (
   { page }, testInfo,
 ) => {
-  const stated = ['Label', 'places', 'At Customer', 'buyer · 1', 'At Order', 'orders · 0..*']
+  const stated = [
+    'Description', 'Kept per order.', 'Label', 'places', 'At Customer', 'buyer · 1', 'At Order', 'orders · 0..*',
+    'Navigability', 'Navigable towards Order only',
+  ]
   await onPage(page, ids.datatype)
   await pressMiddleOf(page, page.locator('.svg-wrap g.link path').first())
   await expect(pagePanel(page).locator('.det-name')).toHaveText('dt-association')
@@ -179,19 +183,23 @@ test('a standalone C4 relation is selected on the page and in the file, with its
   await file.screenshot({ path: testInfo.outputPath('file-c4.png') })
 })
 
-test('the page\'s keyboard reaches a relation after the elements, and Enter, Esc and F answer it', async (
+test('the page\'s keyboard reaches a relation from its element with R, and Enter, F and Esc answer it', async (
   { page }, testInfo,
 ) => {
   await onPage(page, ids.view)
-  const stop = page.locator('.svg-wrap [data-reading-stop][aria-label^="archimate-serving, "]')
-  await expect(stop).toHaveCount(1)
-  await expect(stop).toHaveAttribute('aria-label', `archimate-serving, Intake ${RUN} → Ledger ${RUN}, 1 of 1`)
-  await stop.focus()
+  const intake = page.locator(`.svg-wrap [data-reading-stop][aria-label^="Intake ${RUN}, "]`)
+  await intake.focus()
+  await page.keyboard.press('r')
+  const stop = page.locator('.svg-wrap [data-reading-relation]:focus')
+  await expect(stop).toHaveAttribute('aria-label', `serving, Ledger ${RUN}, 1 of 1`)
   await page.keyboard.press('Enter')
   await expect(pagePanel(page).locator('.conn-flow')).toHaveText(`Intake ${RUN} → Ledger ${RUN}`)
   await expect(page.locator('.svg-wrap .svg-conn-selected')).toHaveCount(1)
   await page.keyboard.press('f')
   await page.screenshot({ path: testInfo.outputPath('page-keyboard.png') })
+  // Esc returns to the element the relation was reached from; pressed there, it clears the selection.
+  await page.keyboard.press('Escape')
+  await expect(intake).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(pagePanel(page)).toHaveCount(0)
   await expect(page.locator('.svg-wrap .svg-conn-selected')).toHaveCount(0)

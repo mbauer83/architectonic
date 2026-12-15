@@ -26,6 +26,12 @@ export interface PortableElement {
   readonly display_alias: string
 }
 
+/** One qualifier at a relation's end, as the file carries it. */
+export interface PortableQualifier {
+  readonly name: string
+  readonly type: string
+}
+
 export interface PortableRelation {
   readonly artifact_id: string
   readonly source: string
@@ -45,6 +51,11 @@ export interface PortableRelation {
   readonly tgt_multiplicity: string
   readonly src_role: string
   readonly tgt_role: string
+  readonly note: string
+  readonly src_navigable: boolean
+  readonly tgt_navigable: boolean
+  readonly src_qualifiers: readonly PortableQualifier[]
+  readonly tgt_qualifiers: readonly PortableQualifier[]
 }
 
 export interface PortableReading {
@@ -90,6 +101,11 @@ const readingOf = (data: Raw): ReadingOffer | null => {
   return { reach: text(raw.reach), flow: raw.flow === true, follows }
 }
 
+/** The qualifiers a relation's end carries in the file, each `{name, type}`; none where the file states none. */
+const qualifiersOf = (value: unknown): PortableQualifier[] => rows(value)
+  .map((raw) => ({ name: text(raw.name), type: text(raw.type) }))
+  .filter((qualifier) => qualifier.name !== '' || qualifier.type !== '')
+
 const relationOf = (raw: Raw): PortableRelation[] => (text(raw.artifact_id) && text(raw.source) && text(raw.target) ? [{
   artifact_id: text(raw.artifact_id), source: text(raw.source), target: text(raw.target),
   conn_type: text(raw.conn_type), directed: raw.directed !== false,
@@ -97,7 +113,9 @@ const relationOf = (raw: Raw): PortableRelation[] => (text(raw.artifact_id) && t
   source_name: text(raw.source_name), target_name: text(raw.target_name), content_text: text(raw.content_text),
   edge_label_override: text(raw.edge_label_override) || null,
   label: text(raw.label), src_multiplicity: text(raw.src_multiplicity), tgt_multiplicity: text(raw.tgt_multiplicity),
-  src_role: text(raw.src_role), tgt_role: text(raw.tgt_role),
+  src_role: text(raw.src_role), tgt_role: text(raw.tgt_role), note: text(raw.note),
+  src_navigable: raw.src_navigable === true, tgt_navigable: raw.tgt_navigable === true,
+  src_qualifiers: qualifiersOf(raw.src_qualifiers), tgt_qualifiers: qualifiersOf(raw.tgt_qualifiers),
 }] : [])
 
 /** The reading the file's data states; parts that are not the shape they should be are left out. */
