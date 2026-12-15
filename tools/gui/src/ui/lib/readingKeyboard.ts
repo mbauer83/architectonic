@@ -1,5 +1,7 @@
 import type { Extent } from '../../domain/layout/geometry'
 import { ARROW_DIRECTIONS, inReadingOrder, nearestTowards } from '../../domain/layout/keyboardReach'
+import type { Lines } from './connectionLines'
+import { RELATION_WORDS } from './readingWords'
 import { pictureExtentOf } from './svgExtent'
 
 /**
@@ -10,7 +12,8 @@ import { pictureExtentOf } from './svgExtent'
  * away. `F` frames the reading. `Esc` clears the selection, and pressed again leaves the elements.
  *
  * Each element is focusable in reading order and announced by name, type and position, and the window
- * follows the focus. Focus and selection are different states and are drawn differently.
+ * follows the focus. Focus and selection are different states and are drawn differently. After the elements come
+ * the lines a press selects a relation by (`relationStops`), each announced by its type and its two ends.
  */
 
 /** One element as the keyboard reaches it: where it is drawn, its drawing, and how it is announced. */
@@ -42,6 +45,40 @@ export const readingStops = (
       + `${index + 1} of ${stops.length}`)
   })
   return stops
+}
+
+/** What a relation is announced by: its type, and its two ends by name. */
+export interface AnnouncedRelation {
+  readonly artifact_id: string
+  readonly conn_type: string
+  readonly source_name: string
+  readonly target_name: string
+}
+
+/** A relation the keyboard reaches, and the line it is reached at. */
+export interface ReachedLine<C> { readonly relation: C, readonly group: SVGGElement }
+
+/**
+ * The stops of the relations *lines* draws, reached after the elements: each relation at the first line drawing it,
+ * in reading order, announced as "type, Source → Target". A relation drawn as an element of *nodes* too (a message
+ * drawn as its arrow) is reached as the element. With them, the relation and line at each stop, by relation id.
+ */
+export const relationStops = <C extends AnnouncedRelation>(
+  lines: Lines<C>, nodes: ReadonlyMap<string, unknown>,
+): { stops: ReadingStop[], lineOf: ReadonlyMap<string, ReachedLine<C>> } => {
+  const lineOf = new Map<string, ReachedLine<C>>()
+  for (const [group, relation] of lines) {
+    if (!nodes.has(relation.artifact_id) && !lineOf.has(relation.artifact_id)) {
+      lineOf.set(relation.artifact_id, { relation, group })
+    }
+  }
+  const stops = readingStops(new Map([...lineOf].map(([id, { group }]) => [id, [group]])), (id) => {
+    const relation = lineOf.get(id)?.relation
+    return relation
+      ? { name: relation.conn_type, type: RELATION_WORDS.ends(relation.source_name, relation.target_name) }
+      : null
+  })
+  return { stops, lineOf }
 }
 
 /** What the keys act on: the stops as they are now, and what the page does with a key. */

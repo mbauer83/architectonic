@@ -20,7 +20,7 @@ import { detectKeyScheme, isTypingIn, viewportKeyOf, type KeyScheme } from '../u
 import { readerPrefersReducedMotion } from '../ui/lib/motionPreference'
 import { KEY_STEP, pictureWindow, wheelZoomListener, type Held } from '../ui/lib/pictureWindow'
 import { panGesture } from '../ui/lib/pressGestures'
-import { readingKeydown, readingStops } from '../ui/lib/readingKeyboard'
+import { readingKeydown, readingStops, relationStops } from '../ui/lib/readingKeyboard'
 import { drawnExtentOf } from '../ui/lib/svgExtent'
 import { listenToLines } from '../ui/lib/connectionLines'
 import {
@@ -92,22 +92,14 @@ const start = (): void => {
   let reach: Reach = DEFAULT_REACH
   let flowOn = false
 
-  // The keyboard reaches the elements, and then the lines, each by the first group drawing its relation; an
-  // element that is also a relation's (a message drawn as its arrow) is reached as the element.
-  const lineOf = new Map<string, SVGGElement>()
-  for (const [group, relation] of lines) {
-    if (!nodes.has(relation.artifact_id) && !lineOf.has(relation.artifact_id)) lineOf.set(relation.artifact_id, group)
-  }
-  const relationById = new Map([...lines.values()].map((relation) => [relation.artifact_id, relation]))
+  // The keyboard reaches the elements, and then the lines (`relationStops`).
+  const reachedLines = relationStops(lines, nodes)
   const stops = [
     ...readingStops(nodes, (id) => {
       const element = byId.get(id)
       return element ? { name: element.name, type: element.artifact_type } : null
     }),
-    ...readingStops(new Map([...lineOf].map(([id, group]) => [id, [group]])), (id) => {
-      const relation = relationById.get(id)
-      return relation ? { name: relation.conn_type, type: `${relation.source_name} → ${relation.target_name}` } : null
-    }),
+    ...reachedLines.stops,
   ]
 
   const show = (): void => {
@@ -133,9 +125,8 @@ const start = (): void => {
     })
   }
   const select = (id: string, additive: boolean): void => {
-    const group = nodes.has(id) ? undefined : lineOf.get(id)
-    const relation = relationById.get(id)
-    if (group && relation) { selectLine(relation, group); return }
+    const reached = reachedLines.lineOf.get(id)
+    if (reached) { selectLine(reached.relation, reached.group); return }
     line = null
     selected = !additive ? [id] : selected.includes(id) ? selected.filter((one) => one !== id) : [...selected, id]
     show()

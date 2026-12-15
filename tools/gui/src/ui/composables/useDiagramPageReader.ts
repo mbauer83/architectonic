@@ -69,8 +69,12 @@ export function useDiagramPageReader(options: {
   /** Every element the picture draws, named, for its names to be written over a small picture (04·1). */
   const boxes = computed((): OverviewMark[] => (options.viewing.value
     ? drawnMarksOf(selection.nodeElements.value, (id) => entityById.value.get(id)?.name) : []))
-  /** `F`: the window fitted to the reading, the same elements the overview marks. */
-  const frame = () => { const extent = extentOfMarks(marks.value); if (extent) panZoom.frame(extent) }
+  /** `F`: the window fitted to the selected relation's line, or to the reading, the elements the overview marks. */
+  const frame = () => {
+    const line = selection.selectedLine.value
+    const extent = line ? drawnExtentOf([line]) : extentOfMarks(marks.value)
+    if (extent) panZoom.frame(extent)
+  }
   const address = useReadingAddress({
     route: options.route, router: options.router,
     ready: computed(() => options.viewing.value && selection.nodeElements.value.size > 0),
@@ -81,7 +85,9 @@ export function useDiagramPageReader(options: {
     },
   })
   const keyboard = useReadingKeyboard({
-    host: options.host, nodeElements: selection.nodeElements, selectedIds: selection.selectedIds,
+    host: options.host, nodeElements: selection.nodeElements, relationLines: selection.relationLines,
+    hasSelection: selection.hasSelection,
+    selectLine: ({ relation, group }) => selection.selectConnection(relation, group),
     describe: (id) => {
       const entity = entityById.value.get(id)
       return entity

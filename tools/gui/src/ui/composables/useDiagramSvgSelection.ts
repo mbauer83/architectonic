@@ -1,5 +1,5 @@
 import { diagramDetailRoute } from '../router/artifactRoutes'
-import { computed, nextTick, ref, watch, type Ref } from 'vue'
+import { computed, nextTick, ref, shallowRef, watch, type Ref } from 'vue'
 import type { Router } from 'vue-router'
 import type { ModelService } from '../../application/ModelService'
 import type { DiagramConnection, EntityDetail, DiagramContextEntity } from '../../domain'
@@ -12,7 +12,7 @@ import type { DrilldownTarget } from '../views/DiagramDetailView.helpers'
 import {
   lookupViewerExtension, neutralizeSentinelLink, readingLinesOf, resolveElementMap, selectionLinesOf,
 } from '../lib/diagramViewerExtensions'
-import { listenToLines, selectableLines } from '../lib/connectionLines'
+import { type Lines, listenToLines, selectableLines } from '../lib/connectionLines'
 import { clearOnBackgroundClick } from '../lib/diagramBackgroundClick'
 
 /** The only two `DiagramContext['diagram']` fields this composable actually reads — a real
@@ -57,6 +57,8 @@ export function useDiagramSvgSelection(options: {
   const svgEdgeElems = ref(new Map<string, Element[]>())
   const svgWalked = ref(new Map<string, Element[]>())
   const svgInk = ref<Element[]>([])
+  // The lines a press selects a relation by, in this mapping: what the keyboard reaches after the elements.
+  const relationLines = shallowRef<Lines<DiagramConnection>>(new Map())
   const prevHighlighted = ref<Element[]>([])
   let hoveredElems: Element[] = []
   const selectedConnectionGroup = ref<SVGGElement | null>(null)
@@ -233,6 +235,7 @@ export function useDiagramSvgSelection(options: {
     svgEdgeElems.value = new Map()
     svgWalked.value = new Map()
     svgInk.value = []
+    relationLines.value = new Map()
     const svgEl = svgContainer.value?.querySelector('svg')
     if (!svgEl || !diagramEntities.value.length) { markSelected(); return }
 
@@ -315,6 +318,7 @@ export function useDiagramSvgSelection(options: {
     // before, whose lines carry the id an earlier mapping gave them and are no longer listened to.
     const pressable = selectableLines(selectionLinesOf({ edges, lines }), diagramConnections.value)
     listenToLines(pressable, selectConnection, signal)
+    relationLines.value = pressable
     svgEdgeElems.value = edges
     svgWalked.value = walked ?? new Map()
     svgInk.value = ink ?? []
@@ -352,6 +356,12 @@ export function useDiagramSvgSelection(options: {
     /** What the picture draws that is no relation's: faded by every reading. */
     inkElements: svgInk,
     setHovered,
+    /** The lines a press selects a relation by, each with its relation, once the picture is mapped. */
+    relationLines,
+    /** Select the relation *group* draws, or nothing where it is the one selected, as a press on the line does. */
+    selectConnection,
+    /** The line the selected relation was selected at; null while none is. */
+    selectedLine: computed(() => selectedConnectionGroup.value),
     selectedConnection,
     selectedSubPart,
     hasSelection,
