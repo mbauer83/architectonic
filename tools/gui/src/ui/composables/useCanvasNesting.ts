@@ -10,7 +10,7 @@ import { pointOnPicture } from '../components/canvas/pointerOnPicture'
 import type { CanvasPopoverLevel } from './useCanvasPopover'
 import type { DiagramEditing } from './useDiagramEditing'
 import type { ArrangementState } from './useArrangementSession'
-import type { DropVerdict } from '../../domain/layout/dropVerdict'
+import type { DropVerdict, Holding } from '../../domain/layout/dropVerdict'
 
 type Member = { readonly alias: string; readonly id: string; readonly name: string }
 
@@ -71,6 +71,28 @@ export function useCanvasNesting(
     if (kept) feedback.say(feedback.nested(part.name, whole.name))
   }
 
+  /** The diagram's own box *alias* is drawn in, through whatever holds it; null where it is in none. */
+  const ownBoxAround = (alias: string): string | null => {
+    const geometry = editing.session.geometry.value
+    const inside = new Map([...geometry?.elements ?? [], ...geometry?.boxes ?? []].map((one) => [one.alias, one.inside]))
+    const seen = new Set<string>()
+    for (let at = inside.get(alias); at !== undefined && !seen.has(at); at = inside.get(at)) {
+      if (ownBoxes.value.some((box) => box.alias === at)) return at
+      seen.add(at)
+    }
+    return null
+  }
+  /**
+   * *part* dropped on *whole*, which already holds it by *holding*: the relation is the model's, and nesting is a
+   * drawing of it, so nothing is asked and nothing is created. It is drawn on the diagram if it was not, and the
+   * part joins the box its whole is drawn in, which is what lets the picture draw it inside its whole.
+   */
+  const drawAsPart = async (part: string, whole: string, holding: Holding) => {
+    if (!holding.drawn && !await editing.drawRelation(holding.relation)) return failed()
+    const into = ownBoxAround(whole)
+    if (ownBoxAround(part) !== into && !await editing.nest(part, into)) failed()
+  }
+
   /** The element a drop asked to nest in, which *Nest in…* opens on; null when opened from the menu. */
   const asked = ref<string | null>(null)
   /** The session as it stood before the drop that asked: what *Don't nest* returns to. */
@@ -91,9 +113,10 @@ export function useCanvasNesting(
   }
   /**
    * An element dropped on a shape (03·9, Q13): into a box that takes it, as diagram content; onto an
-   * element that may hold it, the question of making it part of that element is asked; onto a box or an
-   * element that refuses it, one line says why, and it stays where it was dropped. Dropped where it
-   * already is, or on a box that draws it by its rule anyway, nothing is said.
+   * element that already holds it, drawn as its part with nothing asked; onto an element that may hold it, the
+   * question of making it part of that element is asked; onto a box or an element that refuses it, one line says
+   * why, and it stays where it was dropped. Dropped where it already is, or on a box that draws it by its rule
+   * anyway, nothing is said.
    */
   const dropped = async (alias: string, target: string, x: number, y: number) => {
     // The drop is the session's last step: the state before it is where the element came from.
@@ -106,6 +129,7 @@ export function useCanvasNesting(
     source.value = alias
     position(x, y)
     if (said.kind === 'into') return void nestIn(target)
+    if (said.kind === 'part') return void drawAsPart(alias, target, said.holding)
     beforeDrop.value = before && now && before.arrangement.elements.get(alias) !== now.arrangement.elements.get(alias)
       ? before : null
     asked.value = target

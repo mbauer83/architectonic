@@ -1,6 +1,6 @@
 /**
- * A drop is said in words (03·9–10, Q13): a box that takes the element and an element that may hold it
- * are named as what the drop does; one that refuses says why in one line; a box that draws it by its rule
+ * A drop is said in words (03·9–10, Q13): a box that takes the element, an element that may hold it and one
+ * that already holds it are named as what the drop does; one that refuses says why in one line; a box that draws it by its rule
  * anyway, and an element whose answer is still awaited, say nothing.
  */
 import { describe, expect, it } from 'vitest'
@@ -45,6 +45,12 @@ describe('dropping an element on an element', () => {
         + 'relationship from an application service to an application function.',
     })
     expect(dropVerdict(fn, container, words)).toBeNull()
+  })
+
+  it('draws it as a part, asking nothing, where a containment relationship already joins the two', () => {
+    const holding = { relation: 'SVC@1.a---FNC@2.b@@archimate-aggregation', drawn: true }
+    expect(dropVerdict(fn, { ...container, holds: ['archimate-aggregation'], holding }, words))
+      .toEqual({ kind: 'part', words: 'Into Repository Promotion Service', holding })
   })
 })
 

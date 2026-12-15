@@ -4,20 +4,24 @@
  * dark; on release over one that refuses, one line says why (`dropVerdict`).
  *
  * What a box admits is read where the create menu reads it (`admissionOf`); whether an element may hold
- * another is the ontology's answer (`containmentKinds`), asked once per pair of types and kept.
+ * another is the ontology's answer (`containmentKinds`), asked once per pair of types and kept; whether it
+ * already holds it is the session's relations and the model's between the two, asked once per pair. A read
+ * that fails is no answer: it is asked again, never kept as "the ontology permits nothing".
  */
 import { ref, shallowRef, type ComputedRef, type Ref } from 'vue'
 import { Effect } from 'effect'
 import type { ModelService } from '../../application/ModelService'
 import type { PictureContext } from '../../domain'
-import { type DropTarget, type DropVerdict, dropVerdict } from '../../domain/layout/dropVerdict'
+import { type DropTarget, type DropVerdict, type Holding, dropVerdict } from '../../domain/layout/dropVerdict'
 import type { Extent } from '../../domain/layout/geometry'
 import { admissionOf } from '../../domain/layout/receivingBox'
+import { connectionId, stableConnectionId, stableEntityId } from '../../domain/artifactId'
+import { relationsDrawn } from '../../domain/layout/canvasComposition'
 import { containmentKinds } from '../components/canvasParts'
 import { typeWords } from '../components/canvasTypeList'
 import type { DiagramEditing } from './useDiagramEditing'
 
-type Member = { readonly alias: string; readonly name: string; readonly type: string }
+type Member = { readonly alias: string; readonly id: string; readonly name: string; readonly type: string }
 
 /** The shape lit as taking what is dragged over it, on screen, and the words it is lit with. */
 export interface LitTarget {
@@ -49,9 +53,33 @@ export function useDropFeedback(
     const key = `${container} ${part}`
     if (!asked.has(key)) {
       const keep = (kinds: readonly string[]) => { holds.value = new Map(holds.value).set(key, kinds) }
-      asked.set(key, containmentKinds(svc, container, part).then(keep, () => keep([])))
+      asked.set(key, containmentKinds(svc, container, part).then(keep, () => { asked.delete(key) }))
     }
     return holds.value.get(key)
+  }
+
+  /** The relations the model holds between two elements, by id; asked once per pair. */
+  const among = shallowRef<ReadonlyMap<string, readonly string[]>>(new Map())
+  const amongAsked = new Map<string, Promise<unknown>>()
+  const heldBetween = (whole: string, part: string): readonly string[] | undefined => {
+    const key = `${stableEntityId(whole)} ${stableEntityId(part)}`
+    if (!amongAsked.has(key)) {
+      amongAsked.set(key, Effect.runPromise(svc.getConnectionsAmong([whole, part])).then(
+        (held) => { among.value = new Map(among.value).set(key, held.map((one) => one.artifact_id)) },
+        () => { amongAsked.delete(key) },
+      ))
+    }
+    return among.value.get(key)
+  }
+
+  /** The containment relation of one of *kinds* that already makes *part* part of *whole*: one this session
+   * creates or draws, or one the model holds; undefined where none does, or while the model's are unread. */
+  const holdingOf = (whole: Member, part: Member, kinds: readonly string[]): Holding | undefined => {
+    const drawn = relationsDrawn(context(), editing.session.state.value)
+    const held = new Set([...drawn, ...(heldBetween(whole.id, part.id) ?? []).map(stableConnectionId)])
+    const relation = kinds.map((kind) => connectionId(whole.id, kind, part.id))
+      .find((id) => held.has(stableConnectionId(id)))
+    return relation === undefined ? undefined : { relation, drawn: drawn.has(stableConnectionId(relation)) }
   }
 
   const memberOf = (alias: string) => members.value.find((one) => one.alias === alias)
@@ -68,7 +96,9 @@ export function useDropFeedback(
     }
     const [whole, part] = [memberOf(target), memberOf(alias)]
     if (!whole?.type || !part?.type) return null
-    return { kind: 'element', name: whole.name, type: whole.type, holds: holdsOf(whole.type, part.type) }
+    const holds = holdsOf(whole.type, part.type)
+    const holding = holds && holdingOf(whole, part, holds)
+    return { kind: 'element', name: whole.name, type: whole.type, holds, ...holding ? { holding } : {} }
   }
 
   /** What dropping *alias* on *target* does, in words; null where there is nothing to say. */
@@ -84,6 +114,8 @@ export function useDropFeedback(
   const settled = async (alias: string, target: string): Promise<DropVerdict | null> => {
     verdict(alias, target)
     await Promise.all([typesRead, ...asked.values()])
+    verdict(alias, target)
+    await Promise.all(amongAsked.values())
     return verdict(alias, target)
   }
 

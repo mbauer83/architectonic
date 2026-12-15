@@ -30,12 +30,14 @@ const geometry: LayoutGeometry = {
   boxes: [], relations: [],
 }
 
-const nesting = (verdict: DropVerdict | null = { kind: 'nest', words: 'Nest in B…' }) => {
+const nesting = (verdict: DropVerdict | null = { kind: 'nest', words: 'Nest in B…' }, picture = geometry) => {
   const session = useArrangementSession(() => Effect.succeed([]))
-  session.open(geometry)
+  session.open(picture)
   const mode = ref<CanvasPopoverLevel | null>(null)
   const close = vi.fn(() => { mode.value = null })
-  const editing = { session, error: ref(null) } as unknown as DiagramEditing
+  const drawRelation = vi.fn(() => Promise.resolve(true))
+  const nest = vi.fn(() => Promise.resolve(true))
+  const editing = { session, error: ref(null), drawRelation, nest } as unknown as DiagramEditing
   const members = computed(() => geometry.elements
     .map((one) => ({ alias: one.alias, id: one.key ?? one.alias, name: one.label })))
   const said: string[] = []
@@ -47,7 +49,7 @@ const nesting = (verdict: DropVerdict | null = { kind: 'nest', words: 'Nest in B
     (command) => { applied.push(command); return Promise.resolve(true) },
     { settled: () => Promise.resolve(verdict), say: (line) => said.push(line), nested: (part, whole) => `${part} in ${whole}` },
   ))!
-  return { session, mode, close, used, said, applied, source }
+  return { session, mode, close, used, said, applied, source, drawRelation, nest }
 }
 
 describe("Don't nest", () => {
@@ -107,5 +109,39 @@ describe('a nesting chosen', () => {
     await used.nestUnder('B', 'archimate-composition')
     expect(applied).toEqual([expect.objectContaining({ op: 'model.relation.create' })])
     expect(said).toEqual(['A in B'])
+  })
+})
+
+describe('a drop on an element that already holds it', () => {
+  const RELATION = 'APP@1.B---APP@1.A@@archimate-composition'
+  const box = (alias: string, extent: Extent): LayoutGeometry['boxes'][number] => ({
+    alias, kind: 'authored-grouping', section: 'boxes', key: `g-${alias}`, label: alias, extent, inside: undefined,
+    words: [], title_band: undefined, rule: undefined, holds_nothing: undefined, drawing: SHAPE_DRAWING,
+  })
+  // B in the diagram's own box Platform; A in another, Elsewhere, where its relation to B is drawn as a line.
+  const boxed: LayoutGeometry = {
+    ...geometry,
+    elements: [{ ...element('A', at(20, 40, 120, 80)), inside: 'GRPA_2' }, { ...element('B', at(400, 240, 500, 280)),
+      inside: 'GRPA_1' }],
+    boxes: [box('GRPA_1', at(380, 200, 600, 320)), box('GRPA_2', at(0, 0, 200, 120))],
+  }
+
+  it('draws it as the part it is, in its whole\'s box: no question, no model change', async () => {
+    const { mode, used, applied, drawRelation, nest } = nesting(
+      { kind: 'part', words: 'Into B', holding: { relation: RELATION, drawn: true } }, boxed)
+    await used.dropped('A', 'B', 0, 0)
+    expect(mode.value).toBeNull()
+    expect(used.asked.value).toBeNull()
+    expect(applied).toEqual([])
+    expect(drawRelation).not.toHaveBeenCalled()
+    expect(nest).toHaveBeenCalledWith('A', 'GRPA_1')
+  })
+
+  it('draws a relation the model holds and the diagram does not draw', async () => {
+    const { used, applied, drawRelation } = nesting({ kind: 'part', words: 'Into B', holding: { relation: RELATION,
+      drawn: false } })
+    await used.dropped('A', 'B', 0, 0)
+    expect(drawRelation).toHaveBeenCalledWith(RELATION)
+    expect(applied).toEqual([])
   })
 })
