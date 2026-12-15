@@ -1,0 +1,87 @@
+{
+ "diagram_entities": {
+  "person": [
+   {
+    "id": "buyer",
+    "label": "Buyer"
+   }
+  ],
+  "software-system": [
+   {
+    "id": "sys",
+    "label": "Shop",
+    "scope": true
+   }
+  ],
+  "container": [
+   {
+    "id": "web",
+    "label": "Web"
+   },
+   {
+    "id": "db",
+    "label": "Store"
+   }
+  ],
+  "_connections": [
+   {
+    "id": "r0",
+    "source": "buyer",
+    "target": "web",
+    "label": "orders through"
+   },
+   {
+    "id": "r1",
+    "source": "web",
+    "target": "db",
+    "label": "reads and writes"
+   }
+  ]
+ },
+ "entities": [
+  {
+   "artifact_id": "CC@1797345812.0zJbEEQ.shop#person/buyer",
+   "artifact_type": "person",
+   "display_alias": "buyer",
+   "name": "Buyer"
+  },
+  {
+   "artifact_id": "CC@1797345812.0zJbEEQ.shop#software-system/sys",
+   "artifact_type": "software-system",
+   "display_alias": "sys",
+   "name": "Shop"
+  },
+  {
+   "artifact_id": "CC@1797345812.0zJbEEQ.shop#container/db",
+   "artifact_type": "container",
+   "display_alias": "db",
+   "name": "Store"
+  },
+  {
+   "artifact_id": "CC@1797345812.0zJbEEQ.shop#container/web",
+   "artifact_type": "container",
+   "display_alias": "web",
+   "name": "Web"
+  }
+ ],
+ "connections": [
+  {
+   "artifact_id": "CC@1797345812.0zJbEEQ.shop#conn/r0",
+   "source": "CC@1797345812.0zJbEEQ.shop#person/buyer",
+   "target": "CC@1797345812.0zJbEEQ.shop#container/web",
+   "source_alias": "buyer",
+   "target_alias": "web",
+   "conn_type": "c4-uses",
+   "label": "orders through"
+  },
+  {
+   "artifact_id": "CC@1797345812.0zJbEEQ.shop#conn/r1",
+   "source": "CC@1797345812.0zJbEEQ.shop#container/web",
+   "target": "CC@1797345812.0zJbEEQ.shop#container/db",
+   "source_alias": "web",
+   "target_alias": "db",
+   "conn_type": "c4-uses",
+   "label": "reads and writes"
+  }
+ ]
+}
