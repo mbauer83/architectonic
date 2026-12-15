@@ -38,6 +38,8 @@ export function useCanvasRelation(
   const inModel = ref<readonly { readonly id: string; readonly type: string; readonly derived: boolean }[]>([])
   /** The one of those chosen to be drawn; empty while a type to create is chosen instead. */
   const drawing = ref('')
+  /** Whether the diagram draws the edited line's description on it; a created relation's is not drawn. */
+  let showsDescription = false
   const kind = ref('')
   const label = ref('')
   const srcCount = ref('')
@@ -86,6 +88,7 @@ export function useCanvasRelation(
     options.value = []
     inModel.value = []
     kind.value = drawing.value = label.value = description.value = srcCount.value = tgtCount.value = ''
+    showsDescription = false
     currentLine.value = ''
     opened()
     try {
@@ -142,6 +145,7 @@ export function useCanvasRelation(
     const edited = edit && 'src_multiplicity' in edit ? edit : null
     return {
       row, record, label: typeof stated === 'string' ? stated : '',
+      showsDescription: overlay?.include_description === true,
       description: edited?.description ?? record.content_text,
       src: edited?.src_multiplicity ?? record.src_multiplicity ?? '',
       tgt: edited?.tgt_multiplicity ?? record.tgt_multiplicity ?? '',
@@ -162,6 +166,7 @@ export function useCanvasRelation(
     drawing.value = ''
     inModel.value = []
     label.value = line.label
+    showsDescription = line.showsDescription
     description.value = line.description
     srcCount.value = line.src
     tgtCount.value = line.tgt
@@ -200,7 +205,8 @@ export function useCanvasRelation(
         src_multiplicity: srcCount.value,
         tgt_multiplicity: tgtCount.value,
       },
-      { artifact_id: id, label: label.value, include_multiplicity: true, include_description: true },
+      // The form asks for a label, not whether to draw the description: a line keeps what the diagram states.
+      { artifact_id: id, label: label.value, include_multiplicity: true, include_description: showsDescription },
     )
   }
 

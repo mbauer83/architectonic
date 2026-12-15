@@ -8,6 +8,7 @@ import { computed, ref } from 'vue'
 import { Effect } from 'effect'
 import type { ModelService } from '../../../application/ModelService'
 import type { DiagramContext } from '../../../domain'
+import { stableConnectionId } from '../../../domain/artifactId'
 import { useCanvasRelation } from '../useCanvasRelation'
 import type { DiagramEditing } from '../useDiagramEditing'
 
@@ -104,5 +105,54 @@ describe('a drawn line read back for editing', () => {
     expect(relation.labelOf(0)?.id).toBe(record.artifact_id)
     expect(relationAt).toHaveBeenCalledWith(0)
     expect(relation.labelOf(1)).toBeNull()
+  })
+})
+
+describe('a drawn relation kept after editing its label', () => {
+  const id = held('archimate-access').artifact_id
+  const edited = (stated: Record<string, unknown> | null) => {
+    const record = {
+      artifact_id: id, conn_type: 'archimate-access', source_name: 'Record', target_name: 'Repository',
+      content_text: 'A long description of why the record is read from the repository.',
+    }
+    const editing = {
+      session: { state: ref({ commands: [] }), geometry: ref({ relations: [{ index: 0, key: stableConnectionId(id), source: 'a', target: 'b' }] }) },
+      relationAt: (index: number) => (index === 0 ? record : null),
+    } as unknown as DiagramEditing
+    const context = {
+      connections: [], diagram: { connection_ids_used: [id], extra: { connections: stated ? [stated] : [] } },
+    } as unknown as DiagramContext
+    const members = computed(() => [{ alias: 'a', id: A, type: 'function' }, { alias: 'b', id: B, type: 'business-object' }])
+    const apply = vi.fn()
+    const relation = useCanvasRelation(
+      {} as ModelService, editing, () => context, members, { source: ref(''), target: ref('') },
+      () => {}, () => {}, apply, vi.fn(),
+    )
+    relation.editLine(0)
+    relation.label.value = 'reads'
+    relation.keep()
+    return apply.mock.calls[0]?.[1] as Record<string, unknown>
+  }
+
+  it('draws the label it was given, not the relation\'s description as well', () => {
+    expect(edited({ artifact_id: id })).toEqual(expect.objectContaining({ label: 'reads', include_description: false }))
+    expect(edited(null)).toEqual(expect.objectContaining({ label: 'reads', include_description: false }))
+  })
+
+  it('keeps a description the diagram already draws on that line', () => {
+    expect(edited({ artifact_id: id, include_description: true }))
+      .toEqual(expect.objectContaining({ label: 'reads', include_description: true }))
+  })
+})
+
+describe('a relation created on the canvas', () => {
+  it('does not draw its description on the line', async () => {
+    const { relation, apply } = dialog([])
+    await relation.pair('b')
+    relation.drawing.value = ''
+    relation.kind.value = 'archimate-association'
+    relation.description.value = 'Why they are associated.'
+    relation.keep()
+    expect(apply).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ include_description: false }))
   })
 })
