@@ -75,10 +75,12 @@ def arrange_diagram(
     except ValueError as refusal:
         raise NotDrawn(str(refusal)) from refusal
     stored, base = arranged_by(parsed, repo_root, ontology, taking_over=arranges(intents))
+    # The boxes made own are placed where their rules placed them; the answer's patch says so, from *base*.
+    carried = base.with_boxes_also_under(own.boxes.handed_over) if own is not None else base
     groupings = own.groupings if own is not None else frontmatter.get("authored-groupings")
     result = arranged(
         intents, groupings=groupings if isinstance(groupings, list) else [],
-        diagram_id=stable_id(str(frontmatter.get("artifact-id", artifact_id))), layout=base, drawn=drawn,
+        diagram_id=stable_id(str(frontmatter.get("artifact-id", artifact_id))), layout=carried, drawn=drawn,
     )
     layout, membership, source = result.layout, None, None
     left: list[str] = []

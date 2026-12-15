@@ -7,14 +7,19 @@ renderer (`own_boxes.without_own_boxes`); boxes an author drew are of neither ki
 "Drawn now" is the picture of what the write states — its members and its groupings — drawn with the switches as
 they were. A write that already states the boxes written down (an editor that previewed the uncheck) draws no
 computed box of that kind over them, so writing down again adds nothing: the function is its own fixed point.
+
+A stored layout places a computed box under its rule key, and the box handed over is a grouping with an id. Once
+the groupings are identified (`BoxSwitching.identified`), `handed_over` says which id each rule key became, so
+the write can place the grouping where the rule placed the box; the rule's entry stays, for a box given back.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
-from src.domain.diagrams.authored_groupings import RuleKind
+from src.domain.artifact_id import stable_id
+from src.domain.diagrams.authored_groupings import GROUPING_ID_KEY, RuleKind, walk_groupings, with_grouping_ids
 from src.domain.diagrams.layout.laid_out_diagram import LaidOutDiagram
 from src.domain.diagrams.layout.rendered_picture import RenderedPicture
 from src.domain.diagrams.own_boxes import NamedBox, without_own_boxes
@@ -36,6 +41,31 @@ class BoxSwitching:
     #: The entry of `groupings` each box written down became, by the rule key that addressed it while it was
     #: computed: how a caller that named an automatic box finds the own box it now is.
     written_by_rule_key: Mapping[str, dict[str, object]] = field(default_factory=dict)
+
+    def identified(self, diagram_id: str) -> BoxSwitching:
+        """These groupings each with the id the diagram *diagram_id*'s write gives it (`identified_groupings`
+        mints the same ones), and every box written down the entry it became among them."""
+        identified = with_grouping_ids(self.groupings, diagram_id=stable_id(diagram_id))
+        # Ids are given entry for entry, so the two walks meet the same boxes in the same order.
+        became = {
+            id(before): after
+            for (_, before), (_, after) in zip(
+                walk_groupings(self.groupings), walk_groupings(identified), strict=True,
+            )
+        }
+        return replace(
+            self, groupings=identified,
+            written_by_rule_key={key: became[id(entry)] for key, entry in self.written_by_rule_key.items()},
+        )
+
+    @property
+    def handed_over(self) -> dict[str, str]:
+        """The id of the grouping each box written down became, by the rule key it was placed under; only once
+        the groupings are `identified`."""
+        return {
+            key: str(entry[GROUPING_ID_KEY]) for key, entry in self.written_by_rule_key.items()
+            if entry.get(GROUPING_ID_KEY)
+        }
 
     def answer(self) -> dict[str, list[dict[str, object]]]:
         return {

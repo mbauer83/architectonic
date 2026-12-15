@@ -16,7 +16,7 @@ from typing import Any
 
 from src.application.modeling.diagram_layout_statement import DeclaresElementKinds
 from src.application.runtime_catalogs import RuntimeCatalogs
-from src.domain.diagrams.layout.layout_block import LAYOUT_KEY, read_layout
+from src.domain.diagrams.layout.layout_block import LAYOUT_KEY, layout_as_written, read_layout
 from src.domain.diagrams.rendering_options import stated_options
 from src.infrastructure.diagram_composition import (
     DiagramNotStored,
@@ -55,6 +55,9 @@ def source_and_layout_to_store(
     if record is None or not Path(record.path).exists():
         raise DiagramNotStored(f"Diagram '{artifact_id}' not found")
     before = parse_diagram_file(Path(record.path)).frontmatter
+    if before.get(LAYOUT_KEY) and composed.boxes.handed_over:  # a box handed over is placed where its rule was
+        carried = read_layout(before[LAYOUT_KEY]).with_boxes_also_under(composed.boxes.handed_over)
+        before = {**before, LAYOUT_KEY: layout_as_written(carried)}
     patch = body.layout_patch.stated() if body.layout_patch is not None else {}
     # A stored box whose members a grouping intent changed is fitted again, unless the patch places it.
     stored_boxes = read_layout(before[LAYOUT_KEY]).boxes if before.get(LAYOUT_KEY) else {}
@@ -98,6 +101,7 @@ def replace_diagram(
         composed = render_composition(
             identified, repo=repo, repo_root=repo_root, stored_options=stored_options, switches_from=stored_options,
         )
+        composed = replace(composed, boxes=composed.boxes.identified(artifact_id))
         source, layout = source_and_layout_to_store(
             artifact_id, identified, composed, root, catalogs.ontology, live_repo, left,
         )
@@ -112,7 +116,7 @@ def replace_diagram(
             **body.stated_viewpoint(),
             stakeholders=entries_as_stated(body.stakeholders), concerns=entries_as_stated(body.concerns),
             committed_repo=committed_repository(repo), manual_layout=body.manual_layout,
-            rendering_options=body.rendering_options,
+            rendering_options=body.rendering_options, boxes_handed_over=composed.boxes.handed_over,
         )
         return replace(written, warnings=[*written.warnings, *left]) if left else written
 

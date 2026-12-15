@@ -11,6 +11,8 @@ decided here, once, so the two write functions cannot answer differently:
   hold is refused, with what and where.
 * **What becomes of a stored block when the diagram shrinks.** An edit that removes a member, a
   grouping or a relation takes their geometry with it, in the same write, and says so.
+
+A box the same write hands over to the diagram (`BoxSwitching.handed_over`) is placed as its rule placed it.
 """
 
 from __future__ import annotations
@@ -78,6 +80,7 @@ def layout_for_write(
     authored_groupings: object,
     bindings: object,
     stored_manual_layout: bool = False,
+    handed_over: Mapping[str, str] | None = None,
 ) -> dict[str, object] | None:
     """The layout block this write stores, or None for none.
 
@@ -85,11 +88,14 @@ def layout_for_write(
     when the caller says nothing. The rest is what the diagram will hold once written. Entries of a
     stored block that name what the diagram no longer holds are dropped and reported in *warnings*;
     the same in a stated block is refused.
+
+    *handed_over* names, by the rule key a computed box was placed under, the grouping it became in this write:
+    the grouping is placed and stacked where the box was, unless the block places it itself.
     """
     chosen = stated if stated is not None else stored
     if not isinstance(chosen, Mapping) or not chosen:
         return None
-    layout = read_layout(chosen)
+    layout = read_layout(chosen).with_boxes_also_under(handed_over or {})
     if manual_layout:
         if not stored_manual_layout:
             raise ValueError(

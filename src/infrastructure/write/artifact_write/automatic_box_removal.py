@@ -16,14 +16,10 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from src.application.verification.artifact_verifier import ArtifactVerifier
-from src.domain.artifact_id import stable_id
 from src.domain.diagrams.authored_groupings import (
-    GROUPING_ID_KEY,
     RuleKind,
     is_rule_key,
     read_rule_key,
-    walk_groupings,
-    with_grouping_ids,
 )
 from src.domain.diagrams.diagram_type_field import stated_diagram_type
 from src.domain.diagrams.grouping_intents import DeleteGrouping
@@ -95,20 +91,11 @@ def automatic_boxes_made_own(
             f"This diagram draws no automatic box {', '.join(repr(key) for key in missing)}. Those of that kind it "
             f"draws: {', '.join(became) or 'none'}."
         )
-    identified = with_grouping_ids(
-        drawn.boxes.groupings, diagram_id=stable_id(str(frontmatter.get("artifact-id", artifact_id))),
-    )
-    # Ids are given entry for entry, so the two walks meet the same boxes in the same order.
-    id_of = {
-        id(before): str(after[GROUPING_ID_KEY])
-        for (_, before), (_, after) in zip(
-            walk_groupings(drawn.boxes.groupings), walk_groupings(identified), strict=True,
-        )
-    }
+    ids = drawn.boxes.handed_over
     return MadeOwn(
-        options=turned, groupings=identified, boxes=drawn.boxes,
+        options=turned, groupings=drawn.boxes.groupings, boxes=drawn.boxes,
         intents=tuple(
-            replace(intent, grouping=id_of[id(became[intent.grouping])])
+            replace(intent, grouping=ids[intent.grouping])
             if isinstance(intent, DeleteGrouping) and is_rule_key(intent.grouping) else intent
             for intent in intents
         ),

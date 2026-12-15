@@ -1,6 +1,6 @@
 """Diagram editing operations."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -98,6 +98,7 @@ def edit_diagram(
     layout: dict[str, object] | None = None,
     rendering_options: dict[str, str] | None = None,
     carried_references: CarriedReferences | None = None,
+    boxes_handed_over: Mapping[str, str] | None = None,
 ) -> WriteResult:
     """Edit an existing diagram file.
 
@@ -116,6 +117,8 @@ def edit_diagram(
 
     ``layout``: the whole ``layout`` block to store — omit to keep the diagram's own, pass an empty
     mapping to remove it and return the diagram to PlantUML's arrangement with nothing else changed.
+    ``boxes_handed_over``: the grouping each computed box the edit's box switches hand over became, by the rule
+    key the layout placed the box under (`BoxSwitching.handed_over`); the grouping is placed where the box was.
 
     ``viewpoint``: the ``ViewpointApplication`` frontmatter mapping (``{slug, version,
     enforcement_override?, derivation_params?}``) — omit to keep the diagram's existing
@@ -322,7 +325,7 @@ def edit_diagram(
         verifier=verifier, diagram_type=diagram_type, warnings=warnings, entity_ids_used=eff_entity_ids_used,
         connection_ids_used=eff_connection_ids_used, diagram_entities=clean_entities,
         diagram_connections=eff_diagram_conns_raw, authored_groupings=eff_authored_groupings,
-        bindings=bound.raw_bindings, stored_manual_layout=stored_manual_layout,
+        bindings=bound.raw_bindings, stored_manual_layout=stored_manual_layout, handed_over=boxes_handed_over,
     )
 
     content = format_diagram_puml(

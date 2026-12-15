@@ -148,6 +148,8 @@ def artifact_edit_diagram(
     }
     if edge_labels is not None:
         kwargs["edge_labels"] = edge_labels
+    if boxes is not None:
+        kwargs["boxes_handed_over"] = boxes.handed_over
 
     result = artifact_write_ops.edit_diagram(
         assert_write_root=assert_engagement_write_root,

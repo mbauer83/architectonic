@@ -130,6 +130,18 @@ class Layout:
             z={key: value for key, value in self.z.items() if key not in elements | boxes},
         )
 
+    def with_boxes_also_under(self, keys: Mapping[str, str]) -> Layout:
+        """This layout with each box placed under *keys*' old key placed, and stacked, under its new key as well.
+
+        A box the layout already places under the new key keeps that placement; the old entry stays."""
+        boxes, z = dict(self.boxes), dict(self.z)
+        for old, new in keys.items():
+            if old in self.boxes and new not in boxes:
+                boxes[new] = self.boxes[old]
+            if old in self.z and new not in z:
+                z[new] = self.z[old]
+        return replace(self, boxes=boxes, z=z)
+
 
 def _whole(value: object, where: str) -> int:
     if isinstance(value, bool) or not isinstance(value, int):

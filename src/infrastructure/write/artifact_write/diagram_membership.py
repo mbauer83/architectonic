@@ -139,7 +139,7 @@ class RenderedMembership(NamedTuple):
     entity_ids_used: list[str]
     connection_ids_used: list[str]
     authored_groupings: list[dict[str, object]]
-    #: What the edit's box switches did to the groupings, as its answer says.
+    #: What the edit's box switches did to the groupings, as its answer says; the groupings with their ids.
     boxes: BoxSwitching | None = None
     #: What the diagram states of its drawings once the members that left took theirs along, for the edit
     #: to store; None where no member left and the statements stand as the caller or the file has them.
@@ -240,7 +240,7 @@ def rendered_membership(
             **({"diagram-entities": diagram_entities} if diagram_entities is not None else {}),
         },
         repo_root=repo_root, proposed=(),
-    )
+    ).identified(artifact_id)
     return RenderedMembership(
         puml=drawn(boxes.groupings, options),
         entity_ids_used=entity_ids_used,

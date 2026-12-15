@@ -328,6 +328,8 @@ def _apply_diagram_edit(
     ):
         if value is not None:
             changes[field] = value
+    if drawn.boxes is not None:
+        changes["boxes_handed_over"] = drawn.boxes.handed_over
     return artifact_write_ops.edit_diagram(
         assert_write_root=assert_engagement_write_root,
         repo_root=staged_root,
