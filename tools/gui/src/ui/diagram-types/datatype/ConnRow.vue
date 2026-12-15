@@ -179,6 +179,7 @@ async function applyFix() {
     </div>
     <DatatypeNoteSection
       :note="conn.note"
+      named="Description"
       @update="emit('updateConn', conn.id, { note: $event })"
     />
     <div

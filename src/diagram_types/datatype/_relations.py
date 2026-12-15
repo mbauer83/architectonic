@@ -14,6 +14,8 @@ import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from src.domain.diagrams.relation_ends import end_qualifiers
+
 _ALIAS_RE = re.compile(r"[^A-Za-z0-9_]")
 _NEWLINE_RE = re.compile(r"\r?\n|\r")
 _QUALIFIER_CLOSE = re.compile(r"[\[\]]")
@@ -65,11 +67,7 @@ def _end_label(role: object, multiplicity: object) -> str:
 
 def _qualifiers(raw: object) -> str:
     """A qualifier box's text: each `{name, type}` as `name : type`, comma separated; empty where there are none."""
-    items = [item for item in (raw if isinstance(raw, list) else []) if isinstance(item, Mapping)]
-    texts = [
-        f"{item.get('name')} : {item.get('type')}" if item.get("type") else str(item.get("name") or "")
-        for item in items
-    ]
+    texts = [f"{item.name} : {item.type}" if item.type else item.name for item in end_qualifiers(raw)]
     return _QUALIFIER_CLOSE.sub("", safe_text(", ".join(text for text in texts if text)))
 
 

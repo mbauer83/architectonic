@@ -11552,8 +11552,10 @@ export interface components {
          *
          *     A connection the diagram holds itself states more on its line, and the row carries what it states:
          *     ``label`` is the words its type writes on the line (a standalone C4 relation's label, a decision arm's
-         *     condition), and ``src_role``/``tgt_role`` the role named at each end, beside the multiplicities. Absent
-         *     where nothing is stated, and on a model connection, whose diagram label is ``edge_label_override``.
+         *     condition), and ``src_role``/``tgt_role`` the role named at each end, beside the multiplicities. A
+         *     data-type relation states more: its ``note``, whether it is navigable towards each end, and the qualifiers at
+         *     each end. Absent where nothing is stated, and on a model connection, whose diagram label is
+         *     ``edge_label_override``.
          */
         DiagramContextConnection: {
             /** Artifact Id */
@@ -11579,6 +11581,8 @@ export interface components {
             metadata: {
                 [key: string]: unknown;
             };
+            /** Note */
+            note?: string;
             /**
              * Relationship Standing
              * @enum {string}
@@ -11597,6 +11601,10 @@ export interface components {
             specializations: string[];
             /** Src Multiplicity */
             src_multiplicity?: string;
+            /** Src Navigable */
+            src_navigable?: boolean;
+            /** Src Qualifiers */
+            src_qualifiers?: components["schemas"]["EndQualifierWire"][];
             /** Src Role */
             src_role?: string;
             /** Status */
@@ -11609,6 +11617,10 @@ export interface components {
             target_name: string;
             /** Tgt Multiplicity */
             tgt_multiplicity?: string;
+            /** Tgt Navigable */
+            tgt_navigable?: boolean;
+            /** Tgt Qualifiers */
+            tgt_qualifiers?: components["schemas"]["EndQualifierWire"][];
             /** Tgt Role */
             tgt_role?: string;
             /** Version */
@@ -13886,6 +13898,16 @@ export interface components {
             severity: "refuse" | "warn";
             /** Upper At Most */
             upper_at_most: number;
+        };
+        /**
+         * EndQualifierWire
+         * @description One qualifier at a held relation's end: its name, and its type ("" where none is stated).
+         */
+        EndQualifierWire: {
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
         };
         /** EngagementAssignmentBody */
         EngagementAssignmentBody: {

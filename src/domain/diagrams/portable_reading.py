@@ -23,6 +23,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from src.domain.diagrams.portable_contents import PortableContents
+from src.domain.diagrams.relation_ends import EndQualifier, end_qualifiers
 
 #: The views a portable file may be made of as they are stored: ArchiMate views and C4 views, which draw model
 #: elements and relations and carry nothing in their `diagram-entities` but what they draw. Assurance types,
@@ -98,7 +99,8 @@ class PortableRelation:
     """A drawn relation, as the reach walks it, as the picture's mapping finds it, and as a selection shows it.
 
     What a selection shows — its ends by name, its description, the label the diagram states for it, and what a
-    relation the diagram holds states on its line: its label, and the multiplicity and role at each end — are
+    relation the diagram holds states on its line: its label, the multiplicity and role at each end, and for a
+    data-type relation its note, where it is navigable and the qualifiers at each end — are
     the fields of the row the diagram page shows a selected relation from, under the names that row serves
     them by (`picture_context.drawn_relations`). Empty where the row states none.
     """
@@ -119,10 +121,15 @@ class PortableRelation:
     tgt_multiplicity: str = ""
     src_role: str = ""
     tgt_role: str = ""
+    note: str = ""
+    src_navigable: bool = False
+    tgt_navigable: bool = False
+    src_qualifiers: tuple[EndQualifier, ...] = ()
+    tgt_qualifiers: tuple[EndQualifier, ...] = ()
 
 
 #: The words a row states on a relation's line, carried as they are, or empty.
-_LINE_WORDS = ("label", "src_multiplicity", "tgt_multiplicity", "src_role", "tgt_role")
+_LINE_WORDS = ("label", "src_multiplicity", "tgt_multiplicity", "src_role", "tgt_role", "note")
 
 
 def drawn_relation(row: Mapping[str, object], *, directed: bool) -> PortableRelation:
@@ -135,6 +142,9 @@ def drawn_relation(row: Mapping[str, object], *, directed: bool) -> PortableRela
         source_name=str(row.get("source_name") or ""), target_name=str(row.get("target_name") or ""),
         content_text=str(row.get("content_text") or ""), edge_label_override=None if label is None else str(label),
         **{name: str(row.get(name) or "") for name in _LINE_WORDS},
+        src_navigable=row.get("src_navigable") is True, tgt_navigable=row.get("tgt_navigable") is True,
+        src_qualifiers=end_qualifiers(row.get("src_qualifiers")),
+        tgt_qualifiers=end_qualifiers(row.get("tgt_qualifiers")),
     )
 
 

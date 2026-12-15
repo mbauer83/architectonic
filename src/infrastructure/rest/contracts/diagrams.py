@@ -403,6 +403,13 @@ class DiagramContextEntity(EntitySummary):
     bindings: list[ElementCorrespondenceWire] | None = None
 
 
+class EndQualifierWire(NullsOmitted):
+    """One qualifier at a held relation's end: its name, and its type ("" where none is stated)."""
+
+    name: str
+    type: str
+
+
 class DiagramContextConnection(ConnectionSummary, NullsOmitted):
     """One connection as this diagram draws it: the record, plus how it is rendered here.
 
@@ -415,8 +422,10 @@ class DiagramContextConnection(ConnectionSummary, NullsOmitted):
 
     A connection the diagram holds itself states more on its line, and the row carries what it states:
     ``label`` is the words its type writes on the line (a standalone C4 relation's label, a decision arm's
-    condition), and ``src_role``/``tgt_role`` the role named at each end, beside the multiplicities. Absent
-    where nothing is stated, and on a model connection, whose diagram label is ``edge_label_override``.
+    condition), and ``src_role``/``tgt_role`` the role named at each end, beside the multiplicities. A
+    data-type relation states more: its ``note``, whether it is navigable towards each end, and the qualifiers at
+    each end. Absent where nothing is stated, and on a model connection, whose diagram label is
+    ``edge_label_override``.
     """
 
     source_alias: str
@@ -426,6 +435,12 @@ class DiagramContextConnection(ConnectionSummary, NullsOmitted):
     label: str | None = None
     src_role: str | None = None
     tgt_role: str | None = None
+    note: str | None = None
+    #: Present, and true, only where the relation is stated navigable towards that end.
+    src_navigable: bool | None = None
+    tgt_navigable: bool | None = None
+    src_qualifiers: list[EndQualifierWire] | None = None
+    tgt_qualifiers: list[EndQualifierWire] | None = None
 
 
 class DiagramEntityListResponse(PageEnvelope):

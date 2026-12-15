@@ -48,7 +48,8 @@ const RELATION = {
   artifact_id: 'C1', source: 'a', target: 'b', conn_type: 'archimate-serving', directed: true,
   source_alias: 'A', target_alias: 'B', source_name: 'Intake', target_name: HOSTILE,
   content_text: `Hands over ${HOSTILE} nightly`, edge_label_override: 'nightly',
-  label: '', src_multiplicity: '', tgt_multiplicity: '', src_role: '', tgt_role: '',
+  label: '', src_multiplicity: '', tgt_multiplicity: '', src_role: '', tgt_role: '', note: '',
+  src_navigable: false, tgt_navigable: false, src_qualifiers: [], tgt_qualifiers: [],
 }
 
 const ACTIONS = { select: vi.fn(), reach: vi.fn(), toggleFlow: vi.fn() }
@@ -82,6 +83,28 @@ describe('a relation selected in the portable panel', () => {
     expect([...panel.querySelectorAll('dt, dd')].map((one) => one.textContent)).toEqual([
       RELATION_WORDS.stated, 'places', RELATION_WORDS.end('Customer'), 'buyer · 1', RELATION_WORDS.end('Order'), '0..*',
     ])
+  })
+})
+
+describe('a held data-type relation in the portable panel', () => {
+  const bankAccount = { ...RELATION, conn_type: 'dt-association', source_name: 'Bank', target_name: 'Order',
+    content_text: '', edge_label_override: null }
+
+  it('shows its note as its description, its one-way navigability and its qualifiers', () => {
+    const panel = document.createElement('aside')
+    renderPanel(panel, { ...STATE, relation: { ...bankAccount, note: 'Held per branch.', tgt_navigable: true,
+      src_qualifiers: [{ name: 'account number', type: 'String' }] } }, ACTIONS)
+    expect([...panel.querySelectorAll('dt, dd')].map((one) => one.textContent)).toEqual([
+      'Description', 'Held per branch.', 'Navigability', 'Navigable towards Order only',
+      'Qualifiers', 'Qualified at Bank by account number',
+    ])
+  })
+
+  it('lists nothing a default says: no note, navigable both ways, no qualifiers', () => {
+    const panel = document.createElement('aside')
+    renderPanel(panel, { ...STATE, relation: { ...bankAccount, note: '  ', src_navigable: true, tgt_navigable: true } },
+      ACTIONS)
+    expect(panel.querySelector('dl')).toBeNull()
   })
 })
 

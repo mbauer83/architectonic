@@ -64,13 +64,16 @@ def diagrams(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, dict[str, 
     (repo / "model").mkdir(parents=True)
     (repo / "diagram-catalog" / "diagrams").mkdir(parents=True)
     order, customer = "CLF@1790000000.HldRl1.order", "CLF@1790000000.HldRl2.customer"
+    bank, account = "CLF@1790000000.HldRl3.bank", "CLF@1790000000.HldRl4.account"
     classifier = {"classifier_kind": "class", "internal_consistency_criteria": [], "external_consistency_criteria": []}
     datatype = _diagram(repo, "datatype", "Purchases", diagram_entities={"classifier": [
         {"id": order, "label": "Order", **classifier}, {"id": customer, "label": "Customer", **classifier},
+        {"id": bank, "label": "Bank", **classifier}, {"id": account, "label": "Account", **classifier},
     ]}, diagram_connections=[_link(
         "dt-association", customer, order, "as1", label="places", src_multiplicity="1", tgt_multiplicity="0..*",
         src_role="buyer", tgt_role="orders",
-    )])
+    ), {**_link("dt-association", bank, account, "as2", note="Held per branch."), "tgt_navigable": True,
+        "src_qualifiers": [{"name": "account number", "type": "String"}]}])
     activity = _diagram(repo, "activity", "Fulfilment", diagram_entities={
         "swimlane": [{"id": "desk", "label": "Desk"}],
         "action": [{"id": "pick", "label": "Pick"}, {"id": "pack", "label": "Pack"}, {"id": "ship", "label": "Ship"}],
@@ -154,3 +157,21 @@ def test_the_file_carries_what_the_row_states(
         assert {name: relation[name] for name in _LINE_WORDS} == {
             name: rows[relation_id].get(name) or "" for name in _LINE_WORDS
         }
+
+
+def test_a_data_type_relation_states_its_note_its_one_way_navigability_and_its_qualifiers(
+    client: TestClient, diagrams: tuple[Path, dict[str, str]],
+) -> None:
+    diagram_id = diagrams[1]["datatype"]
+    row = _page_rows(client, diagram_id)["as2"]
+
+    assert row["note"] == "Held per branch."
+    assert (row.get("src_navigable"), row.get("tgt_navigable")) == (None, True), "stated only where it is navigable"
+    assert row["src_qualifiers"] == [{"name": "account number", "type": "String"}]
+    assert "tgt_qualifiers" not in row
+    assert "note" not in _page_rows(client, diagram_id)["as1"], "a relation with no note states none"
+
+    carried = _file_relations(client, diagram_id)[str(row["artifact_id"])]
+    assert (carried["note"], carried["src_navigable"], carried["tgt_navigable"]) == ("Held per branch.", False, True)
+    assert carried["src_qualifiers"] == [{"name": "account number", "type": "String"}]
+    assert carried["tgt_qualifiers"] == []

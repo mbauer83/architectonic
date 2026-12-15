@@ -45,9 +45,10 @@ test.beforeAll(async ({ request }) => {
   const classifier = { classifier_kind: 'class', internal_consistency_criteria: [], external_consistency_criteria: [] }
   ids.datatype = await diagram(request, { diagram_type: 'datatype', name: `Purchases ${RUN}`, diagram_entities: {
     classifier: [{ id: order, label: 'Order', ...classifier }, { id: customer, label: 'Customer', ...classifier }],
-    _connections: [link('dt-association', customer, order, {
+    _connections: [{ ...link('dt-association', customer, order, {
       label: 'places', src_role: 'buyer', src_multiplicity: '1', tgt_role: 'orders', tgt_multiplicity: '0..*',
-    })],
+      note: 'Kept per order.',
+    }), tgt_navigable: true }],
   } })
   ids.activity = await diagram(request, { diagram_type: 'activity', name: `Fulfilment ${RUN}`, diagram_entities: {
     swimlane: [{ id: 'desk', label: 'Desk' }],
@@ -121,10 +122,13 @@ const pagePanel = (page: Page): Locator => page.locator('.ent-det', { has: page.
 /** What a panel lists of the line, heading and words in turn. */
 const factsOf = (facts: Locator): Promise<string[]> => facts.locator('dt, dd').allTextContents()
 
-test('a data-type association is selected on the page and in the file, with its label and both ends', async (
+test('a data-type association is selected on the page and in the file, with what its line states', async (
   { page }, testInfo,
 ) => {
-  const stated = ['Label', 'places', 'At Customer', 'buyer · 1', 'At Order', 'orders · 0..*']
+  const stated = [
+    'Description', 'Kept per order.', 'Label', 'places', 'At Customer', 'buyer · 1', 'At Order', 'orders · 0..*',
+    'Navigability', 'Navigable towards Order only',
+  ]
   await onPage(page, ids.datatype)
   await pressMiddleOf(page, page.locator('.svg-wrap g.link path').first())
   await expect(pagePanel(page).locator('.det-name')).toHaveText('dt-association')

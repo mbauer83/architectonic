@@ -5,7 +5,7 @@ import { DiagramLayoutSchema } from './diagramLayout'
 import { HandDrawnSchema } from './handDrawn'
 import { DiagramPurposeSchema, PurposeEntrySchema } from './purposeLines'
 import { ViewpointApplicationSchema } from './viewpoints'
-import { EntityContextConnectionSchema, RelationshipStandingSchema } from './connections'
+import { EntityContextConnectionSchema, RelationshipStandingSchema, dataTypeLineFields } from './connections'
 import { EntityDisplayInfoSchema } from './entities'
 import { pageFields } from './page'
 
@@ -170,7 +170,7 @@ export type DiagramContextEntity = typeof DiagramContextEntitySchema.Type
  * relation is filed under (the connection's id, or a held connection's id within the diagram) and is
  * passed back unread. `edge_label_override` is the label the author set for that edge — it belongs
  * to the diagram, not to the connection, since the same connection drawn twice can carry two labels. A connection
- * the diagram holds states more on its line: `label`, and the role at each end beside the multiplicities. */
+ * the diagram holds states more on its line: `label`, the role at each end, and `dataTypeLineFields`. */
 export const DiagramContextConnectionSchema = Schema.Struct({
   artifact_id: Schema.String,
   source: Schema.String,
@@ -189,6 +189,7 @@ export const DiagramContextConnectionSchema = Schema.Struct({
   label: Schema.optional(Schema.String),
   src_role: Schema.optional(Schema.String),
   tgt_role: Schema.optional(Schema.String),
+  ...dataTypeLineFields,
   src_multiplicity: Schema.optional(Schema.String),
   tgt_multiplicity: Schema.optional(Schema.String),
   specializations: Schema.Array(Schema.String),
