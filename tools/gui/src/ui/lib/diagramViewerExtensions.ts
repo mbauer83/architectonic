@@ -63,6 +63,12 @@ export interface DiagramElementMap {
    */
   walked?: Map<string, Element[]>
   /**
+   * The group a press selects each relation by, where its type draws its relations as loose strokes the map
+   * gathered into one (an activity's flows, `gatherFlowLines`); keyed as `edges`, which keeps the strokes
+   * themselves for a reading to fade and light. A type whose relations are drawn as groups has none.
+   */
+  lines?: Map<string, SVGGElement>
+  /**
    * What the picture draws that is no relation's — an activity's line from its start, into a stop it implies.
    * Nothing selects it and no reading reaches it; a reading fades it with everything else it does not reach.
    */
@@ -121,6 +127,12 @@ export const registerElementMap = (diagramType: string, map: MapElements): void 
 /** The lines of every relation a reading of *map*'s picture can walk: the stated connections' and the walked. */
 export const readingLinesOf = (map: Pick<DiagramElementMap, 'edges' | 'walked'>): Map<string, Element[]> =>
   (map.walked?.size ? new Map([...map.edges, ...map.walked]) : map.edges)
+
+/** What a press selects each relation by: its groups in *map*, or the group its loose strokes were gathered in. */
+export const selectionLinesOf = (map: Pick<DiagramElementMap, 'edges' | 'lines'>): Map<string, Element[]> =>
+  (map.lines?.size
+    ? new Map([...map.edges, ...[...map.lines].map(([id, group]): [string, Element[]] => [id, [group]])])
+    : map.edges)
 
 /** The element map of a picture of *diagramType*: its type's own where it declares one, else the default. */
 export const resolveElementMap = (

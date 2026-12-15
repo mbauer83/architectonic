@@ -59,8 +59,10 @@ describe('reading a written portable file', () => {
     // A data-type association is a group of its own, and carries what the page's row for it says.
     expect(linesOf('datatype').map((relation) => [relation.conn_type, relation.source_name, relation.target_name]))
       .toEqual([['dt-generalization', 'RushOrder', 'Order']])
-    // An activity's flows are loose strokes, and a message is an element: neither is a line to select.
-    expect(linesOf('activity')).toEqual([])
+    // An activity's flows are loose strokes, gathered into a line each; a message is an element, not a line.
+    const flows = linesOf('activity')
+    expect(flows.length).toBeGreaterThan(0)
+    expect(flows.every((relation) => relation.conn_type.startsWith('step-') && relation.source_name !== '')).toBe(true)
     expect(linesOf('sequence')).toEqual([])
   })
 

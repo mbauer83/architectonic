@@ -5,8 +5,8 @@ import { test, expect } from './coverage-fixture'
 /**
  * A relation selected in a portable file reads as it does on the diagram page: a press on its line or its label
  * selects it, and the panel shows its type, both ends by name, its description and its diagram label, as text.
- * Where the page selects no line — an activity's flows are loose strokes, and a sequence message is an element —
- * the file selects none either, and its reading goes on as before.
+ * An activity's flows, drawn as loose strokes, are selected by the line each is gathered into; a sequence message is
+ * an element, as on the page.
  *
  * Over diagrams of its own, made here and removed after, exported through the diagram page's download menu.
  *
@@ -152,17 +152,27 @@ test('a sequence message in the file is the element the page selects', async ({ 
   await file.screenshot({ path: testInfo.outputPath('portable-relation-sequence.png') })
 })
 
-test('an activity flow selects nothing in the file, as on the page', async ({ page }, testInfo) => {
+test('an activity flow and a decision\'s arm are selected in the file, as on the page', async ({ page }, testInfo) => {
   const file = await opened(page, ids.activity, testInfo.outputPath('activity.html'))
   const pick = file.locator('[data-reading-stop][aria-label^="Pick, "]')
+  const read = file.getByTestId('reader-relation')
 
   await pick.click({ force: true })
   await expect(file.getByTestId('reader-drawn')).toContainText('In stock?')
-  const flow = file.locator('#pr-picture line[style*="stroke-width:1"]').first()
-  await pressMiddleOf(file, flow)
-  await expect(file.getByTestId('reader-relation')).toHaveCount(0)
-  await expect(file.locator('#pr-picture [data-conn-id]')).toHaveCount(0)
+  // A decision's arm is drawn with its condition beside it: a press on the condition selects the arm.
+  await file.locator('#pr-picture g[data-flow-line] text', { hasText: 'yes' }).first().click({ force: true })
+  await expect(read.locator('h2')).toHaveText('step-then')
+  await expect(read).toContainText('In stock? → Pack')
+  await expect(read.locator('dd').first()).toHaveText('yes')
+  await expect(file.locator('#pr-picture .svg-conn-selected')).toHaveCount(1)
   await file.screenshot({ path: testInfo.outputPath('portable-relation-activity.png') })
+
+  // A flow is selected by its stroke, and the reading by flow goes on as before once a step is selected again.
+  await file.keyboard.press('Escape')
+  const flow = file.locator('#pr-picture [data-conn-id] line[style*="stroke-width:1"]').first()
+  await pressMiddleOf(file, flow)
+  await expect(read.locator('h2')).toHaveText(/^step-/)
   await pick.click({ force: true })
+  await expect(read).toHaveCount(0)
   await expect(file.getByTestId('reader-drawn')).toContainText('In stock?')
 })

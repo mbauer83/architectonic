@@ -5,6 +5,7 @@ import type { PictureBox, PicturePlace } from '../../../domain/canvasPicture'
 import { buildAliasToId } from '../../lib/diagramAliases'
 import { shapeBoxOf } from '../../lib/svgShapeBox'
 import { drawnActivityFlows } from './activityDrawnFlows'
+import { gatherFlowLines } from './activityFlowLines'
 import { barsIn, readActivityPicture } from './activityPicture'
 
 /** A step's attached note as stored in the diagram-entities payload. */
@@ -204,7 +205,7 @@ const mapUnlabelled = (svg: Element, places: readonly PicturePlace[], nodes: Map
 }
 
 function mapActivityFlows(svg: SVGSVGElement, context: DiagramMapContext,
-  nodes: Map<string, Element[]>): Pick<DiagramElementMap, 'edges' | 'walked' | 'ink'> {
+  nodes: Map<string, Element[]>): Pick<DiagramElementMap, 'edges' | 'walked' | 'ink' | 'lines'> {
   const edges = new Map<string, Element[]>()
   const walked = new Map<string, Element[]>()
   if (!context.connections.length) return { edges }
@@ -281,7 +282,7 @@ function mapActivityFlows(svg: SVGSVGElement, context: DiagramMapContext,
   const ink = [...segments.map((segment) => segment.element), ...heads.map((head) => head.element),
     ...junctions.map((junction) => junction.element), ...terminals]
     .filter((element) => !matched.has(element))
-  return { edges, walked, ink }
+  return { edges, walked, ink, lines: gatherFlowLines(svg, edges) }
 }
 
 /** How far from its line PlantUML sets an arm's label: beside it, a few units off. */

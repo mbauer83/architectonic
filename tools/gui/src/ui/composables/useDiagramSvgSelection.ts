@@ -9,7 +9,9 @@ import type { RepoError } from '../../ports/ModelRepository'
 import type { NotFoundError } from '../../domain'
 import type { MarkdownError } from '../../application/MarkdownService'
 import type { DrilldownTarget } from '../views/DiagramDetailView.helpers'
-import { lookupViewerExtension, neutralizeSentinelLink, readingLinesOf, resolveElementMap } from '../lib/diagramViewerExtensions'
+import {
+  lookupViewerExtension, neutralizeSentinelLink, readingLinesOf, resolveElementMap, selectionLinesOf,
+} from '../lib/diagramViewerExtensions'
 import { listenToLines, selectableLines } from '../lib/connectionLines'
 import { clearOnBackgroundClick } from '../lib/diagramBackgroundClick'
 
@@ -240,7 +242,7 @@ export function useDiagramSvgSelection(options: {
     // composable only consumes the resulting maps, never the diagram type's SVG conventions
     // directly.
     const rawDiagramEntities = detail.value?.diagram_entities
-    const { nodes, edges, walked, ink } = resolveElementMap(detail.value?.diagram_type, svgEl, {
+    const { nodes, edges, walked, ink, lines } = resolveElementMap(detail.value?.diagram_type, svgEl, {
       entities: diagramEntities.value,
       connections: diagramConnections.value,
       diagramEntities: typeof rawDiagramEntities === 'object' && rawDiagramEntities !== null
@@ -311,7 +313,8 @@ export function useDiagramSvgSelection(options: {
 
     // A line is one relation's, the first that claims it — in this mapping: the picture may be one mapped
     // before, whose lines carry the id an earlier mapping gave them and are no longer listened to.
-    listenToLines(selectableLines(edges, diagramConnections.value), selectConnection, signal)
+    const pressable = selectableLines(selectionLinesOf({ edges, lines }), diagramConnections.value)
+    listenToLines(pressable, selectConnection, signal)
     svgEdgeElems.value = edges
     svgWalked.value = walked ?? new Map()
     svgInk.value = ink ?? []

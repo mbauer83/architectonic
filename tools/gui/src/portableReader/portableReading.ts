@@ -9,7 +9,9 @@
  * markup (`readerPanel` writes text).
  */
 import type { ReadingOffer } from '../domain/schemas/diagram-types'
-import { type DiagramMapContext, readingLinesOf, resolveElementMap } from '../ui/lib/diagramViewerExtensions'
+import {
+  type DiagramMapContext, readingLinesOf, resolveElementMap, selectionLinesOf,
+} from '../ui/lib/diagramViewerExtensions'
 import { type PictureReading, type PictureReadingSource, pictureReadingOf } from '../ui/lib/pictureReadings'
 import { selectableLines } from '../ui/lib/connectionLines'
 import { declaredPortableRelations } from './portableRelations'
@@ -152,6 +154,6 @@ export const readPortablePicture = (svg: SVGSVGElement, reading: PortableReading
   return {
     nodes: found.nodes, edges: readingLinesOf(found), ink: found.ink ?? [], relations, ends: read.ends,
     // What a press selects a relation by, as on the diagram page: the relations' own drawn lines.
-    lines: selectableLines(found.edges, reading.relations),
+    lines: selectableLines(selectionLinesOf(found), reading.relations),
   }
 }
