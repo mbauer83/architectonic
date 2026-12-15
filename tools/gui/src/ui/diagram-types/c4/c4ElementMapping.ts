@@ -56,7 +56,7 @@ const drawnItems = (diagramEntities: Record<string, unknown> | undefined): Drawn
  * a standalone view's — its own record, which the context lists under its local id as `display_alias`.
  */
 export const c4AliasesFrom = (
-  diagramEntities: Record<string, unknown> | undefined, entities: DiagramMapContext['entities'] = [],
+  diagramEntities: Record<string, unknown> | undefined, entities: DiagramMapContext['entities'],
 ): Map<string, string> => {
   const own = new Map(entities.map((entity) => [`${entity.artifact_type}/${entity.display_alias}`, entity.artifact_id]))
   return new Map(drawnItems(diagramEntities).flatMap(({ itemType, localId, entityId, drawn }): [string, string][] => {
