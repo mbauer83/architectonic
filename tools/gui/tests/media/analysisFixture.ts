@@ -91,7 +91,7 @@ export async function promotionPipelineAnalysis(fixture: AnalysisFixture, { queu
     ])
     promotionQueue = await createdId(fixture, naive, 'Promotion Queue')
     await fixture.record(naive, [
-      { op: 'add_connection', source_entity: promotionQueue, connection_type: 'archimate-serving', target_entity: PROMOTION_SERVICE },
+      { op: 'add_connection', source_entity: promotionQueue, connection_type: 'archimate-association', target_entity: PROMOTION_SERVICE },
     ])
   }
 
