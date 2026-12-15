@@ -12,6 +12,7 @@
  */
 import { onBeforeUnmount, ref, type Ref } from 'vue'
 import { type Side, sideInBand } from '../../domain/layout/edgeBand'
+import { isAutomaticBox } from '../../domain/layout/canvasBoxes'
 import type { Extent } from '../../domain/layout/geometry'
 import { LINE_BAND, NEAR_AN_END, lineEndNear, lineNear } from '../../domain/layout/canvasRouteEdits'
 import { pointOnPicture } from '../components/canvas/pointerOnPicture'
@@ -19,6 +20,25 @@ import type { DiagramEditing } from './useDiagramEditing'
 
 export const elementAt = (event: Event) =>
   event.target instanceof Element ? event.target.closest<SVGGElement>('[data-alias]') : null
+
+/**
+ * The shape a relation drawn from *source* would end on, given what lies under the pointer, topmost first: the
+ * first shape on *host* other than the source and the boxes the renderer computes (*automatic*, by alias). Those are
+ * helps for reading the picture, never an end: the pointer passes through them to what they hold, and over the rest
+ * of one finds nothing. An element drawn inside a box is painted over it, so it is the end where the pointer is on it.
+ */
+export const connectionEnd = (
+  hits: readonly Element[], source: string, automatic: ReadonlySet<string>, host: Element | null,
+): SVGElement | null => {
+  for (const hit of hits) {
+    const shape = hit.closest<SVGElement>('[data-alias]')
+    const alias = shape?.dataset.alias
+    if (shape && alias !== undefined && alias !== source && !automatic.has(alias) && host?.contains(shape)) {
+      return shape
+    }
+  }
+  return null
+}
 
 /** What a press at a point would do. */
 type Pressed =
@@ -138,10 +158,11 @@ export function useContentGestures(
       }
     }
   }
-  /** The element a relation drawn from *source* would join at the pointer: the shape under it, other than *source*. */
+  /** The element a relation drawn from *source* would join at the pointer (`connectionEnd`). */
   const elementUnder = (e: PointerEvent, source: string): SVGElement | null => {
-    const found = document.elementFromPoint(e.clientX, e.clientY)?.closest<SVGElement>('[data-alias]') ?? null
-    return found && found.dataset.alias !== source && host.value?.contains(found) ? found : null
+    const automatic = new Set((editing.session.geometry.value?.boxes ?? []).filter(isAutomaticBox)
+      .map((box) => box.alias))
+    return connectionEnd(document.elementsFromPoint(e.clientX, e.clientY), source, automatic, host.value)
   }
   /** The boxes *alias* is drawn in, innermost first: each grows round it as it is dragged. */
   const holdersOf = (alias: string): ReadonlySet<string> => {

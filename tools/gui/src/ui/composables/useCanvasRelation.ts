@@ -115,7 +115,8 @@ export function useCanvasRelation(
     if (!now) return null
     const target = now.target
     const verdict = target ? verdictOf(now.source, target.alias) : null
-    const named = (alias: string) => member(alias)?.name ?? alias
+    // Named as the session names a drawn shape — an element by its name, a box by its label — never by its alias.
+    const named = editing.nameOf
     const words = !target || verdict === null ? null
       : verdict === 'joins' ? `Connect to ${named(target.alias)}`
         : verdict === 'refuses' ? `No relationship from ${named(now.source)} to ${named(target.alias)}` : '…'

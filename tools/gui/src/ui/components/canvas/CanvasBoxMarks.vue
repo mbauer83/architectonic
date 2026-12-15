@@ -8,6 +8,7 @@
  */
 import { computed } from 'vue'
 import type { GeometryBox } from '../../../domain/schemas/diagramLayoutGeometry'
+import { isAutomaticBox } from '../../../domain/layout/canvasBoxes'
 import type { ArrangementSession } from '../../composables/useArrangementSession'
 
 const props = defineProps<{ session: ArrangementSession }>()
@@ -18,7 +19,7 @@ const SIZE = 9
 
 const wordOf = (box: GeometryBox): string | null => {
   if (box.holds_nothing) return 'empty — not saved'
-  if (box.kind === 'domain' || box.kind === 'type') return 'automatic'
+  if (isAutomaticBox(box)) return 'automatic'
   return box.kind === 'authored-grouping' ? 'own' : null
 }
 

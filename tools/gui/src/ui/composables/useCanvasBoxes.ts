@@ -12,7 +12,8 @@
  */
 import type { AuthoredGrouping } from '../../domain/authoredGrouping'
 import {
-  type Trail, boxIds, labelTrail, renamedBox, trailOf, trailOfLabels, withNewBox, withTypeBox, withoutBox,
+  type Trail, boxIds, isAutomaticBox, labelTrail, renamedBox, trailOf, trailOfLabels, withNewBox, withTypeBox,
+  withoutBox,
 } from '../../domain/layout/canvasBoxes'
 import { childrenOf } from '../../domain/layout/canvasArrangement'
 import type { DiagramEditing } from './useDiagramEditing'
@@ -34,7 +35,7 @@ export function useCanvasBoxes(editing: DiagramEditing) {
     const picture = editing.session.geometry.value
     const box = picture?.boxes.find((one) => one.alias === alias)
     if (!picture || !box) return false
-    if (box.kind === 'domain' || box.kind === 'type') {
+    if (isAutomaticBox(box)) {
       const off = switchOff(box.kind)
       const labels = labelTrail(picture, alias)
       if (!off || !await editing.restate((now) => ({ ...now, options: { ...now.options, [off[0]]: off[1] } }))) {

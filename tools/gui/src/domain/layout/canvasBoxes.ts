@@ -19,6 +19,10 @@ type Box = LayoutGeometry['boxes'][number]
 /** The kinds of box a grouping draws: computed layer and type boxes, and those a diagram states. */
 const GROUPING_KINDS: ReadonlySet<Box['kind']> = new Set(['domain', 'type', 'authored-grouping'])
 
+/** Whether *box* is one the renderer computes by rule — a domain's, a type's — rather than one the diagram states or
+ * an element drawn with its parts inside: a help for reading the picture, never a model element. */
+export const isAutomaticBox = (box: Pick<Box, 'kind'>): boolean => box.kind === 'domain' || box.kind === 'type'
+
 /** Whether *box* is one of the diagram's boxes, rather than an element drawn with its parts inside. */
 export const isGroupingBox = (box: Box): boolean => GROUPING_KINDS.has(box.kind)
 

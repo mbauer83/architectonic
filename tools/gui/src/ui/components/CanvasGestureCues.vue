@@ -111,6 +111,8 @@ const bar = computed(() => {
   padding: 1px 6px; border: 1px solid var(--paper-accent); border-radius: 3px; background: var(--paper);
   color: var(--paper-accent); font: 600 11px system-ui, sans-serif; white-space: nowrap;
 }
-.cue-drop.cue-refuses { border-color: var(--paper-error); background: var(--paper-error-soft); }
+/* A shape that refuses the relation is outlined and tinted, never filled: what it holds stays in sight and may be
+   the end the reader means. */
+.cue-drop.cue-refuses { border-color: var(--paper-error); background: var(--paper-error-tint); }
 .cue-words.cue-refuses { border-color: var(--paper-error); color: var(--paper-error-text); }
 </style>
