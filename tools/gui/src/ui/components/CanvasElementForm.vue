@@ -33,19 +33,23 @@ const nameField = ref<HTMLInputElement | null>(null)
 const projects = ref<readonly { slug: string; name: string }[]>([])
 const more = ref(false)
 /**
- * A create names its project, and the write that records it refuses one that names none; the project is read
- * as the form opens, so there is nothing to create until that read has answered.
+ * A create names its project, and the write that records it refuses one that names none. The projects are read
+ * as the form opens; a Create pressed before that read has answered waits for it and then goes ahead, so the
+ * press is neither lost nor sent without a project.
  */
-const ready = computed(() => Boolean(name.value.trim() && group.value))
-onMounted(async () => {
+const ready = computed(() => Boolean(name.value.trim()))
+let projectsRead: Promise<void> = Promise.resolve()
+onMounted(() => {
   if (type.value) void nextTick(() => nameField.value?.focus())
-  try {
-    const list = await Effect.runPromise(svc.listGroups('model-project'))
-    projects.value = projectsByUse(list, props.context.entities.map((entity) => entity.group))
-    group.value = projects.value[0]?.slug ?? NO_COLLECTION
-  } catch (e) {
-    error.value = String(e)
-  }
+  projectsRead = (async () => {
+    try {
+      const list = await Effect.runPromise(svc.listGroups('model-project'))
+      projects.value = projectsByUse(list, props.context.entities.map((entity) => entity.group))
+      group.value = projects.value[0]?.slug ?? NO_COLLECTION
+    } catch (e) {
+      error.value = String(e)
+    }
+  })()
 })
 /** A type chosen in the picker: the reduced form opens on it, named with what was typed there. */
 const chosen = async (picked: string, typed: string) => {
@@ -74,6 +78,8 @@ watch([type, specialization], async ([selected, spec]) => {
 })
 const submit = async () => {
   if (!ready.value) return
+  await projectsRead
+  if (!group.value) return
   try {
     const id = await Effect.runPromise(
       svc.allocateDiagramEntityId({

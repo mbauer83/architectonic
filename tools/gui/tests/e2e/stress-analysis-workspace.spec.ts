@@ -195,7 +195,8 @@ const createOnEmptyPaper = async (page: Page, request: APIRequestContext) => {
   await picker.fill('Evaluation Goal')
   await page.locator('.picker__opt[data-type="goal"]').click()
   await page.getByRole('button', { name: /^Create/ }).click()
-  await expect(canvas.locator('g.lab-element', { hasText: 'Evaluation Goal' })).toBeAttached()
+  // `[data-alias]`: the drawn element, not its copy in the overview, which shows the same name.
+  await expect(canvas.locator('g.lab-element[data-alias]', { hasText: 'Evaluation Goal' })).toBeAttached()
   await expect.poll(() => operationsOf(request, body.naive_candidate.record.id)).toHaveLength(1)
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/naive-empty-paper-created.png` })
 }

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 //
 // A new element on the canvas is filed into a project, and the write that records it refuses one that names
-// none. The project is read when the form opens, so the form offers no Create until that read has answered:
-// clicked sooner, the create named no project and was refused while the canvas drew the element anyway.
+// none. The project is read when the form opens; a Create pressed before that read answers waits for it and then
+// goes ahead. Clicked sooner, the create once named no project and was refused while the canvas drew the element
+// anyway; refusing the press outright instead dropped it without a word.
 
 import { afterEach, describe, expect, it } from 'vitest'
 import { createApp, h, nextTick, type App } from 'vue'
@@ -62,14 +63,22 @@ const create = () => host.querySelector<HTMLButtonElement>('button[type="submit"
 afterEach(() => { app?.unmount(); app = null; host.remove() })
 
 describe('a new element on the canvas names its project', () => {
-  it('offers no Create while the projects are still being read, and none is applied', async () => {
+  it('a Create pressed while the projects are still being read waits for them, then creates into one', async () => {
     const form = opened()
     await named('Evaluation Goal')
 
-    expect(create().disabled).toBe(true)
     host.querySelector('form')!.dispatchEvent(new Event('submit'))
     await flush()
     expect(form.applied).toEqual([])
+
+    form.answer({ 'model-projects': [project('assurance'), project('platform')] })
+    await flush()
+    expect(form.applied).toEqual([expect.objectContaining({ op: 'model.element.create', group: 'assurance' })])
+  })
+
+  it('offers no Create before a name is given', () => {
+    opened()
+    expect(create().disabled).toBe(true)
   })
 
   it('creates into the project the read preselects once it has answered', async () => {
