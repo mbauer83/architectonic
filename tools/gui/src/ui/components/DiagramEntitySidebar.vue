@@ -17,6 +17,7 @@ import type { WitnessChainDisplay } from '../composables/useWitnessChain'
 import { domainStyle, getDomainColor } from '../lib/domains'
 import { toGlyphKey } from '../lib/glyphKey'
 import { RELATION_WORDS } from '../lib/readingWords'
+import { connectionTypeLabel } from '../../domain/connectionTypeLabel'
 import RelationLineFacts from './RelationLineFacts.vue'
 import { isDiagramOnly } from '../views/DiagramDetailView.helpers'
 import { contentHtmlWithoutTitleHeading } from './entityContentHtml'
@@ -173,7 +174,7 @@ const selectedIsDiagramOnly = computed(() => {
       class="ent-det"
     >
       <div class="det-hdr">
-        <span class="det-name">{{ selectedConnection.conn_type }}</span>
+        <span class="det-name">{{ connectionTypeLabel(selectedConnection.conn_type) }}</span>
         <button
           class="det-close"
           @click="emit('clear-connection')"

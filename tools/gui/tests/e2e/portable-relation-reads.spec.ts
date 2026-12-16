@@ -115,7 +115,7 @@ test('a relation selected in the file shows its type, ends, description and labe
   const read = file.getByTestId('reader-relation')
 
   await pressMiddleOf(file, file.locator('#pr-picture g.link path').first())
-  await expect(read.locator('h2')).toHaveText('archimate-serving')
+  await expect(read.locator('h2')).toHaveText('serving')
   await expect(read).toContainText(`Intake ${RUN} → Ledger ${RUN}`)
   await expect(read).toContainText(DESCRIBED)
   await expect(read.locator('b')).toHaveCount(0)
@@ -127,7 +127,7 @@ test('a relation selected in the file shows its type, ends, description and labe
   await file.keyboard.press('Escape')
   await expect(read).toHaveCount(0)
   await file.locator('#pr-picture g.link text').first().click({ force: true })
-  await expect(read.locator('h2')).toHaveText('archimate-serving')
+  await expect(read.locator('h2')).toHaveText('serving')
   await file.keyboard.press('Escape')
   await file.locator('[data-reading-stop][aria-label^="Intake "]').focus()
   await file.keyboard.press('r')

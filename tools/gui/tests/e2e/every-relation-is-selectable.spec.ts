@@ -131,7 +131,7 @@ test('a data-type association is selected on the page and in the file, with what
   ]
   await onPage(page, ids.datatype)
   await pressMiddleOf(page, page.locator('.svg-wrap g.link path').first())
-  await expect(pagePanel(page).locator('.det-name')).toHaveText('dt-association')
+  await expect(pagePanel(page).locator('.det-name')).toHaveText('association')
   await expect(pagePanel(page).locator('.conn-flow')).toHaveText('Customer → Order')
   expect(await factsOf(page.getByTestId('relation-line-facts'))).toEqual(stated)
   await page.screenshot({ path: testInfo.outputPath('page-datatype.png') })
@@ -139,7 +139,7 @@ test('a data-type association is selected on the page and in the file, with what
   const file = await opened(page, ids.datatype, testInfo.outputPath('datatype.html'))
   await pressMiddleOf(file, file.locator('#pr-picture g.link path').first())
   const read = file.getByTestId('reader-relation')
-  await expect(read.locator('h2')).toHaveText('dt-association')
+  await expect(read.locator('h2')).toHaveText('association')
   expect(await factsOf(read)).toEqual(stated)
   await file.screenshot({ path: testInfo.outputPath('file-datatype.png') })
 })
@@ -203,4 +203,19 @@ test('the page\'s keyboard reaches a relation from its element with R, and Enter
   await page.keyboard.press('Escape')
   await expect(pagePanel(page)).toHaveCount(0)
   await expect(page.locator('.svg-wrap .svg-conn-selected')).toHaveCount(0)
+})
+
+test('a data-type relation reached with R is announced by its words, on the page and in the file', async (
+  { page }, testInfo,
+) => {
+  await onPage(page, ids.datatype)
+  await page.locator('.svg-wrap [data-reading-stop][aria-label^="Customer, "]').focus()
+  await page.keyboard.press('r')
+  await expect(page.locator('.svg-wrap [data-reading-relation]:focus'))
+    .toHaveAttribute('aria-label', 'association, Order, 1 of 1')
+
+  const file = await opened(page, ids.datatype, testInfo.outputPath('datatype-keyboard.html'))
+  await file.locator('[data-reading-stop][aria-label^="Customer, "]').focus()
+  await file.keyboard.press('r')
+  await expect(file.locator('[data-reading-relation]:focus')).toHaveAttribute('aria-label', 'association, Order, 1 of 1')
 })

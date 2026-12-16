@@ -5,6 +5,7 @@
  * is drawn with default multiplicities, which the author edits on its ends.
  */
 import type { Chooser, ChooserOption } from '../../../domain/canvasMenu'
+import { connectionTypeLabel } from '../../../domain/connectionTypeLabel'
 import { connectRefusal } from '../../../domain/connectOffers'
 import type { AddEntry } from '../../../domain/partCommands'
 import type { StructureNode } from '../../../domain/structureOffers'
@@ -13,15 +14,15 @@ import { CLASSIFIER, RELATIONS, classifiersOf, nameOf } from './datatypeContent'
 
 type Relation = typeof RELATIONS[number]
 
-interface Reading { readonly says: string; readonly kind: string; readonly way: string | null; readonly key: string }
+interface Reading { readonly says: string; readonly way: string | null; readonly key: string }
 
 const READINGS: Readonly<Record<Relation, Reading>> = {
-  'dt-association': { says: 'is associated with', kind: 'association', way: null, key: 'A' },
-  'dt-aggregation': { says: 'aggregates', kind: 'aggregation', way: 'whole → part', key: 'G' },
-  'dt-composition': { says: 'is composed of', kind: 'composition', way: 'whole → part', key: 'O' },
-  'dt-generalization': { says: 'specializes', kind: 'generalization', way: 'child → parent', key: 'S' },
-  'dt-realization': { says: 'realizes', kind: 'realization', way: 'implementation → interface', key: 'R' },
-  'dt-dependency': { says: 'depends on', kind: 'dependency', way: 'user → used', key: 'D' },
+  'dt-association': { says: 'is associated with', way: null, key: 'A' },
+  'dt-aggregation': { says: 'aggregates', way: 'whole → part', key: 'G' },
+  'dt-composition': { says: 'is composed of', way: 'whole → part', key: 'O' },
+  'dt-generalization': { says: 'specializes', way: 'child → parent', key: 'S' },
+  'dt-realization': { says: 'realizes', way: 'implementation → interface', key: 'R' },
+  'dt-dependency': { says: 'depends on', way: 'user → used', key: 'D' },
 }
 
 /** The ends a new whole–part or plain association starts with (DT-13): one whole, any number of parts. */
@@ -29,12 +30,6 @@ const DEFAULT_ENDS: Partial<Readonly<Record<Relation, Readonly<Record<string, st
   'dt-association': { src_multiplicity: '1', tgt_multiplicity: '0..*' },
   'dt-aggregation': { src_multiplicity: '1', tgt_multiplicity: '0..*' },
   'dt-composition': { src_multiplicity: '1', tgt_multiplicity: '0..*' },
-}
-
-/** The words a relation is called by on this canvas ("composition"). */
-export const relationWord = (connection: string): string => {
-  const known = RELATIONS.find((one) => one === connection)
-  return known ? READINGS[known].kind : connection.replace(/^dt-/, '').replace(/-/g, ' ')
 }
 
 const declared = (session: CanvasSession): readonly Relation[] =>
@@ -46,8 +41,8 @@ export const relationChooser = (session: CanvasSession, source: StructureNode, t
   options: declared(session).map((connection): ChooserOption => {
     const reading = READINGS[connection]
     return {
-      label: `${nameOf(source)} ${reading.says} ${nameOf(target)} · ${reading.kind}${reading.way ? ` · ${reading.way}`
-        : ''}`,
+      label: `${nameOf(source)} ${reading.says} ${nameOf(target)} · ${connectionTypeLabel(connection)}`
+        + (reading.way ? ` · ${reading.way}` : ''),
       key: reading.key, advice: null, preselected: false,
       refused: connectRefusal(session.content, session.structure, connection, source, target, nameOf),
       commands: [{ op: 'diagram.part.connect', link: session.mint(connection), connection, source: source.id,

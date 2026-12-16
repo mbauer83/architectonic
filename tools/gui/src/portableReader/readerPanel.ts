@@ -9,6 +9,7 @@
  * Every piece of stored text is written as text. Nothing here, or anywhere in this reader, writes markup:
  * the file was made elsewhere and is opened from disk, where no sanitiser sees it.
  */
+import { connectionTypeLabel } from '../domain/connectionTypeLabel'
 import { REACH_STEPS, type Reach } from '../domain/diagramReading'
 import { zoomInKeyName, type KeyScheme } from '../ui/lib/keyboardScheme'
 import { BUTTON_STEP } from '../ui/lib/pictureWindow'
@@ -112,7 +113,7 @@ const relationRead = (relation: PortableRelation): HTMLElement => {
   const facts = [...lineFacts(relation),
     ...(relation.edge_label_override ? [[RELATION_WORDS.label, relation.edge_label_override] as const] : [])]
   const read = el('article', 'pr-element pr-relation',
-    el('h2', '', relation.conn_type),
+    el('h2', '', connectionTypeLabel(relation.conn_type)),
     el('p', 'pr-ends', RELATION_WORDS.ends(relation.source_name, relation.target_name)),
     ...(relation.content_text.trim() ? [el('p', 'pr-summary', relation.content_text)] : []),
     ...(facts.length > 0

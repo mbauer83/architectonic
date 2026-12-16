@@ -19,7 +19,7 @@ import { ENDED } from './datatypeEnds'
 import { rowOf } from './datatypeRows'
 import { kindChange } from './datatypeKindChange'
 import { nameClash } from './workspaceClassifiers'
-import { relationWord } from './datatypeRelations'
+import { connectionTypeLabel } from '../../../domain/connectionTypeLabel'
 
 const textOf = (fields: Readonly<Record<string, unknown>>, key: string): string =>
   (typeof fields[key] === 'string' ? String(fields[key]) : '')
@@ -80,9 +80,9 @@ const endFields = (link: StructureLink, side: 'src' | 'tgt', end: string): reado
 
 const relationSheet = (session: CanvasSession, link: StructureLink): PropertiesSheet => ({
   heading: `${named(session.content, link.source)} → ${named(session.content, link.target)}`,
-  kind: relationWord(link.connection),
+  kind: connectionTypeLabel(link.connection),
   fields: [
-    { control: 'line', key: 'relation', label: 'Relation', value: relationWord(link.connection) },
+    { control: 'line', key: 'relation', label: 'Relation', value: connectionTypeLabel(link.connection) },
     ...(link.connection === 'dt-generalization' ? [] : [text(link.id, link.fields ?? {}, 'label', 'Label')]),
     ...(ENDED.includes(link.connection) ? [
       ...endFields(link, 'src', named(session.content, link.source)),

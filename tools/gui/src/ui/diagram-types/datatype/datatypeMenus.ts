@@ -5,6 +5,7 @@
  * association or put in a new package; generalizations to one general may be put in a set. Relations are drawn by
  * dragging from a card, so they are not on the paper's menu.
  */
+import { connectionTypeLabel } from '../../../domain/connectionTypeLabel'
 import type { MenuFollow } from '../../../domain/canvasMenu'
 import type { AddEntry } from '../../../domain/partCommands'
 import { capitalised } from '../../../domain/words'
@@ -18,7 +19,6 @@ import { cardMenu } from './datatypeCardMenus'
 import { deletionBlocked } from './classifierUses'
 import { rowMenu } from './datatypeRows'
 import { ENDED, endEntries } from './datatypeEnds'
-import { relationWord } from './datatypeRelations'
 import { arrangingEntries } from './datatypeArranging'
 import type { PictureReading } from '../../../domain/canvasPicture'
 
@@ -66,14 +66,14 @@ const associationClass = (session: CanvasSession, of: string): AddEntry[] => {
 }
 
 const relationMenu = (session: CanvasSession, link: StructureLink): CanvasMenu => ({
-  heading: `${named(session.content, link.source)} — ${relationWord(link.connection)} → ${
+  heading: `${named(session.content, link.source)} — ${connectionTypeLabel(link.connection)} → ${
     named(session.content, link.target)}`,
   entries: [
     ...endEntries(session, link),
     ...(ENDED.includes(link.connection) ? associationClass(session, link.id) : []),
     { kind: CLASSIFIER, label: 'Delete relation', danger: true, key: 'Del',
       commands: [{ op: 'diagram.part.disconnect', link: link.id }],
-      tells: `${capitalised(relationWord(link.connection))} deleted.` },
+      tells: `${capitalised(connectionTypeLabel(link.connection))} deleted.` },
   ],
 })
 

@@ -5,6 +5,7 @@
  * retyped to another classifier — as one step (Q10). The server applies the same choice (`clear-references`,
  * `retarget-references`).
  */
+import { connectionTypeLabel } from '../../../domain/connectionTypeLabel'
 import type { ChoiceItem, ChoicePrompt, Confirmation } from '../../../domain/canvasMenu'
 import type { AddEntry } from '../../../domain/partCommands'
 import type { StructureNode } from '../../../domain/structureOffers'
@@ -14,7 +15,6 @@ import {
   CLASSIFIER, type CardRow, classifiersOf, editPart, isRecord, linksOf, named, nameOf, rowCollection,
 } from './datatypeContent'
 import { deletionBlocked } from './classifierUses'
-import { relationWord } from './datatypeRelations'
 
 const ids = (value: unknown): readonly string[] =>
   (Array.isArray(value) ? value.filter((one): one is string => typeof one === 'string') : [])
@@ -92,7 +92,7 @@ const typedChoice = (session: CanvasSession, card: StructureNode, typed: readonl
 
 const relationLines = (session: CanvasSession, card: StructureNode): readonly string[] =>
   linksOf(session.content, card.id).map((link) =>
-    `${named(session.content, link.source)} — ${relationWord(link.connection)} → ${
+    `${named(session.content, link.source)} — ${connectionTypeLabel(link.connection)} → ${
       named(session.content, link.target)}`)
 
 /** Deleting a card: refused where another diagram types by it (DT-24); else at once, after counting its relations, or

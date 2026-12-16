@@ -6,6 +6,7 @@
  * fields into literals is not offered); a change that takes nothing happens at once. Either way it is one step, so it
  * never stands refused.
  */
+import { connectionTypeLabel } from '../../../domain/connectionTypeLabel'
 import type { Confirmation } from '../../../domain/canvasMenu'
 import { connectRefusal } from '../../../domain/connectOffers'
 import type { StructureLink, StructureNode } from '../../../domain/structureOffers'
@@ -16,7 +17,6 @@ import type { CanvasSession } from '../../lib/structureCanvases'
 import {
   type ClassifierKind, KIND_NAMES, editPart, linksOf, named, nameOf, rowCollection, rowsOf,
 } from './datatypeContent'
-import { relationWord } from './datatypeRelations'
 import { counted } from '../../../domain/countedNoun'
 
 /** What changing `card` to `kind` proposes, and the question it asks first where something goes. */
@@ -38,8 +38,8 @@ const holds = (kind: ClassifierKind, was: 'attributes' | 'literals'): string => 
 
 /** "its generalization to Artifact", read from the card. */
 const relationWords = (session: CanvasSession, card: StructureNode, link: StructureLink): string =>
-  link.source === card.id ? `its ${relationWord(link.connection)} to ${named(session.content, link.target)}`
-    : `its ${relationWord(link.connection)} from ${named(session.content, link.source)}`
+  link.source === card.id ? `its ${connectionTypeLabel(link.connection)} to ${named(session.content, link.target)}`
+    : `its ${connectionTypeLabel(link.connection)} from ${named(session.content, link.source)}`
 
 /** The relations of `card` the new kind may not have, judged as the chooser judges a new one (`connectRefusal`). */
 const refusedLinks = (session: CanvasSession, card: StructureNode, changed: StructureNode): readonly StructureLink[] =>

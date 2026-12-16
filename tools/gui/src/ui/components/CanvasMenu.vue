@@ -12,6 +12,7 @@
  */
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
 import CanvasKindGlyph from './CanvasKindGlyph.vue'
+import { entityTypeLabel } from '../../domain/entityTypeLabel'
 import { type CanvasMenuItem, menuStep, permitted } from './canvasMenu'
 import { useCommandPermission } from '../composables/usePermissions'
 
@@ -74,7 +75,7 @@ const choose = (item: CanvasMenuItem) => {
           <CanvasKindGlyph
             :type="type"
             :size="14"
-          />{{ type.replace(/-/g, ' ') }}
+          />{{ entityTypeLabel(type) }}
         </span>
       </template>
     </p>

@@ -11,6 +11,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import Treemap from './Treemap.vue'
+import { entityTypeLabel } from '../../domain/entityTypeLabel'
 import {
   TREEMAP_NOTE,
   assuranceTreemapGroups,
@@ -54,7 +55,7 @@ const openNode = (nodeId: string) =>
         {{ nodeFor(leaf.key)?.name || leaf.key }}
       </div>
       <div class="tooltip-type">
-        {{ nodeFor(leaf.key)?.node_type }} · {{ leaf.meta }}
+        {{ entityTypeLabel(nodeFor(leaf.key)?.node_type ?? '') }} · {{ leaf.meta }}
       </div>
       <div class="tooltip-id">
         {{ leaf.key }}

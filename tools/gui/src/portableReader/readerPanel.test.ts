@@ -55,11 +55,11 @@ const RELATION = {
 const ACTIONS = { select: vi.fn(), reach: vi.fn(), toggleFlow: vi.fn() }
 
 describe('a relation selected in the portable panel', () => {
-  it('shows what the page\'s sidebar shows of it: type, ends, description and label, as text', () => {
+  it('shows what the page\'s sidebar shows of it: type in words, ends, description and label, as text', () => {
     const panel = document.createElement('aside')
     renderPanel(panel, { ...STATE, selected: [], relation: RELATION }, ACTIONS)
     const read = panel.querySelector('[data-testid="reader-relation"]')
-    expect(read?.querySelector('h2')?.textContent).toBe('archimate-serving')
+    expect(read?.querySelector('h2')?.textContent).toBe('serving')
     expect(read?.textContent).toContain(RELATION_WORDS.ends('Intake', HOSTILE))
     expect(read?.textContent).toContain(`Hands over ${HOSTILE} nightly`)
     expect([...read?.querySelectorAll('dt, dd') ?? []].map((one) => one.textContent))
@@ -89,6 +89,12 @@ describe('a relation selected in the portable panel', () => {
 describe('a held data-type relation in the portable panel', () => {
   const bankAccount = { ...RELATION, conn_type: 'dt-association', source_name: 'Bank', target_name: 'Order',
     content_text: '', edge_label_override: null }
+
+  it('names its type in words, not by its id', () => {
+    const panel = document.createElement('aside')
+    renderPanel(panel, { ...STATE, relation: bankAccount }, ACTIONS)
+    expect(panel.querySelector('[data-testid="reader-relation"] h2')?.textContent).toBe('association')
+  })
 
   it('shows its note as its description, its one-way navigability and its qualifiers', () => {
     const panel = document.createElement('aside')
