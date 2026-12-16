@@ -10,7 +10,7 @@ import type { PictureContext } from '../../domain'
 import type { Extent } from '../../domain/layout/geometry'
 import { SHAPE_DRAWING } from '../../domain/layout/__tests__/canvasDrawingFixtures'
 import type { LayoutGeometry } from '../../domain/schemas/diagramLayoutGeometry'
-import type { GeometryComposition } from '../../ports/diagramWriteBodies'
+import type { CanvasCommand, GeometryComposition } from '../../ports/diagramWriteBodies'
 import { useCandidateEditing } from './useCandidateEditing'
 
 const at = (left: number, top: number, right: number, bottom: number): Extent => ({ left, top, right, bottom })
@@ -120,5 +120,51 @@ describe('useCandidateEditing', () => {
     editing.session.undo()
     await settled()
     expect(server.scope()).toEqual([])
+  })
+
+  it('takes a step the candidate refuses back off the picture, with nothing to redo, and says why', async () => {
+    const server = fakeServer()
+    const svc = {
+      ...server.svc,
+      recordOperation: () => Effect.fail(new Error('a new entity states its group')),
+    } as unknown as ModelService
+    const editing = useCandidateEditing(svc, () => START, () => 'CAND@1.n', () => undefined, () => null)
+    await editing.open()
+
+    const created: CanvasCommand = {
+      op: 'model.element.create', artifact_id: 'GOL@1.new.goal', artifact_type: 'goal', name: 'Goal', group: '',
+    }
+    expect(await editing.propose(created)).toBe(false)
+
+    expect(editing.session.state.value?.commands ?? []).toEqual([])
+    expect(editing.session.history.value).toEqual([])
+    expect(editing.session.future.value).toEqual([])
+    expect(editing.error.value).toContain('a new entity states its group')
+  })
+
+  it('leaves a later step drawn when an earlier one is refused after it was taken', async () => {
+    const server = fakeServer()
+    let refuse: (reason: Error) => void = () => undefined
+    const svc = {
+      ...server.svc,
+      recordOperation: () => Effect.promise(() => new Promise<never>((_, reject) => { refuse = reject })),
+    } as unknown as ModelService
+    const editing = useCandidateEditing(svc, () => START, () => 'CAND@1.n', () => undefined, () => null)
+    await editing.open()
+    const created: CanvasCommand = {
+      op: 'model.element.create', artifact_id: 'GOL@1.new.goal', artifact_type: 'goal', name: 'Goal', group: 'p',
+    }
+    const recording = editing.propose(created)
+    await settled()
+    // Queued behind the record still in flight, as every write is.
+    const adding = editing.add('APP@1.ledger', 'Ledger', 'application-component')
+    await settled()
+    const later = editing.session.state.value
+    refuse(new Error('refused'))
+
+    expect(await recording).toBe(false)
+    await adding
+    expect(editing.session.state.value).toBe(later)
+    expect(editing.error.value).toContain('refused')
   })
 })

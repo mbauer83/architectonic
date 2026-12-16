@@ -334,6 +334,17 @@ export function useArrangementSession(drawShapes: DrawShapes) {
     show(later, true)
   }
 
+  /**
+   * The last step taken back as though it had never been taken, with nothing to redo: a step whose record
+   * was refused, which the picture must not go on showing and Redo must not offer again.
+   */
+  const withdraw = () => {
+    const earlier = history.value.at(-1)
+    if (!earlier || !state.value) return
+    history.value = history.value.slice(0, -1)
+    show(earlier, true)
+  }
+
   /** Nothing open: what a failed read leaves. */
   const close = () => {
     drawnPicture.value = null
@@ -342,7 +353,7 @@ export function useArrangementSession(drawShapes: DrawShapes) {
 
   return {
     drawnPicture, geometry, state, close, arrangement, history, future, routes, timing, placement, courses, breaches,
-    reshaped, reshapeError, open, begin, step, change, preview, commit, undo, redo, routeEverything,
+    reshaped, reshapeError, open, begin, step, change, preview, commit, undo, redo, withdraw, routeEverything,
   }
 }
 

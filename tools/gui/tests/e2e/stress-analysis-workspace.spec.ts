@@ -170,7 +170,7 @@ test('starting an analysis opens its empty naive architecture on its own canvas,
 })
 
 // The paper is only as large as the drawing; an empty naive architecture leaves almost all of the canvas outside it.
-test('a right-click on the open canvas of an empty naive architecture creates an element there', async ({ page, request }) => {
+const createOnEmptyPaper = async (page: Page, request: APIRequestContext) => {
   const started = await request.post('/api/stress-analyses', {
     data: { title: 'Stress analysis — sketch on empty paper', naive: { name: 'Naive architecture' } },
   })
@@ -198,6 +198,20 @@ test('a right-click on the open canvas of an empty naive architecture creates an
   await expect(canvas.locator('g.lab-element', { hasText: 'Evaluation Goal' })).toBeAttached()
   await expect.poll(() => operationsOf(request, body.naive_candidate.record.id)).toHaveLength(1)
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/naive-empty-paper-created.png` })
+}
+
+test('a right-click on the open canvas of an empty naive architecture creates an element there', async ({ page, request }) => {
+  await createOnEmptyPaper(page, request)
+})
+
+// A create names its project, read as the form opens. Clicked before that read answered, the create named none:
+// the candidate refused it while the canvas drew the element. Under load that happened in one run of five.
+test('an element created before the projects are read waits for them, and is recorded', async ({ page, request }) => {
+  await page.route('**/api/groups?**', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    await route.continue()
+  })
+  await createOnEmptyPaper(page, request)
 })
 
 test('a stressor is written, grouped under a new end state, ticked on the canvas and taken back', async ({ page, request }) => {

@@ -12,6 +12,9 @@
  * candidate held after it — its operations and its references — keyed by the session's own list of commands
  * and of additions, which a move carries over unchanged. When Undo or Redo returns the session to a list it has
  * held before, the candidate is written back to what it held then, through its versioned edit.
+ *
+ * **A refused record is not drawn.** The step is taken back off the picture, with nothing to redo, and the
+ * canvas says why: what the picture shows is what the candidate holds.
  */
 import { ref, watch, type Ref } from 'vue'
 import { Effect } from 'effect'
@@ -87,8 +90,14 @@ export function useCandidateEditing(
     version = answer.version
     held = { changes: answer.record.changes, scope: scopeOf(answer.record) }
   }
-  /** Run *write* in the queue, then remember the step and say it was saved; a refusal says why on the canvas. */
+  /**
+   * Run *write* in the queue, then remember the step and say it was saved. A refusal says why on the canvas
+   * and takes the step back off the picture, which never shows what the candidate does not hold: Undo's own
+   * write-back then returns the candidate to what it held before the step, should part of it have been
+   * recorded. A step taken since is left as it is, since taking this one back would take that one with it.
+   */
   const recording = async (write: () => Promise<void>): Promise<boolean> => {
+    const step = editing.session.state.value
     try {
       await queued(write)
       remember()
@@ -96,6 +105,7 @@ export function useCandidateEditing(
       onRecorded()
       return true
     } catch (failure) {
+      if (editing.session.state.value === step) editing.session.withdraw()
       editing.error.value = formatEffectError(failure)
       return false
     }

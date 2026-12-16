@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { inject, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { Effect } from 'effect'
 import { modelServiceKey } from '../keys'
 import type { PictureContext, EntityDisplayInfo } from '../../domain'
@@ -32,6 +32,11 @@ const error = ref('')
 const nameField = ref<HTMLInputElement | null>(null)
 const projects = ref<readonly { slug: string; name: string }[]>([])
 const more = ref(false)
+/**
+ * A create names its project, and the write that records it refuses one that names none; the project is read
+ * as the form opens, so there is nothing to create until that read has answered.
+ */
+const ready = computed(() => Boolean(name.value.trim() && group.value))
 onMounted(async () => {
   if (type.value) void nextTick(() => nameField.value?.focus())
   try {
@@ -68,6 +73,7 @@ watch([type, specialization], async ([selected, spec]) => {
   }
 })
 const submit = async () => {
+  if (!ready.value) return
   try {
     const id = await Effect.runPromise(
       svc.allocateDiagramEntityId({
@@ -208,7 +214,7 @@ const submit = async () => {
       <button
         type="submit"
         class="cp-btn cp-btn--primary"
-        :disabled="!name.trim()"
+        :disabled="!ready"
       >
         Create draft <kbd>↵</kbd>
       </button>
