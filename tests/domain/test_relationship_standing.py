@@ -13,7 +13,7 @@ from src.domain.modules.module_types import ConnectionTypeName, EntityTypeName
 from src.domain.ontology_representation.ontology_types import EntityTypeInfo
 from src.domain.relationships.derivation_domains import derives
 from src.domain.relationships.permitted_relationships import PermittedRelationship, PermittedRelationshipSet
-from src.domain.relationships.relationship_standing import RelationshipClassifier
+from src.domain.relationships.relationship_standing import RelationshipClassifier, RelationshipStanding
 from src.ontologies.archimate_4 import module
 from src.ontologies.archimate_4._yaml_data import build_permitted_relationships
 
@@ -127,6 +127,26 @@ def test_a_type_of_an_ontology_without_derivation_takes_no_part_and_raises_nothi
     assert classifier.standing("application-component", "process", _SERVING).derived
 
 
+def test_a_relationship_held_for_members_is_direct_storable_and_no_step_of_a_route() -> None:
+    """A relationship an ontology lists as standing for an element's members reads as direct, and a
+    route never passes through it: it says nothing about any one member to chain from."""
+    held = _rules(("application-component", _SERVING, "function"))
+    classifier = RelationshipClassifier(
+        direct=_DIRECT - held,
+        storable_derived=_rules(),
+        entity_types=module.entity_types,
+        connection_types=module.connection_types,
+        rules=module.derivation_rules,
+        restrictions=module.derivation_restrictions,
+        for_members=held,
+    )
+
+    assert classifier.standing("application-component", "function", _SERVING) == RelationshipStanding(
+        "direct", storable=True
+    )
+    assert classifier.standing("application-component", "process", _SERVING).standing == "not-permitted"
+
+
 def test_an_unknown_type_is_not_permitted_rather_than_an_error() -> None:
     assert _classifier(_DIRECT, _rules()).standing("no-such-type", "process", _SERVING).standing == "not-permitted"
 
@@ -170,9 +190,11 @@ def test_the_shipped_lists_do_not_overlap_and_together_are_what_a_model_may_stor
     shipped: RelationshipClassifier,
 ) -> None:
     direct, storable = set(shipped.direct.rules()), set(shipped.storable_derived.rules())
+    for_members = set(shipped.for_members.rules())
 
-    assert direct and storable and not direct & storable
-    assert direct | storable == set(module.permitted_relationships.rules())
+    assert direct and storable and for_members
+    assert not direct & storable and not direct & for_members and not storable & for_members
+    assert direct | storable | for_members == set(module.permitted_relationships.rules())
 
 
 def test_an_actor_serving_a_process_is_derived_and_not_stored(shipped: RelationshipClassifier) -> None:
@@ -217,10 +239,59 @@ def test_every_route_is_made_of_direct_relationships_that_join_end_to_end(shippe
                 assert end == target, route.reads()
 
 
-#: Ends whose storable relationships the derivation rules are not expected to reach. A grouping stands
-#: for whatever it gathers, so the catalogue lets it take and give every relationship; and a global
-#: reference is judged as the type it references, never as itself.
-_NOT_DERIVED_BY_RULE = frozenset({"grouping", "global-artifact-reference"})
+#: The element that stands for whatever it gathers.
+_GROUPING = "grouping"
+
+
+def test_every_relationship_a_grouping_takes_or_gives_is_direct_and_storable(shipped: RelationshipClassifier) -> None:
+    """A relationship to or from a grouping stands for relationships with its members; none is derived."""
+    at_grouping = [
+        rule for rule in module.permitted_relationships.rules() if _GROUPING in (rule.source_type, rule.target_type)
+    ]
+    derived = [
+        f"{rule.source_type} {rule.connection_type} {rule.target_type}"
+        for rule in at_grouping
+        if shipped.standing(rule.source_type, rule.target_type, rule.connection_type) != RelationshipStanding(
+            "direct", storable=True
+        )
+    ]
+
+    assert at_grouping and derived == []
+
+
+@pytest.mark.parametrize(("source", "connection", "target"), [
+    ("application-component", "archimate-composition", _GROUPING),
+    ("application-component", _SERVING, _GROUPING),
+    (_GROUPING, _SERVING, "application-component"),
+    (_GROUPING, _ASSIGNMENT, "function"),
+])
+def test_a_grouping_at_either_end_reads_as_direct(
+    shipped: RelationshipClassifier, source: str, connection: str, target: str,
+) -> None:
+    assert shipped.standing(source, target, connection) == RelationshipStanding("direct", storable=True)
+
+
+def test_a_relationship_held_for_a_groupings_members_is_no_step_of_a_route(shipped: RelationshipClassifier) -> None:
+    """Composing into a grouping and the grouping composing something else does not compose the two:
+    what such a relationship stands for is the grouping's members, not one element to chain from."""
+    assert shipped.standing("business-actor", "data-object", "archimate-composition").standing == "not-permitted"
+    held = set(shipped.for_members.rules())
+    for source in ("application-component", "business-actor", "service", "technology-node", "grouping"):
+        for routes in shipped._reached_from(EntityTypeName(source)).values():
+            assert not [route.reads() for route in routes if held & set(route.legs)]
+
+
+@pytest.mark.parametrize("junction", ["and-junction", "or-junction"])
+def test_a_relationship_to_or_from_a_junction_reads_as_direct(shipped: RelationshipClassifier, junction: str) -> None:
+    direct = RelationshipStanding("direct", storable=True)
+
+    assert shipped.standing("application-component", junction, _SERVING) == direct
+    assert shipped.standing(junction, "process", _SERVING) == direct
+
+
+#: Ends whose storable relationships the derivation rules are not expected to reach: a global reference
+#: is judged as the type it references, never as itself.
+_NOT_DERIVED_BY_RULE = frozenset({"global-artifact-reference"})
 
 
 def test_every_storable_derived_relationship_has_a_route_or_a_stated_reason(shipped: RelationshipClassifier) -> None:

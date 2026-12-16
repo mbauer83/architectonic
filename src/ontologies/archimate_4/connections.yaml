@@ -424,9 +424,15 @@ storable_derived_relationships:
   - ["@technology-internal-active-structure-element", artifact, [assignment]]
   - ["@technology-internal-active-structure-element", [application-component, application-interface], [serving]]
   - [[event, function, path, process, role, service], goal, [influence]]
-  # A grouping takes and gives every relationship its members could. The specification states most of
-  # those as derived and some not at all; they are kept together because a grouping stands for
-  # whatever it gathers.
+
+# ── Relationships a grouping holds for its members ────────────────────────────
+# A grouping takes and gives every relationship its members could, and such a relationship stands for
+# relationships with the grouping's members. It is not a derived relationship — no chain of direct ones
+# with elements left out — so it reads as direct, a model may store it, and the verifier gives it no
+# derived-relationship advice. Nor is it a step of a derived relationship: it names no one member a
+# chain could continue from, so the derivation rules never route through it. Same rule format as above;
+# a relationship stated directly above stays as it is.
+relationships_for_members:
   - [grouping, "@all", [assignment, realization, serving, access, influence, specialization, flow, triggering]]
   - ["@all", grouping, [composition, aggregation, assignment, realization, serving, access, influence, specialization, flow, triggering]]
 

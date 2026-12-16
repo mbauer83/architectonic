@@ -231,11 +231,14 @@ class ModuleCatalog:
         """Every loaded ontology's relationships, read as direct, derived or not permitted."""
         ontologies = self._ontologies.values()
         storable_derived = PermittedRelationshipSet.empty()
+        for_members = PermittedRelationshipSet.empty()
         for om in ontologies:
             storable_derived = storable_derived | om.storable_derived_relationships
+            for_members = for_members | om.relationships_for_members
         return RelationshipClassifier(
-            direct=self.aggregated_permitted_relationships() - storable_derived,
+            direct=self.aggregated_permitted_relationships() - storable_derived - for_members,
             storable_derived=storable_derived,
+            for_members=for_members,
             entity_types=self.all_entity_types(),
             connection_types=self.all_connection_types(),
             rules=tuple(rule for om in ontologies for rule in om.derivation_rules),

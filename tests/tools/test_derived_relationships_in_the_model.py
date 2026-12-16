@@ -161,6 +161,30 @@ def test_a_direct_relationship_earns_no_advice(repo: Path) -> None:
     assert _verified(repo, role).advice == []
 
 
+def test_a_component_composed_into_a_grouping_earns_no_advice(repo: Path) -> None:
+    """A relationship to or from a grouping stands for relationships with its members. It is no chain of
+    direct relationships with elements left out, so nothing about it is derived."""
+    component = _entity(repo, "application-component", "Billing Engine", status="active")
+    grouping = _entity(repo, "grouping", "Invoicing", status="active")
+    other = _entity(repo, "application-component", "Ledger", status="active")
+
+    assert _relate(repo, component, "archimate-composition", grouping)["wrote"]
+    assert _relate(repo, grouping, _SERVING, other)["wrote"]
+
+    for source in (component, grouping):
+        result = _verified(repo, source)
+        assert result.valid and not result.errors and not result.warnings
+        assert result.advice == [], [issue.message for issue in result.advice]
+
+
+def test_authoring_guidance_reads_a_relationship_to_a_grouping_as_direct() -> None:
+    answer = mcp.artifact_authoring_guidance(filter=["application-component"], target="grouping", detail="full")
+    derivation = answer["pair_guidance"]["derivation"]
+
+    assert {"archimate-composition", _SERVING, _ASSIGNMENT} <= set(derivation["direct"])
+    assert derivation["derived"] == []
+
+
 def test_the_element_reads_its_derived_relationships_as_open_advice(repo: Path) -> None:
     one = _entity(repo, "application-component", "Billing Engine")
     other = _entity(repo, "application-component", "Ledger")

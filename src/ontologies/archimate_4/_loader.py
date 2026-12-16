@@ -75,6 +75,7 @@ class _ArchiMate4Module:
         connection_types: dict[ConnectionTypeName, ConnectionTypeInfo],
         permitted_relationships: PermittedRelationshipSet,
         storable_derived_relationships: PermittedRelationshipSet,
+        relationships_for_members: PermittedRelationshipSet,
         matrix_abbreviations: dict[str, str],
         element_classes: dict[str, ElementClassInfo] | None = None,
         behavioral_elements: BehavioralElementDeclaration | None = None,
@@ -96,6 +97,7 @@ class _ArchiMate4Module:
         self._connection_types = connection_types
         self._permitted_relationships = permitted_relationships
         self._storable_derived_relationships = storable_derived_relationships
+        self._relationships_for_members = relationships_for_members
         self._matrix_abbreviations = matrix_abbreviations
         self._element_classes: dict[str, ElementClassInfo] = element_classes or {}
         self._behavioral_elements = behavioral_elements or BehavioralElementDeclaration()
@@ -148,6 +150,10 @@ class _ArchiMate4Module:
     @property
     def storable_derived_relationships(self) -> PermittedRelationshipSet:
         return self._storable_derived_relationships
+
+    @property
+    def relationships_for_members(self) -> PermittedRelationshipSet:
+        return self._relationships_for_members
 
     @property
     def matrix_abbreviations(self) -> dict[str, str]:
@@ -284,6 +290,7 @@ def load_archimate_4_module(
     storable_derived = (
         build_permitted_relationships(conn_data, entity_types, section="storable_derived_relationships") - direct
     )
+    for_members = build_permitted_relationships(conn_data, entity_types, section="relationships_for_members") - direct
     matrix_abbreviations: dict[str, str] = dict(conn_data.get("matrix_abbreviations", {}))
     element_classes = load_element_classes(entity_data)
     behavioral_elements = BehavioralElementDeclaration.from_mapping(entity_data)
@@ -302,8 +309,9 @@ def load_archimate_4_module(
     return _ArchiMate4Module(
         entity_types=entity_types,
         connection_types=connection_types,
-        permitted_relationships=direct | storable_derived,
+        permitted_relationships=direct | storable_derived | for_members,
         storable_derived_relationships=storable_derived,
+        relationships_for_members=for_members,
         matrix_abbreviations=matrix_abbreviations,
         element_classes=element_classes,
         behavioral_elements=behavioral_elements,

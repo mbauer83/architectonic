@@ -1,11 +1,14 @@
 """Whether a relationship between two element types is direct, derived or neither.
 
 An ontology states two lists: the relationships that hold *directly* between two element types, and
-the derived ones that may nevertheless be *stored* in a model. Everything else that is permitted at
-all is derived — it follows from two direct relationships that meet at a third element — and is
-found here by the same pairwise composition the read side derives stored relations with
-(`relationship_derivation.compose`), asked of element types instead of elements. So the write
-refusal, the verifier's advice and the authoring guidance answer from one reading of the rules.
+the derived ones that may nevertheless be *stored* in a model. It may state a third: the relationships
+an element that gathers others holds *for its members*, each standing for relationships with what it
+gathers. Those are direct too, but no route passes through one: it names no single member a chain
+could continue from. Everything else that is permitted at all is derived — it follows from two direct
+relationships that meet at a third element — and is found here by the same pairwise composition the
+read side derives stored relations with (`relationship_derivation.compose`), asked of element types
+instead of elements. So the write refusal, the verifier's advice and the authoring guidance answer
+from one reading of the rules.
 
 A *route* is a chain of direct relationships that composes, step by step, to the derived one. A
 derived relationship usually has several, and none of them is "the" route: they are reported as a set,
@@ -20,7 +23,7 @@ That errs towards refusing: nothing is called derived without a route to show.
 from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cached_property
 from typing import Literal
 
@@ -115,6 +118,8 @@ class RelationshipClassifier:
     connection_types: Mapping[ConnectionTypeName, ConnectionTypeInfo]
     rules: tuple[CompositionRule, ...]
     restrictions: tuple[DerivationRestriction, ...]
+    for_members: PermittedRelationshipSet = field(default_factory=PermittedRelationshipSet.empty)
+    """Direct relationships an element holds for the elements it gathers; never a step of a route."""
 
     def standing(self, source_type: str, target_type: str, connection_type: str) -> RelationshipStanding:
         source, target = EntityTypeName(source_type), EntityTypeName(target_type)
@@ -138,14 +143,19 @@ class RelationshipClassifier:
         return certain or reached.get((target, connection, True, False), ())
 
     def _is_direct(self, source: EntityTypeName, target: EntityTypeName, connection: ConnectionTypeName) -> bool:
-        if self.direct.permits(source, target, connection):
+        if self._stated.permits(source, target, connection):
             return True
         info = self.connection_types.get(connection)
-        return info is not None and info.symmetric and self.direct.permits(target, source, connection)
+        return info is not None and info.symmetric and self._stated.permits(target, source, connection)
+
+    @cached_property
+    def _stated(self) -> PermittedRelationshipSet:
+        """Every relationship that reads as direct: the route legs, and those held for members."""
+        return self.direct | self.for_members
 
     @cached_property
     def _permitted(self) -> PermittedRelationshipSet:
-        return self.direct | self.storable_derived
+        return self._stated | self.storable_derived
 
     @cached_property
     def _legs_at(self) -> Mapping[EntityTypeName, tuple[PermittedRelationship, ...]]:

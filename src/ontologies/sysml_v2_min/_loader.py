@@ -98,6 +98,10 @@ class _SysmlV2MinModule:
         return PermittedRelationshipSet.empty()
 
     @property
+    def relationships_for_members(self) -> PermittedRelationshipSet:
+        return PermittedRelationshipSet.empty()
+
+    @property
     def derivation_rules(self) -> tuple[CompositionRule, ...]:
         return self._derivation_rules
 

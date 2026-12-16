@@ -103,6 +103,14 @@ class OntologyModule(Protocol):
         ...
 
     @property
+    def relationships_for_members(self) -> PermittedRelationshipSet:
+        """The part of `permitted_relationships` an element holds on behalf of the elements it gathers.
+
+        Such a relationship stands for relationships with those members: it is direct, and no derived
+        relationship is routed through it. Empty for an ontology without such an element."""
+        ...
+
+    @property
     def derivation_rules(self) -> tuple[CompositionRule, ...]: ...
 
     @property
