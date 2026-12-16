@@ -27,7 +27,9 @@ from src.domain.verification_findings import Issue, Severity, SeverityLiteral, c
 
 
 def _advice(status: str = "draft") -> Issue:
-    return advice_issue("A341", "may be a function", location="x.md", artifact_id="PRC@1.a.p", status=status)
+    return advice_issue(
+        "A341", "may be a function", location="x.md", artifact_id="PRC@1.a.p", name="Handle Order", status=status
+    )
 
 
 def test_the_severity_vocabulary_is_exactly_three() -> None:
@@ -69,13 +71,17 @@ def test_an_error_or_a_warning_has_no_advice_presentation() -> None:
 
 
 def test_an_advice_issue_names_its_element_and_status() -> None:
-    issue = advice_issue("A341", "m", location="l", artifact_id="PRC@1.a.p", status="active", parts=("a", "b"))
-    assert issue.details == {"artifact_id": "PRC@1.a.p", "status": "active", "parts": ["a", "b"]}
+    issue = advice_issue(
+        "A341", "m", location="l", artifact_id="PRC@1.a.p", name="Handle Order", status="active", parts=("a", "b")
+    )
+    assert issue.details == {
+        "artifact_id": "PRC@1.a.p", "name": "Handle Order", "status": "active", "parts": ["a", "b"],
+    }
 
 
 def test_an_undeclared_code_cannot_be_raised_as_advice() -> None:
     with pytest.raises(ValueError, match="not a declared advice code"):
-        advice_issue("W307", "m", location="l", artifact_id="x", status="draft")
+        advice_issue("W307", "m", location="l", artifact_id="x", name="X", status="draft")
 
 
 # ── acknowledgement ─────────────────────────────────────────────────────────

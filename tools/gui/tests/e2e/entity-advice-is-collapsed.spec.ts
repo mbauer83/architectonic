@@ -78,3 +78,20 @@ test('several derived relationships are one line, the page content is in view, a
     await expect(line).toHaveAttribute('aria-expanded', 'false')
     await expect(advice.getByTestId('advice-item')).toHaveCount(0)
   })
+
+test('the promotion dry run lists the same advice the same way, each item naming its element', async ({ page }) => {
+  await page.goto(`/promote?entity_id=${encodeURIComponent(element)}`)
+  const advice = page.getByTestId('promotion-advice')
+  const kind = advice.locator('[data-testid="advice-kind"][data-code="A127"]')
+  await expect(kind).toContainText(`${TARGETS.length} relationships stand for chains of direct ones`, { timeout: 30_000 })
+  await expect(advice.getByTestId('advice-item')).toHaveCount(0)
+
+  await kind.getByRole('button', { name: /relationships stand for chains/ }).click()
+  const items = advice.getByTestId('advice-item')
+  await expect(items).toHaveCount(TARGETS.length)
+  const ledger = items.filter({ hasText: `serving → Ledger ${RUN}` })
+  await expect(ledger.getByTestId('advice-subject')).toHaveText(`Billing Engine ${RUN}`)
+  await expect(ledger).toContainText('stands for')
+  await expect(ledger).not.toContainText('archimate-')
+  await page.screenshot({ path: 'test-results/promotion-advice-opened.png' })
+})

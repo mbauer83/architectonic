@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from src.infrastructure.rest.contracts.verification import VerificationIssueResponse
+from src.infrastructure.rest.contracts.entity_advice import AdviceFinding, AdviceKindReading
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
 
@@ -176,7 +176,9 @@ class PromotionPlanResponse(Closed):
     #: Open advice on the entities the promotion would carry — modelling heuristics that may be a
     #: deliberate choice. Shown so the promotion is made knowingly; never blocking, which is why it is
     #: not among `schema_errors`.
-    advice: list[VerificationIssueResponse]
+    advice: list[AdviceFinding]
+    #: ``advice`` one line per code, with its count — as an element's page shows its own advice before the items.
+    advice_kinds: list[AdviceKindReading]
     #: Owned relations that leave the promoted set, each with its outcome. Never dropped unlisted.
     leaving_relations: list[PromotionLeavingRelation]
     #: Selected artifacts the enterprise already holds under the same id while the engagement still holds the

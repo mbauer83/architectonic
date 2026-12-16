@@ -166,12 +166,15 @@ export const AdviceFindingSchema = Schema.Struct({
   severity: Schema.Literal('advice'),
   code: Schema.String,
   message: Schema.String,
-  location: Schema.optional(Schema.String),
+  // Absent on the entity read, which omits its nulls; null in a promotion's dry run, which states them.
+  location: Schema.optional(Schema.NullOr(Schema.String)),
   details: Schema.Struct({
     artifact_id: Schema.String,
+    /** The element's name: a list of advice about several elements says which each is about. */
+    name: Schema.String,
     status: Schema.String,
     parts: Schema.Array(Schema.String),
-    relationship: Schema.optional(DerivedRelationshipReadingSchema),
+    relationship: Schema.optional(Schema.NullOr(DerivedRelationshipReadingSchema)),
   }),
 })
 export type AdviceFinding = typeof AdviceFindingSchema.Type

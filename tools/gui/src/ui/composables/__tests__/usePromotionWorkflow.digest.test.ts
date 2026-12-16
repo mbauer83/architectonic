@@ -15,7 +15,7 @@ const planDigested = (digest: string): PromotionPlan => ({
   warnings: [], documents_to_add: [], diagrams_to_add: [], icons_to_add: [], icons_held_by_picture: {},
   doc_conflicts: [], diagram_conflicts: [], schema_errors: [], structural_closure: [], group_mapping: [],
   available_enterprise_groups: [], viewpoint_dependencies: [], missing_dependencies: [], leaving_relations: [],
-  originals_to_replace: [], plan_digest: digest, advice: [],
+  originals_to_replace: [], plan_digest: digest, advice: [], advice_kinds: [],
 })
 
 const settle = async (): Promise<void> => { for (let i = 0; i < 8; i += 1) await new Promise((r) => setTimeout(r, 0)); await nextTick() }

@@ -46,8 +46,8 @@ export interface AdviceGroup extends AdviceKindReading {
   readonly items: readonly AdviceFinding[]
 }
 
-/** The open advice one group per kind, in the order the server's `kinds` gives. */
-export const adviceGroups = (advice: EntityAdvice): AdviceGroup[] =>
+/** The open advice one group per kind, in the order the server's `kinds` gives — an element's, or a promotion's. */
+export const adviceGroups = (advice: Pick<EntityAdvice, 'kinds' | 'open'>): AdviceGroup[] =>
   advice.kinds.map((kind) => ({ ...kind, items: advice.open.filter((finding) => finding.code === kind.code) }))
 
 /** An advice item in words: what it is about, and — for a derived relationship — the chain it stands for. */

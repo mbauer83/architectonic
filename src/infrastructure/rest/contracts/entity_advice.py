@@ -5,6 +5,10 @@ by two rules of the core verifier only (``advice_report.element_advice``), both 
 ``advice_issue``, so what their ``details`` hold is known and is declared. A derived relationship's
 advice (A127) carries that relationship as data — its type, its other end, and what it stands for as
 steps — so a client says it in its own words instead of reading the prose ``message`` back.
+
+The findings and their kinds are served by the entity read and by the promotion dry run alike, and the
+dry run states its nulls, so they keep the permissive wire default (``Closed``): an unset optional may
+arrive absent or null. Only what the entity read alone serves omits its nulls.
 """
 
 from __future__ import annotations
@@ -12,9 +16,10 @@ from __future__ import annotations
 from typing import Literal
 
 from src.infrastructure.rest.contracts.wire_nulls import NullsOmitted
+from src.infrastructure.rest.contracts.wire_shape import Closed
 
 
-class AdviceKindReading(NullsOmitted):
+class AdviceKindReading(Closed):
     """One kind of open advice on the element: its code, how many findings, and the line that says so."""
 
     code: str
@@ -25,7 +30,7 @@ class AdviceKindReading(NullsOmitted):
     summary: str
 
 
-class AdviceRouteStep(NullsOmitted):
+class AdviceRouteStep(Closed):
     """One relationship of a route, walked from the element towards the relationship's other end."""
 
     connection_type: str
@@ -35,14 +40,14 @@ class AdviceRouteStep(NullsOmitted):
     forward: bool
 
 
-class AdviceOtherEnd(NullsOmitted):
+class AdviceOtherEnd(Closed):
     """The element at the far end of the relationship the advice is about."""
 
     artifact_id: str
     name: str
 
 
-class DerivedRelationshipReading(NullsOmitted):
+class DerivedRelationshipReading(Closed):
     """A stored derived relationship, as data: what it is, where it leads, and what it stands for."""
 
     connection_type: str
@@ -53,16 +58,18 @@ class DerivedRelationshipReading(NullsOmitted):
     routes: list[list[AdviceRouteStep]]
 
 
-class AdviceFindingDetails(NullsOmitted):
+class AdviceFindingDetails(Closed):
     """What an advice finding records about the element it is about."""
 
     artifact_id: str
+    #: The element's name, so a list of advice about several elements — a promotion's — says which each is about.
+    name: str
     status: str
     parts: list[str]
     relationship: DerivedRelationshipReading | None = None
 
 
-class AdviceFinding(NullsOmitted):
+class AdviceFinding(Closed):
     """One open advice on the element. ``message`` is the rule's prose, as MCP and the verifier say it."""
 
     severity: Literal["advice"]

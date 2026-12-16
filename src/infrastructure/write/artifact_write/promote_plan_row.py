@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from src.application.verification._issue_serialization import as_issue_dict, diagnostic_texts
+from src.application.verification.advice_report import advice_kinds
 from src.infrastructure.write.artifact_write.promote_leaving_relations import leaving_relation_rows
 from src.infrastructure.write.artifact_write.promote_plan_digest import plan_digest
 from src.infrastructure.write.artifact_write.promote_to_enterprise import PromotionPlan, PromotionResult
@@ -64,6 +65,7 @@ def promotion_plan_row(plan: PromotionPlan, roots: tuple[Path, Path]) -> dict[st
         "schema_errors": diagnostic_texts(plan.schema_errors, (eng_root, ent_root)),
         # Open advice on what would be promoted: shown in the dry run, never blocking.
         "advice": [as_issue_dict(issue, roots=(eng_root, ent_root)) for issue in plan.advice],
+        "advice_kinds": advice_kinds(plan.advice),
         "structural_closure": [
             {
                 "entity_id": r.entity_id,

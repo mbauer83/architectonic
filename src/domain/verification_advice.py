@@ -177,11 +177,13 @@ def advice_issue(  # noqa: PLR0913 — each keyword is one recorded fact about t
     *,
     location: str,
     artifact_id: str,
+    name: str,
     status: str,
     parts: Sequence[str] = (),
     relationship: Mapping[str, object] | None = None,
 ) -> Issue:
-    """An advice finding about one element, carrying what presentation needs to decide how loud it is.
+    """An advice finding about one element, carrying what presentation needs to decide how loud it is,
+    and the element's *name*, so a list of advice about several elements can say which each is about.
 
     *relationship*, from a rule whose advice is about one of the element's relationships, is that
     relationship as data — what it is, its other end, what it stands for — so a surface can say it in
@@ -189,7 +191,7 @@ def advice_issue(  # noqa: PLR0913 — each keyword is one recorded fact about t
     """
     if code not in ADVICE_CODES or severity_of_code(code) != Severity.ADVICE:
         raise ValueError(f"{code} is not a declared advice code")
-    about = {"artifact_id": artifact_id, "status": status, "parts": list(parts)}
+    about = {"artifact_id": artifact_id, "name": name, "status": status, "parts": list(parts)}
     return Issue(
         Severity.ADVICE,
         code,

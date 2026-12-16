@@ -28,6 +28,7 @@ const basePlan = {
   originals_to_replace: [],
   plan_digest: 'a-b-c-d-e-f',
   advice: [],
+  advice_kinds: [],
 }
 
 describe('PromotionPlanSchema structural closure', () => {

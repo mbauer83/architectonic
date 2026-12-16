@@ -78,6 +78,7 @@ def sequence_advice(record: EntityRecord, parts: tuple[str, ...]) -> Issue | Non
         f"If the grouping is deliberate, acknowledge {CODE} with a reason.",
         location=str(record.path),
         artifact_id=record.artifact_id,
+        name=record.name,
         status=record.status,
         parts=parts,
     )

@@ -1,5 +1,5 @@
 import { Schema } from 'effect'
-import { VerificationIssueSchema } from './write-results'
+import { AdviceFindingSchema, AdviceKindReadingSchema } from './entities'
 
 export const PromotionConflictSchema = Schema.Struct({
   engagement_id: Schema.String,
@@ -135,8 +135,10 @@ export const PromotionPlanSchema = Schema.Struct({
   available_enterprise_groups: Schema.Array(EnterpriseGroupOptionSchema),
   viewpoint_dependencies: Schema.Array(PromotionViewpointDependencySchema),
   missing_dependencies: Schema.Array(PromotionMissingDependencySchema),
-  // Open advice on what would be promoted — shown so the promotion is made knowingly, never blocking.
-  advice: Schema.Array(VerificationIssueSchema),
+  // Open advice on what would be promoted — shown so the promotion is made knowingly, never blocking. Typed as
+  // an element's own advice is, and summarised one line per kind as the element's page summarises it.
+  advice: Schema.Array(AdviceFindingSchema),
+  advice_kinds: Schema.Array(AdviceKindReadingSchema),
   // Owned relations that leave the promoted set, each with its outcome. Never dropped unlisted.
   leaving_relations: Schema.Array(PromotionLeavingRelationSchema),
   // Selected artifacts the enterprise already holds while the engagement still holds the original: an

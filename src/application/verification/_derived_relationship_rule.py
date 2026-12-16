@@ -104,8 +104,8 @@ def derived_relationship_advice(
     else:
         message = f"{said} that the ontology lets a model store; its derivation rules name no route for it."
     return advice_issue(
-        CODE, message, location=location, artifact_id=source.artifact_id, status=source.status, parts=(target_id,),
-        relationship=reading,
+        CODE, message, location=location, artifact_id=source.artifact_id, name=source.name, status=source.status,
+        parts=(target_id,), relationship=reading,
     )
 
 

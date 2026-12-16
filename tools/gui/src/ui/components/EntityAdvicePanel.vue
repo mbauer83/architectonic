@@ -3,10 +3,8 @@
  * The advice about one element, as loud as its status says and no louder — and short until asked.
  *
  * `marker` (a draft): a small count that opens to the kinds. `listed` (an active element): the kinds
- * under a heading. Either way each kind of advice is one summary line with its count, a button that
- * opens to that kind's items and closes again, so a well-connected element's page does not open on a
- * wall of findings. An item about a derived relationship reads in words from the data the rule sent —
- * the relation, its other end, the chain it stands for — never from its prose message.
+ * under a heading. Either way the kinds are listed by `AdviceKindList`, one summary line each that opens
+ * to that kind's items in words, as a promotion's dry run lists them too.
  *
  * An acknowledgement is per code, so it is made once per kind, from the opened kind: accepted with a
  * short reason, an advice is shown as "Accepted: …" in its place; withdrawing the acceptance lets it
@@ -16,24 +14,13 @@
 
 import { computed, ref } from 'vue'
 import type { EntityAdvice } from '../../domain/schemas/entities'
-import {
-  type AcceptedAdviceEntry, acknowledging, adviceCountLabel, adviceGroups, adviceItemWords, hasAReason, withdrawing,
-} from './entityAdvice'
+import AdviceKindList from './AdviceKindList.vue'
+import { type AcceptedAdviceEntry, acknowledging, adviceCountLabel, hasAReason, withdrawing } from './entityAdvice'
 
 const props = defineProps<{ advice: EntityAdvice; busy?: boolean }>()
 const emit = defineEmits<{ acknowledge: [entries: AcceptedAdviceEntry[]] }>()
 
-const groups = computed(() =>
-  adviceGroups(props.advice).map((group) => ({ ...group, readings: group.items.map(adviceItemWords) })))
 const label = computed(() => adviceCountLabel(props.advice.open.length))
-
-const opened = ref<ReadonlySet<string>>(new Set())
-const isOpen = (code: string) => opened.value.has(code)
-const toggle = (code: string) => {
-  const next = new Set(opened.value)
-  if (!next.delete(code)) next.add(code)
-  opened.value = next
-}
 
 const drafting = ref<string | null>(null)
 const reason = ref('')
@@ -72,85 +59,48 @@ const withdraw = (code: string) => emit('acknowledge', withdrawing(props.advice.
         v-else
         class="section-title"
       >Advice</span>
-      <ul class="advice-kinds">
-        <li
-          v-for="group in groups"
-          :key="group.code"
-          class="advice-kind"
-          data-testid="advice-kind"
-          :data-code="group.code"
-        >
-          <button
-            type="button"
-            class="kind-summary"
-            :aria-expanded="isOpen(group.code)"
-            :aria-controls="`advice-items-${group.code}`"
-            :title="group.title"
-            @click="toggle(group.code)"
+      <AdviceKindList
+        :kinds="advice.kinds"
+        :open="advice.open"
+      >
+        <template #kind="{ code }">
+          <form
+            v-if="drafting === code"
+            class="accept-form"
+            @submit.prevent="accept(code)"
           >
-            <span
-              class="kind-caret"
-              aria-hidden="true"
-            >{{ isOpen(group.code) ? '▾' : '▸' }}</span>
-            {{ group.summary }}
-          </button>
-          <div
-            v-if="isOpen(group.code)"
-            :id="`advice-items-${group.code}`"
-            class="kind-body"
-          >
-            <ul class="advice-items">
-              <li
-                v-for="(words, at) in group.readings"
-                :key="`${group.code}-${at}`"
-                class="advice-item"
-                data-testid="advice-item"
-              >
-                <span class="advice-lead">{{ words.lead }}</span>
-                <span
-                  v-if="words.chain"
-                  class="advice-chain"
-                >— {{ words.chain }}</span>
-              </li>
-            </ul>
-            <form
-              v-if="drafting === group.code"
-              class="accept-form"
-              @submit.prevent="accept(group.code)"
+            <input
+              v-model="reason"
+              class="accept-reason"
+              placeholder="Why the element is right as it stands"
+              aria-label="Reason for accepting this advice"
             >
-              <input
-                v-model="reason"
-                class="accept-reason"
-                placeholder="Why the element is right as it stands"
-                aria-label="Reason for accepting this advice"
-              >
-              <button
-                type="submit"
-                class="btn-link"
-                :disabled="busy || !hasAReason(reason)"
-              >
-                Accept
-              </button>
-              <button
-                type="button"
-                class="btn-link"
-                @click="drafting = null"
-              >
-                Cancel
-              </button>
-            </form>
             <button
-              v-else
-              type="button"
-              class="btn-link accept-start"
-              :disabled="busy"
-              @click="startAccepting(group.code)"
+              type="submit"
+              class="btn-link"
+              :disabled="busy || !hasAReason(reason)"
             >
-              Accept… <code class="advice-code">{{ group.code }}</code>
+              Accept
             </button>
-          </div>
-        </li>
-      </ul>
+            <button
+              type="button"
+              class="btn-link"
+              @click="drafting = null"
+            >
+              Cancel
+            </button>
+          </form>
+          <button
+            v-else
+            type="button"
+            class="btn-link accept-start"
+            :disabled="busy"
+            @click="startAccepting(code)"
+          >
+            Accept… <code class="advice-code">{{ code }}</code>
+          </button>
+        </template>
+      </AdviceKindList>
     </component>
     <ul
       v-if="advice.accepted.length"
@@ -188,22 +138,12 @@ const withdraw = (code: string) => emit('acknowledge', withdrawing(props.advice.
 .advice-marker { display: inline-block; margin-bottom: 8px; }
 .marker-summary { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .marker-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); display: inline-block; }
-.advice-kinds, .advice-items, .accepted-items {
+.accepted-items {
   list-style: none; display: flex; flex-direction: column; gap: 4px; padding: 0; margin: 0;
 }
 .advice-card .advice-kinds { flex: 1 1 auto; }
 .advice-marker .advice-kinds { margin-top: 6px; }
-.kind-summary {
-  background: none; border: none; padding: 0; cursor: pointer; font: inherit; color: var(--text);
-  text-align: start; display: inline-flex; gap: 6px; align-items: baseline;
-}
-.kind-summary:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
-.kind-caret { color: var(--muted); }
-.kind-body { margin: 6px 0 4px 16px; display: flex; flex-direction: column; gap: 6px; }
-.advice-item { font-size: 12px; line-height: 1.5; }
 .accepted-item { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; font-size: 12px; }
-.advice-lead { color: var(--text); font-weight: 600; margin-right: 6px; }
-.advice-chain { color: var(--text-2, var(--muted)); }
 .advice-code { font-size: 11px; color: var(--muted); }
 .accept-form { display: inline-flex; gap: 6px; align-items: baseline; }
 .accept-reason { font-size: 12px; min-width: 260px; }

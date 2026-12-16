@@ -96,14 +96,10 @@ class ElementAdvice:
     #: surface reads it rather than restating the policy.
     presentation: AdvicePresentation
 
-    def kinds(self) -> tuple[tuple[str, int], ...]:
-        """Each code among the open advice with how many findings it has, in the order first raised."""
-        return tuple(Counter(issue.code for issue in self.open).items())
-
     def as_payload(self, *, roots: Sequence[Path]) -> dict[str, Any]:
         return {
             "presentation": self.presentation,
-            "kinds": [_kind_reading(code, count) for code, count in self.kinds()],
+            "kinds": advice_kinds(self.open),
             "open": [as_issue_dict(issue, roots=roots) for issue in self.open],
             "accepted": [{"code": a.code, "reason": a.reason, "title": _title(a.code)} for a in self.accepted],
         }
@@ -112,6 +108,12 @@ class ElementAdvice:
 def _title(code: str) -> str:
     kind = ADVICE_CODES.get(code)
     return kind.title if kind is not None else ""
+
+
+def advice_kinds(open_advice: Sequence[Issue]) -> list[dict[str, Any]]:
+    """The open advice one line per code, with its count, in the order the codes were first raised — what an
+    element's page and a promotion's dry run each show before the items."""
+    return [_kind_reading(code, count) for code, count in Counter(issue.code for issue in open_advice).items()]
 
 
 def _kind_reading(code: str, count: int) -> dict[str, Any]:

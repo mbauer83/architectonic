@@ -128,6 +128,21 @@ def test_the_promotion_response_carries_the_advice(repo: Path) -> None:
     assert [issue["code"] for issue in planned["advice"]] == ["A341"]
 
 
+def test_the_promotion_response_summarises_its_advice_one_line_per_kind_naming_each_element(repo: Path) -> None:
+    """The dry run lists its advice as an element's page does — kinds first, then the items — and since it
+    carries several elements, each item names the one it is about. Both hold to the typed contract."""
+    from src.infrastructure.rest.contracts.entity_advice import AdviceFinding, AdviceKindReading
+
+    whole = _sequence(repo, "Order Handling")
+
+    planned = mcp.artifact_promote_to_enterprise(entity_id=whole, dry_run=True, repo_root=str(repo))
+
+    (kind,) = [AdviceKindReading.model_validate(one) for one in planned["advice_kinds"]]
+    assert (kind.code, kind.count) == ("A341", 1) and kind.summary
+    (finding,) = [AdviceFinding.model_validate(one) for one in planned["advice"]]
+    assert (finding.details.artifact_id, finding.details.name) == (whole, "Order Handling")
+
+
 # ── the entity read the page is built from ──────────────────────────────────
 
 

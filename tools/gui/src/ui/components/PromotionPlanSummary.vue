@@ -89,7 +89,10 @@ const matchStatusLabel = (entry: PromotionGroupMappingEntry): string => {
         </div>
       </div>
 
-      <PromotionAdviceList :advice="props.plan.advice" />
+      <PromotionAdviceList
+        :advice="props.plan.advice"
+        :kinds="props.plan.advice_kinds"
+      />
 
       <div
         v-if="props.plan.structural_closure.length"

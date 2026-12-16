@@ -91,7 +91,9 @@ def test_a_process_with_two_unordered_parts_yields_one_advice_naming_them(repo: 
     (finding,) = advice
     assert finding.severity == "advice"
     assert _A in finding.message and _B in finding.message
-    assert finding.details == {"artifact_id": _PROCESS, "status": "draft", "parts": sorted([_A, _B])}
+    assert finding.details == {
+        "artifact_id": _PROCESS, "name": "handle-order", "status": "draft", "parts": sorted([_A, _B]),
+    }
     assert finding.location.endswith(f"{_PROCESS}.md")
 
 

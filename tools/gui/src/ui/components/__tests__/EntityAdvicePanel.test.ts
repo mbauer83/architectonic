@@ -15,7 +15,7 @@ const OPEN = {
   severity: 'advice' as const,
   code: 'A341',
   message: "'Handle Order' is a process, an ordered sequence, but nothing orders its 2 composed parts",
-  details: { artifact_id: 'PRC@1.a.handle-order', status: 'draft', parts: ['a', 'b'] },
+  details: { artifact_id: 'PRC@1.a.handle-order', name: 'Handle Order', status: 'draft', parts: ['a', 'b'] },
 }
 const A341 = { code: 'A341', count: 1, title: 'unordered', summary: '1 ordered sequence has unordered parts' }
 
@@ -25,7 +25,7 @@ const derived = (name: string, held = false) => ({
   code: 'A127',
   message: `'archimate-serving' from 'Backend' to '${name}' is a derived relationship: it stands for …`,
   details: {
-    artifact_id: 'APP@1.a.backend', status: 'active', parts: [`APP@2.b.${name}`],
+    artifact_id: 'APP@1.a.backend', name: 'Backend', status: 'active', parts: [`APP@2.b.${name}`],
     relationship: {
       connection_type: 'archimate-serving',
       other_end: { artifact_id: `APP@2.b.${name}`, name },

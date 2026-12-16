@@ -6217,7 +6217,7 @@ export interface components {
             code: string;
             details: components["schemas"]["AdviceFindingDetails"];
             /** Location */
-            location?: string;
+            location?: string | null;
             /** Message */
             message: string;
             /**
@@ -6233,9 +6233,11 @@ export interface components {
         AdviceFindingDetails: {
             /** Artifact Id */
             artifact_id: string;
+            /** Name */
+            name: string;
             /** Parts */
             parts: string[];
-            relationship?: components["schemas"]["DerivedRelationshipReading"];
+            relationship?: components["schemas"]["DerivedRelationshipReading"] | null;
             /** Status */
             status: string;
         };
@@ -18978,7 +18980,9 @@ export interface components {
          */
         PromotionPlanResponse: {
             /** Advice */
-            advice: components["schemas"]["VerificationIssueResponse"][];
+            advice: components["schemas"]["AdviceFinding"][];
+            /** Advice Kinds */
+            advice_kinds: components["schemas"]["AdviceKindReading"][];
             /** Already In Enterprise */
             already_in_enterprise: string[];
             /** Available Enterprise Groups */
