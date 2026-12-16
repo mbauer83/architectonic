@@ -47,6 +47,10 @@ stated under `permitted_relationships` stays direct when a wider rule of the sec
 Adding a rule to the list lets models store that relationship; removing one refuses new writes of it and
 makes stored ones invalid (**E126**).
 
+A third list, `relationships_for_members`, names the relationships an element holds for the elements it
+gathers, such as ArchiMate's grouping. Each stands for relationships with those members. A model may store
+them, they read as direct, and the derivation rules never route through one.
+
 &nbsp;
 
 ## Rules the registry enforces at startup

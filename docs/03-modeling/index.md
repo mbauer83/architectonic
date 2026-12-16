@@ -104,7 +104,8 @@ the elements in between left out. A component assigned to a function, for exampl
 component being assigned to a role and the role to the function. The meta-ontology lists which derived
 relationships a model may store. A stored one is valid, and the advice says what it stands for and whether
 the model also holds that chain between the same two elements, in which case the stored relationship
-repeats it.
+repeats it. A relationship to or from a grouping is not derived: it stands for relationships with the
+grouping's members, so it reads as direct and earns no A127.
 
 Every read of a connection says the same in one field, `relationship_standing`: `direct`, or `derived`.
 The connection lists and the entity context of the REST API carry it, as do
