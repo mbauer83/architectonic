@@ -275,7 +275,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/diagram-activity.png",
-    "sha256": "3d8cd697f5990b44133246d5d6e3d76ae5a43dd885b1bc62af799e891f1b3a11"
+    "sha256": "7e6dda4d1c009256bf34d63e252876c10a606c8230980a6dbb21379b83836058"
   },
   {
     "test_name": "re-shoot ArchiMate diagram",
@@ -309,7 +309,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/diagram-c4.png",
-    "sha256": "72f8977971229931905499a5ff70452732c1b546a91094dc0fb6f0ed4e42ecf1"
+    "sha256": "c5270ccf5d4ccc42ce345f7207ee77450331344e7dffc313100347f8633bb4f0"
   },
   {
     "test_name": "datatype diagram with an attribute selected",
@@ -326,7 +326,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/diagram-datatype-attribute.png",
-    "sha256": "afc37ab6f2e679d94b8be5f2b46e7603624881ce3f4d993118fdbeb21d711e00"
+    "sha256": "5b052818b17212ab7142f0b0a018516ed2728d79743e163c8ff45eff387861b2"
   },
   {
     "test_name": "an activity diagram in edit mode, with an insertion point on a flow",
@@ -428,7 +428,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/diagram-matrix.png",
-    "sha256": "dcf78738c6a0db5251f4ee99244d9b566428a0b1d51bf74d2edac111cefc488e"
+    "sha256": "8207ee77c32252c0695d0c96c4912a762cdf53a8edbef993e5627ad46d797749"
   },
   {
     "test_name": "a diagram read from one element",
@@ -445,7 +445,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/diagram-reading.png",
-    "sha256": "48b37900ad3daf7f90904ef8d14d7e3dfe279ffa94d2e9fc22500231871fb6ff"
+    "sha256": "08f115bdb08cc53588181464e00d625d099cac38c2654495657a87f455c76d21"
   },
   {
     "test_name": "re-shoot sequence diagram",
@@ -462,7 +462,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/diagram-sequence.png",
-    "sha256": "94d33d0f0a858469f16e7ec6c4c9de62e7d9795f1f189253501c0796ab65fb3d"
+    "sha256": "16e8b9359fafc85af622f22f9f8c8867824a82062fcc58867e7ceedf7facb39e"
   },
   {
     "test_name": "the engagement switch, with two engagements",
@@ -512,7 +512,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/entity-detail.png",
-    "sha256": "d56963527a3cac4d442e6c6e7d78a67b1b6d4a6cce58c240852f64b8cddf3222"
+    "sha256": "1ea30afb304329a3e49cb774afab985c29a682e6cf6404c1db6fabbe10882038"
   },
   {
     "test_name": "re-shoot graph exploration walk",
@@ -680,7 +680,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/security-entity-panel.png",
-    "sha256": "7b42bc4c245ae9c900d23e11956b409915d17210853fc21dd70921f5825f192d"
+    "sha256": "2446b062f6736e7e8d91f182f73db6842f9008d8a5d9d5d009f270bc860aea0e"
   },
   {
     "test_name": "stamped security export",
@@ -733,7 +733,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/security-metrics-locked.png",
-    "sha256": "fdea1af726a65c9d449e52e079355114f4cf81449ccef3f2909823b4f9d3ad28"
+    "sha256": "da1a4a1d6157c17132b8b589b923ca942ca56f4b3b095b08cca355915e462355"
   },
   {
     "test_name": "security posture viewpoint",
