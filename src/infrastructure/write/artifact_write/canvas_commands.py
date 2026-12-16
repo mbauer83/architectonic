@@ -1,6 +1,7 @@
 """Apply the model commands of a canvas save and the diagram replacement in one staged write."""
 
 from collections.abc import Callable, Sequence
+from contextlib import ExitStack
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Literal
@@ -131,9 +132,12 @@ def canvas_save(
     touched: set[Path] = set()
     live = shared_artifact_index(live_repo.repo_mounts)
 
+    def stage() -> StagedStore:
+        return StagedStore(live=live, live_root=root, staged_root=staged, touched_paths=touched,
+                           domain_names=catalogs.ontology.known_domain_names())
+
     def context() -> tuple[StagedStore, ArtifactRegistry, ArtifactVerifier]:
-        store = StagedStore(live=live, live_root=root, staged_root=staged, touched_paths=touched,
-                               domain_names=catalogs.ontology.known_domain_names())
+        store = stage()
         registry = ArtifactRegistry(store)
         return store, registry, build_artifact_verifier(registry, catalogs=catalogs)
 
@@ -141,7 +145,9 @@ def canvas_save(
         if not result.wrote or result.error_messages:
             raise ValueError(result.refused_because([staged, root]) or "The canvas change was refused")
 
+    drawing = ExitStack()  # a diagram drawn in the stage is joined through the stage's own store
     try:
+        drawing.enter_context(stage().drawing_its_diagrams())
         for command in commands:
             store, registry, verifier = context()
             # Model mutations can only change files inside this transaction. Enterprise
@@ -231,4 +237,5 @@ def canvas_save(
         return replace(diagram, path=root / diagram.path.relative_to(staged), wrote=not dry_run,
                        warnings=[text_in_live(w, staged, root) for w in diagram.warnings], verification=verification)
     finally:
+        drawing.close()
         staging.cleanup()

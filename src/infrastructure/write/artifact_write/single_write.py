@@ -42,7 +42,7 @@ resolve a root and call these functions, and the REST handlers call them directl
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from contextvars import ContextVar
 from dataclasses import replace
 from functools import wraps
@@ -344,6 +344,7 @@ def _staged(
                 directly.add(path)
 
         _SINGLE_WRITES[staged.resolve()] = live
+        drawing = ExitStack()  # a diagram drawn in the stage is joined through the stage's own store
         try:
             overrides: dict[str, Any] = {"repo_root": staged, "clear_repo_caches": reported}
             if previewing:
@@ -353,13 +354,18 @@ def _staged(
             if registry is not None:
                 catalogs = verifier.runtime_catalogs if verifier is not None else process_runtime_catalogs()
 
-                def over_the_stage(store: object) -> ArtifactRegistry:
-                    return ArtifactRegistry(StagedStore(
+                def stage_over(store: object) -> StagedStore:
+                    return StagedStore(
                         live=store, live_root=live, staged_root=staged, touched_paths=touched,  # type: ignore[arg-type]
                         domain_names=catalogs.ontology.known_domain_names(),
-                    ))
+                    )
 
-                whole = over_the_stage(registry.store)
+                def over_the_stage(store: object) -> ArtifactRegistry:
+                    return ArtifactRegistry(stage_over(store))
+
+                whole_store = stage_over(registry.store)
+                drawing.enter_context(whole_store.drawing_its_diagrams())
+                whole = ArtifactRegistry(whole_store)
                 # What the operation looks things up in reads as its writer reads: an artifact the
                 # writer cannot read is not found, in the words of one that does not exist.
                 seen = whole if reader_scope().is_unrestricted else over_the_stage(_as_read(registry.store))
@@ -411,6 +417,7 @@ def _staged(
             told = [warning for tell in afterwards for warning in tell()] if result.wrote else []
             return replace(restated, warnings=[*restated.warnings, *told]) if told else restated
         finally:
+            drawing.close()
             _SINGLE_WRITES.pop(staged.resolve(), None)
             staging.cleanup()
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from contextlib import AbstractContextManager
 from dataclasses import replace
 from pathlib import Path
 from typing import Literal
@@ -8,6 +9,7 @@ from src.application.artifacts.parsing import parse_diagram, parse_document, par
 from src.application.document_links import DocumentEntityReference, links_by_target
 from src.application.modeling.enterprise_reference import enterprise_target
 from src.application.ports import Candidate, ReadableArtifactStore
+from src.application.repo_path_helpers import drawn_from
 from src.application.verification.artifact_verifier_types import entity_id_from_path
 from src.config.repo_paths import MODEL
 from src.domain.artifact_id import canonical_reference_key, stable_conn_id, stable_id
@@ -62,6 +64,16 @@ class StagedStore(CandidateListMixin, StagedRelationReads):
             live=self._live, live_root=self._live_root, staged_root=self._staged_root,
             touched_paths=self._touched, domain_names=self._domain_names,
         )
+
+    def drawing_its_diagrams(self) -> AbstractContextManager[None]:
+        """While this holds, a diagram in the stage is joined to its picture through the stage as it stands
+        when the picture is drawn (`as_it_stands`): the live records, and what the write has staged over
+        them — an element it created among them.
+
+        Without it, the picture of a diagram written here was joined through an index of the stage, built
+        from scratch on every save by scanning the whole repository again.
+        """
+        return drawn_from(self._staged_root, self._staged_root, records=self.as_it_stands)
 
     def _absorb_touched_path(self, path: Path, *, domain_names: frozenset[str]) -> None:
         rel = self._rel_from_staged(path)

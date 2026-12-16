@@ -164,78 +164,82 @@ def _execute_staged(
     from .common import temp_repo_callbacks
 
     clear_repo_caches, changed_paths = temp_repo_callbacks(staged_root)
-    ref_map: dict[str, str] = {}
-    results: dict[int, dict[str, object]] = {}
-    # Every item is tried: a refused one stops the commit, not the report of what else is refused.
-    refused = RefusedItems()
+    # A diagram the batch draws is joined to its picture through the batch's stage as it stands.
+    with staged_store(
+        live_root=live_root, staged_root=staged_root, touched_paths=changed_paths,
+    ).drawing_its_diagrams():
+        ref_map: dict[str, str] = {}
+        results: dict[int, dict[str, object]] = {}
+        # Every item is tried: a refused one stops the commit, not the report of what else is refused.
+        refused = RefusedItems()
 
-    def current_registry() -> ArtifactRegistry:
-        return staged_registry(live_root=live_root, staged_root=staged_root, touched_paths=changed_paths)
+        def current_registry() -> ArtifactRegistry:
+            return staged_registry(live_root=live_root, staged_root=staged_root, touched_paths=changed_paths)
 
-    with staged_write_guard(staged_root):
-        apply_create_entities(
-            creates_ent, ref_map=ref_map, results=results, clear_repo_caches=clear_repo_caches,
-            staged_root=staged_root, dry_run=dry_run, operation_id=operation_id, refused=refused,
-        )
-        apply_create_documents(
-            creates_doc, ref_map=ref_map, results=results, clear_repo_caches=clear_repo_caches,
-            staged_root=staged_root, dry_run=dry_run, operation_id=operation_id, refused=refused,
-            current_registry=current_registry,
-        )
-        apply_add_connections(
-            creates_con, ref_map=ref_map, results=results, clear_repo_caches=clear_repo_caches,
-            staged_root=staged_root, dry_run=dry_run, operation_id=operation_id, refused=refused,
-            current_registry=current_registry,
-        )
-        apply_edits(
-            edits, ref_map=ref_map, results=results, clear_repo_caches=clear_repo_caches,
-            staged_root=staged_root, dry_run=dry_run, operation_id=operation_id, refused=refused,
-            current_registry=current_registry,
-        )
-        # Last: an entity is removed only once the connections the batch removes from it are gone.
-        apply_edits(
-            removals, ref_map=ref_map, results=results, clear_repo_caches=clear_repo_caches,
-            staged_root=staged_root, dry_run=dry_run, operation_id=operation_id, refused=refused,
-            current_registry=current_registry,
-        )
+        with staged_write_guard(staged_root):
+            apply_create_entities(
+                creates_ent, ref_map=ref_map, results=results, clear_repo_caches=clear_repo_caches,
+                staged_root=staged_root, dry_run=dry_run, operation_id=operation_id, refused=refused,
+            )
+            apply_create_documents(
+                creates_doc, ref_map=ref_map, results=results, clear_repo_caches=clear_repo_caches,
+                staged_root=staged_root, dry_run=dry_run, operation_id=operation_id, refused=refused,
+                current_registry=current_registry,
+            )
+            apply_add_connections(
+                creates_con, ref_map=ref_map, results=results, clear_repo_caches=clear_repo_caches,
+                staged_root=staged_root, dry_run=dry_run, operation_id=operation_id, refused=refused,
+                current_registry=current_registry,
+            )
+            apply_edits(
+                edits, ref_map=ref_map, results=results, clear_repo_caches=clear_repo_caches,
+                staged_root=staged_root, dry_run=dry_run, operation_id=operation_id, refused=refused,
+                current_registry=current_registry,
+            )
+            # Last: an entity is removed only once the connections the batch removes from it are gone.
+            apply_edits(
+                removals, ref_map=ref_map, results=results, clear_repo_caches=clear_repo_caches,
+                staged_root=staged_root, dry_run=dry_run, operation_id=operation_id, refused=refused,
+                current_registry=current_registry,
+            )
 
-    committed, verification = False, unexecuted_batch_verification()
-    if refused:
-        mark_batch_aborted_by_item_failure(
-            indexed=indexed, results=results, dry_run=dry_run, operation_id=operation_id
-        )
-        verification = _findings_in_what_was_staged(staged_root, live_root, changed_paths)
-    else:
-        committed, verification = _sync_verify_and_commit(
-            indexed=indexed,
-            results=results,
-            staged_root=staged_root,
-            live_root=live_root,
-            dry_run=dry_run,
-            auto_sync_enabled=auto_sync_enabled,
-            clear_repo_caches=clear_repo_caches,
-            changed_paths=changed_paths,
+        committed, verification = False, unexecuted_batch_verification()
+        if refused:
+            mark_batch_aborted_by_item_failure(
+                indexed=indexed, results=results, dry_run=dry_run, operation_id=operation_id
+            )
+            verification = _findings_in_what_was_staged(staged_root, live_root, changed_paths)
+        else:
+            committed, verification = _sync_verify_and_commit(
+                indexed=indexed,
+                results=results,
+                staged_root=staged_root,
+                live_root=live_root,
+                dry_run=dry_run,
+                auto_sync_enabled=auto_sync_enabled,
+                clear_repo_caches=clear_repo_caches,
+                changed_paths=changed_paths,
+                operation_id=operation_id,
+            )
+
+        applied = [
+            normalize_staged_result(
+                results[index],
+                staged_root=staged_root,
+                live_root=live_root,
+                dry_run=dry_run,
+                committed=committed,
+            )
+            for index in range(len(indexed))
+        ]
+        return build_write_payload(
+            items=applied,
+            ref_map=ref_map,
             operation_id=operation_id,
-        )
-
-    applied = [
-        normalize_staged_result(
-            results[index],
-            staged_root=staged_root,
-            live_root=live_root,
             dry_run=dry_run,
             committed=committed,
+            batch_verification=verification,
         )
-        for index in range(len(indexed))
-    ]
-    return build_write_payload(
-        items=applied,
-        ref_map=ref_map,
-        operation_id=operation_id,
-        dry_run=dry_run,
-        committed=committed,
-        batch_verification=verification,
-    )
 
 
 def _findings_in_what_was_staged(staged_root: Path, live_root: Path, changed_paths: set[Path]) -> dict[str, object]:

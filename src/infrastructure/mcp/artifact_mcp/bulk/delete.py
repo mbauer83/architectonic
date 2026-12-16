@@ -132,118 +132,121 @@ def _execute_staged_delete_batch(
 ) -> dict[str, Any]:
     results: dict[int, dict[str, object]] = {}
     clear_repo_caches, changed_paths = temp_repo_callbacks(staged_root)
-
-    registry = staged_registry(live_root=live_root, staged_root=staged_root, touched_paths=changed_paths)
-    verifier = build_artifact_verifier(registry, catalogs=process_runtime_catalogs())
-    operation_registry.set_phase(operation_id, "apply")
-
-    with staged_write_guard(staged_root):
-        apply_implicit_connection_deletes(
-            implicit_connection_deletes=implicit_connection_deletes,
-            root=staged_root,
-            registry=registry,
-            verifier=verifier,
-            clear_repo_caches=clear_repo_caches,
-        )
+    # A diagram the batch draws is joined to its picture through the batch's stage as it stands.
+    with staged_store(
+        live_root=live_root, staged_root=staged_root, touched_paths=changed_paths,
+    ).drawing_its_diagrams():
         registry = staged_registry(live_root=live_root, staged_root=staged_root, touched_paths=changed_paths)
         verifier = build_artifact_verifier(registry, catalogs=process_runtime_catalogs())
-        skipped = apply_planned_deletes(
-            planned=planned,
-            root=staged_root,
-            registry=registry,
-            verifier=verifier,
-            registry_factory=lambda: staged_registry(
-                live_root=live_root,
-                staged_root=staged_root,
-                touched_paths=changed_paths,
-            ),
-            verifier_factory=lambda current: build_artifact_verifier(
-                current,
-                catalogs=process_runtime_catalogs(),
-            ),
-            clear_repo_caches=clear_repo_caches,
-            operation_id=operation_id,
-            results=results,
-        )
+        operation_registry.set_phase(operation_id, "apply")
 
-    auto_sync_actions: list[dict[str, object]] = []
-    reconciled: set[Path] = set()
-    if not skipped and auto_sync_ids:
-        operation_registry.set_phase(operation_id, "sync_diagrams")
-        auto_sync_actions = reconcile_diagrams(
-            repo_root=staged_root,
-            verifier=build_artifact_verifier(
-                staged_registry(
+        with staged_write_guard(staged_root):
+            apply_implicit_connection_deletes(
+                implicit_connection_deletes=implicit_connection_deletes,
+                root=staged_root,
+                registry=registry,
+                verifier=verifier,
+                clear_repo_caches=clear_repo_caches,
+            )
+            registry = staged_registry(live_root=live_root, staged_root=staged_root, touched_paths=changed_paths)
+            verifier = build_artifact_verifier(registry, catalogs=process_runtime_catalogs())
+            skipped = apply_planned_deletes(
+                planned=planned,
+                root=staged_root,
+                registry=registry,
+                verifier=verifier,
+                registry_factory=lambda: staged_registry(
                     live_root=live_root,
                     staged_root=staged_root,
                     touched_paths=changed_paths,
                 ),
-                catalogs=process_runtime_catalogs(),
-            ),
-            clear_repo_caches=clear_repo_caches,
-            diagram_ids=auto_sync_ids,
-            dry_run=False,
-            reconciled=reconciled,
-            store_factory=lambda: staged_store(
+                verifier_factory=lambda current: build_artifact_verifier(
+                    current,
+                    catalogs=process_runtime_catalogs(),
+                ),
+                clear_repo_caches=clear_repo_caches,
+                operation_id=operation_id,
+                results=results,
+            )
+
+        auto_sync_actions: list[dict[str, object]] = []
+        reconciled: set[Path] = set()
+        if not skipped and auto_sync_ids:
+            operation_registry.set_phase(operation_id, "sync_diagrams")
+            auto_sync_actions = reconcile_diagrams(
+                repo_root=staged_root,
+                verifier=build_artifact_verifier(
+                    staged_registry(
+                        live_root=live_root,
+                        staged_root=staged_root,
+                        touched_paths=changed_paths,
+                    ),
+                    catalogs=process_runtime_catalogs(),
+                ),
+                clear_repo_caches=clear_repo_caches,
+                diagram_ids=auto_sync_ids,
+                dry_run=False,
+                reconciled=reconciled,
+                store_factory=lambda: staged_store(
+                    live_root=live_root,
+                    staged_root=staged_root,
+                    touched_paths=changed_paths,
+                ),
+            )
+
+        verification = _staged_delete_verification(
+            skipped=skipped,
+            staged_root=staged_root,
+            live_root=live_root,
+            changed_paths={*changed_paths, *reconciled},
+            directly_changed_paths=changed_paths,
+            operation_id=operation_id,
+        )
+        committed = False
+        if verification["valid"] and not dry_run:
+            operation_registry.set_phase(operation_id, "update_index")
+            mutation_context, _live_clear = authoritative_callbacks_for(live_root)
+
+            def rebuild_index(commit_result: BatchCommitResult) -> None:
+                for path in [*commit_result.changed_paths, *commit_result.deleted_paths]:
+                    mutation_context.record_changed(path)
+                mutation_context.finalize()
+
+            commit_staged_repo(
                 live_root=live_root,
                 staged_root=staged_root,
                 touched_paths=changed_paths,
-            ),
-        )
+                rebuild_index=rebuild_index,
+            )
+            committed = True
+        elif not verification["valid"]:
+            mark_delete_verification_failure(
+                results=results,
+                items=items,
+                dry_run=dry_run,
+                operation_id=operation_id,
+            )
 
-    verification = _staged_delete_verification(
-        skipped=skipped,
-        staged_root=staged_root,
-        live_root=live_root,
-        changed_paths={*changed_paths, *reconciled},
-        directly_changed_paths=changed_paths,
-        operation_id=operation_id,
-    )
-    committed = False
-    if verification["valid"] and not dry_run:
-        operation_registry.set_phase(operation_id, "update_index")
-        mutation_context, _live_clear = authoritative_callbacks_for(live_root)
-
-        def rebuild_index(commit_result: BatchCommitResult) -> None:
-            for path in [*commit_result.changed_paths, *commit_result.deleted_paths]:
-                mutation_context.record_changed(path)
-            mutation_context.finalize()
-
-        commit_staged_repo(
-            live_root=live_root,
-            staged_root=staged_root,
-            touched_paths=changed_paths,
-            rebuild_index=rebuild_index,
-        )
-        committed = True
-    elif not verification["valid"]:
-        mark_delete_verification_failure(
-            results=results,
-            items=items,
-            dry_run=dry_run,
-            operation_id=operation_id,
-        )
-
-    for item in results.values():
-        item["operation_id"] = operation_id
-    payload_results = [
-        normalize_staged_result(
-            results[index],
-            staged_root=staged_root,
-            live_root=live_root,
-            dry_run=dry_run,
-            committed=committed,
-        )
-        for index in range(len(items))
-    ]
-    verification["implicit_connection_deletes"] = serialize_connections(implicit_connection_deletes)
-    verification["entity_delete_order"] = entity_order
-    verification["auto_synced_diagrams"] = auto_sync_actions
-    return {
-        "results": payload_results,
-        "batch_verification": verification,
-        "operation_id": operation_id,
-    }
+        for item in results.values():
+            item["operation_id"] = operation_id
+        payload_results = [
+            normalize_staged_result(
+                results[index],
+                staged_root=staged_root,
+                live_root=live_root,
+                dry_run=dry_run,
+                committed=committed,
+            )
+            for index in range(len(items))
+        ]
+        verification["implicit_connection_deletes"] = serialize_connections(implicit_connection_deletes)
+        verification["entity_delete_order"] = entity_order
+        verification["auto_synced_diagrams"] = auto_sync_actions
+        return {
+            "results": payload_results,
+            "batch_verification": verification,
+            "operation_id": operation_id,
+        }
 
 
 def _staged_delete_verification(

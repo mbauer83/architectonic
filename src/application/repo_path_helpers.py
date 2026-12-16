@@ -23,7 +23,9 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from src.domain.repository.groups import UNCATEGORIZED
 from src.domain.repository.repo_layout import (
@@ -37,6 +39,9 @@ from src.domain.repository.repo_layout import (
 from src.domain.repository.repo_layout import (
     RENDERED_SUFFIXES as RENDERED_SUFFIXES,
 )
+
+if TYPE_CHECKING:
+    from src.application.modeling.diagram_identities import ElementRecords
 
 _PROJECTS = "projects"
 
@@ -193,32 +198,60 @@ def repo_root_for_diagram_path(diagram_path: Path) -> Path | None:
     return None
 
 
-#: The temp trees a diagram is verified in before it is written, each with the repository it is written to.
-_PREVIEWED_FOR: dict[Path, Path] = {}
+@dataclass(frozen=True)
+class DrawnFrom:
+    """What a diagram in a tree that is not the repository it belongs to is drawn from.
+
+    `repository` is the repository whose elements it draws. `records`, where given, reads the records of
+    those elements as they stand in the write that holds the tree — the live repository with what the
+    write has staged over it — so that nothing has to index the tree itself to learn them.
+    """
+
+    repository: Path
+    records: Callable[[], ElementRecords] | None = None
+
+
+#: The trees a diagram is verified and rendered in before it is published — a write's preview, a
+#: transaction's stage — each with what its diagrams are drawn from.
+_DRAWN_FROM: dict[Path, DrawnFrom] = {}
 
 
 @contextmanager
-def previewed_for(preview_root: Path, repo_root: Path) -> Iterator[None]:
-    """While this holds, a diagram under *preview_root* is drawn in the repository at *repo_root*.
+def drawn_from(
+    tree_root: Path, repository: Path, records: Callable[[], ElementRecords] | None = None,
+) -> Iterator[None]:
+    """While this holds, a diagram under *tree_root* draws the elements of the repository at *repository*,
+    their records read through *records* where it is given.
 
     A write's preview lays its diagram out in a temp tree of its own, which holds none of the elements
     the diagram draws. What its picture is joined to — each element's record, a projection's model — is
     in the repository the write is for, and a preview joined to nothing judges another picture than
-    the one the write then stores.
+    the one the write then stores. A transaction's stage holds every element, lazily: an index of it
+    would learn them by scanning the whole repository again, on every save, where the write already
+    reads them through its own store.
     """
-    key = preview_root.resolve()
-    _PREVIEWED_FOR[key] = repo_root
+    key = tree_root.resolve()
+    _DRAWN_FROM[key] = DrawnFrom(repository, records)
     try:
         yield
     finally:
-        _PREVIEWED_FOR.pop(key, None)
+        _DRAWN_FROM.pop(key, None)
+
+
+def drawn_in_tree(tree_root: Path) -> DrawnFrom | None:
+    """What the diagrams under the tree at *tree_root* are drawn from, where that was stated for it; None
+    for a repository's own tree, whose diagrams draw its own elements."""
+    return _DRAWN_FROM.get(tree_root.resolve())
 
 
 def repository_drawn_in(diagram_path: Path) -> Path | None:
     """The repository whose elements the diagram at *diagram_path* draws: the one that holds it, or for
     a write's preview the one it is a preview for. None for a path no repository holds."""
     root = repo_root_for_diagram_path(diagram_path)
-    return _PREVIEWED_FOR.get(root, root) if root is not None else None
+    if root is None:
+        return None
+    drawn = drawn_in_tree(root)
+    return root if drawn is None else drawn.repository
 
 
 def repo_root_for_model_path(model_path: Path) -> Path | None:

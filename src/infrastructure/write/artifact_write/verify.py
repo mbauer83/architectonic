@@ -6,7 +6,7 @@ from pathlib import Path
 
 from src.application.artifacts.document_tables import ID_COLUMN_KINDS
 from src.application.document_links import ArtifactPathOf, unresolved_id_links
-from src.application.repo_path_helpers import previewed_for
+from src.application.repo_path_helpers import drawn_from, drawn_in_tree
 from src.application.verification._verifier_document_tables import is_about_a_table_in_progress
 from src.application.verification.artifact_verifier import ArtifactVerifier, VerificationResult
 from src.application.verification.artifact_verifier_rules import unresolvable_id_link_issues
@@ -168,7 +168,9 @@ def verify_content_in_temp_path(
     drawn_in = _repository_previewed(support_repo_root)  # what a diagram's picture is joined to; others read none
     with ExitStack() as preview:
         if drawn_in is not None:
-            preview.enter_context(previewed_for(tmp_root, drawn_in))
+            # Made in a stage, it draws what the stage holds, read as the stage's write reads it.
+            stage = drawn_in_tree(support_repo_root) if support_repo_root is not None else None
+            preview.enter_context(drawn_from(tmp_root, drawn_in, records=None if stage is None else stage.records))
         if verify_fn is not None:
             return verify_fn(tmp_path)
         return verifier.verify_as(file_type, tmp_path)
