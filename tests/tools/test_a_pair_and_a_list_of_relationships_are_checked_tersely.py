@@ -20,6 +20,7 @@ from typing import Any
 import pytest
 
 from src.application.modeling.relationship_refusal import ROUTES_NAMED, unpermitted_relationship
+from src.domain.ontology_representation.type_words import TYPE_IDS
 from src.domain.yaml_documents import parse_yaml
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.mcp.mcp_artifact_server import mcp_write
@@ -113,7 +114,7 @@ def test_a_list_of_relationships_is_checked_in_one_call_as_the_write_judges_each
         judged = catalogs.connections.relationship_standing(
             one["source_type"], one["target_type"], one["connection_type"],
         )
-        assert one.get("routes", []) == [route.reads() for route in judged.routes[:ROUTES_NAMED]]
+        assert one.get("routes", []) == [route.reads(TYPE_IDS) for route in judged.routes[:ROUTES_NAMED]]
         assert one.get("more_routes", 0) == max(len(judged.routes) - ROUTES_NAMED, 0)
         if refusal is not None:
             assert one["permitted"] == list(

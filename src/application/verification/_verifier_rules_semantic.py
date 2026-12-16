@@ -38,6 +38,7 @@ from src.domain.ontology_representation.specializations import (
     endpoint_restriction_allows,
     relationship_restriction_allows,
 )
+from src.domain.ontology_representation.type_words import TYPE_IDS, DeclaredTypeWords, TypeWords
 from src.domain.relationships.relationship_mediation import PassThroughMediation
 from src.domain.repository.connection_declaration import ConnectionDeclaration
 
@@ -188,6 +189,8 @@ def check_connection_semantics(
             resolved_types[entity_id] = _endpoint(registry, entity_id, read_specialization=False).entity_type
         return resolved_types[entity_id]
 
+    # A127 names types in the ontology's words; a caller that injects no ontology has none to name them by.
+    words: TypeWords = DeclaredTypeWords(ontology_catalog) if ontology_catalog is not None else TYPE_IDS
     for decl in connections:
         conn_type, target_id = decl.conn_type, decl.target_id
         src_mult, tgt_mult = decl.src_multiplicity, decl.tgt_multiplicity
@@ -297,7 +300,7 @@ def check_connection_semantics(
         if refusal is None:
             advice = derived_relationship_advice(
                 connections_catalog, registry, source_id=source_id, target_id=target_id, conn_type=conn_type,
-                location=loc,
+                location=loc, words=words,
             )
             result.issues.extend([advice] if advice is not None else [])
             continue

@@ -15,6 +15,7 @@ from typing import Literal, Protocol
 
 from src.application.modeling.relationship_refusal import PermitsRelationships, routes_named
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
+from src.domain.ontology_representation.type_words import TypeWords
 from src.domain.relationships.relationship_standing import DirectRoute
 from src.domain.verification_advice import (
     ACCEPTED_ADVICE_KEY,
@@ -73,8 +74,13 @@ def derived_relationship_advice(
     target_id: str,
     conn_type: str,
     location: str,
+    words: TypeWords,
 ) -> Issue | None:
-    """A127 about one stored relationship, or None where it is direct or its source acknowledged A127."""
+    """A127 about one stored relationship, or None where it is direct or its source acknowledged A127.
+
+    The message names the relationship and the routes it stands for in *words* — the ontology's, so the
+    sentence reads as the entity page's own lines do; `details.relationship` keeps the type ids as data.
+    """
     source, target = graph.get_entity(source_id), graph.get_entity(target_id)
     if source is None or target is None:
         return None
@@ -84,15 +90,15 @@ def derived_relationship_advice(
         return None
     held = modelled_route(standing.routes, graph, source_id, target_id)
     reading = relationship_reading(conn_type, source.artifact_type, target, standing.routes, held)
-    said = f"'{conn_type}' from '{source.name}' to '{target.name}' is a derived relationship"
+    said = f"{words.relation(conn_type)} from '{source.name}' to '{target.name}' is a derived relationship"
     if held is not None:
         message = (
-            f"{said}, and the model also holds what it follows from ({held.reads()}): the stored "
+            f"{said}, and the model also holds what it follows from ({held.reads(words)}): the stored "
             "relationship repeats that and could be removed."
         )
     elif standing.routes:
         message = (
-            f"{said}: it stands for {routes_named(standing.routes)}. The model holds none of these between "
+            f"{said}: it stands for {routes_named(standing.routes, words)}. The model holds none of these between "
             "the two elements, so the stored relationship is all that says so."
         )
     else:

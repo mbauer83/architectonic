@@ -21,6 +21,7 @@ from src.application.verification._issue_serialization import as_issue_dict
 from src.application.verification._ordered_sequence_rule import element_sequence_advice, sequence_vocabulary
 from src.application.verification.artifact_verifier_types import VerificationResult
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
+from src.domain.ontology_representation.type_words import DeclaredTypeWords
 from src.domain.relationships.ordered_sequences import Relation, SequenceGraph
 from src.domain.verification_advice import (
     ACCEPTED_ADVICE_KEY,
@@ -128,10 +129,11 @@ def element_advice(record: EntityRecord, graph: OutboundConnections, catalogs: A
         )
 
     sequence = element_sequence_advice(record, SequenceGraph(outgoing), sequence_vocabulary(catalogs))
+    words = DeclaredTypeWords(catalogs.ontology)
     derived = (
         derived_relationship_advice(
             catalogs.connections, graph, source_id=c.source, target_id=c.target, conn_type=c.conn_type,
-            location=str(record.path),
+            location=str(record.path), words=words,
         )
         for c in graph.find_connections_for(record.artifact_id, direction="outbound")
     )

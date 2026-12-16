@@ -29,6 +29,7 @@ from typing import Literal
 
 from src.domain.modules.module_types import ConnectionTypeName, EntityTypeName
 from src.domain.ontology_representation.ontology_types import ConnectionTypeInfo, EntityTypeInfo
+from src.domain.ontology_representation.type_words import TYPE_IDS, TypeWords
 from src.domain.relationships.derivation_domains import derives
 from src.domain.relationships.permitted_relationships import PermittedRelationship, PermittedRelationshipSet
 from src.domain.relationships.relationship_derivation import (
@@ -60,10 +61,11 @@ class DirectRoute:
     legs: tuple[PermittedRelationship, ...]
     certainty: Certainty
 
-    def reads(self) -> str:
-        """The route as one phrase, each relationship in its own direction."""
+    def reads(self, words: TypeWords) -> str:
+        """The route as one phrase, each relationship in its own direction, each type named in *words*."""
         return " + ".join(
-            f"{leg.source_type} {leg.connection_type} {leg.target_type}" for leg in self.legs
+            f"{words.element(leg.source_type)} {words.relation(leg.connection_type)} {words.element(leg.target_type)}"
+            for leg in self.legs
         )
 
     def walked_from(self, source_type: str) -> tuple[RouteStep, ...]:
@@ -80,6 +82,12 @@ class DirectRoute:
             steps.append(RouteStep(leg.connection_type, leg.target_type if forward else leg.source_type, forward))
             at = steps[-1].reaches
         return tuple(steps)
+
+
+def _in_id_order(route: DirectRoute) -> str:
+    """Where a route sorts among routes of the same length: by its phrase in type ids, so the order is the
+    ontology's and not whichever words a sentence later names the types in."""
+    return route.reads(TYPE_IDS)
 
 
 @dataclass(frozen=True)
@@ -207,7 +215,7 @@ class RelationshipClassifier:
                     )
             for derived, chains in following.items():
                 certainty: Certainty = "certain" if derived[3] else "potential"
-                found[derived] = tuple(sorted((DirectRoute(c, certainty) for c in chains), key=DirectRoute.reads))
+                found[derived] = tuple(sorted((DirectRoute(c, certainty) for c in chains), key=_in_id_order))
             level = following
         return found
 

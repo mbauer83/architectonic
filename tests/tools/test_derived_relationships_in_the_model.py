@@ -120,8 +120,12 @@ def test_a_listed_derived_relationship_is_stored_and_earns_advice_not_a_finding(
     assert result.valid and not result.errors and not result.warnings
     (advice,) = result.advice
     assert advice.code == _ADVICE
-    assert "'Billing Engine' to 'Ledger' is a derived relationship" in advice.message
+    said = "serving from 'Billing Engine' to 'Ledger' is a derived relationship: it stands for "
+    assert advice.message.startswith(said)
     assert "The model holds none of these between the two elements" in advice.message
+    # Said in the ontology's words, as the entity page's lines are: no type is named by its id.
+    assert "archimate-" not in advice.message and "application-component" not in advice.message
+    assert "application component" in advice.message
 
 
 def test_a_component_flowing_to_a_component_is_stored_and_earns_advice(repo: Path) -> None:
@@ -134,7 +138,7 @@ def test_a_component_flowing_to_a_component_is_stored_and_earns_advice(repo: Pat
     assert result.valid and not result.errors and not result.warnings
     (advice,) = result.advice
     assert advice.code == _ADVICE
-    assert "'Billing Engine' to 'Ledger' is a derived relationship" in advice.message
+    assert advice.message.startswith("flow from 'Billing Engine' to 'Ledger' is a derived relationship")
 
 
 def test_the_advice_says_when_the_route_is_modelled_too(repo: Path) -> None:
@@ -149,7 +153,7 @@ def test_the_advice_says_when_the_route_is_modelled_too(repo: Path) -> None:
     (advice,) = _verified(repo, component).advice
 
     assert "is a derived relationship, and the model also holds what it follows from" in advice.message
-    assert f"application-component {_ASSIGNMENT} role + role {_ASSIGNMENT} function" in advice.message
+    assert "(application component assignment role + role assignment function)" in advice.message
 
 
 def test_a_direct_relationship_earns_no_advice(repo: Path) -> None:

@@ -23,6 +23,7 @@ from collections.abc import Collection, Sequence
 from typing import Literal, NamedTuple
 
 from src.application.modeling.relationship_refusal import ROUTES_NAMED, PermitsRelationships
+from src.domain.ontology_representation.type_words import TYPE_IDS
 
 CheckedStanding = Literal["permitted", "derived-storable", "derived", "refused"]
 
@@ -66,7 +67,7 @@ def _checked(
     )
     answer["standing"] = standing
     if judged.routes:
-        answer["routes"] = [route.reads() for route in judged.routes[:ROUTES_NAMED]]
+        answer["routes"] = [route.reads(TYPE_IDS) for route in judged.routes[:ROUTES_NAMED]]
         if (more := len(judged.routes) - ROUTES_NAMED) > 0:
             answer["more_routes"] = more
     if not judged.storable:

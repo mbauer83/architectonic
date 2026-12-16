@@ -15,6 +15,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from typing import Protocol
 
+from src.domain.ontology_representation.type_words import TYPE_IDS, TypeWords
 from src.domain.relationships.relationship_standing import DirectRoute, RelationshipStanding
 
 #: How many of a derived relationship's routes a sentence names before it counts the rest.
@@ -31,9 +32,10 @@ class PermitsRelationships(Protocol):
     ) -> RelationshipStanding: ...
 
 
-def routes_named(routes: Sequence[DirectRoute]) -> str:
-    """The routes as a set in one phrase: each a chain of direct relationships, alternatives apart."""
-    named = "; or ".join(route.reads() for route in routes[:ROUTES_NAMED])
+def routes_named(routes: Sequence[DirectRoute], words: TypeWords) -> str:
+    """The routes as a set in one phrase: each a chain of direct relationships, alternatives apart, each type
+    named in *words*."""
+    named = "; or ".join(route.reads(words) for route in routes[:ROUTES_NAMED])
     more = len(routes) - ROUTES_NAMED
     return f"{named}; and {more} more" if more > 0 else named
 
@@ -61,7 +63,7 @@ def refusal_sentence(
         return refused
     return (
         f"{refused} It is a derived relationship, which the model does not store: it follows from "
-        f"{routes_named(routes)}. Model the direct relationships; a diagram may draw the derived one."
+        f"{routes_named(routes, TYPE_IDS)}. Model the direct relationships; a diagram may draw the derived one."
     )
 
 
@@ -93,7 +95,7 @@ def pair_derivation(
             {
                 "connection_type": name,
                 "storable": standing.storable,
-                "routes": [route.reads() for route in standing.routes],
+                "routes": [route.reads(TYPE_IDS) for route in standing.routes],
             }
             for name, standing in standings.items()
             if standing.derived

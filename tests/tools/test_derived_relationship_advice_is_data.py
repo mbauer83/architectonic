@@ -1,6 +1,6 @@
 """A derived relationship's advice carries the relationship as data, and the entity read serves it typed.
 
-The prose message of A127 names the routes in raw type ids, and the entity page listed it verbatim — a
+The prose message of A127 once named the routes in raw type ids, and the entity page listed it verbatim — a
 paragraph per relationship. A surface that wants to say it in its own words needs the relationship
 itself: its type, its other end, and each route as steps from the element. So the rule emits that, and
 the entity read serves it under a declared contract, with one summary line per kind of advice. Every

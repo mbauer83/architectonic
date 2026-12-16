@@ -11,6 +11,7 @@ import pytest
 from src.domain.modules.module_catalog import ModuleCatalogBuilder
 from src.domain.modules.module_types import ConnectionTypeName, EntityTypeName
 from src.domain.ontology_representation.ontology_types import EntityTypeInfo
+from src.domain.ontology_representation.type_words import TYPE_IDS
 from src.domain.relationships.derivation_domains import derives
 from src.domain.relationships.permitted_relationships import PermittedRelationship, PermittedRelationshipSet
 from src.domain.relationships.relationship_standing import RelationshipClassifier, RelationshipStanding
@@ -60,7 +61,7 @@ def test_serving_a_part_derives_serving_the_whole_and_names_the_route() -> None:
     standing = _classifier(_DIRECT, _rules()).standing("application-component", "process", _SERVING)
 
     assert standing.standing == "derived" and not standing.storable
-    assert [route.reads() for route in standing.routes] == [
+    assert [route.reads(TYPE_IDS) for route in standing.routes] == [
         f"application-component {_SERVING} function + process {_COMPOSITION} function"
     ]
     assert standing.routes[0].certainty == "certain"
@@ -233,10 +234,12 @@ def test_every_route_is_made_of_direct_relationships_that_join_end_to_end(shippe
             for route in routes:
                 end = EntityTypeName(source)
                 for leg in route.legs:
-                    assert shipped.direct.permits(leg.source_type, leg.target_type, leg.connection_type), route.reads()
-                    assert end in (leg.source_type, leg.target_type), route.reads()
+                    assert shipped.direct.permits(
+                        leg.source_type, leg.target_type, leg.connection_type
+                    ), route.reads(TYPE_IDS)
+                    assert end in (leg.source_type, leg.target_type), route.reads(TYPE_IDS)
                     end = leg.target_type if leg.source_type == end else leg.source_type
-                assert end == target, route.reads()
+                assert end == target, route.reads(TYPE_IDS)
 
 
 #: The element that stands for whatever it gathers.
@@ -278,7 +281,7 @@ def test_a_relationship_held_for_a_groupings_members_is_no_step_of_a_route(shipp
     held = set(shipped.for_members.rules())
     for source in ("application-component", "business-actor", "service", "technology-node", "grouping"):
         for routes in shipped._reached_from(EntityTypeName(source)).values():
-            assert not [route.reads() for route in routes if held & set(route.legs)]
+            assert not [route.reads(TYPE_IDS) for route in routes if held & set(route.legs)]
 
 
 @pytest.mark.parametrize("junction", ["and-junction", "or-junction"])
