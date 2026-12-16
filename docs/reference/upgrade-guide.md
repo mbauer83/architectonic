@@ -21,6 +21,7 @@ how to run an upgrade safely and what the reports mean.
 - [What a clean report does and does not mean](#what-a-clean-report-does-and-does-not-mean)
 - [Updating from 0.11.x](#updating-from-011x)
 - [Updating from 0.12.x](#updating-from-012x)
+- [Updating from 0.13.x](#updating-from-013x)
 
 &nbsp;
 
@@ -770,26 +771,75 @@ wrote. Stores written by 0.12.2 upgrade in one step.
 
 ## Updating from 0.13.x
 
-### Repositories
+0.14.0 changes no setting an installation must state. The steps below concern repositories, the image, the
+access policy and clients.
 
-- **Run `arch-repair upgrade --commit`** on every repository; the container does it on start.
-  Format 9 removes `repo_roots` from the parameters of stored `viewpoint_execution` view
-  derivations: it held an absolute path of the machine that wrote the diagram. A write that states
-  it stores the derivation without it and answers a warning. Format 10 removes the rows of an
-  entity's Properties table whose value is empty. They state nothing and have not been written
-  since 0.13.0, so an older file made its first edit change the table as well; every other line is
-  kept, and a table left with no rows takes the `(none)` placeholder row. Format 12 adds the
-  source-evidence attributes (`Source Repository`, `Source Revision`, `Source Paths`) and
-  `Lifecycle State` to the repository's copies of the attribute schemata of the structure and
-  behaviour element kinds, and the first three to the metadata schemata of the ArchiMate
-  relationships. A declaration the repository already makes under one of those names is kept as
-  it is. Format 13 settles a repository viewpoint whose slug the product now ships: a definition
-  with the shipped one's content is removed, and one with other content is kept under
-  `<slug>-local`, with the diagram and matrix applications, pins and forks naming it respelled.
-  The newly shipped slugs are `intent-to-implementation`, `requirements-without-realization`,
-  `components-without-trace`, `group-overview`, `deployment` and `data-access`.
+- [Repositories in 0.14.0](#repositories-in-0140)
+- [One backend per data directory](#one-backend-per-data-directory)
+- [The Docker image in 0.14.0](#the-docker-image-in-0140)
+- [Reviews and take-back in the access policy](#reviews-and-take-back-in-the-access-policy)
+- [Viewpoints in 0.14.0](#viewpoints-in-0140)
+- [REST and MCP clients in 0.14.0](#rest-and-mcp-clients-in-0140)
+- [The assurance store in 0.14.0](#the-assurance-store-in-0140)
 
-### Viewpoints
+### Repositories in 0.14.0
+
+**Run `arch-repair upgrade --commit`** on every repository; the container does it on start. It takes a
+repository from format 8 to format 18:
+
+- Format 9 removes `repo_roots` from the parameters of stored `viewpoint_execution` view derivations: it held
+  an absolute path of the machine that wrote the diagram. A write that states it stores the derivation without
+  it and answers a warning.
+- Format 10 removes the rows of an entity's Properties table whose value is empty. They state nothing and have
+  not been written since 0.13.0, so an older file made its first edit change the table as well; every other
+  line is kept, and a table left with no rows takes the `(none)` placeholder row.
+- Format 11 moves a C4 diagram's direction to its `direction` rendering option.
+- Format 12 adds the source-evidence attributes (`Source Repository`, `Source Revision`, `Source Paths`) and
+  `Lifecycle State` to the repository's copies of the attribute schemata of the structure and behaviour element
+  kinds, and the first three to the metadata schemata of the ArchiMate relationships. A declaration the
+  repository already makes under one of those names is kept as it is.
+- Format 13 settles a repository viewpoint whose slug the product now ships: a definition with the shipped
+  one's content is removed, and one with other content is kept under `<slug>-local`, with the diagram and
+  matrix applications, pins and forks naming it respelled. The newly shipped slugs are
+  `intent-to-implementation`, `requirements-without-realization`, `components-without-trace`,
+  `group-overview`, `deployment` and `data-access`.
+- Format 14 declares a role's `Assurance Clearance` in a role schema the repository already holds.
+- Formats 15 and 16 state the box switches on every ArchiMate diagram. A diagram that states a ruled grouping
+  states both `layer_boxes` and `type_boxes` as `own`; every other diagram that states no type box switch
+  states `type_boxes: automatic`, so a diagram drawn with type boxes keeps them. A new diagram draws none
+  until its author switches them on.
+- Format 17 retypes a technology node's or device's aggregation of an artifact to assignment, with every
+  diagram that records it. The report names those diagrams. The upgrade draws a generated diagram again; a
+  hand-drawn one keeps its body, and the report says how to redraw it.
+- Format 18 declares an entity's `specialization` as one slug or a list of them in an entity schema the
+  repository holds as an earlier release shipped it.
+
+The upgrade also removes an abandoned git index lock, reports a held one with its holder and since when, and
+names clones that are ahead of or behind their remote (`clones_off_their_remote`).
+
+After the upgrade, `artifact_verify` may report E309 on a diagram that records an element it neither draws nor
+binds. Draw the element, or remove it from the diagram.
+
+### One backend per data directory
+
+A second `arch-backend` on the same workspace state or assurance data directory exits 1 and names the process
+that holds it. Each directory holds a `.backend-serving.lock` file while a backend serves it. Stop an old backend
+before starting the new one, and give each instance its own data directories.
+
+### The Docker image in 0.14.0
+
+The image carries GraphViz 14.1.5 built from upstream source, and a Java runtime cut to the modules PlantUML
+uses. Other Java programs cannot run in it. A build downloads GraphViz's source from gitlab.com. The entrypoint
+still runs the repository upgrade with `--skip-rule-findings`. Outside the image, the minimum GraphViz is
+2.49.0; an older one draws with a warning.
+
+### Reviews and take-back in the access policy
+
+Enterprise reviews are decided by the `enterprise-maintainer` role. `--admin-mode` no longer grants it, and a
+system administrator does not reach reviews without it. Give the role to whoever reviews. Taking a rejected
+promotion back is the action `changes_take_back_promotions`: name it in a policy where it should be allowed.
+
+### Viewpoints in 0.14.0
 
 - **`requirements-coverage-gaps` and `component-traceability-gaps` are retired.**
   `requirements-without-realization` and `components-without-trace` replace them and return the
@@ -801,8 +851,17 @@ wrote. Stores written by 0.12.2 upgrade in one step.
 - **`goal-realization`, `outcome-realization` and `requirements-realization` draw modelled
   connections only** (version 3). A diagram applying version 2 reports the version drift.
 
-### MCP
+### REST and MCP clients in 0.14.0
 
+Reconnect MCP clients after the update. Every answer-shape change is listed in
+[the release's detail file](../../changelog-assets/0.14.0-detail.md#answer-shapes), and the retired REST
+addresses in [the route map](../../changelog-assets/0.14.0-route-map.md). In short:
+
+- REST refuses a query key a route does not declare (`422`), and the `among` reads are `POST`.
+- Promotion takes no `connection_ids`, `exclude_connection_ids` or `exclude_connections`, and refuses a plan that
+  states no outcome for a directed leaving relation.
+- Withdrawing changes without `confirm` answers a preview.
+- Several reads are paged or trimmed by default and take `detail` for the full shape.
 - **`assurance_fmea_factors` no longer takes `detail`.** It has stated the evidence a page at a time
   since 0.13.0, and `detail` has had no effect since. A call that still passes it is refused; drop
   the argument and follow `next_cursor` for the rest of the evidence.
@@ -812,7 +871,10 @@ wrote. Stores written by 0.12.2 upgrade in one step.
   rows in `occurrence_evidence.rows`. `rationale_draft` is now `fact_lines`. Occurrence judgements
   recorded before stay in force, rest on no cited row and report `awaits_review`.
 
-### Assurance store
+### The assurance store in 0.14.0
 
 - The store's schema moves to 8 on its next unlock: a factor judgement records the kinds of fact it
   rests on and whether its author's view was limited. Nothing needs to be run.
+- New records default to TLP:CLEAR; a stored TLP:WHITE still reads as the lowest level.
+- A `private-git` store has no unlock on the command line, and its recovery key exports only for a SQLCipher
+  store.
