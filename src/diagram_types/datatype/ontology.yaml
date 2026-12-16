@@ -256,6 +256,7 @@ entity_types:
 
 connection_types:
   dt-association:
+    label: association
     embedding: none
     cascade_delete_source: false
     symmetric: true
@@ -279,6 +280,7 @@ connection_types:
         description: Qualifiers at the target end, each {name, type}
 
   dt-aggregation:
+    label: aggregation
     embedding: none
     cascade_delete_source: false
     symmetric: false
@@ -302,6 +304,7 @@ connection_types:
         description: Qualifiers at the target end, each {name, type}
 
   dt-composition:
+    label: composition
     embedding: none
     cascade_delete_source: false
     symmetric: false
@@ -329,6 +332,7 @@ connection_types:
         description: Qualifiers at the target end, each {name, type}
 
   dt-generalization:
+    label: generalization
     embedding: none
     cascade_delete_source: false
     symmetric: false
@@ -353,6 +357,7 @@ connection_types:
       note: {type: string, required: false}
 
   dt-dependency:
+    label: dependency
     embedding: none
     cascade_delete_source: false
     symmetric: false
@@ -363,6 +368,7 @@ connection_types:
       note: {type: string, required: false}
 
   dt-realization:
+    label: realization
     embedding: none
     symmetric: false
     relationship_kind: dependency
@@ -375,11 +381,13 @@ connection_types:
       note: {type: string, required: false}
 
   dt-package-member:
+    label: package membership
     embedding: none
     symmetric: false
     acyclic: true
 
   dt-association-end:
+    label: association end
     embedding: none
     symmetric: false
     value_form: {multiplicity: multiplicity}

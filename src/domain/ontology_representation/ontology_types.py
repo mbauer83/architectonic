@@ -106,6 +106,19 @@ def _mapping_source_from_config(raw: Mapping[str, Any]) -> MappingSourceSpec:
     )
 
 
+def element_type_words(artifact_type: str) -> str:
+    """An element type id in words, `application-interface` → `application interface`: how a type the
+    ontology gives no `label` reads in running text."""
+    return artifact_type.replace("-", " ")
+
+
+def declared_label(raw: Mapping[str, Any]) -> str | None:
+    """The `label` a type declaration states, or None where it states none. One reading for every loader,
+    entity and connection types alike."""
+    stated = raw.get("label")
+    return str(stated) if stated else None
+
+
 @dataclass(frozen=True)
 class EntityTypeInfo:
     """Canonical metadata for a single entity type.
@@ -151,6 +164,11 @@ class EntityTypeInfo:
     mapping_required: bool = False
     identity_scope: Literal["diagram", "workspace"] = "diagram"
     id_prefix: str | None = None
+
+    @property
+    def words(self) -> str:
+        """What a reader calls an element of this type: the declared `label`, else the type id in words."""
+        return self.label or element_type_words(self.artifact_type)
 
 
 #: The kinds of relation an ontology may declare — schema vocabulary, shared by ArchiMate 4 and the
@@ -207,6 +225,12 @@ class ConnectionTypeInfo:
     classes: tuple[str, ...] = ()
     hierarchy_priority: int | None = None
     hierarchy_label: str | None = None
+    #: What a reader calls a relation of this type, where the type's id is not it: the id carries the
+    #: notation's namespace (`archimate-serving`, `dt-association`), and a sentence, a menu or an
+    #: announcement says the relation (`serving`, `association`). Declared by the ontology for the same
+    #: reason `EntityTypeInfo.label` is — so every surface that names the type says the same thing — and
+    #: read through `words`, never spelled by a surface.
+    label: str | None = None
     bidirectional_sync: bool = False
     embedding: Literal["none", "array", "property"] = "none"
     embed_key: str | None = None
@@ -236,6 +260,11 @@ class ConnectionTypeInfo:
     #: artifact is how deployment is drawn. Declared by the ontology (`nested_relationships`); read through
     #: `drawn_nested`, never by hand.
     nested_between: frozenset[tuple[str, str]] = frozenset()
+
+    @property
+    def words(self) -> str:
+        """What a reader calls a relation of this type: the declared `label`, else the type id itself."""
+        return self.label or self.artifact_type
 
     def drawn_nested(
         self, source_type: str | None, target_type: str | None, nesting_classes: Iterable[str] = ("nesting",),

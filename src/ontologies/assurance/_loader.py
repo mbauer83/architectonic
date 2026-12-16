@@ -14,6 +14,7 @@ from src.domain.ontology_representation.ontology_types import (
     ConnectionTypeInfo,
     ElementClassInfo,
     EntityTypeInfo,
+    declared_label,
     parse_relation_ownership,
 )
 from src.domain.ontology_representation.profile_registry import ProfileRegistry
@@ -190,6 +191,7 @@ def _load_entity_types(
             create_when=create_when,
             never_create_when=never_create_when,
             internal=bool(info.get("internal", False)),
+            label=declared_label(info),
         )
     return out
 
@@ -220,6 +222,7 @@ def _load_connection_types(
                 classes=tuple(raw.get("classes", ())),
                 hierarchy_priority=int(hp_raw) if hp_raw is not None else None,
                 hierarchy_label=str(raw["hierarchy_label"]) if raw.get("hierarchy_label") else None,
+                label=declared_label(raw),
                 bidirectional_sync=bool(raw.get("bidirectional_sync", False)),
             )
     return out

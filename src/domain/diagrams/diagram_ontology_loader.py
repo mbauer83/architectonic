@@ -17,6 +17,7 @@ from src.domain.modules.module_types import ConnectionTypeName, EntityTypeName
 from src.domain.ontology_representation.ontology_types import (
     ConnectionTypeInfo,
     EntityTypeInfo,
+    declared_label,
     mapping_spec_from_config,
 )
 from src.domain.ontology_representation.relation_notation import parse_relation_notation
@@ -89,6 +90,7 @@ def _parse_entity_types(raw: dict[str, Any]) -> dict[EntityTypeName, EntityTypeI
             mapping_required=bool(cfg.get("mapping_required", False)),
             identity_scope=str(cfg.get("identity_scope") or "diagram"),  # type: ignore[arg-type]
             id_prefix=(str(cfg["id_prefix"]) if cfg.get("id_prefix") else None),
+            label=declared_label(cfg),
         )
     return out
 
@@ -110,6 +112,7 @@ def _parse_connection_types(raw: dict[str, Any]) -> dict[ConnectionTypeName, Con
             show_stereotype=bool(cfg.get("show_stereotype", True)),
             relationship_kind=str(cfg["relationship_kind"]) if cfg.get("relationship_kind") else None,
             exclusive_target=bool(cfg.get("exclusive_target", False)),
+            label=declared_label(cfg),
         )
     return out
 

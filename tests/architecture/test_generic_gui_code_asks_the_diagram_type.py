@@ -55,18 +55,13 @@ _NO_SERVED_LABEL = (
     "and these places hold a diagram record without the catalogue."
 )
 
-#: GUI file -> (prefix strips, why). Shrink-only. `domain/connectionTypeLabel.ts` is the owner for
-#: relationship types and is itself registered: the ontology serves no display label per connection type.
+#: GUI file -> (prefix strips, why). Shrink-only. A relationship type is named in words by
+#: `domain/connectionTypeLabel.ts`, which reads the words the ontology declares (`CONNECTION_TYPE_WORDS`) and
+#: strips nothing. What is left here names a *diagram* type, or (the wizard) a verb phrase.
 STRIPS_A_MODULE_PREFIX: dict[str, tuple[int, str]] = {
-    "domain/connectionTypeLabel.ts": (
-        1, "the one place a relationship type is named in words, mirroring the renderer's "
-        "`display_connection_label`; the connection-type catalogue serves no label for it to ask.",
-    ),
     "ui/lib/wizardSuggestions.ts": (
-        1, "the fallback verb for a relationship type the wizard has no verb for; not touched since 0.13.0.",
-    ),
-    "ui/components/PromotionLeavingRelations.vue": (
-        1, "drops any prefix rather than the meta-ontology's, a second rule; not touched since 0.13.0.",
+        1, "the fallback verb for a relationship type the wizard has no verb for; its input is a verb phrase as "
+        "often as a type id (`is-realized-by`), which the type's words do not cover.",
     ),
     "ui/views/EntityDetailView.references.ts": (1, _NO_SERVED_LABEL),
     "ui/views/DiagramsView.vue": (1, _NO_SERVED_LABEL),

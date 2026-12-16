@@ -17,6 +17,9 @@
 #                   `nested_relationships` below names the pairs a relation of another type is nested between
 #   dynamic       — runtime / dynamic relationships; layout engine treats these left→right (triggering, flow)
 #
+# label: what a reader calls the relation — a sentence, a menu, an announcement (`ConnectionTypeInfo.words`).
+#   The id carries the `archimate-` namespace; the label is the relation's own name.
+#
 # notation: how the relationship is DRAWN, per the ArchiMate specification's relationship table.
 #   line   — solid | dashed | dotted
 #   source — decoration at the source end; target — decoration at the target end
@@ -49,6 +52,7 @@ connection_types:
     archimate-composition:
       derivation: {role: structural, strength: 4}
       archimate_relationship_type: Composition
+      label: composition
       # Nesting is how containment is drawn whenever it CAN be nested; this is what it falls back
       # to — a second parent, a cycle, a member an authored group claimed — and there the diamond
       # is what says which relation it is. PlantUML draws it at the source end, as ArchiMate does.
@@ -66,6 +70,7 @@ connection_types:
     archimate-aggregation:
       derivation: {role: structural, strength: 3}
       archimate_relationship_type: Aggregation
+      label: aggregation
       puml_arrow: "o--"
       notation: {line: solid, source: hollow-diamond, target: none}
       symmetric: false
@@ -76,6 +81,7 @@ connection_types:
     archimate-assignment:
       derivation: {role: structural, strength: 2}
       archimate_relationship_type: Assignment
+      label: assignment
       puml_arrow: "-->"
       notation: {line: solid, source: ball, target: filled-arrow}
       symmetric: false
@@ -83,6 +89,7 @@ connection_types:
     archimate-realization:
       derivation: {role: structural, strength: 1}
       archimate_relationship_type: Realization
+      label: realization
       puml_arrow: "..|>"
       notation: {line: dashed, source: none, target: hollow-triangle}
       symmetric: false
@@ -91,6 +98,7 @@ connection_types:
     archimate-serving:
       derivation: {role: dependency, strength: 4}
       archimate_relationship_type: Serving
+      label: serving
       puml_arrow: "-->"
       notation: {line: solid, source: none, target: open-arrow}
       symmetric: false
@@ -98,6 +106,7 @@ connection_types:
     archimate-access:
       derivation: {role: dependency, strength: 3}
       archimate_relationship_type: Access
+      label: access
       puml_arrow: "-[dotted]->"
       notation: {line: dotted, source: none, target: open-arrow}
       symmetric: false
@@ -105,6 +114,7 @@ connection_types:
     archimate-influence:
       derivation: {role: dependency, strength: 2}
       archimate_relationship_type: Influence
+      label: influence
       puml_arrow: "..>"
       notation: {line: dashed, source: none, target: open-arrow}
       symmetric: false
@@ -112,6 +122,7 @@ connection_types:
     archimate-association:
       derivation: {role: dependency, strength: 1}
       archimate_relationship_type: Association
+      label: association
       puml_arrow: "--"
       notation: {line: solid, source: none, target: none}
       symmetric: true
@@ -122,6 +133,7 @@ connection_types:
     archimate-specialization:
       derivation: {role: specialization}
       archimate_relationship_type: Specialization
+      label: specialization
       puml_arrow: "--|>"
       notation: {line: solid, source: none, target: hollow-triangle}
       symmetric: false
@@ -132,6 +144,7 @@ connection_types:
     archimate-flow:
       derivation: {role: dynamic}
       archimate_relationship_type: Flow
+      label: flow
       puml_arrow: "..>"
       notation: {line: dashed, source: none, target: filled-arrow}
       symmetric: false
@@ -139,6 +152,7 @@ connection_types:
     archimate-triggering:
       derivation: {role: dynamic}
       archimate_relationship_type: Triggering
+      label: triggering
       puml_arrow: "-->"
       notation: {line: solid, source: none, target: filled-arrow}
       symmetric: false

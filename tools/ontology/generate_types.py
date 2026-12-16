@@ -97,6 +97,19 @@ def main(argv: list[str]) -> None:
     # gradient beside a diagram drawn in another is worse than no key at all.
     out += _const_array("AD_HOC_RAMP_TOKENS", "AdHocRampToken", list(AD_HOC_RAMP_TOKENS))
 
+    # What a reader calls each type, from the ontology's `label` (`EntityTypeInfo.words`,
+    # `ConnectionTypeInfo.words`). Generated for the reason the colours are: a verifier's advice names a
+    # relation in these words, and a list or an announcement in the frontend calling it something else
+    # is the second table this replaces.
+    out += _const_record(
+        "ENTITY_TYPE_WORDS", "string",
+        {str(name): info.words for name, info in registry.all_entity_types().items()},
+    )
+    out += _const_record(
+        "CONNECTION_TYPE_WORDS", "string",
+        {str(name): info.words for name, info in registry.all_connection_types().items()},
+    )
+
     out += _const_record(
         "ENTITY_TYPE_CORNERS", "'square' | 'rounded' | 'diagonal'",
         dict(catalogs.ontology.corner_by_entity_type()),

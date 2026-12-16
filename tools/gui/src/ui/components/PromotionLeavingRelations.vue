@@ -3,6 +3,7 @@
 // A reference cannot be the source of a directed relation, so each one is decided here before promoting.
 import { computed } from 'vue'
 import type { PromotionLeavingRelation, RelationChoice } from '../../domain'
+import { connectionTypeLabel } from '../../domain/connectionTypeLabel'
 
 const props = defineProps<{
   relations: readonly PromotionLeavingRelation[]
@@ -16,11 +17,9 @@ const emit = defineEmits<{
 
 const owed = computed(() => props.relations.filter((relation) => relation.outcome === null).length)
 
-const typeLabel = (connectionType: string): string => connectionType.replace(/^[a-z]+-/, '')
-
 const choiceLabel = (relation: PromotionLeavingRelation, choice: RelationChoice): string =>
   choice === 'downgrade'
-    ? `Replace with an ${typeLabel(relation.stand_in ?? 'association')} owned by ${relation.target_name}`
+    ? `Replace with an ${connectionTypeLabel(relation.stand_in ?? 'association')} owned by ${relation.target_name}`
     : 'Leave behind: no relation is kept in the model'
 </script>
 
@@ -51,7 +50,7 @@ const choiceLabel = (relation: PromotionLeavingRelation, choice: RelationChoice)
     >
       <p class="leaving-relation">
         <b>{{ relation.source_name }}</b>
-        <span class="leaving-type mono">{{ typeLabel(relation.connection_type) }} →</span>
+        <span class="leaving-type mono">{{ connectionTypeLabel(relation.connection_type) }} →</span>
         <b>{{ relation.target_name }}</b>
       </p>
       <p

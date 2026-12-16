@@ -14,6 +14,7 @@ from src.domain.ontology_representation.ontology_types import (
     ConnectionTypeInfo,
     ElementClassInfo,
     EntityTypeInfo,
+    declared_label,
     parse_relation_ownership,
 )
 from src.domain.ontology_representation.profile_registry import ProfileRegistry
@@ -186,6 +187,7 @@ def _load_entity_types(
             create_when=create_when,
             never_create_when=never_create_when,
             internal=bool(info.get("internal", False)),
+            label=declared_label(info),
         )
     return out
 
@@ -211,6 +213,7 @@ def _load_connection_types(
                 notation=parse_relation_notation(raw.get("notation")),
                 show_stereotype=bool(raw.get("show_stereotype", "puml_arrow" not in raw)),
                 classes=tuple(raw.get("classes", ())),
+                label=declared_label(raw),
             )
     return out
 
