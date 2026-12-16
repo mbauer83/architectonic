@@ -3,6 +3,109 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow [SemVer](https://semver.org/).
 
+## [0.14.0] — 2026-12-16
+
+**[Full detail → `changelog-assets/0.14.0-detail.md`](changelog-assets/0.14.0-detail.md)**
+
+⚠ marks a change an existing client, script or repository has to follow.
+
+### Added
+
+- **Enterprise review in the application.** A promotion is saved and submitted from Proposed changes, and the
+  `enterprise-maintainer` role decides it on the Reviews page: accept a consistent subset, or reject with a
+  reason. The submitter receives a notice either way.
+- **Taking a rejected promotion back** (`POST /api/change-notices/{notice_id}/take-back`, MCP
+  `artifact_take_back_promotions`, policy action `changes_take_back_promotions`) restores the promoted elements
+  and their relations, also after the notice is dismissed or expires while the decision record is held.
+- **Relations that cannot go along with a promotion** are listed in the plan (`leaving_relations`). A symmetric
+  relation is re-homed with the engagement element; a directed one is downgraded to an association or left
+  behind, as `relation_outcomes` states. References a promotion writes carry `promoted-from`.
+- **Portable diagram export.** ArchiMate, C4, sequence, activity and data-type diagrams export to one HTML file
+  that zooms, pans and shows a selected element or relation as the diagram page does (GUI, REST, CLI).
+- **Box switches per ArchiMate diagram.** Layer boxes and type boxes are each computed (`automatic`) or the
+  diagram's own groupings (`own`). **Check layout** marks overlaps and crossings and explains each mark beside
+  the shape or line. C4 diagrams can be arranged as well.
+- **Changing one part of a diagram.** `artifact_patch_diagram` and `PATCH /api/diagrams/{artifact_id}` change
+  parts of a diagram without restating it; with `base_revision` a stale edit is refused with `409`.
+- **Reading a diagram by its type** (`reading` on `GET /api/diagram-types`): sequence diagrams by message,
+  activity diagrams along their flow. Relations on data-type, activity and C4 diagrams can be selected and read
+  on the page and in the portable file; from the keyboard, arrow keys move between elements and R through relations.
+- **Derived relationships.** The ArchiMate catalogue states the specification's direct relationships and a
+  configurable list of derived ones a model may store (`storable_derived_relationships`), marked as such in
+  reads and in the GUI. `POST /api/ontology/relationship-checks` checks up to 200 pairs.
+- **Skills over MCP**, with a [reference page](docs/03-modeling/skills.md). `assurance` replaces the method skills;
+  `architectonic-orient`, `architecture-decisions`, `architecture-for-implementers`, `security-signals` are new.
+- **A Helm chart and Terraform for Azure** ([Kubernetes and Azure](docs/reference/kubernetes-and-azure.md)).
+- **The container image's corresponding source** is attached to each GitHub release
+  (`architectonic-image-source-<version>.tar`), and the image's `licenses/CORRESPONDING-SOURCE.md` names it.
+- Stress analysis gains the perspective "Inward: parts as each other's environment". Search finds candidate
+  architectures. Roles carry a clearance attribute. The entity page lists its advice as one line per kind.
+- Sync status names each clone's standing against its remote. Broken-reference cleanup is offered on MCP and the GUI.
+- The navigation bar and the browser tab show the product's mark and its name, Architectonic.
+
+### Changed
+
+- ⚠ **A new ArchiMate diagram draws no type boxes** unless its author switches them on. The repository upgrade
+  states `automatic` on every existing diagram that stated nothing, so existing pictures keep theirs.
+- ⚠ **The relationship catalogue follows the specification's tables.** Aggregation from a technology node to an
+  artifact is refused; assignment is the deployment relation, and the upgrade retypes stored ones. Eleven
+  relations the specification does not list are refused, and sixty-nine it lists are permitted.
+- ⚠ **Deleting a relation from the model removes it from every diagram that draws it**, and is refused while a
+  hand-drawn diagram draws it. A write that would regenerate a hand-drawn body is refused (`drawn_by_hand`).
+- ⚠ **Promotion takes no selection of relations** (`connection_ids`, `exclude_connection_ids` and
+  `exclude_connections` are removed) and refuses a plan that states no outcome for a directed leaving relation.
+  Execution can be held to the plan's `plan_digest`, and answers `409` when the plan changed.
+- ⚠ **Reviews are decided by the `enterprise-maintainer` role**, which neither `--admin-mode` nor system
+  administration grants. Accepting an element without the relations it owns needs the `drop_relations` choice.
+- ⚠ Withdrawing changes without `confirm` answers a preview, and takes back the promotions among the enterprise
+  changes it discards. Broken-reference cleanup refuses while the enterprise checkout is behind its remote, and
+  its CLI `--json` output uses `action` keys where it used `kind`.
+- ⚠ **Only one backend serves a data directory.** A second `arch-backend` on the same workspace state or
+  assurance data directory exits 1 and names the process that holds it.
+- ⚠ REST answers `422` to a query key a route does not declare, and `connections/among` and
+  `assurance/edges/among` are `POST` reads ([route map](changelog-assets/0.14.0-route-map.md)). Search's default
+  page is 10, and `artifact_type` narrows documents, diagrams and connections in search as in listing.
+- ⚠ `artifact_verify` answers one row per finding, 15 by default. E309 applies to every diagram type. Several
+  other reads are paged or trimmed by default and take `detail` for the full shape; the detail file lists them.
+- ⚠ An FMEA occurrence judgement cites the evidence rows it rests on (`cited_facts`), `rationale_draft` is
+  `fact_lines`, and `assurance_fmea_factors` takes no `detail`.
+- ⚠ Retired viewpoint slugs: `requirements-coverage-gaps`, `component-traceability-gaps`. A perspective's id
+  contains no apostrophe.
+- New assurance records default to TLP:CLEAR. Contributor skills moved out of the served `skills/` directory.
+- An element made part of another in the same box is drawn inside it. A click selects the line nearest the
+  pointer. Buttons look the same on every page, and one that waits on the server shows that it is busy.
+- The assurance archive and sealed baselines are described by what they record; the documentation no longer
+  presents them as fulfilling a provision of the EU AI Act.
+- Saving no longer waits behind diagram and candidate reads, and pictures opened together load sooner.
+
+### Fixed
+
+- A change merged on the git host after `main` moved reads as integrated.
+- A display label is no longer cut at its first apostrophe. A model write is no longer lost when a background
+  refresh of the index overlaps it. Promotion no longer removes a relation whose heading states a multiplicity.
+- A diagram GraphViz cannot lay out is drawn with a warning naming what was left out, instead of an error picture.
+- A default `private-git` assurance store can be served after it is initialised. An element created on a
+  candidate's canvas is always saved to the candidate.
+
+### Security
+
+- Candidate comparison, saving and pictures, and derivation refresh, no longer name or draw elements hidden from
+  the reader, and candidate records count hidden ids as "outside your reach". A policy that withholds one type
+  no longer hides every diagram, document and relation.
+- A stored view derivation can no longer write ids its writer cannot read. A forbid scoped to a space narrows an
+  engagement-wide reader, as the policy preview states.
+- A memoised MCP read is no longer served to a reader other than the one it was computed for.
+- Grants of reserved roles, `assurance-writer` among them, are announced. filelock 4.5.2.
+
+### Upgrading
+
+- **Follow [Updating from 0.13.x](docs/reference/upgrade-guide.md#updating-from-013x)**, and run
+  `arch-repair upgrade --commit` on every repository: format 8 → 18.
+- **The Docker image** carries GraphViz 14.1.5 and a Java cut to the modules PlantUML uses; other Java programs
+  cannot run in it. Outside the image, the minimum GraphViz is 2.49.0.
+- **Policy authors**: give reviewers `enterprise-maintainer`, and name `changes_take_back_promotions` where
+  take-back should be allowed. **REST and MCP clients**: read the answer-shape list, and reconnect.
+
 ## [0.13.0] — 2026-12-04
 
 **[Full detail → `changelog-assets/0.13.0-detail.md`](changelog-assets/0.13.0-detail.md)**
@@ -1691,6 +1794,7 @@ never-requested operations is empty — the reason to trust a release which rena
 - Confidential assurance tier (STPA/CAST/GRC/FMEA/GSN) on an encrypted store with tamper-evident history
 - Viewpoint query engine with diagram/matrix/table representations
 
+[0.14.0]: https://github.com/mbauer83/architectonic/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/mbauer83/architectonic/compare/v0.12.2...v0.13.0
 [0.12.2]: https://github.com/mbauer83/architectonic/compare/v0.12.1...v0.12.2
 [0.12.1]: https://github.com/mbauer83/architectonic/compare/v0.12.0...v0.12.1
