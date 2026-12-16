@@ -128,6 +128,11 @@ test('the test set judged on the naive and on an adaptation', async ({ page }) =
   await section.locator('button.head').click()
   await section.locator(`[data-judge="${adaptation}"]`).click()
   await expect(page.getByTestId('judge-walk')).toBeVisible()
+  // Judging an adaptation redraws the canvas as that candidate: wait for the element only it adds, or the
+  // capture can catch the naive picture fading out while the adaptation's is still being drawn.
+  const canvas = page.getByTestId('workspace-canvas')
+  await expect(canvas.locator('g.lab-element[data-alias]', { hasText: 'Promotion Retry Worker' })).toBeVisible({ timeout: 20_000 })
+  await expect(canvas).not.toContainText('Drawing')
   await scrollToStable(page, '[data-testid="test-set"]', 100)
   await capture(page, 'stress-test-set.png', provenance('the test set judged on the naive and on an adaptation', [document]))
   expect(problems, 'runtime problems while capturing stress-test-set.png').toEqual([])
