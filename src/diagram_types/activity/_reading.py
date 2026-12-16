@@ -16,10 +16,7 @@ from src.diagram_types.activity._portable import ACTIVITY_PORTABLE_CONTENTS
 from src.domain.diagrams.reading_offer import ReadingOffer
 
 ACTIVITY_READING = ReadingOffer(
-    reach=(
-        "Reach follows the flow from a step: control flow, the arms of a decision, switch and fork, object "
-        "flow and a region's interrupt. A step's lane is where it is drawn and is not followed."
-    ),
+    reach="Reach follows the arrows between steps, not the lanes.",
     flow=False,
     follows=ACTIVITY_PORTABLE_CONTENTS.relation_types,
 )

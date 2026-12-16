@@ -63,7 +63,7 @@ def test_a_sequence_is_read_by_what_sets_off_what_and_shows_no_flow() -> None:
     offer = _declared()["sequence"]
 
     assert offer is not None and offer.flow is False and offer.follows is None
-    assert "sends" in offer.reach and "receives" in offer.reach and "active" in offer.reach
+    assert "sends" in offer.reach and "receives" in offer.reach
 
 
 def test_an_activity_is_read_along_the_flows_its_portable_file_carries_and_never_by_lane() -> None:

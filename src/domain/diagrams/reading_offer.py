@@ -40,10 +40,7 @@ class ReadingOffer:
 
 #: What a picture of the model offers: every relation it draws is followed, in the relation's direction.
 ALONG_DRAWN_RELATIONS = ReadingOffer(
-    reach=(
-        "Reach follows the relations this diagram draws, each in its direction; a relation without a "
-        "direction is followed both ways."
-    ),
+    reach="Reach follows the drawn relations in their direction.",
     flow=True,
 )
 

@@ -104,8 +104,8 @@ const choose = (id: string) => {
           class="reader-hint"
           data-testid="reader-hint"
         >
-          <strong>Reading</strong> Click an element to read the diagram from it: what it reaches and how
-          far{{ reader.wholeFlow.offered.value ? ', with the flow along what it follows' : '' }}.
+          <strong>Reading</strong> Click an element to see what it
+          reaches{{ reader.wholeFlow.offered.value ? ' and its flow' : '' }}.
           {{ reader.offer.value.reach }}
           <label
             v-if="reader.wholeFlow.offered.value"
@@ -125,8 +125,7 @@ const choose = (id: string) => {
           class="reader-hint"
           data-testid="reader-not-offered"
         >
-          <strong>Reading</strong> Not offered for this diagram type: it draws nothing a reach could follow
-          from a selection.
+          <strong>Reading</strong> Not offered for this diagram type.
         </p>
       </template>
     </DiagramEntitySidebar>

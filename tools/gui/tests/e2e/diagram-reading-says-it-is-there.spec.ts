@@ -27,7 +27,7 @@ test('the sidebar says what a click on an element opens, until one is clicked', 
   await expect(element).toBeVisible({ timeout: 30_000 })
 
   const hint = page.getByTestId('reader-hint')
-  await expect(hint).toContainText('Click an element to read the diagram from it')
+  await expect(hint).toContainText('Click an element to see what it reaches')
   await expect(page.getByTestId('diagram-reader')).toHaveCount(0)
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/8-reading-hint.png` })
 

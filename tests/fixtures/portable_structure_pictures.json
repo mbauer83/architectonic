@@ -244,7 +244,7 @@
         ]
       },
       "reading": {
-        "reach": "From a lifeline, reach follows the messages it sends (outgoing) and receives (incoming). From a message it follows the messages its receiver sends while that message keeps it active, and, incoming, the message that led to it. A return without stated ends is not followed.",
+        "reach": "Reach follows the messages a lifeline sends and receives.",
         "flow": false,
         "follows": null
       }
@@ -324,7 +324,7 @@
         ]
       },
       "reading": {
-        "reach": "Reach follows the flow from a step: control flow, the arms of a decision, switch and fork, object flow and a region's interrupt. A step's lane is where it is drawn and is not followed.",
+        "reach": "Reach follows the arrows between steps, not the lanes.",
         "flow": false,
         "follows": [
           "object-flow",
@@ -405,7 +405,7 @@
         ]
       },
       "reading": {
-        "reach": "Reach follows the relations this diagram draws, each in its direction; a relation without a direction is followed both ways.",
+        "reach": "Reach follows the drawn relations in their direction.",
         "flow": true,
         "follows": null
       }

@@ -51,10 +51,7 @@ STATED_PORTABLE_TYPES: frozenset[str] = frozenset({"sequence", "activity", "data
 PORTABLE_DIAGRAM_TYPES: frozenset[str] = PORTABLE_VIEW_TYPES | STATED_PORTABLE_TYPES
 
 #: What the file tells its reader about reach, wherever the reach is shown.
-DRAWN_RELATIONS_ONLY = (
-    "Reach follows only the relations this diagram draws. The model may hold relations the diagram leaves "
-    "out, and relationships derived through other elements; this file has neither."
-)
+DRAWN_RELATIONS_ONLY = "Reach follows only the relations drawn here; the model may hold more."
 
 
 def is_portable(diagram_type: str | None, statement: PortableContents | None) -> bool:

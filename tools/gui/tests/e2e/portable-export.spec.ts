@@ -66,7 +66,7 @@ test('the portable file reads from disk, and runs no script but its reader', asy
   await file.goto(`file://${path}`)
   const stops = file.locator('[data-reading-stop]')
   await expect.poll(() => stops.count()).toBeGreaterThan(1)
-  await expect(file.locator('.pr-terms').first()).toContainText('Reach follows only the relations this diagram draws')
+  await expect(file.locator('.pr-terms').first()).toContainText('Reach follows only the relations drawn here')
 
   // Select: the panel names it, and what it does not reach steps back.
   const label = (await stops.first().getAttribute('aria-label'))!

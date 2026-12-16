@@ -122,12 +122,12 @@ const drawn = (page: Page) => page.getByTestId('reader-drawn')
 
 test('a sequence is read from a lifeline by the messages it sends and receives, with no flow offered', async ({ page }) => {
   await open(page, sequence.id())
-  await expect(page.getByTestId('reader-hint')).toContainText('From a lifeline, reach follows the messages it sends')
+  await expect(page.getByTestId('reader-hint')).toContainText('Reach follows the messages a lifeline sends and receives')
   await expect(page.getByTestId('reader-hint')).not.toContainText('with the flow')
 
   await page.locator('.svg-wrap g.participant-head[data-qualified-name="queue"]').first().click()
   await expect(page.getByTestId('reader-subject')).toHaveText('Write Request Queue')
-  await expect(page.getByTestId('reader-follows')).toContainText('while that message keeps it active')
+  await expect(page.getByTestId('reader-follows')).toContainText('Reach follows the messages a lifeline sends and receives')
   await expect(page.getByTestId('reader-flow')).toHaveCount(0)
 
   // Received by the queue: incoming. Sent by it: outgoing. Before, all six stood under Incoming.
@@ -161,7 +161,7 @@ test('a sequence is read from a message by what it sets off and what led to it',
 
 test('an activity is read along the flow from a step, never to its lane, with no flow offered', async ({ page }) => {
   await open(page, activity.id())
-  await expect(page.getByTestId('reader-hint')).toContainText('Reach follows the flow from a step')
+  await expect(page.getByTestId('reader-hint')).toContainText('Reach follows the arrows between steps, not the lanes')
   await expect(page.getByTestId('reader-hint')).not.toContainText('with the flow')
 
   await page.locator('.svg-wrap svg text', { hasText: 'Receive' }).first().click()

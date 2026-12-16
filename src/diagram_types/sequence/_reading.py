@@ -16,10 +16,6 @@ from __future__ import annotations
 from src.domain.diagrams.reading_offer import ReadingOffer
 
 SEQUENCE_READING = ReadingOffer(
-    reach=(
-        "From a lifeline, reach follows the messages it sends (outgoing) and receives (incoming). From a "
-        "message it follows the messages its receiver sends while that message keeps it active, and, "
-        "incoming, the message that led to it. A return without stated ends is not followed."
-    ),
+    reach="Reach follows the messages a lifeline sends and receives.",
     flow=False,
 )
