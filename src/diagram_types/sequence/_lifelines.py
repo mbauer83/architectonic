@@ -48,7 +48,7 @@ def build_alias_map(lifelines: list[dict[str, Any]], repo_root: Path) -> dict[st
     viewer address them so. Aliasing those by their elements would rename the participants of diagrams
     already written.
     """
-    from src.infrastructure.artifact_index import shared_artifact_index  # noqa: PLC0415
+    from src.infrastructure.artifact_index import shared_artifact_index_as_read  # noqa: PLC0415
 
     query = None
     alias_map: dict[str, str] = {}
@@ -60,7 +60,8 @@ def build_alias_map(lifelines: list[dict[str, Any]], repo_root: Path) -> dict[st
         entity_id = ll.get("entity_id")
         if entity_id:
             if query is None:
-                query = shared_artifact_index([repo_root])
+                # As whoever the drawing is for: an element they may not read lends its alias to nothing.
+                query = shared_artifact_index_as_read([repo_root])
             entity = query.get_entity(str(entity_id))
             if entity is not None and entity.display_alias:
                 alias = normalize_puml_alias(entity.display_alias)
@@ -113,12 +114,14 @@ def bound_names(lifelines: list[dict[str, Any]], repo_root: Path) -> dict[str, s
     the `represents` binding) as well as where a write in flight states it (`entity_id`): read only as the
     second, a stored lifeline bound to an element and given no label was headed by its own id.
     """
-    from src.infrastructure.artifact_index import shared_artifact_index  # noqa: PLC0415
+    from src.infrastructure.artifact_index import shared_artifact_index_as_read  # noqa: PLC0415
 
     bound = {str(ll["id"]): entity for ll in lifelines if (entity := entity_stated_on(ll))}
     if not bound:
         return {}
-    query = shared_artifact_index([repo_root])
+    # Read as whoever the drawing is for: a lifeline bound to an element they may not read is headed as one
+    # bound to an element that does not exist, by its own id, and not by the hidden element's name.
+    query = shared_artifact_index_as_read([repo_root])
     found = {ll_id: query.get_entity(entity_id) for ll_id, entity_id in bound.items()}
     return {ll_id: entity.name for ll_id, entity in found.items() if entity is not None and entity.name}
 
