@@ -11,12 +11,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from src.domain.ontology_representation.artifact_types import ConnectionRecord
-from src.domain.relationships.relationship_reachability import (
-    DerivationBounds,
-    DerivedRelationship,
-    RelationshipDerivationRequest,
-    derive_relationships,
-)
+from src.domain.relationships.relationship_reachability import DerivedRelationship
 from src.domain.viewpoints.viewpoint_condition_validation import RegistrySnapshot
 from src.domain.viewpoints.viewpoint_criteria import ConnectionSelection, NeighborInclusion
 from src.domain.viewpoints.viewpoint_criteria_evaluation import (
@@ -25,6 +20,7 @@ from src.domain.viewpoints.viewpoint_criteria_evaluation import (
     evaluate_connection_criteria,
     evaluate_entity_criteria,
 )
+from src.domain.viewpoints.viewpoint_derivation import derive_for_viewpoint
 from src.domain.viewpoints.viewpoint_evaluation_context import CriteriaReadAccess, EvaluationEnvironment
 
 
@@ -135,21 +131,13 @@ def _resolve_derived_inclusion(
 ) -> NeighborInclusionResult:
     if registries.derivation_catalog is None:
         return NeighborInclusionResult(frozenset())
-    derived_set = derive_relationships(
-        RelationshipDerivationRequest(
-            primary_ids,
-            inclusion.direction,
-            "include_potential" if inclusion.include_potential else "certain_only",
-            DerivationBounds(
-                inclusion.max_hops or registries.derivation_max_hops,
-                registries.derivation_max_relationships,
-                registries.deadline.limit(registries.derivation_time_budget_seconds),
-            ),
-        ),
+    derived_set = derive_for_viewpoint(
+        primary_ids,
+        inclusion.direction,
+        include_potential=inclusion.include_potential,
+        max_hops=inclusion.max_hops,
         read_access=read_access,
-        registries=registries.derivation_catalog,
-        now=registries.deadline.now,
-        checkpoint=registries.deadline.check,
+        registries=registries,
     )
     expanded: set[str] = set()
     drift: set[str] = set()
@@ -158,13 +146,10 @@ def _resolve_derived_inclusion(
         neighbor_id = relationship.target_id if relationship.source_id in primary_ids else relationship.source_id
         if neighbor_id in primary_ids:
             continue
-        if inclusion.connection_criteria is not None:
-            from src.domain.viewpoints.viewpoint_criteria_evaluation import _derived_matches
-
-            if not _derived_matches(
-                inclusion.connection_criteria, relationship.connection_type, relationship.certainty, relationship.hops
-            ):
-                continue
+        if inclusion.connection_criteria is not None and not _derived_matches(
+            inclusion.connection_criteria, relationship.connection_type, relationship.certainty, relationship.hops
+        ):
+            continue
         neighbor = read_access.get_entity(neighbor_id)
         if neighbor is None:
             continue
@@ -282,21 +267,13 @@ def _select_derived(
 ) -> tuple[tuple[DerivedRelationship, ...], bool]:
     if selection.traversal not in {"derived", "both"} or registries.derivation_catalog is None:
         return (), False
-    derived_set = derive_relationships(
-        RelationshipDerivationRequest(
-            scan_ids,
-            "either",
-            "include_potential" if selection.include_potential else "certain_only",
-            DerivationBounds(
-                selection.max_hops or registries.derivation_max_hops,
-                registries.derivation_max_relationships,
-                registries.deadline.limit(registries.derivation_time_budget_seconds),
-            ),
-        ),
+    derived_set = derive_for_viewpoint(
+        scan_ids,
+        "either",
+        include_potential=selection.include_potential,
+        max_hops=selection.max_hops,
         read_access=read_access,
-        registries=registries.derivation_catalog,
-        now=registries.deadline.now,
-        checkpoint=registries.deadline.check,
+        registries=registries,
     )
     included: list[DerivedRelationship] = []
     for relationship in derived_set.relationships:

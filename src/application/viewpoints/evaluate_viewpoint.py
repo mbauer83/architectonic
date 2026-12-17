@@ -41,6 +41,7 @@ from src.application.viewpoints.viewpoint_resolution import (
 )
 from src.domain.clock import utc_now_iso
 from src.domain.ontology_representation.artifact_types import EntityRecord
+from src.domain.relationships.relationship_enumerations import RelationshipEnumerations
 from src.domain.viewpoints.viewpoint_aggregation import AggregateConnection
 from src.domain.viewpoints.viewpoint_condition_validation import RegistrySnapshot
 from src.domain.viewpoints.viewpoint_deadline import ViewpointDeadline
@@ -125,6 +126,7 @@ def project_viewpoint_repository(
     Cut to the items an execution bounded by `limit` returns (`projection_retention`): the GUI
     paints an execution with it, and whole it grew with the repository.
     """
+    registries = replace(registries, derivations=RelationshipEnumerations())
     definition, _, _ = resolve_viewpoint_definition(slug, query, catalog=catalog, presentation=presentation)
     prepared = prepare_query_environment(
         definition, parameters, read_access, registries, signal_capability,
@@ -162,7 +164,8 @@ def evaluate_viewpoint(
     now: Callable[[], float] = time.monotonic,
 ) -> ViewpointExecutionResult:
     deadline = ViewpointDeadline(now, now(), timeout_seconds)
-    registries = replace(registries, deadline=deadline)
+    # One enumeration of derived relationships per bounds, shared by every term of this execution and no other.
+    registries = replace(registries, deadline=deadline, derivations=RelationshipEnumerations())
     deadline.check()
 
     definition, slug, version = resolve_viewpoint_definition(

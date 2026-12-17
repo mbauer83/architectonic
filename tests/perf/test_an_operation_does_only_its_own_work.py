@@ -454,27 +454,32 @@ def test_the_main_reads_do_no_index_work_and_walk_no_directory(model: Model, wor
     assert work.walks == [], work.walks
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "evaluate_viewpoint -> project_repository derives the relationships twice over nearly the same seed: "
-    "viewpoint_population_evaluation._resolve_derived_inclusion and again in _select_derived. Each pass is "
-    "~2 s on the self-model for a derived-traversal viewpoint; nothing caches an execution, so every repeat "
-    "pays both, and requirements-realization exceeds the 10 s execution budget (504)"))
 def test_a_viewpoint_execution_derives_the_relationships_once(
     served: Model, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from src.domain.viewpoints import viewpoint_population_evaluation as evaluation  # noqa: PLC0415
+    """Regression: evaluate_viewpoint -> project_repository derived the relationships twice over nearly the
+    same seed, in viewpoint_population_evaluation._resolve_derived_inclusion and again in _select_derived,
+    ~2 s each on the self-model. An execution now holds one enumeration per bounds, which every term reads.
+    requirements-realization's styling derived again per requirement and per rule, and exceeded the 10 s
+    execution budget (504); a requirement the shared search did not decide now gets one search of its own."""
+    from src.domain.relationships import relationship_enumerations as shared  # noqa: PLC0415
+    from src.domain.relationships import relationship_reachability as reachability  # noqa: PLC0415
     from src.infrastructure.rest.routers.viewpoints.router import router as viewpoints_router  # noqa: PLC0415
 
-    derive = evaluation.derive_relationships
+    enumeration = reachability.RelationshipEnumeration
     derived: list[int] = []
 
-    def counted(*args: object, **kwargs: object) -> object:
-        derived.append(1)
-        return derive(*args, **kwargs)  # type: ignore[arg-type]
+    class Counted(enumeration):  # type: ignore[misc, valid-type]
+        def __init__(self, *args: object, **kwargs: object) -> None:
+            derived.append(1)
+            super().__init__(*args, **kwargs)  # type: ignore[arg-type]
 
-    monkeypatch.setattr(evaluation, "derive_relationships", counted)
+    monkeypatch.setattr(reachability, "RelationshipEnumeration", Counted)
+    monkeypatch.setattr(shared, "RelationshipEnumeration", Counted)
     with TestClient(build_api_app(viewpoints_router)) as client:
         answer = client.post("/api/viewpoints/execute", json={"slug": "business-technology-support"})
+        assert answer.status_code == 200, answer.text
+        assert len(derived) <= 1, f"one execution derived the relationships {len(derived)} times"
+        answer = client.post("/api/viewpoints/execute", json={"slug": "requirements-realization"})
 
     assert answer.status_code == 200, answer.text
-    assert len(derived) <= 1, f"one execution derived the relationships {len(derived)} times"

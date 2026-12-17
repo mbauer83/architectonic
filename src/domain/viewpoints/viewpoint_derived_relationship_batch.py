@@ -16,16 +16,12 @@ execution, rather than multiplying it by the number of entities being evaluated.
 
 from __future__ import annotations
 
-from src.domain.relationships.relationship_reachability import (
-    DerivationBounds,
-    DerivedRelationship,
-    RelationshipDerivationRequest,
-    derive_relationships,
-)
+from src.domain.relationships.relationship_reachability import DerivedRelationship
 from src.domain.viewpoints.viewpoint_bindings import DerivedAttribute
 from src.domain.viewpoints.viewpoint_condition_evaluation import read_attribute_value
 from src.domain.viewpoints.viewpoint_criteria import IncidentDirection
 from src.domain.viewpoints.viewpoint_criteria_evaluation import _derived_matches, evaluate_entity_criteria
+from src.domain.viewpoints.viewpoint_derivation import derive_for_viewpoint
 from src.domain.viewpoints.viewpoint_derived_value_reduction import reduce_values
 from src.domain.viewpoints.viewpoint_evaluation_context import BindingEvaluationInput, EvaluationEnvironment
 
@@ -57,21 +53,13 @@ def evaluate_relationship_derived_batch(
         return dict.fromkeys(entity_ids, 0 if attribute.reduce == "count" else None)
 
     anchors = frozenset(entity_ids)
-    relationships = derive_relationships(
-        RelationshipDerivationRequest(
-            anchors,
-            attribute.direction,
-            "include_potential" if attribute.include_potential else "certain_only",
-            DerivationBounds(
-                attribute.max_hops or input.registries.derivation_max_hops,
-                input.registries.derivation_max_relationships,
-                input.registries.deadline.limit(input.registries.derivation_time_budget_seconds),
-            ),
-        ),
+    relationships = derive_for_viewpoint(
+        anchors,
+        attribute.direction,
+        include_potential=attribute.include_potential,
+        max_hops=attribute.max_hops,
         read_access=input.read_access,
-        registries=catalog,
-        now=input.registries.deadline.now,
-        checkpoint=input.registries.deadline.check,
+        registries=input.registries,
     ).relationships
 
     counts: dict[str, int] = dict.fromkeys(entity_ids, 0)

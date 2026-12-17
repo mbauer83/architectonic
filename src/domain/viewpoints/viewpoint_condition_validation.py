@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from src.domain.modules.module_catalog import ModuleCatalog
 from src.domain.ontology_representation.attribute_scales import ORDINAL_KIND, ordinal_scales_match
@@ -25,6 +25,9 @@ from src.domain.viewpoints.viewpoint_criteria import (
 )
 from src.domain.viewpoints.viewpoint_deadline import ViewpointDeadline
 from src.domain.viewpoints.viewpoint_validation_issue import ViewpointValidationIssue
+
+if TYPE_CHECKING:
+    from src.domain.relationships.relationship_enumerations import RelationshipEnumerations
 
 CriteriaContext = Literal["entity", "connection"]
 
@@ -82,6 +85,10 @@ class RegistrySnapshot:
     derivation_max_relationships: int = 2000
     derivation_time_budget_seconds: float = 2.0
     deadline: ViewpointDeadline = field(default_factory=ViewpointDeadline)
+    derivations: RelationshipEnumerations | None = None
+    """One execution's shared derivations: every term that derives relationships with the same
+    bounds reads one enumeration. Set per execution, beside its `deadline`, and never on a snapshot
+    that outlives it; without it each term derives afresh."""
 
 
 def issue(

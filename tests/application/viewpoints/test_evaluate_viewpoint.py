@@ -8,8 +8,6 @@ from dataclasses import replace
 
 import pytest
 
-import src.domain.viewpoints.viewpoint_criteria_evaluation as criteria_evaluation
-import src.domain.viewpoints.viewpoint_derived_relationship_batch as viewpoint_derived_relationship_batch_module
 from src.application.viewpoints.evaluate_viewpoint import (
     UnknownViewpointSlugError,
     ViewpointExecutionRequest,
@@ -19,6 +17,7 @@ from src.application.viewpoints.evaluate_viewpoint import (
     resolve_viewpoint_definition,
 )
 from src.application.viewpoints.parameter_binding import ViewpointParameterError
+from src.domain.relationships.relationship_enumerations import RelationshipEnumerations
 from src.domain.relationships.relationship_reachability import DerivedRelationshipSet, RelationshipDerivationRequest
 from src.domain.viewpoints.viewpoint_bindings import DerivedAttribute, QueryParameter
 from src.domain.viewpoints.viewpoint_condition_validation import RegistrySnapshot
@@ -458,14 +457,17 @@ class TestTimeout:
         clock = 0.0
         traversals: list[tuple[float, float]] = []
 
-        def derive(request: RelationshipDerivationRequest, **kwargs: object) -> DerivedRelationshipSet:
+        def derive(_held: object, request: RelationshipDerivationRequest, **kwargs: object) -> DerivedRelationshipSet:
             nonlocal clock
             budget = request.bounds.time_budget_seconds
             traversals.append((clock, budget))
             clock += budget
             return DerivedRelationshipSet((), truncated=True)
 
-        monkeypatch.setattr(criteria_evaluation, "derive_relationships", derive)
+        # The shared enumeration stops early without deciding the entity, so it gets a search of its own: both
+        # are bounded by what is left of the execution's deadline.
+        monkeypatch.setattr(RelationshipEnumerations, "derive", derive)
+        monkeypatch.setattr(RelationshipEnumerations, "derive_alone", derive)
         registries = replace(REGISTRIES, derivation_catalog=derivation_examples.catalog())
         entities = {entity_id: entity(artifact_id=entity_id) for entity_id in (f"ENT@{i}" for i in range(20))}
         query = ExecutableViewpointQuery(
@@ -603,16 +605,14 @@ class TestDeferredDerivedAttributes:
         not one call per entity — the whole point of this optimization)."""
         anchors_seen: list[str] = []
         call_sizes: list[int] = []
-        real_derive_relationships = viewpoint_derived_relationship_batch_module.derive_relationships
+        real_derive = RelationshipEnumerations.derive
 
-        def _counting_derive_relationships(request: object, **kwargs: object) -> object:
+        def _counting_derive(held: RelationshipEnumerations, request: object, **kwargs: object) -> object:
             anchors_seen.extend(request.anchors)  # type: ignore[attr-defined]
             call_sizes.append(len(request.anchors))  # type: ignore[attr-defined]
-            return real_derive_relationships(request, **kwargs)  # type: ignore[arg-type]
+            return real_derive(held, request, **kwargs)  # type: ignore[arg-type]
 
-        monkeypatch.setattr(
-            viewpoint_derived_relationship_batch_module, "derive_relationships", _counting_derive_relationships
-        )
+        monkeypatch.setattr(RelationshipEnumerations, "derive", _counting_derive)
         return anchors_seen, call_sizes
 
     def test_a_presentation_only_derived_attribute_is_not_evaluated_for_unmatched_entities(

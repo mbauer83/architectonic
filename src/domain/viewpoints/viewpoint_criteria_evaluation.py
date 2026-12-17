@@ -10,11 +10,7 @@ from __future__ import annotations
 from typing import cast
 
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
-from src.domain.relationships.relationship_reachability import (
-    DerivationBounds,
-    RelationshipDerivationRequest,
-    derive_relationships,
-)
+from src.domain.relationships.relationship_reachability import DerivedRelationshipSet
 from src.domain.viewpoints.viewpoint_condition_evaluation import evaluate_attribute_condition
 from src.domain.viewpoints.viewpoint_condition_validation import RegistrySnapshot
 from src.domain.viewpoints.viewpoint_criteria import (
@@ -26,6 +22,7 @@ from src.domain.viewpoints.viewpoint_criteria import (
     IncidentConnectionCondition,
     IncidentDirection,
 )
+from src.domain.viewpoints.viewpoint_derivation import derive_for_viewpoint
 from src.domain.viewpoints.viewpoint_evaluation_context import (
     CriteriaReadAccess,
     EvaluationEnvironment,
@@ -273,50 +270,52 @@ def _derived_incident_min_hops(
     registries: RegistrySnapshot,
     environment: EvaluationEnvironment,
 ) -> tuple[int | None, bool]:
-    """Minimum matching witness-chain length and whether derivation stopped early."""
+    """Minimum matching witness-chain length and whether derivation stopped early.
+
+    Asked of the execution's shared enumeration first. A relationship found there is genuine
+    whether or not it stopped early; but where it stopped before finding one, the entity is not
+    decided by that — it gets a search of its own, as it would have without the sharing."""
     if registries.derivation_catalog is None:
         return None, False
-    relationships = derive_relationships(
-        RelationshipDerivationRequest(
+
+    def matching_hops(found: DerivedRelationshipSet) -> int | None:
+        min_hops: int | None = None
+        for relationship in found.relationships:
+            registries.deadline.check()
+            if condition.connection_criteria is not None and not _derived_matches(
+                condition.connection_criteria, relationship.connection_type, relationship.certainty, relationship.hops
+            ):
+                continue
+            source = relationship.source_id
+            endpoint = read_access.get_entity(relationship.target_id if source == entity.artifact_id else source)
+            if endpoint is None:
+                continue
+            if condition.endpoint_criteria is not None:
+                outcome = evaluate_entity_criteria(
+                    condition.endpoint_criteria, endpoint,
+                    read_access=read_access, registries=registries, environment=environment,
+                )
+                drift.update(outcome.schema_drift)
+                undecided.update(outcome.undecided_conditions)
+                if not outcome.matched:
+                    continue
+            if min_hops is None or relationship.hops < min_hops:
+                min_hops = relationship.hops
+        return min_hops
+
+    for alone in (False, True):
+        relationships = derive_for_viewpoint(
             frozenset({entity.artifact_id}),
             condition.direction,
-            "include_potential" if condition.include_potential else "certain_only",
-            DerivationBounds(
-                condition.max_hops or registries.derivation_max_hops,
-                registries.derivation_max_relationships,
-                registries.deadline.limit(registries.derivation_time_budget_seconds),
-            ),
-        ),
-        read_access=read_access,
-        registries=registries.derivation_catalog,
-        now=registries.deadline.now,
-        checkpoint=registries.deadline.check,
-    )
-    min_hops: int | None = None
-    for relationship in relationships.relationships:
-        registries.deadline.check()
-        if condition.connection_criteria is not None and not _derived_matches(
-            condition.connection_criteria, relationship.connection_type, relationship.certainty, relationship.hops
-        ):
-            continue
-        other_id = relationship.target_id if relationship.source_id == entity.artifact_id else relationship.source_id
-        endpoint = read_access.get_entity(other_id)
-        if endpoint is None:
-            continue
-        if condition.endpoint_criteria is not None:
-            outcome = evaluate_entity_criteria(
-                condition.endpoint_criteria,
-                endpoint,
-                read_access=read_access,
-                registries=registries,
-                environment=environment,
-            )
-            drift |= outcome.schema_drift
-            undecided.update(outcome.undecided_conditions)
-            if not outcome.matched:
-                continue
-        if min_hops is None or relationship.hops < min_hops:
-            min_hops = relationship.hops
+            include_potential=condition.include_potential,
+            max_hops=condition.max_hops,
+            read_access=read_access,
+            registries=registries,
+            alone=alone,
+        )
+        min_hops = matching_hops(relationships)
+        if min_hops is not None or not relationships.truncated or registries.derivations is None:
+            break
     return min_hops, relationships.truncated
 
 
