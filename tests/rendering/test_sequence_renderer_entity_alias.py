@@ -29,7 +29,7 @@ def _ll(ll_id: str, label: str, entity_id: str | None = None) -> dict[str, objec
 
 
 def _render(diagram_entities: object, monkeypatch, query: _FakeQuery) -> str:
-    monkeypatch.setattr("src.infrastructure.artifact_index.shared_artifact_index", lambda roots: query)
+    monkeypatch.setattr("src.infrastructure.artifact_index.shared_artifact_index_as_read", lambda roots: query)
     return SequencePumlRenderer({}).render_body(
         "Flow", [], [], "sequence", Path("/tmp"), diagram_entities=diagram_entities,
     )
