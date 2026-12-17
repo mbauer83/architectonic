@@ -21,7 +21,13 @@ from fastapi.testclient import TestClient
 from src.application.artifacts.repository import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED, Readable, VisibilityScope, reading_with
 from src.diagram_types.activity._portable import ACTIVITY_PORTABLE_CONTENTS
-from src.domain.diagrams.portable_reading import PortableElement, PortableReading, PortableStamp, exported_content
+from src.domain.diagrams.portable_reading import (
+    PortableElement,
+    PortableReading,
+    PortableStamp,
+    exported_content,
+    exported_metadata,
+)
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.mcp import mcp_artifact_server as mcp
@@ -221,3 +227,17 @@ def test_failure_mode_a_body_cannot_end_the_element_it_is_written_into() -> None
     data = _DATA.search(written)
     assert data is not None and "<" not in data.group(1)
     assert json.loads(data.group(1))["elements"][0]["content"] == hostile
+
+
+@pytest.mark.parametrize(("stored", "carried"), [
+    ({"role": "Placed", "tags": ["core", 3, "billing"], "note": 7, "provenance": {"nested": "x"}},
+     [("role", "Placed"), ("tags", ("core", "billing")), ("note", "7")]),
+    ({}, []),
+    ({"role": True}, [("role", True)]),
+], ids=["text, a list of text and a number; a mapping leaves nothing", "nothing stored", "a flag"])
+def test_failure_mode_only_declared_metadata_leaves_and_only_as_text_flag_or_list(
+    stored: dict[str, object], carried: list[tuple[str, object]],
+) -> None:
+    declared = (("role", "summary"), ("provenance", "text"), ("tags", "tags"), ("note", "notes"))
+    exported = exported_metadata(declared, {**stored, "internal_consistency_criteria": ["undeclared"]})
+    assert [(one.field, one.value) for one in exported] == carried

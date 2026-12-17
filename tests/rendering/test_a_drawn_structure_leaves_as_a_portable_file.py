@@ -1,10 +1,13 @@
-"""Sequence, activity and data-type diagrams leave as portable files holding only what their pictures draw.
+"""Sequence, activity and data-type diagrams leave as portable files holding what their pictures draw, and of each of
+their own items what the diagram page's sidebar shows.
 
 Each type keeps more in its `diagram-entities` than its picture draws, and states beside its renderer what the
 picture draws (`PortableContents`). Over the product's own path — the diagram written with the authoring tool,
-drawn by PlantUML, the file asked for at its address — each test stores something the picture does not draw
-and holds that it is nowhere in the file (XC1, XC4, XC9 and XC11, extended per type); and that the reader still
-has what it finds the picture's elements and relations by.
+drawn by PlantUML, the file asked for at its address — the tests hold that each own item carries what the sidebar's
+entity read serves of it (its status, domain and body, or the metadata its type declares in place of a body), that
+a stored field the sidebar does not show is nowhere in the file, and that one it shows leaves only there: never in
+the picture, the attributes, the relations or the data the reader maps the picture by (XC1, XC4, XC9 and XC11,
+extended per type). The reader still has what it finds the picture's elements and relations by.
 """
 
 from __future__ import annotations
@@ -14,6 +17,7 @@ import os
 import re
 from collections.abc import Iterator
 from pathlib import Path
+from urllib.parse import quote
 from xml.etree import ElementTree as ET
 
 import pytest
@@ -21,12 +25,14 @@ from fastapi.testclient import TestClient
 
 from src.application.artifacts.repository import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
+from src.domain.diagrams.portable_reading import exported_content
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.mcp import mcp_artifact_server as mcp
 from src.infrastructure.picture_reading.portable_file import ReaderBundle
 from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers.diagrams import _portable
 from src.infrastructure.rest.routers.diagrams.router import router as diagrams_router
+from src.infrastructure.rest.routers.entities.router import router as entities_router
 from tests.support.api_app import build_api_app
 from tests.support.rendered_pictures import plantuml_available
 from tests.support.rest_state import reset_state_for_test
@@ -114,7 +120,7 @@ def repo(tmp_path_factory: pytest.TempPathFactory) -> Path:
 def client(repo: Path) -> Iterator[TestClient]:
     s.init_state(ArtifactRepository(shared_artifact_index([repo]), scope=UNRESTRICTED), repo, None)
     try:
-        with TestClient(build_api_app(diagrams_router)) as test_client:
+        with TestClient(build_api_app(diagrams_router, entities_router)) as test_client:
             yield test_client
     finally:
         reset_state_for_test()
@@ -133,20 +139,84 @@ def _held(diagram_id: str, kind: str, local: str) -> str:
     return f"{diagram_id}#{kind}/{local}"
 
 
+def _strings(value: object, at: str = "") -> Iterator[tuple[str, str]]:
+    """Every text in *value* with the path it sits at, as `elements/0/content`."""
+    match value:
+        case str():
+            yield at, value
+        case dict():
+            for key, item in value.items():
+                yield from _strings(item, f"{at}/{key}")
+        case list():
+            for index, item in enumerate(value):
+                yield from _strings(item, f"{at}/{index}")
+
+
+_SIDEBAR_FIELD = re.compile(r"^/elements/\d+/(content|metadata/\d+/value(/\d+)?)$")
+
+
+def _sidebar_address(artifact_id: str) -> str:
+    """Where the diagram page's sidebar reads an element (`diagramLocalIds.ts`): a held item under its diagram, one
+    segment per part, since a slash in its id would end the segment; any other at its own address."""
+    diagram, held, rest = artifact_id.partition("#")
+    if not held:
+        return f"/api/entities/{quote(artifact_id, safe='')}"
+    kind, _, local = rest.partition("/")
+    return f"/api/diagrams/{diagram}/entities/{kind}/{local}"
+
+
 @pytest.mark.verifies("REQ@1796731524.nf1tXf0")
 @pytest.mark.parametrize("diagram_id", [SEQUENCE, ACTIVITY, DATATYPE])
-def test_nothing_the_picture_does_not_draw_is_in_the_file(client: TestClient, diagram_id: str) -> None:
-    text, _, _ = _export(client, diagram_id)
-
-    assert "UNDRAWN" not in text
+def test_an_own_item_carries_what_the_sidebar_shows_of_it(client: TestClient, diagram_id: str) -> None:
+    """The same record the page's sidebar reads (`GET /api/entities/{id}`) is what each own item leaves with."""
+    _, _, data = _export(client, diagram_id)
+    own = data["elements"]  # every element these diagrams draw is their own: they bind no model element
+    assert own
+    for element in own:  # type: ignore[union-attr]
+        served = client.get(_sidebar_address(str(element["artifact_id"])))
+        assert served.status_code == 200, served.text
+        assert (element["status"], element["domain"]) == (served.json()["status"], served.json()["domain"])
+        if not element["metadata"]:
+            assert element["content"] == exported_content(served.json()["content_text"])
 
 
 @pytest.mark.parametrize("diagram_id", [SEQUENCE, ACTIVITY, DATATYPE])
-def test_a_drawn_note_is_in_the_picture_only(client: TestClient, diagram_id: str) -> None:
-    text, picture, _ = _export(client, diagram_id)
+def test_a_stored_field_leaves_only_where_the_sidebar_shows_it(client: TestClient, diagram_id: str) -> None:
+    text, picture, data = _export(client, diagram_id)
+
+    assert "UNDRAWN" not in picture
+    misplaced = [at for at, value in _strings(data) if "UNDRAWN" in value and not _SIDEBAR_FIELD.match(at)]
+    assert misplaced == []
+    # What the sidebar does not show of an item at all: a classifier's consistency rules, an attribute's own fields.
+    for hidden in ("UNDRAWN rule", "UNDRAWN attribute note", "UNDRAWN attribute role"):
+        assert hidden not in text
+
+
+def _own(data: dict[str, object], diagram_id: str, kind: str, local: str) -> dict[str, object]:
+    wanted = _held(diagram_id, kind, local)
+    return next(element for element in data["elements"] if element["artifact_id"] == wanted)  # type: ignore[union-attr]
+
+
+def test_each_own_item_leaves_with_its_own_remarks_only(client: TestClient) -> None:
+    """Which item each stored remark leaves with: the step's and the lifeline's in their bodies, the classifier's in
+    its declared metadata, in the declaration's order."""
+    sequence, activity, datatype = (_export(client, diagram_id)[2] for diagram_id in (SEQUENCE, ACTIVITY, DATATYPE))
+    assert "UNDRAWN lifeline remark" in str(_own(sequence, SEQUENCE, "lifeline", "shop")["content"])
+    assert "UNDRAWN remark on a step" in str(_own(activity, ACTIVITY, "action", "pick")["content"])
+    assert "UNDRAWN" not in str(_own(activity, ACTIVITY, "action", "pack")["content"])
+    order = next(element for element in datatype["elements"] if element["name"] == "Order")  # type: ignore[union-attr]
+    assert order["content"] == ""
+    assert [(one["field"], one["value"]) for one in order["metadata"]] == [
+        ("role", "UNDRAWN role"), ("provenance", "UNDRAWN provenance"), ("note", "Drawnremark"),
+    ]
+
+
+@pytest.mark.parametrize("diagram_id", [SEQUENCE, ACTIVITY, DATATYPE])
+def test_a_drawn_note_is_in_the_picture_and_only_with_its_own_item(client: TestClient, diagram_id: str) -> None:
+    _, picture, data = _export(client, diagram_id)
 
     assert "Drawnremark" in picture
-    assert text.count("Drawnremark") == picture.count("Drawnremark")
+    assert all(_SIDEBAR_FIELD.match(at) for at, value in _strings(data) if "Drawnremark" in value)
 
 
 def test_a_sequence_file_walks_its_messages_from_sender_to_receiver(client: TestClient) -> None:

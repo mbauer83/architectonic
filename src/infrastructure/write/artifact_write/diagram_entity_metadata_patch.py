@@ -48,10 +48,7 @@ def _editable_field_names(
         module = None
     if module is None:
         return frozenset()
-    for own in getattr(module.ui_config, "diagram_only_types", ()):
-        if own.entity_type == entity_type:
-            return own.editable_metadata.field_names(subpart)
-    return frozenset()
+    return module.ui_config.editable_metadata_of(entity_type).field_names(subpart)
 
 
 def _is_cleared(value: object) -> bool:

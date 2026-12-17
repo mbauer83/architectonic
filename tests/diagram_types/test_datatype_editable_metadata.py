@@ -55,3 +55,18 @@ class TestEditableMetadataDoesNotDriftFromSchema:
         attr_props = items.get("properties", {}) if isinstance(items, dict) else {}
         for name in own.editable_metadata.field_names("attributes"):
             assert name in attr_props, f"editable_metadata attribute field {name!r} absent from attribute schema"
+
+
+class TestEditableMetadataOfAnOwnType:
+    """`DiagramTypeUiConfig.editable_metadata_of`: the one lookup the metadata write and the portable export share."""
+
+    def test_answers_the_declaration_of_an_own_type(self) -> None:
+        registry = app_bootstrap.build_module_registry(complete_vocabulary=True)
+        ui = registry.all_diagram_types()["datatype"].ui_config
+        assert ui.editable_metadata_of("classifier") == _classifier_ui_config().editable_metadata
+
+    def test_answers_nothing_for_a_type_the_diagram_does_not_own(self) -> None:
+        registry = app_bootstrap.build_module_registry(complete_vocabulary=True)
+        ui = registry.all_diagram_types()["datatype"].ui_config
+        assert ui.editable_metadata_of("application-component").field_names(None) == frozenset()
+        assert registry.all_diagram_types()["activity"].ui_config.editable_metadata_of("action").entity == ()

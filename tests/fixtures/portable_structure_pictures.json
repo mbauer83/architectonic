@@ -16,10 +16,11 @@
             "participant_type": "actor"
           },
           "display_alias": "shop",
-          "status": "",
-          "domain": "",
-          "content": "",
-          "correspondences": []
+          "status": "draft",
+          "domain": "sequence",
+          "content": "Shop actor UNDRAWN lifeline remark",
+          "correspondences": [],
+          "metadata": []
         },
         {
           "artifact_id": "SEQ@1790000000.PrtSq1.ordering#lifeline/stock",
@@ -28,10 +29,11 @@
           "summary": "",
           "attributes": {},
           "display_alias": "stock",
-          "status": "",
-          "domain": "",
-          "content": "",
-          "correspondences": []
+          "status": "draft",
+          "domain": "sequence",
+          "content": "Stock",
+          "correspondences": [],
+          "metadata": []
         },
         {
           "artifact_id": "SEQ@1790000000.PrtSq1.ordering#message/m3",
@@ -42,10 +44,11 @@
             "arrow": "return"
           },
           "display_alias": "m3",
-          "status": "",
-          "domain": "",
-          "content": "",
-          "correspondences": []
+          "status": "draft",
+          "domain": "sequence",
+          "content": "finished return",
+          "correspondences": [],
+          "metadata": []
         },
         {
           "artifact_id": "SEQ@1790000000.PrtSq1.ordering#message/m1",
@@ -54,10 +57,11 @@
           "summary": "",
           "attributes": {},
           "display_alias": "m1",
-          "status": "",
-          "domain": "",
-          "content": "",
-          "correspondences": []
+          "status": "draft",
+          "domain": "sequence",
+          "content": "reserve",
+          "correspondences": [],
+          "metadata": []
         },
         {
           "artifact_id": "SEQ@1790000000.PrtSq1.ordering#message/m2",
@@ -68,10 +72,11 @@
             "arrow": "reply"
           },
           "display_alias": "m2",
-          "status": "",
-          "domain": "",
-          "content": "",
-          "correspondences": []
+          "status": "draft",
+          "domain": "sequence",
+          "content": "reserved reply",
+          "correspondences": [],
+          "metadata": []
         }
       ],
       "relations": [
@@ -285,10 +290,11 @@
           "summary": "",
           "attributes": {},
           "display_alias": "desk",
-          "status": "",
-          "domain": "",
-          "content": "",
-          "correspondences": []
+          "status": "draft",
+          "domain": "activity",
+          "content": "Desk",
+          "correspondences": [],
+          "metadata": []
         },
         {
           "artifact_id": "ACT@1790000000.PrtAc1.fulfilment#action/pack",
@@ -297,10 +303,11 @@
           "summary": "",
           "attributes": {},
           "display_alias": "pack",
-          "status": "",
-          "domain": "",
-          "content": "",
-          "correspondences": []
+          "status": "draft",
+          "domain": "activity",
+          "content": "Pack",
+          "correspondences": [],
+          "metadata": []
         },
         {
           "artifact_id": "ACT@1790000000.PrtAc1.fulfilment#action/pick",
@@ -309,10 +316,11 @@
           "summary": "",
           "attributes": {},
           "display_alias": "pick",
-          "status": "",
-          "domain": "",
-          "content": "",
-          "correspondences": []
+          "status": "draft",
+          "domain": "activity",
+          "content": "Pick UNDRAWN remark on a step",
+          "correspondences": [],
+          "metadata": []
         }
       ],
       "relations": [
@@ -389,10 +397,27 @@
             "is_abstract": "yes"
           },
           "display_alias": "CLF@1790000000.PrtCl1.order",
-          "status": "",
-          "domain": "",
+          "status": "draft",
+          "domain": "datatype",
           "content": "",
-          "correspondences": []
+          "correspondences": [],
+          "metadata": [
+            {
+              "field": "role",
+              "control": "summary",
+              "value": "UNDRAWN role"
+            },
+            {
+              "field": "provenance",
+              "control": "text",
+              "value": "UNDRAWN provenance"
+            },
+            {
+              "field": "note",
+              "control": "notes",
+              "value": "Drawnremark"
+            }
+          ]
         },
         {
           "artifact_id": "CLF@1790000000.PrtCl2.rushorder",
@@ -403,10 +428,17 @@
             "classifier_kind": "class"
           },
           "display_alias": "CLF@1790000000.PrtCl2.rushorder",
-          "status": "",
-          "domain": "",
+          "status": "draft",
+          "domain": "datatype",
           "content": "",
-          "correspondences": []
+          "correspondences": [],
+          "metadata": [
+            {
+              "field": "role",
+              "control": "summary",
+              "value": "a rush"
+            }
+          ]
         }
       ],
       "relations": [

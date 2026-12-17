@@ -23,7 +23,7 @@ written it leaves every control the product has, so what goes into it is decided
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 from src.domain.diagrams.portable_contents import PortableContents
@@ -73,6 +73,32 @@ def exported_attributes(stored: Mapping[str, object]) -> dict[str, str]:
     return {name: _shown(value) for name, value in stored.items() if value is not None and value != ""}
 
 
+def exported_metadata(
+    declared: Iterable[tuple[str, str]], stored: Mapping[str, object],
+) -> tuple[PortableMetadata, ...]:
+    """The *declared* (field, control) pairs with what *stored* holds for each, in the declaration's order.
+
+    The one place deciding which of an item's own fields leave, as `exported_attributes` is for attributes: only
+    declared ones, and each only as text, a flag or a list of text; any other value leaves nothing.
+    """
+    def value_of(raw: object) -> str | bool | tuple[str, ...] | None:
+        match raw:
+            case bool() | str():
+                return raw
+            case int() | float():
+                return str(raw)
+            case list() | tuple():
+                return tuple(item for item in raw if isinstance(item, str))
+            case _:
+                return None
+
+    return tuple(
+        PortableMetadata(field=name, control=control, value=value)
+        for name, control in declared
+        if (value := value_of(stored.get(name))) is not None
+    )
+
+
 def exported_content(stored: str) -> str:
     """The body of an element that a portable file carries: its stored body, less the Properties table.
 
@@ -104,9 +130,24 @@ class PortableElement:
     display_alias: str
     status: str = ""
     domain: str = ""
-    #: Its stored body as `exported_content` lets it leave; empty for an item of the diagram's own.
+    #: Its stored body as `exported_content` lets it leave.
     content: str = ""
     correspondences: tuple[PortableCorrespondence, ...] = ()
+    #: The descriptive metadata its diagram type declares for it, which the page shows in place of a body.
+    metadata: tuple[PortableMetadata, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class PortableMetadata:
+    """One declared metadata field of a diagram's own item and its stored value; the reader words both as the page.
+
+    *control* is the declaration's (`EditableMetadataField.control`), which says how the value reads: tags as a list,
+    a flag as yes or nothing, anything else as text.
+    """
+
+    field: str
+    control: str
+    value: str | bool | tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)

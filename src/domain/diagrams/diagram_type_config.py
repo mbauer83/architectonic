@@ -115,6 +115,13 @@ class DiagramTypeUiConfig:
     type_ui_slots: dict[str, str] = field(default_factory=dict)
     primitive_types: tuple[str, ...] = ()
 
+    def editable_metadata_of(self, entity_type: str) -> EditableMetadataSpec:
+        """The descriptive metadata *entity_type*, one of the type's own, declares; none for a type it does not own."""
+        return next(
+            (own.editable_metadata for own in self.diagram_only_types if own.entity_type == entity_type),
+            EditableMetadataSpec(),
+        )
+
 
 def diagram_type_ui_config_from_mapping(
     config: Mapping[str, Any],
