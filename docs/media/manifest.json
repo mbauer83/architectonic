@@ -172,7 +172,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/assurance-overview.png",
-    "sha256": "7657cd16c5bb777d73efe0d2557f27d0231953a2132a5be0375c5165ae1730d1"
+    "sha256": "22d491ea83b2f5febd90833bd6646f3ddda220eeb3a68651f079be2e1d9e094f"
   },
   {
     "test_name": "C4 backend components",
