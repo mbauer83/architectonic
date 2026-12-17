@@ -107,9 +107,16 @@ def resolve_root(repo_root: str | None) -> Path:
 
 
 def local_apply_paths(repo_root: Path, paths: list[Path]) -> None:
-    from src.infrastructure.artifact_index import mutable_artifact_index
+    """Keep the index of *repo_root* current with *paths*, where this process holds one.
 
-    mutable_artifact_index(repo_root).apply_file_changes(paths)
+    None is built for it. *repo_root* is mostly a batch's stage, and an index of a stage was built here
+    on its first write, by scanning the whole repository again, to be kept current for readers that ask
+    the stage's own store instead (`this_repository_as_staged`). An index built later reads the files as
+    they are then."""
+    from src.infrastructure.artifact_index import held_artifact_index
+
+    if (index := held_artifact_index(repo_root)) is not None:
+        index.apply_file_changes(paths)
 
 
 def temp_repo_callbacks(

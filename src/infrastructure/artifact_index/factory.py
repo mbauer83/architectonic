@@ -5,7 +5,7 @@ from pathlib import Path
 from src.application.ports import ArtifactStorePort, ReadableArtifactStore
 from src.domain.ontology_representation.artifact_types import RepoMount
 
-from .bootstrap import get_combined_index, get_shared_index, normalize_mounts
+from .bootstrap import get_combined_index, get_shared_index, held_shared_index, normalize_mounts
 from .service import ArtifactIndex
 
 
@@ -15,6 +15,11 @@ def combined_artifact_index(engagement_root: Path, enterprise_root: Path) -> Rea
 
 def mutable_artifact_index(repo_root: Path) -> ArtifactStorePort:
     return get_shared_index(ArtifactIndex, repo_root)
+
+
+def held_artifact_index(repo_root: Path) -> ArtifactStorePort | None:
+    """`mutable_artifact_index`, where this process holds one already; None, building nothing, where not."""
+    return held_shared_index(repo_root)
 
 
 def shared_artifact_index(repo_root: Path | list[Path] | list[RepoMount]) -> ReadableArtifactStore:

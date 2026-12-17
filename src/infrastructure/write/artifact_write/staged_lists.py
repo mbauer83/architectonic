@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
-from typing import Any, cast
+from pathlib import Path
+from typing import Any, Literal, cast
 
 from src.application.artifacts.neighbour_walk import element_adjacency, neighbours_by_distance
 from src.domain.ontology_representation.artifact_types import (
+    ArtifactSummary,
     ConnectionRecord,
     DiagramRecord,
     DocumentRecord,
@@ -125,6 +127,48 @@ class StagedRelationReads:
         return neighbours_by_distance(entity_id, max_hops, lambda at: edges.get(at, ()))
 
 
+class LiveReads:
+    """The reads a stage answers from the live repository, unchanged by what is staged: the short-id
+    housekeeping, an artifact's read model and summary, and the counts. A write asks none of them about
+    what it has itself staged."""
+
+    def reconcile_short_id(self, short: str) -> None:
+        cast(Any, self)._live.reconcile_short_id(short)
+
+    def scan_duplicate_short_ids(self) -> dict[str, list[Path]]:
+        return cast(Any, self)._live.scan_duplicate_short_ids()
+
+    def read_artifact(
+        self,
+        artifact_id: str,
+        *,
+        mode: Literal["summary", "full"] = "summary",
+        section: str | None = None,
+    ):
+        return cast(Any, self)._live.read_artifact(artifact_id, mode=mode, section=section)
+
+    def summarize_artifact(self, artifact_id: str) -> ArtifactSummary | None:
+        return cast(Any, self)._live.summarize_artifact(artifact_id)
+
+    def read_entity_context(self, artifact_id: str):
+        return cast(Any, self)._live.read_entity_context(artifact_id)
+
+    def stats(self) -> dict[str, object]:
+        return cast(Any, self)._live.stats()
+
+    def candidate_connections_for_entities(self, entity_ids: list[str]):
+        return cast(Any, self)._live.candidate_connections_for_entities(entity_ids)
+
+    def connection_counts(self) -> dict[str, tuple[int, int, int]]:
+        return cast(Any, self)._live.connection_counts()
+
+    def connection_counts_for(self, entity_id: str) -> tuple[int, int, int]:
+        return cast(Any, self)._live.connection_counts_for(entity_id)
+
+    def connection_counts_for_entities(self, entity_ids: list[str] | set[str] | frozenset[str]):
+        return cast(Any, self)._live.connection_counts_for_entities(entity_ids)
+
+
 def _matches_entity_filter(
     rec: EntityRecord,
     artifact_type: str | None,
@@ -156,4 +200,20 @@ def _matches_connection_filter(
         and (target is None or rec.target == target)
         and (status is None or rec.status == status)
         and (group is None or rec.group == group)
+    )
+
+
+def matches_connection(
+    rec: ConnectionRecord,
+    entity_id: str,
+    direction: Literal["any", "outbound", "inbound"],
+    conn_type: str | None,
+) -> bool:
+    return (conn_type is None or rec.conn_type == conn_type) and (
+        direction == "any"
+        and entity_id in {rec.source, rec.target}
+        or direction == "outbound"
+        and rec.source == entity_id
+        or direction == "inbound"
+        and rec.target == entity_id
     )

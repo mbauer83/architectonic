@@ -42,10 +42,20 @@ def repository_apart_from_this_write(repo_root: Path) -> ArtifactRepository:
     """What exists apart from the write being made, for the questions asked before it writes: is this id
     taken, is this name. A single write answers them from the live repository its stage overlays, which
     is indexed already; indexing the stage to learn the same thing cost a scan of the repository on every
-    write. A batch asks its own stage, which holds what its earlier items made."""
+    write. A batch or a canvas save asks its own stage, which holds what its earlier items made, through
+    the store the write reads it by — never by indexing the stage, for the same reason."""
     from .single_write import live_root_of_a_single_write  # noqa: PLC0415 — single_write imports this package
+    from .staged_state import this_repository_as_staged  # noqa: PLC0415 — staged_state reaches the index
 
-    return get_repository(live_root_of_a_single_write(repo_root) or repo_root)
+    if (live := live_root_of_a_single_write(repo_root)) is not None:
+        return get_repository(live)
+    staged = this_repository_as_staged(repo_root)
+    if staged is None:
+        return get_repository(repo_root)
+    # A stage's store answers the listings asked here (`list_entities`, `list_diagrams`, `list_documents`)
+    # over what the write staged; it does not offer the whole read port — search, scratchpads, icons — which
+    # nothing asks of it here. As `single_write` scopes and registers the same store.
+    return ArtifactRepository(staged, scope=UNRESTRICTED)  # type: ignore[arg-type]
 
 
 def check_entity_duplicate(

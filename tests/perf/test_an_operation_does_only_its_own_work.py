@@ -369,12 +369,10 @@ def test_a_diagram_save_copies_into_its_stage_only_what_it_writes(model: Model, 
 
 
 @needs_plantuml
-@pytest.mark.xfail(strict=True, reason=(
-    "create_entity -> ensure_unique_entity_random_part -> repository_apart_from_this_write -> "
-    "shared_artifact_index(<stage>) builds and fills an index of the whole staging tree to ask whether one "
-    "random part is taken (~0.9 s on the self-model)"))
 @pytest.mark.parametrize("kind", ["canvas create", "bulk create"])
 def test_a_create_in_a_batch_or_a_canvas_save_indexes_no_stage(model: Model, work: Work, kind: str) -> None:
+    """Regression: the uniqueness check of a create built and filled an index of the whole staging tree to ask
+    whether one random part is taken (~0.9 s on the self-model)."""
     counted = _counted(model, work, _canvas_create if kind == "canvas create" else _bulk_create)
 
     assert _stages(counted.indexes_built) == [], f"{kind} built {_stages(counted.indexes_built)}"

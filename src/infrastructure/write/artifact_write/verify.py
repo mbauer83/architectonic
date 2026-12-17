@@ -5,7 +5,7 @@ from contextlib import ExitStack
 from pathlib import Path
 
 from src.application.artifacts.document_tables import ID_COLUMN_KINDS
-from src.application.document_links import ArtifactPathOf, unresolved_id_links
+from src.application.document_links import ArtifactPathOf, references_from, unresolved_id_links
 from src.application.repo_path_helpers import drawn_from, drawn_in_tree
 from src.application.verification._verifier_document_tables import is_about_a_table_in_progress
 from src.application.verification.artifact_verifier import ArtifactVerifier, VerificationResult
@@ -15,6 +15,7 @@ from src.config.repo_paths import ARCH_REPO, DIAGRAM_CATALOG, DIAGRAMS, DOCS, MO
 from src.domain.repository.artifact_location import artifact_kind
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.verification.verifier_factory import build_artifact_verifier
+from src.infrastructure.write.artifact_write.staged_workspace import stage_named_path
 
 
 def refuses_a_document_write(issue: Issue) -> bool:
@@ -55,7 +56,13 @@ def verify_document_write(
     The verifier is not given the repository's ids, so a link written with one that names nothing is
     asked of the write's own resolver over the whole content — a part the write did not address is
     left by it all the same — and reported as the verifier reports a path to no file.
+
+    In a batch's stage, each file the prose links to is brought in by name first. The stage holds what
+    the batch touched, and the document is verified among the stage's files: a link to an element the
+    batch left alone pointed at nothing there, and the write was refused as leaving a link to nothing.
     """
+    for reference in references_from(content, directory=written_to):
+        stage_named_path(reference.target)
     res = verify_content_in_temp_path(
         verifier=verifier, file_type="document", desired_name=desired_name, content=content,
         support_repo_root=repo_root,

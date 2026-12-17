@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from contextlib import AbstractContextManager
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 from typing import Literal
@@ -15,7 +16,6 @@ from src.config.repo_paths import MODEL
 from src.domain.artifact_id import canonical_reference_key, stable_conn_id, stable_id
 from src.domain.icons.icon_record import IconRecord
 from src.domain.ontology_representation.artifact_types import (
-    ArtifactSummary,
     ConnectionRecord,
     DiagramRecord,
     DocumentRecord,
@@ -23,11 +23,33 @@ from src.domain.ontology_representation.artifact_types import (
     ScratchpadRecord,
 )
 from src.domain.repository.artifact_location import artifact_kind_at, is_verified_kind, model_file_kind
-from src.infrastructure.write.artifact_write.staged_lists import CandidateListMixin, StagedRelationReads
+from src.infrastructure.write.artifact_write.staged_lists import (
+    CandidateListMixin,
+    LiveReads,
+    StagedRelationReads,
+    matches_connection,
+)
 from src.infrastructure.write.artifact_write.staged_workspace import stage_named_path
 
+#: The store each stage's write reads through, while the write holds it (`drawing_its_diagrams`).
+_READ_THROUGH: dict[Path, StagedStore] = {}
 
-class StagedStore(CandidateListMixin, StagedRelationReads):
+
+def this_repository_as_staged(staged_root: Path) -> StagedStore | None:
+    """What the write holding the stage at *staged_root* has made of its own repository so far: the live
+    index of that repository alone, with what the write has staged over it. None for a tree no write
+    holds that way.
+
+    For the questions a write asks apart from itself — is this random part taken, is this name — inside
+    a batch or a canvas save. They were asked of an index of the stage, which was built by scanning the
+    whole repository again (about 0.9 s on the self-model) to learn what this store already holds. The
+    enterprise repository a canvas save reads beside its own is not asked, as an index of the stage
+    did not hold it either."""
+    held = _READ_THROUGH.get(staged_root.resolve())
+    return None if held is None else held.over_its_own_repository()
+
+
+class StagedStore(CandidateListMixin, StagedRelationReads, LiveReads):
     def __init__(
         self,
         *,
@@ -65,15 +87,31 @@ class StagedStore(CandidateListMixin, StagedRelationReads):
             touched_paths=self._touched, domain_names=self._domain_names,
         )
 
-    def drawing_its_diagrams(self) -> AbstractContextManager[None]:
+    def over_its_own_repository(self) -> StagedStore:
+        """The stage as it stands, over the index of its live repository alone."""
+        from src.infrastructure.artifact_index import shared_artifact_index  # noqa: PLC0415 — the index writes stages
+
+        return StagedStore(
+            live=shared_artifact_index([self._live_root]), live_root=self._live_root, staged_root=self._staged_root,
+            touched_paths=self._touched, domain_names=self._domain_names,
+        )
+
+    @contextmanager
+    def drawing_its_diagrams(self) -> Iterator[None]:
         """While this holds, a diagram in the stage is joined to its picture through the stage as it stands
         when the picture is drawn (`as_it_stands`): the live records, and what the write has staged over
-        them — an element it created among them.
+        them — an element it created among them. And what the write asks apart from itself is asked of the
+        same stage (`this_repository_as_staged`).
 
         Without it, the picture of a diagram written here was joined through an index of the stage, built
         from scratch on every save by scanning the whole repository again.
         """
-        return drawn_from(self._staged_root, self._staged_root, records=self.as_it_stands)
+        with drawn_from(self._staged_root, self._staged_root, records=self.as_it_stands):
+            _READ_THROUGH[self._staged_root] = self
+            try:
+                yield
+            finally:
+                _READ_THROUGH.pop(self._staged_root, None)
 
     def _absorb_touched_path(self, path: Path, *, domain_names: frozenset[str]) -> None:
         rel = self._rel_from_staged(path)
@@ -295,7 +333,7 @@ class StagedStore(CandidateListMixin, StagedRelationReads):
         conn_type: str | None = None,
     ) -> list[ConnectionRecord]:
         live = [r for r in self._live.find_connections_for(entity_id, direction=direction, conn_type=conn_type)]
-        overlay = [r for r in self._connections.values() if _matches_connection(r, entity_id, direction, conn_type)]
+        overlay = [r for r in self._connections.values() if matches_connection(r, entity_id, direction, conn_type)]
         mapped = [self._map_connection(r) for r in live if r.artifact_id not in self._deleted_connections]
         return [r for r in mapped if r is not None] + overlay
 
@@ -377,59 +415,6 @@ class StagedStore(CandidateListMixin, StagedRelationReads):
             replace(c, path=self._staged_path_for_live(c.path))
             for c in self._live.find_all_by_stable_id(short)
         ]
-
-    def reconcile_short_id(self, short: str) -> None:
-        self._live.reconcile_short_id(short)
-
-    def scan_duplicate_short_ids(self) -> dict[str, list[Path]]:
-        return self._live.scan_duplicate_short_ids()
-
-    def read_artifact(
-        self,
-        artifact_id: str,
-        *,
-        mode: Literal["summary", "full"] = "summary",
-        section: str | None = None,
-    ):
-        return self._live.read_artifact(artifact_id, mode=mode, section=section)
-
-    def summarize_artifact(self, artifact_id: str) -> ArtifactSummary | None:
-        return self._live.summarize_artifact(artifact_id)
-
-    def read_entity_context(self, artifact_id: str):
-        return self._live.read_entity_context(artifact_id)
-
-    def stats(self) -> dict[str, object]:
-        return self._live.stats()
-
-    def candidate_connections_for_entities(self, entity_ids: list[str]):
-        return self._live.candidate_connections_for_entities(entity_ids)
-
-    def connection_counts(self) -> dict[str, tuple[int, int, int]]:
-        return self._live.connection_counts()
-
-    def connection_counts_for(self, entity_id: str) -> tuple[int, int, int]:
-        return self._live.connection_counts_for(entity_id)
-
-    def connection_counts_for_entities(self, entity_ids: list[str] | set[str] | frozenset[str]):
-        return self._live.connection_counts_for_entities(entity_ids)
-
-
-
-def _matches_connection(
-    rec: ConnectionRecord,
-    entity_id: str,
-    direction: Literal["any", "outbound", "inbound"],
-    conn_type: str | None,
-) -> bool:
-    return (conn_type is None or rec.conn_type == conn_type) and (
-        direction == "any"
-        and entity_id in {rec.source, rec.target}
-        or direction == "outbound"
-        and rec.source == entity_id
-        or direction == "inbound"
-        and rec.target == entity_id
-    )
 
 
 def _links_to(document: DocumentRecord, path: Path) -> bool:

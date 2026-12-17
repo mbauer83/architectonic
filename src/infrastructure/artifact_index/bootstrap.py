@@ -95,6 +95,15 @@ def get_shared_index(factory: type["ArtifactIndex"], repo_root: Path | list[Path
         return service
 
 
+def held_shared_index(repo_root: Path) -> "ArtifactIndex | None":
+    """The shared index of the one repository at *repo_root*, where this process holds one; None where it
+    holds none. Asking builds nothing: for a caller that keeps an index current, which has nothing to keep
+    current where nobody built one — a later build reads the files as they are."""
+    key = service_key(normalize_mounts(repo_root))
+    with _services_mu:
+        return _services.get(key)
+
+
 def get_combined_index(
     factory: type["ArtifactIndex"],
     engagement_root: Path,
