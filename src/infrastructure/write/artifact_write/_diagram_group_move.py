@@ -24,6 +24,7 @@ from src.infrastructure.write.artifact_write.repository_files import remove_file
 
 from .diagram_confidentiality import is_confidential_diagram_source
 from .diagram_render import render_diagram_outputs
+from .healed_links import said_of_healed_links
 from .single_write import maintaining
 from .types import WriteResult
 from .verify import verify_content_in_temp_path
@@ -104,7 +105,7 @@ def _carried_to_new_home(content: str, diagram_path: Path, target_path: Path) ->
 def _heal_links_to_moved_diagram(
     old_source: Path, new_source: Path, repo_root: Path, clear_repo_caches: Callable[[Path], None],
 ) -> list[str]:
-    """Follow every link to the diagram's source and to its rendered images, and say which moved.
+    """Follow every link to the diagram's source and to its rendered images, and say which its mover reads.
 
     A document shows a diagram by linking its rendered image and cites it by linking its source;
     both paths carry the collection, so both move. Only the source was followed, which left the
@@ -129,7 +130,8 @@ def _heal_links_to_moved_diagram(
     with maintaining():  # the documents that show or cite the diagram follow it; they are not the move
         for linking_path in healed:
             clear_repo_caches(linking_path)
-    return [f"Updated document link in {linking_path.name}" for linking_path in sorted(healed)]
+    # Every link followed; only what the mover reads is named, and outside maintenance, which reads as the system.
+    return said_of_healed_links(healed, repo_root)
 
 
 def commit_diagram_write(

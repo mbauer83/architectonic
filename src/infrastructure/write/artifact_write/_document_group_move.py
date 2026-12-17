@@ -14,6 +14,7 @@ from src.domain.repository.groups import UNCATEGORIZED
 
 from ._entity_rename import rewrite_document_links_for_moved_artifact
 from .file_transaction import FileChange, commit_file_changes
+from .healed_links import said_of_healed_links
 from .single_write import maintaining
 
 
@@ -62,11 +63,9 @@ def commit_document_move(
         label="document-move",
     )
     clear_repo_caches(old_path)
-    said = [f"Moved document to group '{group}': {new_path}"]
     with maintaining():  # whatever cites the document by path follows it; that is not the move
-        for linking_path in rewrite_document_links_for_moved_artifact(
-            repo_root=repo_root, old_path=old_path, new_path=new_path
-        ):
+        healed = rewrite_document_links_for_moved_artifact(repo_root=repo_root, old_path=old_path, new_path=new_path)
+        for linking_path in healed:
             clear_repo_caches(linking_path)
-            said.append(f"Updated document link in {linking_path.name}")
-    return said
+    # Every link followed; only what the mover reads is named, and outside maintenance, which reads as the system.
+    return [f"Moved document to group '{group}': {new_path}", *said_of_healed_links(healed, repo_root)]

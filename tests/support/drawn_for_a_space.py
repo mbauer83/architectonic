@@ -90,7 +90,9 @@ class Served:
         return str(wire.get("structuredContent") or wire.get("content"))
 
 
-def served_writer_of_front(tmp_path: Path) -> Served:
+def served_writer_of_front(tmp_path: Path, spaces: dict[str, dict[str, frozenset[str]]] = SPACES) -> Served:
+    """Wanda, a writer of the space `front`, served over the two-group repository. `spaces` says which groups
+    each space holds, for a test that needs `front` to hold more than one."""
     root = two_group_repository(tmp_path, ENGAGEMENT)
     components = root / "projects" / "{group}" / "model" / "application" / "application-component"
     hers, theirs = (Path(str(components).format(group=group)) for group in ("open", "closed"))
@@ -103,7 +105,7 @@ def served_writer_of_front(tmp_path: Path) -> Served:
         f"---\nsource-entity: {SHUT_SYSTEM}\nversion: 0.1.0\nstatus: draft\n---\n\n<!-- §connections -->\n\n"
         f"### archimate-serving → {OPEN_SYSTEM}\n\n",
     )
-    accounts = out_of_the_way_of_the_limits(serving_accounts(tmp_path / "accounts", spaces=lambda: SPACES))
+    accounts = out_of_the_way_of_the_limits(serving_accounts(tmp_path / "accounts", spaces=lambda: spaces))
     wanda = account(accounts.identity, "wanda", role=None)
     assign_role(accounts.identity, Grant("account", wanda.id, WRITER, GrantScope(ENGAGEMENT, "front")), actor="t",
                 now=NOW)
