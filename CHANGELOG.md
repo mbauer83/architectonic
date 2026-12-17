@@ -76,7 +76,7 @@ All notable changes to this project are documented here. The format follows
   pointer. Buttons look the same on every page, and one that waits on the server shows that it is busy.
 - The assurance archive and sealed baselines are described by what they record; the documentation no longer
   presents them as fulfilling a provision of the EU AI Act.
-- Saving no longer waits behind diagram and candidate reads, and pictures opened together load sooner.
+- Saves, promotions and viewpoint runs do less work, and pictures opened together load sooner.
 
 ### Fixed
 
@@ -95,7 +95,7 @@ All notable changes to this project are documented here. The format follows
 - A stored view derivation can no longer write ids its writer cannot read. A forbid scoped to a space narrows an
   engagement-wide reader, as the policy preview states.
 - A memoised MCP read is no longer served to a reader other than the one it was computed for.
-- Grants of reserved roles, `assurance-writer` among them, are announced. filelock 4.5.2.
+- Grants of reserved roles, `assurance-writer` among them, are announced. filelock 4.5.2. Vite 8.3.8 in the GUI build.
 
 ### Upgrading
 
