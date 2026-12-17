@@ -84,3 +84,44 @@ def test_deployment_packages_wait_for_the_gated_release() -> None:
     deployment = jobs["publish-deployment"]
     assert deployment["needs"] == "publish"
     assert deployment["env"]["VERSION"] == "${{ needs.publish.outputs.version }}"
+
+
+def _needs(job: dict[str, Any]) -> set[str]:
+    needs = job.get("needs")
+    return {needs} if isinstance(needs, str) else set(needs or ())
+
+
+def _downstream_of_a_skippable_job(jobs: dict[str, Any]) -> dict[str, set[str]]:
+    """Each job with a job upstream that has a condition of its own, so may be skipped: with its direct needs."""
+    skippable = {name for name, job in jobs.items() if "if" in job}
+
+    def upstream(name: str) -> set[str]:
+        found: set[str] = set()
+        for need in _needs(jobs[name]):
+            found |= {need} | upstream(need)
+        return found
+
+    return {name: _needs(job) for name, job in jobs.items() if upstream(name) & skippable}
+
+
+def test_a_job_after_one_that_may_be_skipped_states_when_it_runs() -> None:
+    """GitHub's implicit condition, `success()`, is false when any job upstream was skipped, however far up.
+    `ci` is skipped whenever main's run already passed, which is the usual path, so a job after `publish`
+    with no condition of its own never ran: 0.14.0's release published its assets and skipped the image and
+    the chart. A job downstream of a skippable one says when it runs, and requires each job it needs to
+    have succeeded, so a failure upstream still stops it."""
+    for workflow in ("release.yml", "ci.yml"):
+        jobs = _workflow(workflow)["jobs"]
+        for name, needs in _downstream_of_a_skippable_job(jobs).items():
+            condition = str(jobs[name].get("if", ""))
+            assert "!cancelled()" in condition, f"{workflow}: {name} runs on the implicit success()"
+            unchecked = {need for need in needs if f"needs.{need}.result == 'success'" not in condition}
+            # `publish` names its ways to green itself; a need it accepts either way is held there.
+            if name == "publish":
+                continue
+            assert not unchecked, f"{workflow}: {name} does not require {sorted(unchecked)} to have succeeded"
+
+
+def test_the_rule_sees_the_job_that_was_skipped() -> None:
+    jobs = _workflow("release.yml")["jobs"]
+    assert "publish-deployment" in _downstream_of_a_skippable_job(jobs)

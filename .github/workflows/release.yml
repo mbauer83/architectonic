@@ -182,6 +182,10 @@ jobs:
     name: Publish the signed image and Helm chart
     # Needs `publish`, so nothing is pushed until the release holds the image's corresponding source.
     needs: publish
+    # Stated, not left to the default: an implicit `success()` is false when any job upstream was skipped,
+    # and `ci` is skipped on the usual path, where main's run already passed, so the image and chart were
+    # never published while every asset was.
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
