@@ -8,7 +8,6 @@ reviewing what was submitted, which are two ends of the same branch.
 
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -28,6 +27,7 @@ from tests.support.git_workflow_fixtures import (
     valid_entity_md,
     write_entity,
 )
+from tests.support.review_branch_fixtures import fresh_clone
 
 #: An artifact the enterprise repository gains on `main` after a review branch was cut from it.
 LANDED_ON_MAIN_ID = "REQ@1000000606.Main.landed-on-main-after-the-fork"
@@ -84,11 +84,12 @@ def submit(engagement: Path, enterprise: Path, repo: ArtifactRepository, *ids: s
 
 
 def reviewer_clone(enterprise: Path, tmp_path: Path) -> Path:
-    """A second clone of the enterprise remote: the deployment that reviews what the first submitted."""
-    remote = git(enterprise, "remote", "get-url", "origin").strip()
-    reviewer = tmp_path / "reviewer"
-    subprocess.run(["git", "clone", "-q", remote, str(reviewer)], check=True, capture_output=True)
-    return reviewer
+    """A second clone of the enterprise remote: the deployment that reviews what the first submitted.
+
+    Cloned by `fresh_clone`, which gives the clone a committer of its own: a runner with no global git
+    identity refuses the reviewer's commits otherwise.
+    """
+    return fresh_clone(enterprise, tmp_path / "reviewer")
 
 
 def main_moves_on(clone: Path) -> None:
