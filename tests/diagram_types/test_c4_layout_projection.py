@@ -51,7 +51,7 @@ def test_a_stored_context_uses_the_projected_endpoints_of_a_rolled_up_serving_re
             "correspondence_kind": "scoped-by", "target": {"entity_id": system},
         }],
     }
-    with patch("src.infrastructure.artifact_index.shared_artifact_index", return_value=graph):
+    with patch("src.infrastructure.artifact_index.shared_artifact_index_as_read", return_value=graph):
         joined = joined_to_its_picture(
             frontmatter, Layout(), process_runtime_catalogs().ontology, aliases_stated_in(), repo_root=tmp_path,
         )

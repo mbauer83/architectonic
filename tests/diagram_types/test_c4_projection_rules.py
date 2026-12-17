@@ -47,7 +47,7 @@ _CTX_CONFIG = {
 def _resolve(query: FakeQuery, scope_id: str, diagram_entities: dict | None = None) -> object:
     """Call resolve_c4_state with a patched artifact index returning the given query."""
     de = {"_scope_entity_id": scope_id, **(diagram_entities or {})}
-    with patch("src.infrastructure.artifact_index.shared_artifact_index", return_value=query):
+    with patch("src.infrastructure.artifact_index.shared_artifact_index_as_read", return_value=query):
         return resolve_c4_state(_CTX_CONFIG, "c4-system-context", _FAKE_ROOT, de, [], frozenset())
 
 
@@ -504,7 +504,7 @@ def test_an_explicitly_included_child_is_drawn_inside_not_as_a_foreign_system() 
     )
     config = {"c4": {"scope_entity_type": "container", "scope_render_mode": "boundary",
                      "internal_entity_types": ["component"]}}
-    with patch("src.infrastructure.artifact_index.shared_artifact_index", return_value=query):
+    with patch("src.infrastructure.artifact_index.shared_artifact_index_as_read", return_value=query):
         state = resolve_c4_state(
             config, "c4-component", _FAKE_ROOT,
             {"_scope_entity_id": "CONT", "_included_entity_ids": ["COMP", "IFACE"]},
@@ -622,7 +622,7 @@ def test_no_edge_is_drawn_onto_the_scope_boundary() -> None:
     )
     config = {"c4": {"scope_entity_type": "container", "scope_render_mode": "boundary",
                      "internal_entity_types": ["component"]}}
-    with patch("src.infrastructure.artifact_index.shared_artifact_index", return_value=query):
+    with patch("src.infrastructure.artifact_index.shared_artifact_index_as_read", return_value=query):
         state = resolve_c4_state(
             config, "c4-component", _FAKE_ROOT, {"_scope_entity_id": "CONT"}, [], frozenset(),
         )
@@ -655,7 +655,7 @@ def test_a_model_declaring_none_of_the_conventions_still_projects() -> None:
     )
     config = {"c4": {"scope_entity_type": "container", "scope_render_mode": "boundary",
                      "internal_entity_types": ["component"]}}
-    with patch("src.infrastructure.artifact_index.shared_artifact_index", return_value=query):
+    with patch("src.infrastructure.artifact_index.shared_artifact_index_as_read", return_value=query):
         state = resolve_c4_state(
             config, "c4-component", _FAKE_ROOT, {"_scope_entity_id": "SYS"}, [], frozenset(),
         )
@@ -697,7 +697,7 @@ def test_no_edge_is_drawn_onto_a_group_boundary() -> None:
     )
     config = {"c4": {"scope_entity_type": "container", "scope_render_mode": "boundary",
                      "internal_entity_types": ["component"]}}
-    with patch("src.infrastructure.artifact_index.shared_artifact_index", return_value=query):
+    with patch("src.infrastructure.artifact_index.shared_artifact_index_as_read", return_value=query):
         state = resolve_c4_state(
             config, "c4-component", _FAKE_ROOT, {"_scope_entity_id": "CONT"}, [], frozenset(),
         )

@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from src.application.artifacts.scoped_store import read_through
+from src.application.artifacts.visibility import reader_scope
 from src.application.ports import ArtifactStorePort, ReadableArtifactStore
 from src.domain.ontology_representation.artifact_types import RepoMount
 
@@ -31,3 +33,10 @@ def shared_artifact_index(repo_root: Path | list[Path] | list[RepoMount]) -> Rea
     if engagement == enterprise:
         raise ValueError("Combined artifact index requires distinct engagement and enterprise roots")
     return combined_artifact_index(engagement, enterprise)
+
+
+def shared_artifact_index_as_read(repo_root: Path | list[Path] | list[RepoMount]) -> ReadableArtifactStore:
+    """The shared index as the current unit of work's reader reads it (`reader_scope`): everything for the
+    system's own work, and for a principal only what their scope admits — so a lookup made on their behalf
+    finds nothing they may not read, as it finds nothing that does not exist."""
+    return read_through(shared_artifact_index(repo_root), reader_scope())

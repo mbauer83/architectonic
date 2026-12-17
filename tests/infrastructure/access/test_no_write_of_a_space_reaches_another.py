@@ -116,7 +116,11 @@ _NAMING: dict[str, tuple[tuple[str, dict[str, Any]], ...]] = {
         (f"/api/connections/{INSIDE}/associated-entities", {"add_entities": [_X]}),
     ),
     "diagrams_create_diagram": (("/api/diagrams", {**_DIAGRAM, "group": "open", "entity_ids": [_X]}),),
-    "diagrams_replace_diagram": ((f"/api/diagrams/{OPEN_VIEW}", {**_DIAGRAM, "entity_ids": [OPEN_A, _X]}),),
+    "diagrams_replace_diagram": (
+        (f"/api/diagrams/{OPEN_VIEW}", {**_DIAGRAM, "entity_ids": [OPEN_A, _X]}),
+        # The scope a C4 view is derived from: what it draws is read from the model around it.
+        (f"/api/diagrams/{OPEN_VIEW}", {**_DIAGRAM, "diagram_entities": {"_scope_entity_id": _X}}),
+    ),
     "diagrams_patch_diagram": (
         (f"/api/diagrams/{OPEN_VIEW}", {"add_entity_ids": [_X]}),
         (f"/api/diagrams/{OPEN_VIEW}", {"remove_entity_ids": [_X]}),

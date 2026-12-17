@@ -192,9 +192,11 @@ def resolve_model_backed(
     technology_limit: int = 0,
 ) -> _ResolvedState:
     from src.diagram_types.c4._projection import project_c4_scope  # noqa: PLC0415
-    from src.infrastructure.artifact_index import shared_artifact_index  # noqa: PLC0415
+    from src.infrastructure.artifact_index import shared_artifact_index_as_read  # noqa: PLC0415
 
-    query = shared_artifact_index([repo_root])
+    # Read as whoever the drawing is for: a view is derived from the model around its scope, and a scope
+    # or a neighbour they may not read was found here and drawn, under its name, into their answer.
+    query = shared_artifact_index_as_read([repo_root])
     scope_entities = []
     for scope_entity_id in scope_entity_ids:
         scope_entity = query.get_entity(scope_entity_id)

@@ -119,7 +119,7 @@ def test_system_context_renders_scope_and_model_relationship(monkeypatch) -> Non
             ),
         ],
     )
-    monkeypatch.setattr("src.infrastructure.artifact_index.shared_artifact_index", lambda roots: query)
+    monkeypatch.setattr("src.infrastructure.artifact_index.shared_artifact_index_as_read", lambda roots: query)
 
     renderer = _renderer(
         "software-system", "node", [],
