@@ -10,8 +10,10 @@ import {
 } from '../ui/lib/readingWords'
 import { renderPanel, windowControls, type PanelState } from './readerPanel'
 
-const element = (id: string, name: string) =>
-  ({ artifact_id: id, name, artifact_type: 'action', summary: '', attributes: {}, display_alias: id })
+const element = (id: string, name: string) => ({
+  artifact_id: id, name, artifact_type: 'action', summary: '', attributes: {}, display_alias: id,
+  status: '', domain: '', content: '', correspondences: [],
+})
 const STATE: PanelState = {
   selected: [element('a', 'Ship parcel')], relation: null, incoming: [element('b', 'Wrap gift')], outgoing: [],
   reach: { incoming: 1, outgoing: 'all' }, flowOn: false, flowOffered: true, follows: 'Reach follows.', terms: 'Terms.',

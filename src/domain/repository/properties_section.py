@@ -71,6 +71,21 @@ def read_properties(text: str) -> dict[str, str] | None:
     }
 
 
+def without_properties(text: str) -> str:
+    """*text* with its Properties section taken out, heading and all; *text* itself where it has none.
+
+    For a reader shown the attributes another way, to whom the table would say the same thing twice.
+    """
+    lines = text_lines(text)
+    start = next((at for at, line in enumerate(lines) if line.strip() == PROPERTIES_HEADING), None)
+    if start is None:
+        return text
+    end = next(
+        (at for at in range(start + 1, len(lines)) if lines[at].strip().startswith(_SECTION_ENDS)), len(lines),
+    )
+    return "\n".join((*lines[:start], *lines[end:]))
+
+
 def without_unstated_values(text: str) -> str | None:
     """*text* without the Properties rows whose value cell is empty, or `None` when it has none.
 

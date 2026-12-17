@@ -9,6 +9,7 @@
 import { RouterLink } from 'vue-router'
 
 import type { ElementCorrespondence } from '../../domain/schemas/diagrams'
+import { MODEL_CORRESPONDENCE } from '../lib/readingWords'
 import { entityDetailRoute } from '../router/artifactRoutes'
 
 defineProps<{ bindings: readonly ElementCorrespondence[] }>()
@@ -20,7 +21,7 @@ defineProps<{ bindings: readonly ElementCorrespondence[] }>()
     class="det-bindings"
   >
     <h4 class="det-bindings-hdr">
-      Model correspondence
+      {{ MODEL_CORRESPONDENCE }}
     </h4>
     <ul class="det-bindings-list">
       <li

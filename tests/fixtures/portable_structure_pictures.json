@@ -15,7 +15,11 @@
           "attributes": {
             "participant_type": "actor"
           },
-          "display_alias": "shop"
+          "display_alias": "shop",
+          "status": "",
+          "domain": "",
+          "content": "",
+          "correspondences": []
         },
         {
           "artifact_id": "SEQ@1790000000.PrtSq1.ordering#lifeline/stock",
@@ -23,7 +27,11 @@
           "artifact_type": "lifeline",
           "summary": "",
           "attributes": {},
-          "display_alias": "stock"
+          "display_alias": "stock",
+          "status": "",
+          "domain": "",
+          "content": "",
+          "correspondences": []
         },
         {
           "artifact_id": "SEQ@1790000000.PrtSq1.ordering#message/m3",
@@ -33,7 +41,11 @@
           "attributes": {
             "arrow": "return"
           },
-          "display_alias": "m3"
+          "display_alias": "m3",
+          "status": "",
+          "domain": "",
+          "content": "",
+          "correspondences": []
         },
         {
           "artifact_id": "SEQ@1790000000.PrtSq1.ordering#message/m1",
@@ -41,7 +53,11 @@
           "artifact_type": "message",
           "summary": "",
           "attributes": {},
-          "display_alias": "m1"
+          "display_alias": "m1",
+          "status": "",
+          "domain": "",
+          "content": "",
+          "correspondences": []
         },
         {
           "artifact_id": "SEQ@1790000000.PrtSq1.ordering#message/m2",
@@ -51,7 +67,11 @@
           "attributes": {
             "arrow": "reply"
           },
-          "display_alias": "m2"
+          "display_alias": "m2",
+          "status": "",
+          "domain": "",
+          "content": "",
+          "correspondences": []
         }
       ],
       "relations": [
@@ -264,7 +284,11 @@
           "artifact_type": "swimlane",
           "summary": "",
           "attributes": {},
-          "display_alias": "desk"
+          "display_alias": "desk",
+          "status": "",
+          "domain": "",
+          "content": "",
+          "correspondences": []
         },
         {
           "artifact_id": "ACT@1790000000.PrtAc1.fulfilment#action/pack",
@@ -272,7 +296,11 @@
           "artifact_type": "action",
           "summary": "",
           "attributes": {},
-          "display_alias": "pack"
+          "display_alias": "pack",
+          "status": "",
+          "domain": "",
+          "content": "",
+          "correspondences": []
         },
         {
           "artifact_id": "ACT@1790000000.PrtAc1.fulfilment#action/pick",
@@ -280,7 +308,11 @@
           "artifact_type": "action",
           "summary": "",
           "attributes": {},
-          "display_alias": "pick"
+          "display_alias": "pick",
+          "status": "",
+          "domain": "",
+          "content": "",
+          "correspondences": []
         }
       ],
       "relations": [
@@ -356,7 +388,11 @@
             "classifier_kind": "class",
             "is_abstract": "yes"
           },
-          "display_alias": "CLF@1790000000.PrtCl1.order"
+          "display_alias": "CLF@1790000000.PrtCl1.order",
+          "status": "",
+          "domain": "",
+          "content": "",
+          "correspondences": []
         },
         {
           "artifact_id": "CLF@1790000000.PrtCl2.rushorder",
@@ -366,7 +402,11 @@
           "attributes": {
             "classifier_kind": "class"
           },
-          "display_alias": "CLF@1790000000.PrtCl2.rushorder"
+          "display_alias": "CLF@1790000000.PrtCl2.rushorder",
+          "status": "",
+          "domain": "",
+          "content": "",
+          "correspondences": []
         }
       ],
       "relations": [

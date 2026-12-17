@@ -13,6 +13,10 @@ written it leaves every control the product has, so what goes into it is decided
 * **Which attributes.** The element's stored attributes, through `exported_attributes`. Derived security
   attributes exist only while a viewpoint is evaluated and are never stored, so they never reach it; when
   redacted attribute profiles exist, that function is where they apply.
+* **Which body.** The element's stored body, through `exported_content`: what the diagram page's sidebar
+  shows of a selection, without the Properties table its attributes already show.
+* **Which correspondences.** What a drawn element is bound to, each with the bound element as the reader's
+  scope resolves it; one the exporter may not read is left out whole.
 * **Which relations.** Only those the picture draws. The live reader also lists what the model relates and
   the diagram leaves out, and what it derives; both need the model, and the file says it has neither.
 """
@@ -24,6 +28,7 @@ from dataclasses import dataclass
 
 from src.domain.diagrams.portable_contents import PortableContents
 from src.domain.diagrams.relation_ends import EndQualifier, end_qualifiers
+from src.domain.repository.properties_section import without_properties
 
 #: The views a portable file may be made of as they are stored: ArchiMate views and C4 views, which draw model
 #: elements and relations and carry nothing in their `diagram-entities` but what they draw. Assurance types,
@@ -68,6 +73,14 @@ def exported_attributes(stored: Mapping[str, object]) -> dict[str, str]:
     return {name: _shown(value) for name, value in stored.items() if value is not None and value != ""}
 
 
+def exported_content(stored: str) -> str:
+    """The body of an element that a portable file carries: its stored body, less the Properties table.
+
+    The one place deciding what of an element's body leaves, as `exported_attributes` is for its attributes.
+    """
+    return without_properties(stored).strip()
+
+
 def _shown(value: object) -> str:
     match value:
         case bool():
@@ -89,6 +102,19 @@ class PortableElement:
     attributes: Mapping[str, str]
     #: How the picture names the element, which the reader's mapping matches.
     display_alias: str
+    status: str = ""
+    domain: str = ""
+    #: Its stored body as `exported_content` lets it leave; empty for an item of the diagram's own.
+    content: str = ""
+    correspondences: tuple[PortableCorrespondence, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class PortableCorrespondence:
+    """What a drawn element says it is in the model: the kind of the claim, and the element it is made of."""
+
+    kind: str
+    element: PortableElement
 
 
 @dataclass(frozen=True, slots=True)

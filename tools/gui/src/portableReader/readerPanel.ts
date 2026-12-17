@@ -10,14 +10,15 @@
  * the file was made elsewhere and is opened from disk, where no sanitiser sees it.
  */
 import { connectionTypeLabel } from '../domain/connectionTypeLabel'
+import { bodyBelowARestatedTitle } from '../domain/restatedTitle'
 import { REACH_STEPS, type Reach } from '../domain/diagramReading'
 import { zoomInKeyName, type KeyScheme } from '../ui/lib/keyboardScheme'
 import { BUTTON_STEP } from '../ui/lib/pictureWindow'
 import {
-  DRAWN_HERE, FLOW_WORDS, NOTHING_REACHED, REACH_WAYS, RELATION_WORDS, VIEW_HINT, ZOOM_WORDS, lineFacts, reachedCount,
-  stepsWord,
+  DRAWN_HERE, FLOW_WORDS, MODEL_CORRESPONDENCE, NOTHING_REACHED, REACH_WAYS, RELATION_WORDS, VIEW_HINT, ZOOM_WORDS,
+  lineFacts, reachedCount, stepsWord,
 } from '../ui/lib/readingWords'
-import type { PortableElement, PortableRelation } from './portableReading'
+import type { PortableCorrespondence, PortableElement, PortableRelation } from './portableReading'
 
 /** What the panel shows. */
 export interface PanelState {
@@ -95,15 +96,57 @@ const drawnList = (state: PanelState, actions: PanelActions): HTMLElement => {
   return section
 }
 
-const described = (element: PortableElement): HTMLElement => {
-  const attributes = Object.entries(element.attributes)
-  return el('article', 'pr-element',
-    el('h2', '', element.name), el('p', 'pr-type', element.artifact_type),
-    ...(element.summary ? [el('p', 'pr-summary', element.summary)] : []),
-    ...(attributes.length > 0
-      ? [el('dl', 'pr-attributes', ...attributes.flatMap(([name, value]) => [el('dt', '', name), el('dd', '', value)]))]
-      : []))
+/** What the sidebar's chips show of an element: its domain and status, where the file states them. */
+const standing = (element: PortableElement): HTMLElement[] => {
+  const chips = [element.domain, element.status].filter((word) => word !== '')
+  return chips.length > 0 ? [el('p', 'pr-standing', ...chips.map((word) => el('span', 'pr-chip', word)))] : []
 }
+
+/**
+ * Its body as the sidebar shows it, below a first heading restating its name, written as text: the file is read
+ * from disk, where no sanitiser sees it. A file written before bodies were carried shows the summary it has.
+ */
+const body = (element: PortableElement): HTMLElement[] => {
+  const shown = bodyBelowARestatedTitle(element.content, element.name).trim() || element.summary
+  return shown ? sectioned(shown) : []
+}
+
+/** A markdown heading line: its words are the heading's text. */
+const HEADING = /^#{2,6}\s+(.*)$/
+
+/** *text* as paragraphs of text under its headings' words; nothing else in it is read as markdown. */
+const sectioned = (text: string): HTMLElement[] => text.split(/\n(?=#{2,6}\s)/).flatMap((part) => {
+  const [first = '', ...rest] = part.split('\n')
+  const heading = HEADING.exec(first)
+  const prose = (heading ? rest.join('\n') : part).trim()
+  return [
+    ...(heading ? [el('h4', 'pr-section', heading[1] ?? '')] : []),
+    ...(prose ? [el('p', 'pr-summary', prose)] : []),
+  ]
+})
+
+const attributeList = (element: PortableElement): HTMLElement[] => {
+  const attributes = Object.entries(element.attributes)
+  return attributes.length > 0
+    ? [el('dl', 'pr-attributes', ...attributes.flatMap(([name, value]) => [el('dt', '', name), el('dd', '', value)]))]
+    : []
+}
+
+const facts = (element: PortableElement): HTMLElement[] =>
+  [el('h2', '', element.name), el('p', 'pr-type', element.artifact_type), ...standing(element), ...body(element),
+    ...attributeList(element)]
+
+/** One correspondence: its kind, and the bound element as the sidebar describes one. */
+const corresponding = (item: PortableCorrespondence): HTMLElement =>
+  el('li', '', el('span', 'pr-chip pr-kind', item.kind), el('article', 'pr-element pr-bound', ...facts(item.element)))
+
+const correspondenceList = (element: PortableElement): HTMLElement[] => (element.correspondences.length > 0
+  ? [el('section', 'pr-correspondences', el('h3', '', MODEL_CORRESPONDENCE),
+    el('ul', '', ...element.correspondences.map(corresponding)))]
+  : [])
+
+const described = (element: PortableElement): HTMLElement =>
+  el('article', 'pr-element', ...facts(element), ...correspondenceList(element))
 
 /**
  * A selected relation, as the diagram page's sidebar shows one: its type, its ends, its description, what its line

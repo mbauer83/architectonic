@@ -24,6 +24,19 @@ export interface PortableElement {
   readonly summary: string
   readonly attributes: Readonly<Record<string, string>>
   readonly display_alias: string
+  /** Its standing, as the sidebar's chips show it; empty where the file states none. */
+  readonly status: string
+  readonly domain: string
+  /** Its stored body without the Properties table, as text; empty for an item of the diagram's own. */
+  readonly content: string
+  /** What it says it is in the model; a bound element's own are not followed. */
+  readonly correspondences: readonly PortableCorrespondence[]
+}
+
+/** What a drawn element says it corresponds to: the kind of the claim and the element it is made of. */
+export interface PortableCorrespondence {
+  readonly kind: string
+  readonly element: PortableElement
 }
 
 /** One qualifier at a relation's end, as the file carries it. */
@@ -86,10 +99,19 @@ const textsOf = (value: unknown): Record<string, string> => (isRaw(value)
   ? Object.fromEntries(Object.entries(value).flatMap(([key, item]) => (typeof item === 'string' ? [[key, item]] : [])))
   : {})
 
-const elementOf = (raw: Raw): PortableElement[] => (text(raw.artifact_id) ? [{
+/** An element as the file states it, without following what it is bound to. */
+const describedOf = (raw: Raw): PortableElement[] => (text(raw.artifact_id) ? [{
   artifact_id: text(raw.artifact_id), name: text(raw.name), artifact_type: text(raw.artifact_type),
   summary: text(raw.summary), attributes: textsOf(raw.attributes), display_alias: text(raw.display_alias),
+  status: text(raw.status), domain: text(raw.domain), content: text(raw.content), correspondences: [],
 }] : [])
+
+/** What an element is bound to, each bound element described but not followed further. */
+const correspondencesOf = (value: unknown): PortableCorrespondence[] => rows(value).flatMap((raw) => (
+  isRaw(raw.element) ? describedOf(raw.element).map((element) => ({ kind: text(raw.kind), element })) : []))
+
+const elementOf = (raw: Raw): PortableElement[] => describedOf(raw)
+  .map((element) => ({ ...element, correspondences: correspondencesOf(raw.correspondences) }))
 
 const readingOf = (data: Raw): ReadingOffer | null => {
   if (!('reading' in data)) return ALONG_STATED

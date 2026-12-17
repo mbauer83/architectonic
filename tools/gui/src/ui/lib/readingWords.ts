@@ -27,6 +27,9 @@ export const FLOW_WORDS = {
 /** The list of what a selection reaches along what the picture draws. */
 export const DRAWN_HERE = 'Drawn here'
 
+/** The heading over what a selected diagram element says it corresponds to in the model. */
+export const MODEL_CORRESPONDENCE = 'Model correspondence'
+
 /** What the list says when the reach finds nothing either way. */
 export const NOTHING_REACHED = 'Nothing within this reach.'
 

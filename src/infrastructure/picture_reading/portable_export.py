@@ -9,21 +9,28 @@ connection catalogue, which is where the live reader learns it too.
 A diagram whose type states what its picture draws (`PortableContents`) is read through that statement
 (`portable_stated`): its own items leave only where drawn, with only what is drawn of them, and its data
 carries only what the reader finds them in the picture by.
+
+What a drawn element is bound to (`bindings:`) is read through the module that owns that block, and each
+bound element through the same repository, so a binding to one the reader may not read leaves nothing.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 
 from src.application.artifacts.parsing import parse_entity_content_sections
 from src.application.modeling.diagram_kind_palette import diagram_kind_connection_types
+from src.domain.diagrams.element_correspondence import element_correspondences
 from src.domain.diagrams.portable_contents import PortableContents
 from src.domain.diagrams.portable_reading import (
+    PortableCorrespondence,
     PortableElement,
     PortableReading,
     PortableStamp,
     drawn_relation,
     exported_attributes,
+    exported_content,
 )
 from src.domain.diagrams.reading_offer import ReadingOffer, served_reading
 from src.domain.ontology_representation.artifact_types import DiagramRecord, EntityRecord
@@ -75,7 +82,7 @@ def portable_reading(
         diagram_type=record.diagram_type,
         classification=classification,
         stamp=stamp,
-        elements=parts.elements,
+        elements=_with_correspondences(sources, record, parts.elements),
         relations=parts.relations,
         diagram_entities=parts.diagram_entities,
         reading=served_reading(offer),
@@ -104,4 +111,23 @@ def _element(rec: EntityRecord) -> PortableElement:
         summary=str(parse_entity_content_sections(rec.content_text)["summary"]),
         attributes=exported_attributes(rec.attributes),
         display_alias=rec.display_alias,
+        status=rec.status,
+        domain=rec.domain,
+        content=exported_content(rec.content_text),
     )
+
+
+def _with_correspondences(
+    sources: PictureSources, record: DiagramRecord, elements: tuple[PortableElement, ...],
+) -> tuple[PortableElement, ...]:
+    """*elements*, each with what *record* binds it to and the reader may read, as `_element` describes it."""
+    declared = element_correspondences(record.extra.get("bindings"))
+
+    def bound(element: PortableElement) -> tuple[PortableCorrespondence, ...]:
+        return tuple(
+            PortableCorrespondence(kind=item.correspondence_kind, element=_element(rec))
+            for item in declared.get(element.display_alias, ())
+            if (rec := sources.repo.get_entity(item.entity_id)) is not None
+        )
+
+    return tuple(replace(element, correspondences=bound(element)) for element in elements)
