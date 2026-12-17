@@ -90,7 +90,12 @@ def _executed(
 
 
 def _complete(status: int, body: object) -> bool:
-    return status == 200 and isinstance(body, dict) and STOPPED_EARLY not in (body.get("warnings") or [])
+    """Whether no search of the execution stopped at its budget: neither a term's (a warning) nor the trace
+    table's own derived-realization pass, which it reports apart (`derived_truncated`)."""
+    if status != 200 or not isinstance(body, dict) or STOPPED_EARLY in (body.get("warnings") or []):
+        return False
+    trace = body.get("trace_table")
+    return not (isinstance(trace, dict) and trace.get("derived_truncated"))
 
 
 def test_every_shipped_viewpoint_answers_what_deriving_per_term_answered(
