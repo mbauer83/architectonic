@@ -218,3 +218,53 @@ def test_a_stage_still_draws_the_enterprise_elements_served_beside_it(
         stated = aliases_stated_for(diagram)
         assert (stated("ACT@1.staged.here"), stated("ACT@3.from.enterprise")) == ("ACT_here", "ACT_ent")
     assert asked == [[enterprise]], "the enterprise repository is indexed, the stage is not"
+
+
+@pytest.mark.skipif(not plantuml_available(), reason="plantuml.jar not found")
+def test_a_save_that_creates_an_element_draws_with_the_options_the_diagram_states(
+    model: RenderedModel, client: TestClient,
+) -> None:
+    """Regression: a save carrying a model command reads the stored diagram through its stage, whose record
+    names where the file stands there without bringing it in. The save took the absent file for no stored
+    diagram and drew its picture with the defaults, so a diagram stating its type boxes lost them, and a
+    later save of it was refused as drawn by hand."""
+    path = Path(model.scenes["top-to-bottom"].path)
+    detail = client.get(f"/api/diagrams/{path.stem}").json()
+    members = {"diagram_type": detail["diagram_type"], "name": detail["name"],
+               "entity_ids": detail["entity_ids_used"], "connection_ids": detail["connection_ids_used"]}
+    turned = client.put(f"/api/diagrams/{path.stem}", json={
+        **members, "rendering_options": {"direction": "left_to_right"}, "dry_run": False})
+    assert turned.status_code == 200, turned.text
+    assert "left to right direction" in path.read_text(encoding="utf-8")
+    proposed = "ROL@1790000000.OpTiOn.dispatcher"
+
+    answer = client.put(f"/api/diagrams/{path.stem}", json={
+        **members, "entity_ids": [*members["entity_ids"], proposed],
+        "commands": [{"op": "model.element.create", "artifact_id": proposed, "name": "Dispatcher",
+                      "group": "uncategorized", "summary": "Coordinates dispatch."}],
+        "dry_run": False,
+    })
+
+    assert answer.status_code == 200, answer.text
+    stored = path.read_text(encoding="utf-8")
+    assert parse_frontmatter(stored).get("rendering-options", {}).get("direction") == "left_to_right"
+    assert "left to right direction" in stored, "the save drew the diagram with the default options"
+
+
+def test_the_stored_diagram_is_opened_where_the_store_locates_it(tmp_path: Path) -> None:
+    """The delegation: a replacement opens the stored diagram where `find_file_by_id` puts it, not at the
+    path its record names, which in a stage is where the file would stand and need not be there yet."""
+    from src.infrastructure.diagram_replacement import _stored  # noqa: PLC0415
+
+    located = tmp_path / "D.puml"
+    located.write_text("---\nartifact-id: ARC@1.only.here\nname: Here\n---\n@startuml\n@enduml\n", encoding="utf-8")
+
+    class _Stage:
+        def get_diagram(self, artifact_id: str) -> object:
+            return type("Record", (), {"path": tmp_path / "absent" / "D.puml"})()
+
+        def find_file_by_id(self, artifact_id: str) -> Path:
+            return located
+
+    parsed = _stored("ARC@1.only.here", _Stage())
+    assert parsed is not None and parsed.frontmatter["name"] == "Here"

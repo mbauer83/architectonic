@@ -140,7 +140,10 @@ def replace_diagram(
 
 
 def _stored(artifact_id: str, repo: Any) -> ParsedDiagram | None:
-    record = repo.get_diagram(artifact_id)
-    if record is None or not Path(record.path).exists():
+    """The diagram *artifact_id* as *repo* stores it, opened where `find_file_by_id` locates it. A save with
+    model commands reads through its stage, whose record names where the file stands there without bringing
+    it in; the locator brings it in."""
+    if repo.get_diagram(artifact_id) is None:
         return None
-    return parse_diagram_file(Path(record.path))
+    path = repo.find_file_by_id(artifact_id)
+    return parse_diagram_file(Path(path)) if path is not None and Path(path).exists() else None
