@@ -461,9 +461,14 @@ def test_a_viewpoint_execution_derives_the_relationships_once(
     same seed, in viewpoint_population_evaluation._resolve_derived_inclusion and again in _select_derived,
     ~2 s each on the self-model. An execution now holds one enumeration per bounds, which every term reads.
     requirements-realization's styling derived again per requirement and per rule, and exceeded the 10 s
-    execution budget (504); a requirement the shared search did not decide now gets one search of its own."""
+    execution budget (504); a requirement the shared search did not decide now gets one search of its own.
+
+    What is held is the work, counted: not the deployment's wall-clock budget, which a shared CI runner at half
+    speed breaches on a run that takes 5.6 s here. The budget is lifted for this test so that a slow machine
+    cannot fail it and a fast one cannot hide a derivation."""
     from src.domain.relationships import relationship_enumerations as shared  # noqa: PLC0415
     from src.domain.relationships import relationship_reachability as reachability  # noqa: PLC0415
+    from src.infrastructure.rest.routers.viewpoints import router as viewpoints_module  # noqa: PLC0415
     from src.infrastructure.rest.routers.viewpoints.router import router as viewpoints_router  # noqa: PLC0415
 
     enumeration = reachability.RelationshipEnumeration
@@ -476,10 +481,17 @@ def test_a_viewpoint_execution_derives_the_relationships_once(
 
     monkeypatch.setattr(reachability, "RelationshipEnumeration", Counted)
     monkeypatch.setattr(shared, "RelationshipEnumeration", Counted)
+    monkeypatch.setattr(viewpoints_module, "viewpoints_execution_timeout_seconds", lambda: 600.0)
     with TestClient(build_api_app(viewpoints_router)) as client:
         answer = client.post("/api/viewpoints/execute", json={"slug": "business-technology-support"})
         assert answer.status_code == 200, answer.text
         assert len(derived) <= 1, f"one execution derived the relationships {len(derived)} times"
+        before = len(derived)
         answer = client.post("/api/viewpoints/execute", json={"slug": "requirements-realization"})
 
     assert answer.status_code == 200, answer.text
+    styled = len(answer.json()["entities"])
+    searches = len(derived) - before
+    # One shared search, and one of its own for each requirement it left undecided: never one per element
+    # styled and per rule, as before.
+    assert searches < styled, f"styling {styled} elements derived the relationships {searches} times"
