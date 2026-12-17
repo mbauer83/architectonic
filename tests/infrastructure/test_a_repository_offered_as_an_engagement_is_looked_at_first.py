@@ -239,3 +239,40 @@ def test_a_repository_holds_up_to_a_quarter_of_a_million_files() -> None:
 
     assert size_findings(many, total_bytes=250_000) == ()
     assert [finding.path for finding in size_findings([*many, ("model/one-more.md", 1)], total_bytes=1)] == ["."]
+
+
+class TestAFileThatVanishesDuringTheLook:
+    """Git creates and removes files of its own (`maintenance.lock`, temporary packs) while it runs, so one
+    listed under `.git/` can be gone when it is measured. That is git at work, not a change to what was
+    offered; a file of the working tree that vanishes is a change, and the look does not paper over it."""
+
+    @staticmethod
+    def _listing_a_file_that_is_gone(root: Path, gone: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        from src.infrastructure.workspace import engagement_inspector
+
+        listed = engagement_inspector._entries
+
+        def with_a_vanished_file(at: Path):  # type: ignore[no-untyped-def]
+            yield from listed(at)
+            yield gone, (root / ".git") in gone.parents
+
+        monkeypatch.setattr(engagement_inspector, "_entries", with_a_vanished_file)
+
+    def test_one_of_gits_own_files_gone_is_not_the_repositorys(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        root = _repository(tmp_path)
+        before = _look(root)
+        self._listing_a_file_that_is_gone(root, root / ".git" / "objects" / "maintenance.lock", monkeypatch)
+
+        after = _look(root)
+
+        assert after.content == before.content  # type: ignore[attr-defined]
+        assert after.findings == before.findings  # type: ignore[attr-defined]
+
+    def test_a_working_file_gone_is_not_ignored(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        root = _repository(tmp_path)
+        self._listing_a_file_that_is_gone(root, root / "model" / "gone.md", monkeypatch)
+
+        with pytest.raises(FileNotFoundError):
+            _look(root)

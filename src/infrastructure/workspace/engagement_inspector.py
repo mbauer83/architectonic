@@ -92,7 +92,14 @@ def inspect_repository(root: Path, *, name: str, source: str) -> Inspection:
                 outside.append(Finding("symlink_outside", relative, "a link that resolves outside the repository"))
             content.update(f"link {relative} {os.readlink(path)}\n".encode())
             continue
-        size = path.stat().st_size
+        try:
+            size = path.stat().st_size
+        except FileNotFoundError:
+            if in_git:
+                # Git's own short-lived files — a maintenance or index lock, a temporary pack — come and go
+                # while git runs, so one listed a moment ago may be gone. It was never the repository's.
+                continue
+            raise
         total += size
         if in_git:
             continue
