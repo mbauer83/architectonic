@@ -24,7 +24,7 @@ from src.domain.icons.icon_file import IconFile, read_icon_file
 from src.domain.icons.icon_record import IconRecord
 from src.domain.icons.normalised_icon import IconRefused
 from src.domain.paging import page_in_order
-from src.infrastructure.artifact_index import shared_artifact_index
+from src.infrastructure.artifact_index import shared_artifact_index_as_read
 from src.infrastructure.rest.contracts.icons import IconListResponse, IconSummary, ShownIconsResponse
 from src.infrastructure.rest.dependencies import runtime_catalogs_dependency
 from src.infrastructure.rest.routers import state as s
@@ -134,7 +134,8 @@ def _drawn_as(diagram_type: str | None, entities: dict[str, Any], catalogs: Runt
     if not diagram_type or root is None:
         return {}
     module = catalogs.diagram_types.get_diagram_type(diagram_type)
-    items = project_view_for_preview(module, diagram_type, entities, shared_artifact_index([root]))
+    # Projected as the caller reads the model: what the view would draw that they may not read is drawn as nothing.
+    items = project_view_for_preview(module, diagram_type, entities, shared_artifact_index_as_read([root]))
     return {item.entity_id: item.display_class for item in items or ()}
 
 

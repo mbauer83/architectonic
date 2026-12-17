@@ -13,14 +13,19 @@ from pathlib import Path
 from typing import Any
 
 from src.application.derivation.preview import project_view_for_preview
-from src.infrastructure.artifact_index import shared_artifact_index
+from src.infrastructure.artifact_index import shared_artifact_index_as_read
 
 
 def derived_entity_rows(
     module: object, diagram_type: str, diagram_entities: Mapping[str, object], repo_root: Path
 ) -> list[dict[str, Any]] | None:
-    """Each derived entity with the type the projection draws it as; None where the type derives nothing."""
-    items = project_view_for_preview(module, diagram_type, diagram_entities, shared_artifact_index([repo_root]))
+    """Each derived entity with the type the projection draws it as; None where the type derives nothing.
+
+    Derived as whoever the read is for: a neighbour they may not read is not one of the rows, as one that
+    does not exist is not, and a scope they may not read derives nothing."""
+    items = project_view_for_preview(
+        module, diagram_type, diagram_entities, shared_artifact_index_as_read([repo_root]),
+    )
     if items is None:
         return None
     return [
