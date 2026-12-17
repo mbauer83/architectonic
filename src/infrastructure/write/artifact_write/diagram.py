@@ -19,7 +19,11 @@ from src.domain.diagrams.rendering_options import options_as_stored
 from src.domain.purpose_lines import PurposeLines
 from src.domain.repository.groups import UNCATEGORIZED
 from src.infrastructure.write.artifact_write.repository_files import remove_file, write_file
-from src.infrastructure.write.artifact_write.single_write import as_the_writer_reads, published_through_a_transaction
+from src.infrastructure.write.artifact_write.single_write import (
+    as_the_writer_reads,
+    published_through_a_transaction,
+    verified_as_the_writer_reads,
+)
 
 from ._artifact_deduplication import extract_friendly_slug, repository_apart_from_this_write, validate_diagram_unique
 from ._diagram_layout_write import identified_groupings, layout_for_write
@@ -90,6 +94,7 @@ def create_diagram(
     group: str = UNCATEGORIZED,
 ) -> WriteResult:
     assert_engagement_write_root(repo_root)
+    verifier = verified_as_the_writer_reads(verifier)
 
     from .boundary import modification_stamp
 

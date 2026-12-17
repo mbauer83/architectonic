@@ -50,7 +50,7 @@ from pathlib import Path
 from typing import Any, ParamSpec, TypeVar, cast
 
 from src.application.artifacts.scoped_store import ScopedStore
-from src.application.artifacts.visibility import reader_scope, writer_scope
+from src.application.artifacts.visibility import UNRESTRICTED, reader_scope, reading_with, writer_scope
 from src.application.artifacts.write_effects import OutsideYourScope, outside
 from src.application.verification.artifact_verifier import ArtifactRegistry, ArtifactVerifier
 from src.config.workspace_paths import infer_repo_scope
@@ -101,12 +101,16 @@ def maintaining() -> Iterator[None]:
     Maintenance is not held to the writer's scope (`write_effects`), so opening this block is a claim
     that must be true of everything reported in it. The modules that may are a list held by a test.
     Nor does it look things up as the writer reads (`as_the_writer_reads`): what it works on is what
-    the product found, not what the writer named, and is as often content the writer cannot see.
-    Outside a single write's stage the block changes nothing.
+    the product found, not what the writer named, and is as often content the writer cannot see. So it
+    reads as the system does (`reading_with`): a diagram it redraws is drawn from the whole model, for
+    every reader of it, and not from the writer's part of it — a diagram type that reads as whoever the
+    drawing is for would otherwise draw another space's diagram without what its writer may not read.
+    Outside a single write's stage nothing in the block is reported as maintenance.
     """
     stated = _MAINTAINING.set(True)
     try:
-        yield
+        with reading_with(lambda: UNRESTRICTED):
+            yield
     finally:
         _MAINTAINING.reset(stated)
 
@@ -167,6 +171,15 @@ def as_the_writer_reads(registry: ArtifactRegistry | None) -> ArtifactRegistry |
     registry of its own looks things up in its verifier's; what the writer cannot read must not be found
     there either."""
     return registry if _MAINTAINING.get() else _SEEN.get() or registry
+
+
+def verified_as_the_writer_reads(verifier: ArtifactVerifier) -> ArtifactVerifier:
+    """`verifier`, judging the artifact the write in progress names as its writer reads the repository: a
+    reference to what they cannot read is refused as one to what does not exist, in the same words. The
+    whole repository was the measure, so a reference to another space's element was valid where one to
+    nothing was refused (E402), and the answer told which. Maintenance is verified against all of it."""
+    seen = _SEEN.get()
+    return verifier if seen is None or _MAINTAINING.get() else verifier.over(seen)
 
 
 def whole_registry(seen: ArtifactRegistry) -> ArtifactRegistry:

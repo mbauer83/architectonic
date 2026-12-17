@@ -269,6 +269,9 @@ _UNRESTRICTED: dict[str, Unrestricted] = {
         _WRITE_INTEGRITY, "reconciles the diagrams the deleter cannot see"),
     f"{_WRITE}/diagram_reconcile.py::reconcile_diagrams": Unrestricted(
         _WRITE_INTEGRITY, "a diagram is reconciled with the whole model it draws"),
+    f"{_WRITE}/single_write.py::maintaining": Unrestricted(
+        _WRITE_INTEGRITY, "what a write maintains — another space's diagrams among it — is redrawn for its own "
+        "readers, from the whole model, and nothing found there is said back to the writer"),
     "src/application/artifacts/store_reach.py::StoreReach.of": Unrestricted(
         _THE_WHOLE, "the whole beside the reader's reading, to tell a hidden id from an id of nothing; what is "
         "answered is decided by the reader's reading alone, and the whole only keeps or counts"),

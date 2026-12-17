@@ -24,6 +24,7 @@ from src.infrastructure.write.artifact_write.named_diagram import diagram_a_writ
 from src.infrastructure.write.artifact_write.single_write import (
     as_the_writer_reads,
     published_through_a_transaction_unless,
+    verified_as_the_writer_reads,
 )
 
 from ._diagram_edge_labels import merged_edge_labels
@@ -138,6 +139,7 @@ def edit_diagram(
     tool) with ``artifact_id`` set instead.
     """
     assert_write_root(repo_root)
+    verifier = verified_as_the_writer_reads(verifier)
     stored_derivations = derivations_as_stored(view_derivations, verifier.runtime_catalogs.derivation)
     view_derivations = stored_derivations.derivations
 
