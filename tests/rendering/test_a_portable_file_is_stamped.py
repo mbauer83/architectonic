@@ -85,6 +85,12 @@ def served(rendered_model_original: RenderedModel, tmp_path: Path) -> Iterator[t
         reset_state_for_test()
 
 
+def _names(text: str, value: str) -> bool:
+    """Whether *text* states *value* as a value of its own, not as part of a longer word: a short login such as
+    "ada" occurs inside "metadata" in every file."""
+    return re.search(rf"(?<![\w@.-]){re.escape(value)}(?![\w@.-])", text) is not None
+
+
 def _exported(served: tuple[ServedAccounts, RenderedModel]) -> tuple[str, str, dict[str, str]]:
     """The file a reader named Ada exports, its foot, and its metadata."""
     accounts, model = served
@@ -96,7 +102,7 @@ def _exported(served: tuple[ServedAccounts, RenderedModel]) -> tuple[str, str, d
     foot = _FOOT.search(answer.text)
     assert foot is not None
     for withheld in (ada.login, ada.id, str(ada.email)):
-        assert withheld not in answer.text, "only the display name is named"
+        assert not _names(answer.text, withheld), "only the display name is named"
     return answer.text, foot.group(1), dict(_META.findall(answer.text))
 
 
