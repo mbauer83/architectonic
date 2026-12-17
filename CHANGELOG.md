@@ -3,6 +3,28 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow [SemVer](https://semver.org/).
 
+## [0.14.1] — 2026-12-17
+
+**[Full detail → `changelog-assets/0.14.1-detail.md`](changelog-assets/0.14.1-detail.md)**
+
+### Fixed
+
+- A release publishes the signed container image and the Helm chart. 0.14.0 published its assets and the image's
+  source but neither the image nor the chart; 0.14.1 is the first release that provides both.
+- Activity diagrams draw three shapes as their structure states them. A note on a decision one of whose arms ends is
+  drawn beside the decision, and the ending arm stays level instead of climbing back above it. A note on the step a
+  loop draws on its way back is drawn. A flow whose every path ends inside a decision's arms no longer gets a closing
+  end no arrow reaches when one of those arms holds a loop.
+- A downloaded portable diagram shows what the diagram page's sidebar shows of a selected element. That includes the
+  element's body with its notes and evidence, its domain and status, and, for a step bound to a model element, the
+  kind of correspondence and the bound element's own body and standing. Before, the file showed only the name, type,
+  summary and properties. A bound element the reader may not read is not carried. The items a sequence, activity or
+  data-type diagram holds itself carry the same: their status, domain and stored text, or for a data-type classifier
+  the fields the page shows in place of a body. The panel follows the page's order, with the reading first and the
+  element's card below it, and a selected or hovered element is highlighted as on the page.
+- A wrapped label on an activity diagram's decision arm is dimmed as a whole when a reading leaves its arm out. Before,
+  only its first words were dimmed, and the text of a note beside an arm could be dimmed with the arm.
+
 ## [0.14.0] — 2026-12-17
 
 **[Full detail → `changelog-assets/0.14.0-detail.md`](changelog-assets/0.14.0-detail.md)**
@@ -1794,6 +1816,7 @@ never-requested operations is empty — the reason to trust a release which rena
 - Confidential assurance tier (STPA/CAST/GRC/FMEA/GSN) on an encrypted store with tamper-evident history
 - Viewpoint query engine with diagram/matrix/table representations
 
+[0.14.1]: https://github.com/mbauer83/architectonic/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/mbauer83/architectonic/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/mbauer83/architectonic/compare/v0.12.2...v0.13.0
 [0.12.2]: https://github.com/mbauer83/architectonic/compare/v0.12.1...v0.12.2
