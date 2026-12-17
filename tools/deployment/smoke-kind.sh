@@ -39,6 +39,11 @@ kind load docker-image "$image" --name "$cluster"
 helm install architectonic deploy/helm/architectonic --kube-context "$context" \
     --set-string "image.repository=${image%:*},image.tag=${image##*:}" \
     --set-string workspace.engagement.local=/data/engagement \
+    --set-string workspace.enterprise.git.url=https://github.com/mbauer83/global-architecture-repository.git \
+    --set-string workspace.enterprise.git.branch=main \
+    --set-string workspace.enterprise.git.path=/data/enterprise \
+    --set 'networkPolicy.git[0].to[0].ipBlock.cidr=0.0.0.0/0' \
+    --set 'networkPolicy.git[0].ports[0].protocol=TCP,networkPolicy.git[0].ports[0].port=443' \
     --set image.pullPolicy=Never,backup.enabled=false \
     --set settings.auth.mode=none,settings.backend.allow_remote_without_auth=true \
     --wait --timeout 25m
