@@ -490,6 +490,18 @@
           },
           "type": "object"
         },
+        "reviews": {
+          "additionalProperties": false,
+          "properties": {
+            "decision_retention_days": {
+              "type": "integer"
+            },
+            "rejection_notice_days": {
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
         "storage": {
           "additionalProperties": false,
           "properties": {
