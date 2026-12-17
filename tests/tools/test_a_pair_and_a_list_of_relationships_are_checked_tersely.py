@@ -24,6 +24,7 @@ from src.domain.ontology_representation.type_words import TYPE_IDS
 from src.domain.yaml_documents import parse_yaml
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.mcp.mcp_artifact_server import mcp_write
+from src.infrastructure.workspace.engagement_repo_template import ensure_arch_repo_defaults
 from tests.support.mcp_client_session import call_as_a_client
 from tests.tools.test_pair_legality_guidance import _ontology_rest_client
 
@@ -36,6 +37,10 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     for repository in (root, enterprise):
         for directory in ("model", "docs", "diagram-catalog/diagrams"):
             (repository / directory).mkdir(parents=True)
+    # The shipped schemata, as a new engagement repository carries them: the whole answer's per-type
+    # entries and the schemata it states once are read from these. Without them a type appears only
+    # through imported creation guidance, which lives outside the repository and differs per machine.
+    ensure_arch_repo_defaults(root)
     monkeypatch.setenv("ARCH_MCP_MODEL_REPO_ROOT", str(root))
     monkeypatch.setenv("ARCH_ENTERPRISE_ROOT", str(enterprise))
     return root
