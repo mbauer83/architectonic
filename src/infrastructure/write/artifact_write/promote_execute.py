@@ -131,6 +131,12 @@ def _promoted_diagrams(ctx: _ExecCtx, copied: list[Path]) -> list[Path]:
     return [*added, *accepted]
 
 
+def _written(transaction: PromotionTransaction) -> list[Path]:
+    """Every enterprise file the act's journal names — copied in, or changed with its bytes held — for the
+    indexes to be told of, file by file: told of the enterprise's root instead, each rescanned it whole."""
+    return [*transaction.copied, *(path for path, _before in transaction.backups)]
+
+
 def execute_promotion(
     plan: PromotionPlan,
     engagement_root: Path,
@@ -197,13 +203,12 @@ def execute_promotion(
             registry=registry,
             backups=ctx.ent_backups,
         )
-        if ctx.ent_copied:
-            notify_paths_changed(ctx.ent_copied)
+        notify_paths_changed(_written(tx))
 
         result.verification_errors = collect_verification_errors(enterprise_root, include_diagrams=True)
         if result.verification_errors:
             result.plan.warnings.extend(tx.abort())
-            notify_paths_changed([enterprise_root])
+            notify_paths_changed(_written(tx))
             result.rolled_back = True
             return result
 
@@ -218,21 +223,24 @@ def execute_promotion(
         result.executed = True
     except Exception as exc:  # noqa: BLE001
         result.plan.warnings.extend(tx.abort())
-        notify_paths_changed([enterprise_root])
+        notify_paths_changed(_written(tx))
         result.rolled_back = True
         result.executed = False
         result.verification_errors.append(str(exc))
         return result
 
+    changed: list[Path] = []
     try:
-        replace_promoted_with_references(plan, engagement_root, eng_repo, registry, result, ctx.resolutions)
+        replace_promoted_with_references(
+            plan, engagement_root, eng_repo, registry, result, ctx.resolutions, changed=changed.append,
+        )
     except Exception as exc:  # noqa: BLE001
         result.plan.warnings.append(
             f"Promotion succeeded, but replacing the promoted engagement artifacts with references stopped: {exc}. "
             "The enterprise repository is intact and was NOT rolled back. Promote the same selection again to "
             "complete it: each original still held is replaced by a reference."
         )
-    notify_paths_changed([engagement_root])
+    notify_paths_changed(changed)
     if (left := unfinished(result.replacements)) is not None:
         result.plan.warnings.append(left)
     return result

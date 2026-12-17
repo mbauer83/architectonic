@@ -97,10 +97,12 @@ def replace_promoted_with_references(
     registry: ArtifactRegistry,
     result: PromotionResult,
     resolutions: dict[str, ConflictResolution],
+    changed: Callable[[Path], None],
 ) -> None:
     """Replace every artifact `plan` promoted with a reference to the enterprise's, and answer each by outcome
     (`result.replacements`): one that fails is named and stays an original, and the others are still
-    replaced. Run again — a promotion of the same selection — it completes what is left."""
+    replaced. Run again — a promotion of the same selection — it completes what is left. Each engagement
+    file written or removed is told to *changed*."""
     promoted_on, promoted_at = current_commit(engagement_root) or "", utc_now_iso_millis()
     held_here = engagement_files(engagement_root)
     for owed in _owed(plan, eng_repo, resolutions):
@@ -108,7 +110,7 @@ def replace_promoted_with_references(
             reference = _replace_artifact_with_gar(
                 owed.artifact_id, engagement_root, eng_repo, registry, held_here, result, owed.kind,
                 name=owed.name, promoted_on=promoted_on, promoted_at=promoted_at, leaving=owed.leaving,
-                stands_for=owed.stands_for,
+                stands_for=owed.stands_for, changed=changed,
             )
         except Exception as exc:  # noqa: BLE001 — each artifact's failure is answered, and the rest still replaced
             reason = str(exc) or type(exc).__name__
@@ -132,12 +134,13 @@ def _infer_gar_name_subtype(src: Path, aid: str, artifact_type: str, name: str |
         return (name if name is not None else aid), None
 
 
-def _remove_promoted_file(path: Path, eng_root: Path, result: Any) -> None:
+def _remove_promoted_file(path: Path, eng_root: Path, result: Any, changed: Callable[[Path], None]) -> None:
     """Unlink a promoted source file, recording the removal. A file already gone is not a failure; one that
     cannot be removed is, and leaves the original held (`replace_promoted_with_references` answers it)."""
     if not path.exists():
         return
     remove_file(path)
+    changed(path)
     result.updated_files.append(f"[removed] {path.relative_to(eng_root)}")
 
 
@@ -155,6 +158,7 @@ def _replace_artifact_with_gar(
     promoted_at: str = "",
     leaving: Sequence[LeavingRelation] = (),
     stands_for: str | None = None,
+    changed: Callable[[Path], None],
 ) -> str | None:
     """Replace a promoted engagement artifact with a GAR proxy that records what it replaced: where the
     artifact lay, and the original of each relation that could not go along. The engagement entities at the
@@ -170,7 +174,7 @@ def _replace_artifact_with_gar(
         engagement_repo=eng_repo,
         engagement_root=eng_root,
         verifier=build_artifact_verifier(None, catalogs=process_runtime_catalogs()),
-        clear_repo_caches=lambda _: None,
+        clear_repo_caches=changed,
         global_artifact_id=stands_for or aid,
         global_artifact_name=name,
         global_artifact_type=artifact_type,
@@ -192,13 +196,16 @@ def _replace_artifact_with_gar(
     result.created_references.append(gar_result.artifact_id)
 
     if artifact_type == "entity":
-        update_outgoing_references(aid, gar_result.artifact_id, eng_root, result)
-        for written in write_stand_ins(leaving, gar_result.artifact_id, file_of=registry.find_file_by_id):
+        for rewritten in update_outgoing_references(aid, gar_result.artifact_id, eng_root, result):
+            changed(rewritten)
+        for written in write_stand_ins(
+            leaving, gar_result.artifact_id, file_of=registry.find_file_by_id, changed=changed,
+        ):
             result.updated_files.append(f"[relation kept with the engagement entity] {written}")
     else:
         update_body_references(aid, eng_root, result)
 
-    _remove_promoted_file(src, eng_root, result)
+    _remove_promoted_file(src, eng_root, result, changed)
     if artifact_type == "entity":
-        _remove_promoted_file(src.with_suffix(".outgoing.md"), eng_root, result)
+        _remove_promoted_file(src.with_suffix(".outgoing.md"), eng_root, result, changed)
     return gar_result.artifact_id

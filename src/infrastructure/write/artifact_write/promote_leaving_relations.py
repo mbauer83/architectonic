@@ -224,9 +224,11 @@ def refusing_what_was_not_decided(
 
 def write_stand_ins(
     relations: Iterable[LeavingRelation], reference_id: str, *, file_of: Callable[[str], Path | None],
+    changed: Callable[[Path], None] = lambda _path: None,
 ) -> list[str]:
     """Give each engagement entity the relation that stands for one its promoted neighbour owned: the
-    re-homed relation itself, or the association it was downgraded to. Answers the ids written."""
+    re-homed relation itself, or the association it was downgraded to. Answers the ids written, and tells
+    *changed* each relations file it wrote."""
     written: list[str] = []
     for relation in relations:
         section = stand_in_section(relation, reference_id)
@@ -238,6 +240,7 @@ def write_stand_ins(
             owner_file.with_suffix(OUTGOING_SUFFIX), source_entity=relation.target_id,
             carried=[CarriedRelation(cid, section)],
         )
+        changed(owner_file.with_suffix(OUTGOING_SUFFIX))
         written.append(cid)
     return written
 

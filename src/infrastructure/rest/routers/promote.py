@@ -187,8 +187,7 @@ def promotion_execute(
             transaction=GitWorktreeTransaction(ent_root),
         )
 
+    # No refresh after it: the execution tells the indexes each file it wrote, on both sides.
     result = s.authorized_write(
             "promotion_execute_promotion", _branch_and_promote)
-    if result.executed:
-        repo.refresh()
     return {"dry_run": False, **promotion_result_row(result, (eng_root, ent_root))}

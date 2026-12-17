@@ -35,10 +35,13 @@ class ReferenceReplacement:
 
 
 def engagement_files(engagement_root: Path) -> ArtifactRegistry:
-    """The engagement's own artifacts by id: where an id is held on both sides, the engagement's file."""
-    index = shared_artifact_index(engagement_root)
-    index.refresh()
-    return ArtifactRegistry(index)
+    """The engagement's own artifacts by id: where an id is held on both sides, the engagement's file.
+
+    Read from the engagement's shared index as it stands: every write keeps it current, a promotion's
+    own included (`execute_promotion` tells it each file it changed). It was refreshed here, which
+    rescanned the whole repository on every promotion plan, a dry run included (about 0.7 s on the
+    self-model), and twice more in an execution."""
+    return ArtifactRegistry(shared_artifact_index(engagement_root))
 
 
 def originals_still_held(already_in_enterprise: Sequence[str], engagement_root: Path) -> list[str]:

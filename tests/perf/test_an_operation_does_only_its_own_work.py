@@ -378,11 +378,9 @@ def test_a_create_in_a_batch_or_a_canvas_save_indexes_no_stage(model: Model, wor
     assert _stages(counted.indexes_built) == [], f"{kind} built {_stages(counted.indexes_built)}"
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "plan_promotion -> originals_still_held -> promote_replacements.engagement_files calls refresh() on the "
-    "shared engagement index: every promotion plan, a dry run included, rescans the whole repository "
-    "(~0.7 s on the self-model; an execute does it twice more)"))
 def test_a_promotion_plan_refreshes_no_index(model: Model, work: Work) -> None:
+    """Regression: plan_promotion -> originals_still_held -> engagement_files refreshed the shared engagement
+    index, a rescan of the whole repository on every plan, a dry run included (~0.7 s on the self-model)."""
     from src.application.verification.artifact_verifier_registry import ArtifactRegistry  # noqa: PLC0415
     from src.infrastructure.write.artifact_write.promote_to_enterprise import plan_promotion  # noqa: PLC0415
 

@@ -175,9 +175,12 @@ def retarget_outgoing_references(old_id: str, new_id: str, eng_root: Path) -> li
     return updated
 
 
-def update_outgoing_references(old_id: str, new_id: str, eng_root: Path, result: Any) -> None:
-    for path, count in retarget_outgoing_references(old_id, new_id, eng_root):
+def update_outgoing_references(old_id: str, new_id: str, eng_root: Path, result: Any) -> list[Path]:
+    """Retarget every relation to *old_id* at *new_id*, saying so in *result*; answers the files rewritten."""
+    updated = retarget_outgoing_references(old_id, new_id, eng_root)
+    for path, count in updated:
         result.updated_files.append(f"[ref-updated ×{count}] {path.relative_to(eng_root)}")
+    return [path for path, _count in updated]
 
 
 def update_body_references(old_id: str, eng_root: Path, result: Any) -> None:
