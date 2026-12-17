@@ -3,6 +3,23 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow [SemVer](https://semver.org/).
 
+## [0.14.2] — 2026-12-18
+
+**[Full detail → `changelog-assets/0.14.2-detail.md`](changelog-assets/0.14.2-detail.md)**
+
+### Security
+
+- In a deployment where some readers see only part of the repository, through spaces, a forbid on a space, or a
+  role that withholds entity types, several diagram paths could show those readers content outside their scope.
+  A sequence lifeline bound to an element they could not read was drawn with that element's name. The derived
+  elements of a C4 view, in its preview and in its context, listed neighbours they could not read, with name and
+  type. The icon preview and the binding proposals named such elements, and a diagram bound to one was saved where
+  a binding to a missing element is refused. A C4 diagram written with its scope on such an element was drawn
+  with it. Moving a document or diagram to another group named every document whose links were updated,
+  including documents the person moving it could not read. Each now answers as it would if that content did
+  not exist. Deployments without accounts, or whose roles all cover the whole engagement, were not
+  affected.
+
 ## [0.14.1] — 2026-12-17
 
 **[Full detail → `changelog-assets/0.14.1-detail.md`](changelog-assets/0.14.1-detail.md)**
@@ -1816,6 +1833,7 @@ never-requested operations is empty — the reason to trust a release which rena
 - Confidential assurance tier (STPA/CAST/GRC/FMEA/GSN) on an encrypted store with tamper-evident history
 - Viewpoint query engine with diagram/matrix/table representations
 
+[0.14.2]: https://github.com/mbauer83/architectonic/compare/v0.14.1...v0.14.2
 [0.14.1]: https://github.com/mbauer83/architectonic/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/mbauer83/architectonic/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/mbauer83/architectonic/compare/v0.12.2...v0.13.0
