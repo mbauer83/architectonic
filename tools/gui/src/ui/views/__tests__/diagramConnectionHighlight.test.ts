@@ -12,9 +12,12 @@ afterEach(() => {
 
 describe.each(['DiagramDetailView', 'ViewpointDiagramView'])('%s connection highlighting', (view) => {
   it.each(['hover', 'selection'])('keeps the hit stroke stable during %s', (state) => {
+    // The selection and hover rules are shared with the portable reader (`styles/diagramSelection.css`); each view's own
+    // scoped rules apply over them.
+    const shared = readFileSync(join(import.meta.dirname, '..', '..', 'styles', 'diagramSelection.css'), 'utf8')
     const filename = join(import.meta.dirname, '..', view + '.css')
     const source = readFileSync(filename, 'utf8')
-    const css = compileStyle({ source, filename, id: 'data-v-test', scoped: true }).code
+    const css = shared + compileStyle({ source, filename, id: 'data-v-test', scoped: true }).code
     document.body.innerHTML = `<div data-v-test class="svg-wrap"><svg>
       <g data-conn-id="edge"><path d="M0 0 L100 0" stroke-width="1"/></g>
     </svg></div>`

@@ -12,6 +12,7 @@ import { useDiagramReader } from './useDiagramReader'
 import { useReadingAddress } from './useReadingAddress'
 import { useReadingKeyboard } from './useReadingKeyboard'
 import { drawnExtentOf } from '../lib/svgExtent'
+import { readingSubject } from '../lib/readingWords'
 import { drawnMarksOf, extentOfMarks, type OverviewMark } from '../lib/diagramOverview'
 import { DRAFT_STATUS } from '../../domain/layout/canvasComposition'
 import { entityTypeLabel } from '../../domain/entityTypeLabel'
@@ -106,7 +107,7 @@ export function useDiagramPageReader(options: {
   const panel = computed(() => {
     const focus = reader.focus.value
     return {
-      title: focus.length === 1 ? (entityById.value.get(focus[0])?.name ?? focus[0]) : `${focus.length} elements`,
+      title: readingSubject(focus.map((id) => entityById.value.get(id)?.name ?? id)),
       reach: reader.reach.value, flowOn: reader.flowOn.value,
       follows: offer.value?.reach ?? '', flowOffered: reader.flowOffered.value,
       drawn: {

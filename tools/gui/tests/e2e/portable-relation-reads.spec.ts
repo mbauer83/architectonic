@@ -148,7 +148,7 @@ test('a sequence message in the file is the element the page selects', async ({ 
 
   await pressMiddleOf(file, file.locator('#pr-picture g.message line, #pr-picture g.message path').first())
   await expect(file.locator('#pr-panel h2')).toHaveText('reserve')
-  await expect(file.locator('#pr-panel .pr-type').first()).toHaveText('message')
+  await expect(file.getByTestId('reader-card').locator('.standing-chip').last()).toHaveText('message')
   await expect(file.getByTestId('reader-relation')).toHaveCount(0)
   await file.screenshot({ path: testInfo.outputPath('portable-relation-sequence.png') })
 })

@@ -8,6 +8,7 @@
  */
 import { computed, ref } from 'vue'
 import { csvToList } from '../../lib/commaList'
+import { metadataLabel, metadataValue } from '../../lib/metadataWords'
 import type { EditableMetadataField } from '../../../domain'
 
 const props = defineProps<{
@@ -17,20 +18,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ save: [patch: Record<string, unknown>] }>()
 
-const asText = (v: unknown): string => {
-  if (typeof v === 'string') return v
-  return typeof v === 'number' || typeof v === 'boolean' ? String(v) : ''
-}
-const asTags = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
-const asBool = (v: unknown): boolean => v === true
-
-const label = (field: string): string => field.charAt(0).toUpperCase() + field.slice(1).replace(/_/g, ' ')
-const displayValue = (f: EditableMetadataField): string => {
-  const v = props.values[f.field]
-  if (f.control === 'tags') return asTags(v).join(', ')
-  if (f.control === 'boolean') return asBool(v) ? 'yes' : ''
-  return asText(v)
-}
+const label = metadataLabel
+const displayValue = (f: EditableMetadataField): string => metadataValue(f.control, props.values[f.field])
 const shownFields = computed(() => props.fields.filter((f) => displayValue(f) !== ''))
 const hasAny = computed(() => shownFields.value.length > 0)
 
@@ -40,7 +29,7 @@ const startEdit = () => {
   const next: Record<string, string | boolean> = {}
   for (const f of props.fields) {
     const v = props.values[f.field]
-    next[f.field] = f.control === 'boolean' ? asBool(v) : f.control === 'tags' ? asTags(v).join(', ') : asText(v)
+    next[f.field] = f.control === 'boolean' ? v === true : metadataValue(f.control, v)
   }
   draft.value = next
   editing.value = true

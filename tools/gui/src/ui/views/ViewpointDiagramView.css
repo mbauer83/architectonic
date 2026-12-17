@@ -37,22 +37,4 @@
 }
 .svg-wrap { display: inline-block; padding: 12px; }
 .svg-wrap :deep(svg) { display: block; max-width: none; }
-.svg-wrap :deep([data-entity-id]) { cursor: pointer; }
-/* Group-scoped: the viewer sets `.svg-hovered` on every element the artifact maps to, because
-   `:hover` can only reach the one text run under the pointer. See `useDiagramSvgSelection`. */
-.svg-wrap :deep(.svg-hovered) > :not(title) { opacity: 0.85; }
-.svg-wrap :deep(.svg-hovered) polygon,
-.svg-wrap :deep(.svg-hovered) rect,
-.svg-wrap :deep(.svg-hovered) polyline,
-.svg-wrap :deep(.svg-hovered) ellipse { stroke: #2563eb !important; stroke-width: 2 !important; }
-.svg-wrap :deep(a.svg-hovered) text { fill: #2563eb !important; }
-.svg-wrap :deep(rect.svg-hovered),
-.svg-wrap :deep(polygon.svg-hovered) { stroke: #2563eb !important; stroke-width: 2 !important; }
-.svg-wrap :deep(.svg-selected) polygon,
-.svg-wrap :deep(.svg-selected) rect,
-.svg-wrap :deep(.svg-selected) polyline,
-.svg-wrap :deep(.svg-selected) ellipse { stroke: #2563eb !important; stroke-width: 2.5 !important; }
-.svg-wrap :deep([data-conn-id]) { cursor: pointer; }
-/* Highlight the drawn line. Its transparent pointer target must keep its full width on hover. */
-.svg-wrap :deep([data-conn-id]:hover) :is(path, polygon, line, polyline):not([data-stroke-overlay]) { stroke: #2563eb !important; stroke-width: 2 !important; }
-.svg-wrap :deep(.svg-conn-selected) :is(path, polygon, line, polyline):not([data-stroke-overlay]) { stroke: #2563eb !important; stroke-width: 2.5 !important; }
+/* Selection and hover marks: `styles/diagramSelection.css`, shared with every picture. */

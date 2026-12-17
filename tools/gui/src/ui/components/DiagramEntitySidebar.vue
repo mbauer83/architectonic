@@ -287,14 +287,14 @@ const selectedIsDiagramOnly = computed(() => {
       </div>
       <div class="det-chips">
         <span
-          class="chip domain-fill"
+          class="standing-chip domain-fill"
           :style="domainStyle(entityQuery.data.value.domain)"
         >{{ entityQuery.data.value.domain }}</span>
         <span
-          class="chip"
+          class="standing-chip"
           :class="`status--${entityQuery.data.value.status}`"
         >{{ entityQuery.data.value.status }}</span>
-        <span class="chip chip-type">{{ entityQuery.data.value.artifact_type }}</span>
+        <span class="standing-chip chip-type">{{ entityQuery.data.value.artifact_type }}</span>
       </div>
       <ElementCorrespondenceList :bindings="selectedBindings" />
       <!-- Diagram-type-specific metadata section for a diagram-only entity (e.g. a datatype

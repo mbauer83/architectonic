@@ -31,6 +31,15 @@ export interface PortableElement {
   readonly content: string
   /** What it says it is in the model; a bound element's own are not followed. */
   readonly correspondences: readonly PortableCorrespondence[]
+  /** The metadata its diagram type declares for it, which the page shows in place of a body. */
+  readonly metadata: readonly PortableMetadata[]
+}
+
+/** One declared metadata field and its stored value, worded as the page words it (`metadataWords`). */
+export interface PortableMetadata {
+  readonly field: string
+  readonly control: string
+  readonly value: string | boolean | readonly string[]
 }
 
 /** What a drawn element says it corresponds to: the kind of the claim and the element it is made of. */
@@ -99,11 +108,24 @@ const textsOf = (value: unknown): Record<string, string> => (isRaw(value)
   ? Object.fromEntries(Object.entries(value).flatMap(([key, item]) => (typeof item === 'string' ? [[key, item]] : [])))
   : {})
 
+const metadataValueOf = (value: unknown): PortableMetadata['value'] | null => {
+  if (typeof value === 'string' || typeof value === 'boolean') return value
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : null
+}
+
+/** The metadata fields a file states, each named and with a value the page can word; any other is left out. */
+const metadataOf = (value: unknown): PortableMetadata[] => rows(value).flatMap((raw) => {
+  const stated = metadataValueOf(raw.value)
+  const field = text(raw.field)
+  return field && stated !== null ? [{ field, control: text(raw.control), value: stated }] : []
+})
+
 /** An element as the file states it, without following what it is bound to. */
 const describedOf = (raw: Raw): PortableElement[] => (text(raw.artifact_id) ? [{
   artifact_id: text(raw.artifact_id), name: text(raw.name), artifact_type: text(raw.artifact_type),
   summary: text(raw.summary), attributes: textsOf(raw.attributes), display_alias: text(raw.display_alias),
   status: text(raw.status), domain: text(raw.domain), content: text(raw.content), correspondences: [],
+  metadata: metadataOf(raw.metadata),
 }] : [])
 
 /** What an element is bound to, each bound element described but not followed further. */

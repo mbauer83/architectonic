@@ -1,0 +1,25 @@
+/* The selection and the pointer's marks on a rendered picture, on every page that shows one: the diagram page, a
+   viewpoint's diagram and a portable file's reader. One copy, because each kept its own and they drifted: the
+   file lost the marks of an activity step, which is a link around its text or a bare shape.
+   `.svg-hovered` is set by the viewer on every element the artifact maps to, not by `:hover` on the one under the
+   pointer: a wrapped label arrives as one <a> per text run, so a CSS hover lit up a single word of a step. */
+.svg-wrap [data-entity-id] { cursor: pointer; }
+.svg-wrap .svg-hovered > :not(title) { opacity: 0.85; }
+.svg-wrap .svg-hovered :is(polygon, rect, polyline, ellipse) { stroke: #2563eb !important; stroke-width: 2 !important; }
+.svg-wrap .svg-selected :is(polygon, rect, polyline, ellipse):not([data-reading-flow]) {
+  stroke: #2563eb !important; stroke-width: 2.5 !important;
+}
+/* Sentinel-link representatives (activity diagrams) wrap only a <text> node, with no shape for the rules above. */
+.svg-wrap a.svg-hovered text { fill: #2563eb !important; }
+.svg-wrap a.svg-selected text { fill: #2563eb !important; font-weight: 700; }
+/* Bare-shape representatives (an activity step's own rect or polygon): the descendant rules cannot match them. */
+.svg-wrap :is(rect, polygon).svg-hovered { stroke: #2563eb !important; stroke-width: 2 !important; }
+.svg-wrap :is(rect, polygon).svg-selected { stroke: #2563eb !important; stroke-width: 2.5 !important; }
+/* A relation's drawn line. Its transparent pointer target keeps its full width on hover. */
+.svg-wrap [data-conn-id] { cursor: pointer; }
+.svg-wrap [data-conn-id]:hover :is(path, polygon, line, polyline):not([data-stroke-overlay]) {
+  stroke: #2563eb !important; stroke-width: 2 !important;
+}
+.svg-wrap .svg-conn-selected :is(path, polygon, line, polyline):not([data-stroke-overlay]) {
+  stroke: #2563eb !important; stroke-width: 2.5 !important;
+}

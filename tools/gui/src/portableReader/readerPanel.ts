@@ -15,9 +15,11 @@ import { REACH_STEPS, type Reach } from '../domain/diagramReading'
 import { zoomInKeyName, type KeyScheme } from '../ui/lib/keyboardScheme'
 import { BUTTON_STEP } from '../ui/lib/pictureWindow'
 import {
-  DRAWN_HERE, FLOW_WORDS, MODEL_CORRESPONDENCE, NOTHING_REACHED, REACH_WAYS, RELATION_WORDS, VIEW_HINT, ZOOM_WORDS,
-  lineFacts, reachedCount, stepsWord,
+  DRAWN_HERE, FLOW_WORDS, MODEL_CORRESPONDENCE, NOTHING_REACHED, READING_TITLE, REACH_WAYS, RELATION_WORDS, VIEW_HINT,
+  ZOOM_WORDS, lineFacts, reachedCount, readingSubject, stepsWord,
 } from '../ui/lib/readingWords'
+import { domainStyle } from '../ui/lib/domains'
+import { metadataLabel, metadataValue } from '../ui/lib/metadataWords'
 import type { PortableCorrespondence, PortableElement, PortableRelation } from './portableReading'
 
 /** What the panel shows. */
@@ -96,10 +98,15 @@ const drawnList = (state: PanelState, actions: PanelActions): HTMLElement => {
   return section
 }
 
-/** What the sidebar's chips show of an element: its domain and status, where the file states them. */
-const standing = (element: PortableElement): HTMLElement[] => {
-  const chips = [element.domain, element.status].filter((word) => word !== '')
-  return chips.length > 0 ? [el('p', 'pr-standing', ...chips.map((word) => el('span', 'pr-chip', word)))] : []
+/** The sidebar's chips: the element's domain in its layer's colour, its status in its own, and its type, each
+ * where the file states it. */
+const chips = (element: PortableElement): HTMLElement[] => {
+  const domain = element.domain ? [el('span', 'standing-chip domain-fill', element.domain)] : []
+  for (const [name, value] of Object.entries(domainStyle(element.domain))) domain[0]?.style.setProperty(name, value)
+  const shown = [...domain,
+    ...(element.status ? [el('span', `standing-chip status--${element.status}`, element.status)] : []),
+    ...(element.artifact_type ? [el('span', 'standing-chip', element.artifact_type)] : [])]
+  return shown.length > 0 ? [el('p', 'pr-standing', ...shown)] : []
 }
 
 /**
@@ -132,21 +139,51 @@ const attributeList = (element: PortableElement): HTMLElement[] => {
     : []
 }
 
-const facts = (element: PortableElement): HTMLElement[] =>
-  [el('h2', '', element.name), el('p', 'pr-type', element.artifact_type), ...standing(element), ...body(element),
-    ...attributeList(element)]
+/** The metadata its type declares, as the page's section shows it read-only: the fields that have a value. */
+const metadataList = (element: PortableElement): HTMLElement[] => {
+  const shown = element.metadata.flatMap((item) => {
+    const words = metadataValue(item.control, item.value)
+    return words ? [el('dt', '', metadataLabel(item.field)), el('dd', '', words)] : []
+  })
+  return shown.length > 0 ? [el('dl', 'pr-attributes pr-metadata', ...shown)] : []
+}
 
-/** One correspondence: its kind, and the bound element as the sidebar describes one. */
+/** What the card shows below its correspondences, as the page does: the type's metadata where it declares any,
+ * otherwise the body; then the attributes. */
+const details = (element: PortableElement): HTMLElement[] =>
+  [...(element.metadata.length > 0 ? metadataList(element) : body(element)), ...attributeList(element)]
+
+/** One correspondence: its kind and the bound element, by name and with what the page shows on its own page. */
 const corresponding = (item: PortableCorrespondence): HTMLElement =>
-  el('li', '', el('span', 'pr-chip pr-kind', item.kind), el('article', 'pr-element pr-bound', ...facts(item.element)))
+  el('li', '', el('span', 'pr-kind', item.kind),
+    el('article', 'pr-element pr-bound', el('h3', 'pr-bound-name', item.element.name),
+      ...chips(item.element), ...details(item.element)))
 
 const correspondenceList = (element: PortableElement): HTMLElement[] => (element.correspondences.length > 0
-  ? [el('section', 'pr-correspondences', el('h3', '', MODEL_CORRESPONDENCE),
+  ? [el('section', 'pr-correspondences', el('h4', '', MODEL_CORRESPONDENCE),
     el('ul', '', ...element.correspondences.map(corresponding)))]
   : [])
 
-const described = (element: PortableElement): HTMLElement =>
-  el('article', 'pr-element', ...facts(element), ...correspondenceList(element))
+/** A selected element's card, in the order the page's sidebar shows it: name, chips, correspondences, details. */
+const card = (element: PortableElement): HTMLElement => {
+  const shown = el('article', 'pr-element pr-card', el('h2', '', element.name), ...chips(element),
+    ...correspondenceList(element), ...details(element))
+  shown.setAttribute('data-testid', 'reader-card')
+  return shown
+}
+
+/** The reading, as the page's Reading panel shows it: its heading, what it is of, the reach and what it finds. */
+const readingSection = (state: PanelState, actions: PanelActions): HTMLElement => {
+  const section = el('section', 'pr-reading',
+    el('h3', 'sb-title', READING_TITLE),
+    el('p', 'pr-subject', readingSubject(state.selected.map((element) => element.name))),
+    el('div', 'pr-reach', ...reachRows(state.reach, actions),
+      ...(state.flowOffered ? [flowRow(state.flowOn, actions)] : [])),
+    ...(state.follows ? [el('p', 'pr-follows', state.follows)] : []),
+    drawnList(state, actions))
+  section.setAttribute('data-testid', 'reader-reading')
+  return section
+}
 
 /**
  * A selected relation, as the diagram page's sidebar shows one: its type, its ends, its description, what its line
@@ -180,14 +217,7 @@ export const renderPanel = (panel: HTMLElement, state: PanelState, actions: Pane
     el('p', 'pr-terms', state.terms))
     return
   }
-  panel.replaceChildren(
-    ...state.selected.map(described),
-    el('div', 'pr-reach', ...reachRows(state.reach, actions),
-      ...(state.flowOffered ? [flowRow(state.flowOn, actions)] : [])),
-    ...(state.follows ? [el('p', 'pr-follows', state.follows)] : []),
-    drawnList(state, actions),
-    el('p', 'pr-terms', state.terms),
-  )
+  panel.replaceChildren(readingSection(state, actions), ...state.selected.map(card), el('p', 'pr-terms', state.terms))
 }
 
 /** What the zoom cluster does. */

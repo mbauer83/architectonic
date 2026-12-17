@@ -1,0 +1,12 @@
+/* An element's standing as every page shows it, and a portable file's reader too: its domain filled with the
+   layer's colour, which `domainStyle` sets as `--domain`, and its status in the colour of what it means. */
+.domain-fill { background: var(--domain); color: var(--on-domain); }
+
+/* A chip of an element's standing — its domain, its status, its type — in a selected element's card. */
+.standing-chip { font-size: 10px; padding: 2px 6px; border-radius: 3px; font-weight: 500; background: var(--soft);
+  color: var(--text-2); }
+.standing-chip.domain-fill { background: var(--domain); color: var(--on-domain); }
+
+.status--draft { background: var(--soft); color: var(--muted); }
+.status--active { background: var(--ok-soft); color: var(--ok-text); }
+.status--deprecated { background: var(--danger-soft); color: var(--danger-strong); }

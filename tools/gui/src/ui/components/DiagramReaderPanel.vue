@@ -19,7 +19,7 @@ import ArchimateTypeGlyph from './ArchimateTypeGlyph.vue'
 import ReadingFlowToggle from './ReadingFlowToggle.vue'
 import DerivedMark from './DerivedMark.vue'
 import ReadingReachControl from './ReadingReachControl.vue'
-import { DRAWN_HERE, NOTHING_REACHED, REACH_WAYS, reachedCount } from '../lib/readingWords'
+import { DRAWN_HERE, NOTHING_REACHED, READING_TITLE, REACH_WAYS, reachedCount } from '../lib/readingWords'
 
 const props = defineProps<{
   title: string
@@ -71,7 +71,7 @@ const notDrawnGroups = computed(() => NOT_DRAWN_WAYS
     data-testid="diagram-reader"
   >
     <div class="sb-hdr">
-      <span class="sb-title">Reading</span>
+      <span class="sb-title">{{ READING_TITLE }}</span>
       <button
         type="button"
         class="det-close"

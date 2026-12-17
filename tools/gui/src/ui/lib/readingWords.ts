@@ -27,6 +27,13 @@ export const FLOW_WORDS = {
 /** The list of what a selection reaches along what the picture draws. */
 export const DRAWN_HERE = 'Drawn here'
 
+/** The Reading panel's heading. */
+export const READING_TITLE = 'Reading'
+
+/** What a reading is of: the one element by name, several by their number. */
+export const readingSubject = (names: readonly string[]): string =>
+  names.length === 1 ? names[0] ?? '' : `${names.length} elements`
+
 /** The heading over what a selected diagram element says it corresponds to in the model. */
 export const MODEL_CORRESPONDENCE = 'Model correspondence'
 

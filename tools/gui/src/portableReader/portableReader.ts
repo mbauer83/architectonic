@@ -136,12 +136,21 @@ const start = (): void => {
   }
   const clear = (): void => { selected = []; line = null; show() }
 
+  // The pointer lights every part an element is drawn as, as on the diagram page: a wrapped label is one link per run.
+  let hovered: readonly Element[] = []
+  const hover = (id: string | null): void => {
+    for (const element of hovered) element.classList.remove('svg-hovered')
+    hovered = id === null ? [] : nodes.get(id) ?? []
+    for (const element of hovered) element.classList.add('svg-hovered')
+  }
   for (const [id, elements] of nodes) {
     for (const element of elements) {
       element.addEventListener('click', (event) => {
         event.stopPropagation()
         select(id, (event as MouseEvent).shiftKey)
       })
+      element.addEventListener('mouseenter', () => hover(id))
+      element.addEventListener('mouseleave', () => hover(null))
     }
   }
   listenToLines(lines, selectLine)
