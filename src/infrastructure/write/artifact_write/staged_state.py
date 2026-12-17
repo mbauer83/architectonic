@@ -123,13 +123,21 @@ class StagedStore(CandidateListMixin, StagedRelationReads):
         except ValueError:
             return None
 
-    def _staged_path_for_live(self, path: Path) -> Path:
+    def _in_stage(self, path: Path) -> Path:
+        """Where the live file at *path* stands in the stage, named and not brought in; *path* itself for
+        a file outside the live repository (the enterprise's, served beside it)."""
         try:
-            staged_path = self._staged_root / path.resolve().relative_to(self._live_root)
+            return self._staged_root / path.resolve().relative_to(self._live_root)
         except ValueError:
             return path
-        # By name, so that what the transaction has removed stays removed: reading a live record of an
-        # entity must not bring back the outgoing file an earlier item of the batch emptied.
+
+    def _staged_path_for_live(self, path: Path) -> Path:
+        """`_in_stage`, with the live file brought in: for a file a caller has located to open or change."""
+        staged_path = self._in_stage(path)
+        if staged_path == path:
+            return path
+        # By name, so that what the transaction has removed stays removed: locating a live entity's
+        # file must not bring back the outgoing file an earlier item of the batch emptied.
         if model_file_kind(path) == "entity":
             stage_named_path(staged_path.with_suffix(".outgoing.md"))
         return stage_named_path(staged_path)
@@ -141,17 +149,25 @@ class StagedStore(CandidateListMixin, StagedRelationReads):
         idx = parts.parts.index(MODEL)
         return self._staged_root.joinpath(*parts.parts[: idx + 1])
 
+    # A record read through the stage names where its file stands there, without copying the file in.
+    # A record is what was parsed from the file: the verifier asks for every element's to learn the alias
+    # it states, a drawing for each member's, and none of them opens the file. Copying on each lookup
+    # brought ~1,100 files into the stage of every diagram save on the self-model (~1.1 s), to be read by
+    # nobody. A caller that opens or changes a live file locates it by `find_file_by_id` (or
+    # `find_all_by_stable_id`), which brings it in; a removal or a rename brings it in where it is made
+    # (`repository_files`); a write of a whole file needs nothing brought in.
+
     def _map_entity(self, rec: EntityRecord | None) -> EntityRecord | None:
-        return None if rec is None else replace(rec, path=self._staged_path_for_live(rec.path))
+        return None if rec is None else replace(rec, path=self._in_stage(rec.path))
 
     def _map_connection(self, rec: ConnectionRecord | None) -> ConnectionRecord | None:
-        return None if rec is None else replace(rec, path=self._staged_path_for_live(rec.path))
+        return None if rec is None else replace(rec, path=self._in_stage(rec.path))
 
     def _map_diagram(self, rec: DiagramRecord | None) -> DiagramRecord | None:
-        return None if rec is None else replace(rec, path=self._staged_path_for_live(rec.path))
+        return None if rec is None else replace(rec, path=self._in_stage(rec.path))
 
     def _map_document(self, rec: DocumentRecord | None) -> DocumentRecord | None:
-        return None if rec is None else replace(rec, path=self._staged_path_for_live(rec.path))
+        return None if rec is None else replace(rec, path=self._in_stage(rec.path))
 
     def refresh(self) -> None:
         return None

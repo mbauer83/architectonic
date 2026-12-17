@@ -358,13 +358,10 @@ def test_a_diagram_save_draws_once_builds_no_catalogs_and_walks_no_directory(
 
 
 @needs_plantuml
-@pytest.mark.xfail(strict=True, reason=(
-    "StagedStore._map_entity -> _staged_path_for_live -> stage_named_path copies the live entity file and its "
-    "outgoing file into the stage on every record lookup; the verifier's alias lookup "
-    "(_verifier_rules_puml_relations._build_alias_lookup) asks for every entity, so each diagram save copies "
-    "about 1,200 files on the self-model (~0.9 s of a ~1.2 s save)"))
 @pytest.mark.parametrize("kind", ["PUT layout", "PATCH layout"])
 def test_a_diagram_save_copies_into_its_stage_only_what_it_writes(model: Model, work: Work, kind: str) -> None:
+    """Regression: a record read through the stage copied the element's file and its outgoing file in, and the
+    verifier's alias lookup asks for every element — about 1,100 files per save on the self-model."""
     counted = _counted(model, work, SAVES[kind])
 
     allowed = _configuration(model.repo) + NAMED_FILES
