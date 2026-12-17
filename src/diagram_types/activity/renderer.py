@@ -157,9 +157,10 @@ class ActivityPumlRenderer:
         lines.append("")
         # A flow whose last step is an end has ended there; a second `stop` would hang below it. So has
         # one whose every path ended inside a decision's arms: its last line is an `endif` nothing leaves,
-        # and a `stop` below that is drawn as a circle no arrow reaches (measured).
+        # and a `stop` below that is drawn as a circle no arrow reaches (measured). A loop in an arm does
+        # not change that: the way round comes back, and the way out is asked in turn.
         ended = bool(body_lines) and (body_lines[-1] in _ENDING_LINES or (
-            len(body_lines) == from_the_root and graph.ends_on_every_path(root_id)))
+            len(body_lines) == from_the_root and graph.nothing_runs_out(root_id)))
         if not ended:
             lines.append("stop")
         lines.append("@enduml")

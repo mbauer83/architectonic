@@ -118,7 +118,12 @@ def emit_decision(
     **Its note.** Set in the first arm, where the notation attaches it to the diamond — unless an arm
     changes lane: then the pinned PlantUML draws a note in an arm once in every lane the decision reaches
     (measured: two lanes, two notes). There it is set before the `if` as a floating note, which is
-    drawn once and attached to no step; a plain one there is attached to the step above.
+    drawn once and attached to no step; a plain one there is attached to the step above. The same holds
+    where an arm is an end: the notation draws that arm to the side, and a note anywhere inside the `if`
+    raises the diamond so that the end is drawn above it, on a line that climbs back (measured), while
+    one floating before the `if` leaves the arm level. Directly after `repeat` a floating note is drawn
+    in the flow, which then runs into the note and not on to the diamond (measured); there it is set
+    before the `repeat`, beside the loop the decision opens.
     """
     maybe_switch_lane(step_id, ctx, lines)
     graph = ctx.graph
@@ -156,8 +161,13 @@ def emit_decision(
     reached.append(walked(else_first))
     lines.append("endif")
     changes_lane = any(is_lane_header(line) for line in lines[opened + 1:])
-    at = opened if changes_lane else opened + 1
-    lines[at:at] = step_note_lines(step_id, ctx, floating=changes_lane)
+    ends_at_once = any(
+        first is not None and first not in set_past and graph.kind_of(first) == "end"
+        for first in (then_first, *(arm.target for arm in graph.elseif_arms.get(step_id, ())), else_first)
+    )
+    floating = changes_lane or ends_at_once
+    at = (opened - 1 if opened and lines[opened - 1] == "repeat" else opened) if floating else opened + 1
+    lines[at:at] = step_note_lines(step_id, ctx, floating=floating)
     for end in set_past:
         walk(end)
     return next((join for join in reached if join is not None), None)

@@ -217,6 +217,8 @@ def _emit_loop(
         drawn.add(step_id)
         label = puml_text(str(step.get("label") or "action"))
         lines.append(f"backward:{sentinel_wrapped(step, label)}{user_link_suffix(step)};")
+        # Attached to the `backward:` step, either side, as to any action (measured).
+        emit_step_note(step_id, ctx, lines)
     # Marked drawn *by* this line: the condition is the diamond at the foot of the loop, so nothing
     # else may draw it — and `emit_orphans` would otherwise find it unemitted and draw it again.
     drawn.add(loop.condition)

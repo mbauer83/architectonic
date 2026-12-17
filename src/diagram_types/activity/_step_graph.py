@@ -192,6 +192,21 @@ class StepGraph:
         onward = self.successors_including_merge(start)
         return bool(onward) and all(self.ends_on_every_path(step, inside | {start}) for step in onward)
 
+    def nothing_runs_out(self, start: str | None, inside: frozenset[str] = frozenset()) -> bool:
+        """Does every way on from *start* arrive at an end or come back round, with none running out?
+
+        `ends_on_every_path` counts a way that comes back to a step already on it as not ending, which is
+        what a drawing that sets something below a construct inside that cycle needs. Asked of the whole
+        flow, coming round is a loop, and a loop is left by another of its ways, which this goes on to
+        ask: so a flow nothing leaves except at an end has nothing below it, loops or not.
+        """
+        if not start or start not in self.step_by_id:
+            return False
+        if start in inside or self.kind_of(start) == "end":
+            return True
+        onward = self.successors_including_merge(start)
+        return bool(onward) and all(self.nothing_runs_out(step, inside | {start}) for step in onward)
+
     def _finishes_alone(self, arm: str, others: tuple[str, ...]) -> bool:
         """Does *arm* end at an end of its own — reaching an end and nothing another arm reaches?"""
         reached = self.reachable_from(arm)
