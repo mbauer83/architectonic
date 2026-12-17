@@ -213,7 +213,7 @@ def _propose_bindings(
     )
     from src.application.derivation.refresh import compute_revision  # noqa: PLC0415
     from src.domain.diagrams.allowed_bindings import AllowedBindingsSpec  # noqa: PLC0415
-    from src.infrastructure.artifact_index import shared_artifact_index  # noqa: PLC0415
+    from src.infrastructure.artifact_index import shared_artifact_index_as_read  # noqa: PLC0415
 
     base_revision = compute_revision(path)
     parsed = parse_diagram_file(path)
@@ -227,7 +227,9 @@ def _propose_bindings(
             allowed_bindings = guidance.allowed_bindings
 
     roots = [Path(p) for p in key.split("|") if p]
-    index = shared_artifact_index(roots)
+    # What the proposals name is looked up as the caller reads it: an id they may not read is proposed as one
+    # that does not exist, with no name and no type.
+    index = shared_artifact_index_as_read(roots)
 
     if allowed_bindings is not None and not allowed_bindings.is_empty():
         entity_proposals = build_entity_proposals(entity_ids or [], allowed_bindings, index)
