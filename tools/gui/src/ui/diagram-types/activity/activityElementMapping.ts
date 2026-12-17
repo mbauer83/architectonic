@@ -4,6 +4,7 @@ import {
 import type { PictureBox, PicturePlace } from '../../../domain/canvasPicture'
 import { buildAliasToId } from '../../lib/diagramAliases'
 import { shapeBoxOf } from '../../lib/svgShapeBox'
+import { armLabelsOf } from './activityArmLabels'
 import { drawnActivityFlows } from './activityDrawnFlows'
 import { gatherFlowLines } from './activityFlowLines'
 import { barsIn, readActivityPicture } from './activityPicture'
@@ -268,12 +269,9 @@ function mapActivityFlows(svg: SVGSVGElement, context: DiagramMapContext,
     if (link.id !== link.of) walked.set(link.id, ink)
   }
   // A decision's arm label ("yes", "no") is drawn beside the line of its arm and belongs to it: it fades with it.
-  for (const label of armLabels(svg, named)) {
-    const nearest = nearestRoute(label, drawnRoutes)
-    if (!nearest) continue
-    const { link } = nearest
-    edges.set(link.of, [...edges.get(link.of) ?? [], label.element])
-    if (link.id !== link.of) walked.set(link.id, [...walked.get(link.id) ?? [], label.element])
+  for (const [label, { link }] of armLabelsOf(svg, named, drawnRoutes)) {
+    edges.set(link.of, [...edges.get(link.of) ?? [], label])
+    if (link.id !== link.of) walked.set(link.id, [...walked.get(link.id) ?? [], label])
   }
   // The strokes no flow is drawn along — from the start, to an implicit stop — step back with whatever a
   // reading does not reach, rather than stand at full strength against the steps they meet; and so do the start,
@@ -283,37 +281,6 @@ function mapActivityFlows(svg: SVGSVGElement, context: DiagramMapContext,
     ...junctions.map((junction) => junction.element), ...terminals]
     .filter((element) => !matched.has(element))
   return { edges, walked, ink, lines: gatherFlowLines(svg, edges) }
-}
-
-/** How far from its line PlantUML sets an arm's label: beside it, a few units off. */
-const ARM_LABEL_REACH = 12
-
-type Label = { element: Element, box: PictureBox }
-
-/** The texts drawn for no step: a step's label, a lane header and a grouping title are its link's, or its shape's. */
-const armLabels = (svg: Element, named: ReadonlySet<Element>): Label[] =>
-  [...svg.querySelectorAll('text')].flatMap((element) => {
-    if (element.closest('a') || named.has(element)) return []
-    const box = shapeBoxOf(element)
-    return box ? [{ element, box }] : []
-  })
-
-/** The gap between two boxes, 0 where they meet or overlap. */
-const gap = (one: PictureBox, other: PictureBox): number => Math.hypot(
-  Math.max(0, one.x - (other.x + other.width), other.x - (one.x + one.width)),
-  Math.max(0, one.y - (other.y + other.height), other.y - (one.y + one.height)))
-
-/** The drawn route whose line *label* is set beside, within `ARM_LABEL_REACH`; none where no line is that near. */
-const nearestRoute = <Route extends { route: ReadonlySet<Segment> }>(label: Label, routes: readonly Route[]):
-  Route | undefined => {
-  let best: { route: Route, distance: number } | undefined
-  for (const route of routes) {
-    for (const segment of route.route) {
-      const distance = gap(label.box, segment.box)
-      if (distance <= ARM_LABEL_REACH && (!best || distance < best.distance)) best = { route, distance }
-    }
-  }
-  return best?.route
 }
 
 /** Declare the activity element map: for the diagram page and for a portable file's reader alike. */

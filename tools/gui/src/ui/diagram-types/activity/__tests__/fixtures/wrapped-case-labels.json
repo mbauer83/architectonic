@@ -1,0 +1,166 @@
+{
+ "entities": [
+  {
+   "artifact_id": "ACT@1797300000.ArmLb1.arm-labels#switch/how",
+   "artifact_type": "switch",
+   "display_alias": "how",
+   "name": "How did the attempt end?"
+  },
+  {
+   "artifact_id": "ACT@1797300000.ArmLb1.arm-labels#action/fail",
+   "artifact_type": "action",
+   "display_alias": "fail",
+   "name": "Mark the job FAILED"
+  },
+  {
+   "artifact_id": "ACT@1797300000.ArmLb1.arm-labels#action/finish",
+   "artifact_type": "action",
+   "display_alias": "finish",
+   "name": "Mark the job SUCCEEDED"
+  },
+  {
+   "artifact_id": "ACT@1797300000.ArmLb1.arm-labels#action/retry",
+   "artifact_type": "action",
+   "display_alias": "retry",
+   "name": "Put the job back as RETRY_SCHEDULED"
+  },
+  {
+   "artifact_id": "ACT@1797300000.ArmLb1.arm-labels#action/run",
+   "artifact_type": "action",
+   "display_alias": "run",
+   "name": "Run the attempt"
+  },
+  {
+   "artifact_id": "ACT@1797300000.ArmLb1.arm-labels#swimlane/worker",
+   "artifact_type": "swimlane",
+   "display_alias": "worker",
+   "name": "Worker"
+  },
+  {
+   "artifact_id": "ACT@1797300000.ArmLb1.arm-labels#note/n1",
+   "artifact_type": "note",
+   "display_alias": "n1",
+   "name": "Written with the job's success, and only while this attempt is still the job's current one."
+  },
+  {
+   "artifact_id": "ACT@1797300000.ArmLb1.arm-labels#end/done",
+   "artifact_type": "end",
+   "display_alias": "done",
+   "name": "done"
+  }
+ ],
+ "connections": [
+  {
+   "artifact_id": "ACT@1797300000.ArmLb1.arm-labels#conn/step-case-how-fail",
+   "source": "ACT@1797300000.ArmLb1.arm-labels#switch/how",
+   "target": "ACT@1797300000.ArmLb1.arm-labels#action/fail",
+   "source_alias": "how",
+   "target_alias": "fail",
+   "conn_type": "step-case"
+  },
+  {
+   "artifact_id": "ACT@1797300000.ArmLb1.arm-labels#conn/step-case-how-finish",
+   "source": "ACT@1797300000.ArmLb1.arm-labels#switch/how",
+   "target": "ACT@1797300000.ArmLb1.arm-labels#action/finish",
+   "source_alias": "how",
+   "target_alias": "finish",
+   "conn_type": "step-case"
+  },
+  {
+   "artifact_id": "ACT@1797300000.ArmLb1.arm-labels#conn/step-case-how-retry",
+   "source": "ACT@1797300000.ArmLb1.arm-labels#switch/how",
+   "target": "ACT@1797300000.ArmLb1.arm-labels#action/retry",
+   "source_alias": "how",
+   "target_alias": "retry",
+   "conn_type": "step-case"
+  },
+  {
+   "artifact_id": "ACT@1797300000.ArmLb1.arm-labels#conn/step-flow-fail-done",
+   "source": "ACT@1797300000.ArmLb1.arm-labels#action/fail",
+   "target": "ACT@1797300000.ArmLb1.arm-labels#end/done",
+   "source_alias": "fail",
+   "target_alias": "done",
+   "conn_type": "step-flow"
+  },
+  {
+   "artifact_id": "ACT@1797300000.ArmLb1.arm-labels#conn/step-flow-finish-done",
+   "source": "ACT@1797300000.ArmLb1.arm-labels#action/finish",
+   "target": "ACT@1797300000.ArmLb1.arm-labels#end/done",
+   "source_alias": "finish",
+   "target_alias": "done",
+   "conn_type": "step-flow"
+  },
+  {
+   "artifact_id": "ACT@1797300000.ArmLb1.arm-labels#conn/step-flow-retry-done",
+   "source": "ACT@1797300000.ArmLb1.arm-labels#action/retry",
+   "target": "ACT@1797300000.ArmLb1.arm-labels#end/done",
+   "source_alias": "retry",
+   "target_alias": "done",
+   "conn_type": "step-flow"
+  },
+  {
+   "artifact_id": "ACT@1797300000.ArmLb1.arm-labels#conn/step-flow-run-how",
+   "source": "ACT@1797300000.ArmLb1.arm-labels#action/run",
+   "target": "ACT@1797300000.ArmLb1.arm-labels#switch/how",
+   "source_alias": "run",
+   "target_alias": "how",
+   "conn_type": "step-flow"
+  },
+  {
+   "artifact_id": "ACT@1797300000.ArmLb1.arm-labels#conn/step-in-lane-done-worker",
+   "source": "ACT@1797300000.ArmLb1.arm-labels#end/done",
+   "target": "ACT@1797300000.ArmLb1.arm-labels#swimlane/worker",
+   "source_alias": "done",
+   "target_alias": "worker",
+   "conn_type": "step-in-lane"
+  },
+  {
+   "artifact_id": "ACT@1797300000.ArmLb1.arm-labels#conn/step-in-lane-fail-worker",
+   "source": "ACT@1797300000.ArmLb1.arm-labels#action/fail",
+   "target": "ACT@1797300000.ArmLb1.arm-labels#swimlane/worker",
+   "source_alias": "fail",
+   "target_alias": "worker",
+   "conn_type": "step-in-lane"
+  },
+  {
+   "artifact_id": "ACT@1797300000.ArmLb1.arm-labels#conn/step-in-lane-finish-worker",
+   "source": "ACT@1797300000.ArmLb1.arm-labels#action/finish",
+   "target": "ACT@1797300000.ArmLb1.arm-labels#swimlane/worker",
+   "source_alias": "finish",
+   "target_alias": "worker",
+   "conn_type": "step-in-lane"
+  },
+  {
+   "artifact_id": "ACT@1797300000.ArmLb1.arm-labels#conn/step-in-lane-how-worker",
+   "source": "ACT@1797300000.ArmLb1.arm-labels#switch/how",
+   "target": "ACT@1797300000.ArmLb1.arm-labels#swimlane/worker",
+   "source_alias": "how",
+   "target_alias": "worker",
+   "conn_type": "step-in-lane"
+  },
+  {
+   "artifact_id": "ACT@1797300000.ArmLb1.arm-labels#conn/step-in-lane-retry-worker",
+   "source": "ACT@1797300000.ArmLb1.arm-labels#action/retry",
+   "target": "ACT@1797300000.ArmLb1.arm-labels#swimlane/worker",
+   "source_alias": "retry",
+   "target_alias": "worker",
+   "conn_type": "step-in-lane"
+  },
+  {
+   "artifact_id": "ACT@1797300000.ArmLb1.arm-labels#conn/step-in-lane-run-worker",
+   "source": "ACT@1797300000.ArmLb1.arm-labels#action/run",
+   "target": "ACT@1797300000.ArmLb1.arm-labels#swimlane/worker",
+   "source_alias": "run",
+   "target_alias": "worker",
+   "conn_type": "step-in-lane"
+  },
+  {
+   "artifact_id": "ACT@1797300000.ArmLb1.arm-labels#conn/step-note-of-n1-retry",
+   "source": "ACT@1797300000.ArmLb1.arm-labels#note/n1",
+   "target": "ACT@1797300000.ArmLb1.arm-labels#action/retry",
+   "source_alias": "n1",
+   "target_alias": "retry",
+   "conn_type": "step-note-of"
+  }
+ ]
+}
